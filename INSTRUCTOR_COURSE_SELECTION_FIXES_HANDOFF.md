@@ -4078,3 +4078,109 @@ Before pushing: **fast-forward the parent local `main` (`/home/agaseeyyy/Documen
 - One fixture/subject (IT 101, Week 3); no breadth round.
 - L5b's last fix is offline-pinned, not live-replayed (6-run cap).
 - Archived fixtures are refused by the API, so a new DRAFT TEST fixture `scope_ui_fix_it101_20261121` was created in the clone DB; no user draft was modified or applied.
+
+## §73 — GENERIC WEEK BINDING + NEUTRAL SECTION CHOICE (2026-11-21)
+
+Commit `27a07a8d` (code+tests). This replaces §72's learning_plan default with a **generic,
+catalogue-driven** rule and adds the neutral `section_choice` terminal clarification. The
+LinkedUpdateCard warning and all `full_mode_conflict` / `scope_conflict` behavior stay intact.
+
+### Candidate detection (exact)
+
+`sectionCatalog()` already restricts to AI-enabled variables/loops with an AI-editable field.
+Each entry now carries `weekBinding = fields.some(field =>
+(field.semantic?.confirmed && field.semantic.role === "week_range") || field.binding === "week_range")`;
+`isWeekBindingCandidate()` also accepts `editableFieldRoles.includes("week_range")`. Binding only
+happens when the named week ALSO resolves to rows through that same mapped field
+(`facts.targetWeeks`, `request-facts.js:42-45`). Deliberately NOT used: `hasWeekRows` (row shape),
+`requirement_timeframe`, or incidental Week-N prose. The shipped template therefore yields exactly
+**course_outline** (`week_range`) and **learning_plan** (`time_frame`, confirmed role/binding
+`week_range`). `course_requirements` has `requirement_timeframe` and "Week 9" prose but no mapped
+week field: it stays in schedule rebuilds and is NEVER a week-binding candidate.
+
+### Rule order (`resolveInstructionBinding`, request-strategy.js)
+
+1. explicit named section(s) from `facts.namedSections` (plus the §72 generic multi-word fallback) wins;
+2. exactly one mapped candidate → use it (`week_default`), no ask;
+3. multiple candidates + exactly one selected candidate → use it (`week_selected`), no ask;
+4. multiple + more than one selected → `week_ambiguous` → neutral `section_choice`;
+5. multiple + no selection → `week_ambiguous` → neutral `section_choice` (the §72 learning_plan
+   default is removed);
+6. no candidate, or no resolved week rows → `basis:"classifier"` (unchanged).
+
+The second hardcoded learning_plan switch (former request-strategy.js:733-745) was generalized:
+it only applies with no resolved week rows, a classifier basis, and exactly ONE populated mapped
+candidate; a tie is never silently given to learning_plan. Row pinning still uses
+`facts.targetWeeks[].rowIndices` for the resolved key. `ai.service.js:992-1004` still suppresses the
+full-mode guard for bound bases (`named_section` / `week_selected` / `week_default`).
+
+### Neutral section_choice descriptor
+
+Backend terminal failed job: `reasonCode:"SECTION_CHOICE"`, `requiresClarification:true`,
+`clarificationKind:"section_choice"`, `clarificationAction:{type:"section_choice", instruction,
+options:[{key,label},…], message}`, no proposal. Message: "Week 3 exists in more than one section.
+Which did you mean?" Labels come from the mapped section roles (Course Outline / Learning Plan).
+Frontend: `types/ai.ts` adds `SectionChoiceAction` + choice variant; `isKnownTerminalClarification`
+accepts it; `TerminalClarificationChoices` renders one button per option; `buildTerminalClarificationRerun`
+fires the SAME instruction with `mode:"segment"` and `includeKeys:[chosenKey]`, preserving books
+and the current draft baseline (baseUpdatedAt) through `runGenerate`. The §72 one-state rule holds:
+clarification card only, no red failure/progress, buttons in the first settled frame.
+
+### Linked-update warning retained
+
+`LinkedUpdateCard` (generation-status.tsx:120-168) and `withLinkedUpdate` (ai.service.js:832-886)
+are byte-unchanged; their adjudicators still receive only `{changed, candidates}` and remain the
+post-edit alignment warning, NOT the target binder. New frontend unit test renders the warning
+card with its Update/Dismiss buttons; L2/L4 group metadata carries `linkedCitationUpdates`
+(`rowIndex:1`, `reason:"topic_changed"`) + a `grounding_gap` event. No apply in the 6-run budget.
+
+### Tests / gates (verbatim summaries, logs in `test-records/generic-week-binding/`)
+
+- Backend focused (5 suites incl. scope-week-binding + PIPE-CLARIFY-01f): **116 tests / 114 pass /
+  2 fail / 0 skip**, both failures in `final2-failures.txt` → zero new.
+- Full backend: **1781 tests / 1736 pass / 38 fail / 7 skip**; failure-name diff via `comm -23`
+  / `comm -13` vs `test-records/retest-r12/final2-failures.txt` → **zero new / zero missing**.
+- Frontend `tsc --noEmit` exit 0; focused vitest (6 files) **25/25 pass**; eslint touched files
+  **0 errors / 2 pre-existing warnings**. Backend eslint changed files **0 problems**.
+- New tests: `backend/tests/scope-week-binding.test.js` (11 cases: one candidate, selected one of
+  two, two selected → section_choice, no selection → section_choice, explicit name wins,
+  course_requirements excluded, no candidates → classifier, row pinning, whole-document control) and
+  `frontend/test/section-choice-clarification.test.tsx` (6 cases: card, both option clicks, rerun
+  payloads, latest-request fallback, known-kind guard, linked-update warning).
+
+### Live proof (TEST fixture only; 6/6 runs)
+
+Full evidence: `test-records/generic-week-binding/LIVE-PROOF.md`, `job-L2.json` … `job-L6.json`,
+`ui-L1.json`, `L1-settled.png`, `L1-frame-*.png`, `L2-week3-row2.png`.
+
+- **L1** neutral `section_choice`, both buttons, no progress/red failure in the same UI frame.
+- **L2** click Learning Plan → `done`, job `728c02c4e4c8cfcd56a32c2a`, proposal
+  `prop_b44be66bf7932356c1178482`, group `[learning_plan]`, one op on the Week 3 row (row 1 /
+  `Weeks 2-3`), no outline change.
+- **L3** click Course Outline → `done`, job `bcc9d7046090e1e4a4404f3e`, proposal
+  `prop_c5ce5077489b8202a006c0dc`, group `[course_outline]`, one op on its Week 3 row.
+- **L4** selected learning_plan → direct proposal `prop_9e68e1a7cc56fce7343ffccc`, no ask.
+- **L5** selected course_outline → direct proposal `prop_e788e0f64ac4b8714ab2c9ce`, no ask
+  (cookie refreshed mid-poll; same job re-polled, no resubmit).
+- **L6** explicit course outline + learning_plan selected → `scope_conflict` control with both
+  buttons, job `f8a499f0d611e63c185565f9`, no proposal.
+- DB: fixture `updatedAt` unchanged, no applies, PROPOSED 3→7 (the four bounded proposals);
+  user drafts `cmwpu9vpe…`, `cmwpebpk5…`, `cmwox7n08…` untouched.
+
+### Git workflow invariant (user requirement)
+
+Before pushing: **fast-forward the parent local `main` (`/home/agaseeyyy/Documents/projects/personal/syllabus-system`)
+to the feature HEAD, then push local `main` to `Agaseeyyy`.** As in §72, the parent was already
+fast-forwarded to the code commit `27a07a8d` before the live runs (the dev servers live in the parent
+worktree); the final fast-forward to the records/docs commit and the push happen after this section
+is committed. Verify feature HEAD = parent main = remote main = VPS HEAD, then the automatic
+CI/CD deploy + pm2/health.
+
+### Caveats
+
+- One fixture/subject (IT 101, Week 3). L1's job id was not captured because the UI generate call
+  is a Next.js server action, not a direct browser POST; the UI frame evidence stands on its own.
+- L5 needed one auth refresh mid-poll (no resubmission). No apply in the 6-run budget; the
+  post-apply linked-update warning is code-level/unit proven, not live-replayed.
+- The ops proposal diff is not a separate inline panel in this UI build; the filled-week evidence
+  is the Week 3 row screenshot plus the stored single-operation diff.

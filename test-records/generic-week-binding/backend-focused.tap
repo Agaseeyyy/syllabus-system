@@ -1,0 +1,885 @@
+TAP version 13
+# Subtest: full_mode_conflict descriptor survives the controller + jobStore failure path into the terminal poll JSON
+ok 1 - full_mode_conflict descriptor survives the controller + jobStore failure path into the terminal poll JSON
+  ---
+  duration_ms: 59.823806
+  type: 'test'
+  ...
+# Subtest: scope_conflict descriptor survives the controller + jobStore failure path into the terminal poll JSON
+ok 2 - scope_conflict descriptor survives the controller + jobStore failure path into the terminal poll JSON
+  ---
+  duration_ms: 13.144262
+  type: 'test'
+  ...
+# Subtest: an ordinary failure has no clarification descriptor — extra fields are backward-compatible
+ok 3 - an ordinary failure has no clarification descriptor — extra fields are backward-compatible
+  ---
+  duration_ms: 10.512607
+  type: 'test'
+  ...
+# Subtest: the proposal-based Clarification card schema is untouched — three options only
+ok 4 - the proposal-based Clarification card schema is untouched — three options only
+  ---
+  duration_ms: 791.562397
+  type: 'test'
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: model unavailable
+# Subtest: facts: named weeks resolve to real rows through the mapped week column
+ok 5 - facts: named weeks resolve to real rows through the mapped week column
+  ---
+  duration_ms: 13.580766
+  type: 'test'
+  ...
+# Subtest: facts: action comes from the resolved interpretation, not re-matched prose
+ok 6 - facts: action comes from the resolved interpretation, not re-matched prose
+  ---
+  duration_ms: 47.396178
+  type: 'test'
+  ...
+# Subtest: B1: the exact prompt with a learning_plan-only selection never widens to Section VI
+ok 7 - B1: the exact prompt with a learning_plan-only selection never widens to Section VI
+  ---
+  duration_ms: 78.198074
+  type: 'test'
+  ...
+# Subtest: B1: a failed classification (regex fallback) also keeps the selection narrow
+ok 8 - B1: a failed classification (regex fallback) also keeps the selection narrow
+  ---
+  duration_ms: 13.820847
+  type: 'test'
+  ...
+# Subtest: B1: an unqualified add still targets the dedicated bibliography
+ok 9 - B1: an unqualified add still targets the dedicated bibliography
+  ---
+  duration_ms: 9.630038
+  type: 'test'
+  ...
+# Subtest: B4: the exact replace prompt scopes to Weeks 2-3 rows and not Section VI
+ok 10 - B4: the exact replace prompt scopes to Weeks 2-3 rows and not Section VI
+  ---
+  duration_ms: 11.416456
+  type: 'test'
+  ...
+# Subtest: B4: the merge consumer writes only the named-week row's column
+ok 11 - B4: the merge consumer writes only the named-week row's column
+  ---
+  duration_ms: 2.68382
+  type: 'test'
+  ...
+# Subtest: B3: the exact add prompt routes to the append-capable bounded engine regardless of the classifier action
+ok 12 - B3: the exact add prompt routes to the append-capable bounded engine regardless of the classifier action
+  ---
+  duration_ms: 13.680076
+  type: 'test'
+  ...
+# Subtest: B3: a selected-book add that ends in no reviewable change gets an honest named refusal
+ok 13 - B3: a selected-book add that ends in no reviewable change gets an honest named refusal
+  ---
+  duration_ms: 22.747266
+  type: 'test'
+  ...
+# Subtest: anchor counter-cases: removal, negation and questions never anchor the add intent
+ok 14 - anchor counter-cases: removal, negation and questions never anchor the add intent
+  ---
+  duration_ms: 2.310468
+  type: 'test'
+  ...
+# Subtest: B4: the real strategy's named-week replace pins ALL generated writes to the named rows
+ok 15 - B4: the real strategy's named-week replace pins ALL generated writes to the named rows
+  ---
+  duration_ms: 9.180724
+  type: 'test'
+  ...
+# Subtest: B4: a named-week replace with a working generated cell writes only that cell
+ok 16 - B4: a named-week replace with a working generated cell writes only that cell
+  ---
+  duration_ms: 7.79047
+  type: 'test'
+  ...
+# Subtest: D1: the facts record the writable reference column for a reference add
+ok 17 - D1: the facts record the writable reference column for a reference add
+  ---
+  duration_ms: 0.758865
+  type: 'test'
+  ...
+# Subtest: D1: a reference add on an all-empty imported plan writes ONLY references cells
+ok 18 - D1: a reference add on an all-empty imported plan writes ONLY references cells
+  ---
+  duration_ms: 11.458776
+  type: 'test'
+  ...
+# Subtest: D1 control: an explicit content-fill request still fills the content cells
+ok 19 - D1 control: an explicit content-fill request still fills the content cells
+  ---
+  duration_ms: 12.946376
+  type: 'test'
+  ...
+# Subtest: facts: prose-named sections are recorded separately from classifier targets
+ok 20 - facts: prose-named sections are recorded separately from classifier targets
+  ---
+  duration_ms: 0.896844
+  type: 'test'
+  ...
+# Subtest: W4: the exact prompt with a learning_plan selection never clarifies on the widened bibliography key
+ok 21 - W4: the exact prompt with a learning_plan selection never clarifies on the widened bibliography key
+  ---
+  duration_ms: 6.187011
+  type: 'test'
+  ...
+# Subtest: W4 control: a genuine out-of-selection request still clarifies
+ok 22 - W4 control: a genuine out-of-selection request still clarifies
+  ---
+  duration_ms: 8.601272
+  type: 'test'
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+# [ai/parse-validate] LLM bad payload: len=899 status=unknown head={\\"newRows\\":[{\\"desired_learning_outcomes\\":\\"Python practice\\",\\"content_area\\":\\"Python testing\\",\\"resources_materials\\":\\"Python
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: Small JSON deltas are not classified as provider-busy responses
+ok 23 - Small JSON deltas are not classified as provider-busy responses
+  ---
+  duration_ms: 6.899391
+  type: 'test'
+  ...
+# Subtest: Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+not ok 24 - Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+  ---
+  duration_ms: 154.100304
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:457:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "newRows"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    fakeGenerateOnce (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:94:26)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/references/citation-policy.js:14:53)
+    Object.finalizeScopedCitationGroups (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/reference-postprocess.js:1178:25)
+    finalizeScopedCitationGroups (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:289:51)
+    runAuthorizedUpdatePath (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:364:9)
+    async runSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:1326:35)
+    async Object.generateSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:1952:22)
+    async TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:472:20)
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["imported_assessment"],"fillFieldKeys":{},"scopeKeys":["imported_assessment"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["references"],"fillFieldKeys":{},"scopeKeys":["references"]}
+# [ai/parse-validate] LLM bad payload: len=33 status=unknown head={\\"refIds\\":[\\"ref1\\",\\"ref2\\",\\"ref3\\"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"targets","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {"includeKeys":["table_instruction","outline"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["rubric","table_instruction"],"regenerateKeys":["rubric"],"fillMissingKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] plan scope {"includeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["notes"],"regenerateKeys":["notes"],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] ownership drift ["bibliography:bounded_ops->routed_bulk"]
+# [ai.service] multi-engine split {"ops":["bibliography"],"bulk":["notes"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: an authorized edit persists no selection summary even when books are selected
+ok 25 - an authorized edit persists no selection summary even when books are selected
+  ---
+  duration_ms: 456.344065
+  type: 'test'
+  ...
+# Subtest: PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+ok 26 - PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+  ---
+  duration_ms: 103.182724
+  type: 'test'
+  ...
+# Subtest: RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+ok 27 - RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+  ---
+  duration_ms: 157.303937
+  type: 'test'
+  ...
+# Subtest: imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+ok 28 - imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+  ---
+  duration_ms: 107.638803
+  type: 'test'
+  ...
+# Subtest: RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+not ok 29 - RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+  ---
+  duration_ms: 37.9856
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:674:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "refIds"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    Object.fakeGenerateOnce [as generateOnce] (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:94:26)
+    /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:54:39
+    withRetry (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/retry.js:94:20)
+    fn (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:54:15)
+    ConcurrencyLimiter.run (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/queue.js:24:20)
+    Object.enqueue (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/queue.js:40:18)
+    defaultCallModel (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:53:18)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/references/citation-policy.js:14:53)
+  ...
+# Subtest: PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+ok 30 - PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+  ---
+  duration_ms: 36.231229
+  type: 'test'
+  ...
+# Subtest: PIPE10: an append with no explicit quantity still requires a genuinely new row
+ok 31 - PIPE10: an append with no explicit quantity still requires a genuinely new row
+  ---
+  duration_ms: 34.74351
+  type: 'test'
+  ...
+# Subtest: PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+ok 32 - PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+  ---
+  duration_ms: 99.87204
+  type: 'test'
+  ...
+# Subtest: PIPE04: content outside the authorized target is rejected instead of proposed
+ok 33 - PIPE04: content outside the authorized target is rejected instead of proposed
+  ---
+  duration_ms: 26.947271
+  type: 'test'
+  ...
+# Subtest: PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+ok 34 - PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+  ---
+  duration_ms: 15.396792
+  type: 'test'
+  ...
+# Subtest: PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+ok 35 - PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+  ---
+  duration_ms: 66.773501
+  type: 'test'
+  ...
+# Subtest: PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+ok 36 - PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+  ---
+  duration_ms: 68.107339
+  type: 'test'
+  ...
+# Subtest: PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+ok 37 - PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+  ---
+  duration_ms: 50.095006
+  type: 'test'
+  ...
+# Subtest: PIPE09: a fresh empty section keeps the whole-section fill path
+ok 38 - PIPE09: a fresh empty section keeps the whole-section fill path
+  ---
+  duration_ms: 40.893726
+  type: 'test'
+  ...
+# Subtest: section generation receives current shared blocks and fingerprints them without writing their source
+ok 39 - section generation receives current shared blocks and fingerprints them without writing their source
+  ---
+  duration_ms: 13.554277
+  type: 'test'
+  ...
+# Subtest: selected whole-section plan and outline generation uses the coordinated engine without widening writes
+ok 40 - selected whole-section plan and outline generation uses the coordinated engine without widening writes
+  ---
+  duration_ms: 24.402164
+  type: 'test'
+  ...
+# Subtest: blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+ok 41 - blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+  ---
+  duration_ms: 33.756695
+  type: 'test'
+  ...
+# Subtest: authorized linked updates read the edited outline while writing only the stale plan cell
+ok 42 - authorized linked updates read the edited outline while writing only the stale plan cell
+  ---
+  duration_ms: 53.777495
+  type: 'test'
+  ...
+# Subtest: bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+ok 43 - bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+  ---
+  duration_ms: 99.070159
+  type: 'test'
+  ...
+# Subtest: PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+ok 44 - PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+  ---
+  duration_ms: 79.046657
+  type: 'test'
+  ...
+# Subtest: a proposal drops the sections the generator echoed unchanged
+ok 45 - a proposal drops the sections the generator echoed unchanged
+  ---
+  duration_ms: 4.633146
+  type: 'test'
+  ...
+# Subtest: a merged proposal drops bulk content for sections the bounded engine owns
+ok 46 - a merged proposal drops bulk content for sections the bounded engine owns
+  ---
+  duration_ms: 5.031672
+  type: 'test'
+  ...
+# Subtest: one section may not be claimed by both engines in a merged proposal
+ok 47 - one section may not be claimed by both engines in a merged proposal
+  ---
+  duration_ms: 4.436035
+  type: 'test'
+  ...
+# [ai.service] plan scope {"strategy":"regenerate_full","coverage":"whole","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"regenerateKeys":[],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"regenerateKeys":[],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"includeKeys":["notes"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: B1: a learning_plan-only selected-book add does not widen to Section VI and reaches a durable proposal
+ok 48 - B1: a learning_plan-only selected-book add does not widen to Section VI and reaches a durable proposal
+  ---
+  duration_ms: 121.822682
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope asks instead of generating
+ok 49 - PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope asks instead of generating
+  ---
+  duration_ms: 5.321894
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises the same clarification
+ok 50 - PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises the same clarification
+  ---
+  duration_ms: 5.32983
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal covering all sections
+ok 51 - PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal covering all sections
+  ---
+  duration_ms: 11.89095
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01f: a week-bound effective target in full mode is NOT a full_mode_conflict
+ok 52 - PIPE-CLARIFY-01f: a week-bound effective target in full mode is NOT a full_mode_conflict
+  ---
+  duration_ms: 42.358333
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior
+ok 53 - PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior
+  ---
+  duration_ms: 8.352557
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01e: a classifier that already requires clarification wins over the new check
+ok 54 - PIPE-CLARIFY-01e: a classifier that already requires clarification wins over the new check
+  ---
+  duration_ms: 6.55858
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02: a segment request whose strategy routes outside the selection attaches the scope-conflict descriptor
+ok 55 - PIPE-CLARIFY-02: a segment request whose strategy routes outside the selection attaches the scope-conflict descriptor
+  ---
+  duration_ms: 2.409404
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question sets the flag post-validation
+ok 56 - PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question sets the flag post-validation
+  ---
+  duration_ms: 48.50833
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02b: a question with a non-empty change set leaves the flag false
+ok 57 - PIPE-CLARIFY-02b: a question with a non-empty change set leaves the flag false
+  ---
+  duration_ms: 39.421399
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02c: an empty change set without a question leaves the flag false
+ok 58 - PIPE-CLARIFY-02c: an empty change set without a question leaves the flag false
+  ---
+  duration_ms: 28.21016
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is set only after validation
+ok 59 - PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is set only after validation
+  ---
+  duration_ms: 35.783056
+  type: 'test'
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: model unavailable
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "invalid_value",
+#     "values": [
+#       "whole",
+#       "targets",
+#       "selection"
+#     ],
+#     "path": [
+#       "coverage"
+#     ],
+#     "message": "Invalid option: expected one of \\"whole\\"|\\"targets\\"|\\"selection\\""
+#   }
+# ]
+# Subtest: bounded refine in full mode stays scoped to the named section
+ok 60 - bounded refine in full mode stays scoped to the named section
+  ---
+  duration_ms: 84.769838
+  type: 'test'
+  ...
+# Subtest: a request for all course outcomes stays a bounded target
+ok 61 - a request for all course outcomes stays a bounded target
+  ---
+  duration_ms: 12.14564
+  type: 'test'
+  ...
+# Subtest: explicit complete-syllabus refine stays full despite fill-only flags
+ok 62 - explicit complete-syllabus refine stays full despite fill-only flags
+  ---
+  duration_ms: 12.432401
+  type: 'test'
+  ...
+# Subtest: a hallucinated whole-document scope without evidence is downgraded
+ok 63 - a hallucinated whole-document scope without evidence is downgraded
+  ---
+  duration_ms: 7.783127
+  type: 'test'
+  ...
+# Subtest: a scoped fill request does not widen to unrelated sections
+ok 64 - a scoped fill request does not widen to unrelated sections
+  ---
+  duration_ms: 8.348138
+  type: 'test'
+  ...
+# Subtest: a document-wide fill request targets sections with missing content
+ok 65 - a document-wide fill request targets sections with missing content
+  ---
+  duration_ms: 3.826315
+  type: 'test'
+  ...
+# Subtest: a week-count change regenerates the schedule-bearing sections
+ok 66 - a week-count change regenerates the schedule-bearing sections
+  ---
+  duration_ms: 7.378788
+  type: 'test'
+  ...
+# Subtest: a compound model answer refreshes references, fills blanks, and preserves content
+ok 67 - a compound model answer refreshes references, fills blanks, and preserves content
+  ---
+  duration_ms: 8.682884
+  type: 'test'
+  ...
+# Subtest: a confident classification is not overridden by the semantic regexes
+ok 68 - a confident classification is not overridden by the semantic regexes
+  ---
+  duration_ms: 6.252428
+  type: 'test'
+  ...
+# Subtest: an unconfident classification does not let the rules add a reference action
+ok 69 - an unconfident classification does not let the rules add a reference action
+  ---
+  duration_ms: 8.705741
+  type: 'test'
+  ...
+# Subtest: preserveExplicit outranks a model-side rewrite preference
+ok 70 - preserveExplicit outranks a model-side rewrite preference
+  ---
+  duration_ms: 8.166713
+  type: 'test'
+  ...
+# Subtest: a failed classification falls back to the rule interpretation
+ok 71 - a failed classification falls back to the rule interpretation
+  ---
+  duration_ms: 9.209013
+  type: 'test'
+  ...
+# Subtest: a schema-invalid classification falls back to the rule interpretation
+ok 72 - a schema-invalid classification falls back to the rule interpretation
+  ---
+  duration_ms: 24.889086
+  type: 'test'
+  ...
+# Subtest: preserveExplicit forces populated-content preservation when results merge
+ok 73 - preserveExplicit forces populated-content preservation when results merge
+  ---
+  duration_ms: 12.893834
+  type: 'test'
+  ...
+# Subtest: an explicit preserve directive protects populated sections outside the requested scope
+ok 74 - an explicit preserve directive protects populated sections outside the requested scope
+  ---
+  duration_ms: 3.723674
+  type: 'test'
+  ...
+# Subtest: combined grading criteria missing descriptions are regenerated in a fill request
+ok 75 - combined grading criteria missing descriptions are regenerated in a fill request
+  ---
+  duration_ms: 21.502283
+  type: 'test'
+  ...
+# Subtest: an explicit selection cannot be widened by the model
+ok 76 - an explicit selection cannot be widened by the model
+  ---
+  duration_ms: 2.644004
+  type: 'test'
+  ...
+# Subtest: an unresolved target asks for clarification instead of widening
+ok 77 - an unresolved target asks for clarification instead of widening
+  ---
+  duration_ms: 5.015251
+  type: 'test'
+  ...
+# Subtest: the verifier corrects an ambiguous cross-syllabus phrase to a bounded target
+ok 78 - the verifier corrects an ambiguous cross-syllabus phrase to a bounded target
+  ---
+  duration_ms: 7.668134
+  type: 'test'
+  ...
+# Subtest: fallbackRequestStrategy interprets a compound request when a catalogue exists
+ok 79 - fallbackRequestStrategy interprets a compound request when a catalogue exists
+  ---
+  duration_ms: 3.010013
+  type: 'test'
+  ...
+# Subtest: fallback only preserves explicit whole-document requests
+ok 80 - fallback only preserves explicit whole-document requests
+  ---
+  duration_ms: 2.183389
+  type: 'test'
+  ...
+# Subtest: term-week extraction ignores week ranges and academic years
+ok 81 - term-week extraction ignores week ranges and academic years
+  ---
+  duration_ms: 1.908402
+  type: 'test'
+  ...
+# Subtest: literal week citations are read and bounded by the term
+ok 82 - literal week citations are read and bounded by the term
+  ---
+  duration_ms: 3.953155
+  type: 'test'
+  ...
+# Subtest: a row-shape structural request stays on the bounded engine
+ok 83 - a row-shape structural request stays on the bounded engine
+  ---
+  duration_ms: 7.780918
+  type: 'test'
+  ...
+# Subtest: an unnamed row or week request follows the learning plan, not another schedule section
+ok 84 - an unnamed row or week request follows the learning plan, not another schedule section
+  ---
+  duration_ms: 15.762718
+  type: 'test'
+  ...
+# Subtest: a bounded replace keeps its rewrite authorization without a section rebuild
+ok 85 - a bounded replace keeps its rewrite authorization without a section rebuild
+  ---
+  duration_ms: 3.497253
+  type: 'test'
+  ...
+# Subtest: a term adjustment includes an outline whose week column is untyped
+ok 86 - a term adjustment includes an outline whose week column is untyped
+  ---
+  duration_ms: 6.117558
+  type: 'test'
+  ...
+# Subtest: schedule and collection rebuilds keep whole-section regeneration
+ok 87 - schedule and collection rebuilds keep whole-section regeneration
+  ---
+  duration_ms: 7.532011
+  type: 'test'
+  ...
+# Subtest: the rule tables cannot widen a fill the classifier scoped to named targets
+ok 88 - the rule tables cannot widen a fill the classifier scoped to named targets
+  ---
+  duration_ms: 2.351545
+  type: 'test'
+  ...
+# Subtest: a column named inside a section narrows the fill to that column
+ok 89 - a column named inside a section narrows the fill to that column
+  ---
+  duration_ms: 5.79522
+  type: 'test'
+  ...
+# Subtest: a column name that is not in the template cannot silence a fill
+ok 90 - a column name that is not in the template cannot silence a fill
+  ---
+  duration_ms: 1.731772
+  type: 'test'
+  ...
+# Subtest: ownership assigns one engine per facet set, from declared semantics only
+ok 91 - ownership assigns one engine per facet set, from declared semantics only
+  ---
+  duration_ms: 1.559865
+  type: 'test'
+  ...
+# Subtest: appending and rebuilding the same populated collection conflicts instead of guessing
+ok 92 - appending and rebuilding the same populated collection conflicts instead of guessing
+  ---
+  duration_ms: 1.145892
+  type: 'test'
+  ...
+# Subtest: structural evidence alone never earns a wholesale rebuild of populated content
+ok 93 - structural evidence alone never earns a wholesale rebuild of populated content
+  ---
+  duration_ms: 0.611479
+  type: 'test'
+  ...
+# Subtest: restyling and extending one collection is one engine's job, not a conflict
+ok 94 - restyling and extending one collection is one engine's job, not a conflict
+  ---
+  duration_ms: 0.612802
+  type: 'test'
+  ...
+# Subtest: a reference request can carry several verbs without losing one
+ok 95 - a reference request can carry several verbs without losing one
+  ---
+  duration_ms: 2.72263
+  type: 'test'
+  ...
+# Subtest: the resolved strategy carries the ownership map its facets imply
+ok 96 - the resolved strategy carries the ownership map its facets imply
+  ---
+  duration_ms: 7.48598
+  type: 'test'
+  ...
+# Subtest: a table with nothing the AI may write is never offered as a target
+ok 97 - a table with nothing the AI may write is never offered as a target
+  ---
+  duration_ms: 1.691903
+  type: 'test'
+  ...
+# Subtest: an unqualified append targets the dedicated collection, not every citation column
+ok 98 - an unqualified append targets the dedicated collection, not every citation column
+  ---
+  duration_ms: 1.461875
+  type: 'test'
+  ...
+# Subtest: a blank cell does not hand a bounded edit to the fill engine
+ok 99 - a blank cell does not hand a bounded edit to the fill engine
+  ---
+  duration_ms: 1.341358
+  type: 'test'
+  ...
+# Subtest: an unclaimed section stays with the bounded engine in a split
+ok 100 - an unclaimed section stays with the bounded engine in a split
+  ---
+  duration_ms: 0.52762
+  type: 'test'
+  ...
+# Subtest: strategy scope outside an explicit selection is reported
+ok 101 - strategy scope outside an explicit selection is reported
+  ---
+  duration_ms: 0.384705
+  type: 'test'
+  ...
+# Subtest: an explicit selection is not retargeted by a row phrase
+ok 102 - an explicit selection is not retargeted by a row phrase
+  ---
+  duration_ms: 1.228719
+  type: 'test'
+  ...
+# Subtest: the split decision assigns engines per section and refuses unsafe shapes
+ok 103 - the split decision assigns engines per section and refuses unsafe shapes
+  ---
+  duration_ms: 1.029245
+  type: 'test'
+  ...
+# Subtest: restyling a reference list is bulk work while appending stays bounded
+ok 104 - restyling a reference list is bulk work while appending stays bounded
+  ---
+  duration_ms: 0.238507
+  type: 'test'
+  ...
+# Subtest: a references-only request leaves a citation-column section out of scope
+ok 105 - a references-only request leaves a citation-column section out of scope
+  ---
+  duration_ms: 2.492234
+  type: 'test'
+  ...
+# [ai.service] request scope verification unavailable: [
+#   {
+#     "expected": "boolean",
+#     "code": "invalid_type",
+#     "path": [
+#       "approved"
+#     ],
+#     "message": "Invalid input: expected boolean, received undefined"
+#   },
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "targets",
+#       "unresolvedTargets",
+#       "requestedTermWeeks",
+#       "referenceActions",
+#       "referenceSourcePolicy",
+#       "existingContentPolicy",
+#       "fillMissingRequested",
+#       "fillMissingScope",
+#       "preserveExplicit"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized keys: \\"targets\\", \\"unresolvedTargets\\", \\"requestedTermWeeks\\", \\"referenceActions\\", \\"referenceSourcePolicy\\", \\"existingContentPolicy\\", \\"fillMissingRequested\\", \\"fillMissingScope\\", \\"preserveExplicit\\""
+#   }
+# ]
+# Subtest: week-only + selected learning_plan binds to the plan and its week-3 row, no outline conflict
+ok 106 - week-only + selected learning_plan binds to the plan and its week-3 row, no outline conflict
+  ---
+  duration_ms: 101.441631
+  type: 'test'
+  ...
+# Subtest: week-only + selected course_outline binds to the outline, not the plan
+ok 107 - week-only + selected course_outline binds to the outline, not the plan
+  ---
+  duration_ms: 11.378076
+  type: 'test'
+  ...
+# Subtest: week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan
+ok 108 - week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan
+  ---
+  duration_ms: 11.1382
+  type: 'test'
+  ...
+# Subtest: week-only + two selected week sections is also a neutral section_choice (no silent learning_plan)
+ok 109 - week-only + two selected week sections is also a neutral section_choice (no silent learning_plan)
+  ---
+  duration_ms: 6.59666
+  type: 'test'
+  ...
+# Subtest: exactly one mapped week candidate binds directly with no ask
+ok 110 - exactly one mapped week candidate binds directly with no ask
+  ---
+  duration_ms: 9.433356
+  type: 'test'
+  ...
+# Subtest: course_requirements is excluded from week binding: it has requirement_timeframe, not a mapped week field
+ok 111 - course_requirements is excluded from week binding: it has requirement_timeframe, not a mapped week field
+  ---
+  duration_ms: 6.840883
+  type: 'test'
+  ...
+# Subtest: no mapped week candidate leaves the classifier in charge
+ok 112 - no mapped week candidate leaves the classifier in charge
+  ---
+  duration_ms: 8.695981
+  type: 'test'
+  ...
+# Subtest: explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons
+ok 113 - explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons
+  ---
+  duration_ms: 4.564255
+  type: 'test'
+  ...
+# Subtest: a named section plus a content-type phrase is not a false second target (live L5b)
+ok 114 - a named section plus a content-type phrase is not a false second target (live L5b)
+  ---
+  duration_ms: 7.564719
+  type: 'test'
+  ...
+# Subtest: an explicit whole-document instruction in full mode still routes to regenerate_full
+ok 115 - an explicit whole-document instruction in full mode still routes to regenerate_full
+  ---
+  duration_ms: 19.131051
+  type: 'test'
+  ...
+# Subtest: an ambiguous no-target instruction in full mode still clarifies instead of widening
+ok 116 - an ambiguous no-target instruction in full mode still clarifies instead of widening
+  ---
+  duration_ms: 4.728826
+  type: 'test'
+  ...
+1..116
+# tests 116
+# suites 0
+# pass 114
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15592.760112
+EXIT=1
