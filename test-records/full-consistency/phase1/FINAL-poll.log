@@ -1,0 +1,11 @@
+{
+  "label": "FINAL",
+  "jobId": "2cb164a8c8cc34cde05ac86f",
+  "status": "done",
+  "durationMs": 61062,
+  "eventCount": 15,
+  "hasProposal": true,
+  "weekGapDiagnostics": null,
+  "clarificationKind": null,
+  "clarificationAction": null
+}

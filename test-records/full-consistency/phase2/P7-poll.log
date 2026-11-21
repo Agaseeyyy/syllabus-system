@@ -1,0 +1,13 @@
+{
+  "label": "P7",
+  "jobId": "5d67ea409ad8959d3fba37f3",
+  "status": "failed",
+  "durationMs": 451,
+  "reasonCode": "ALREADY_SATISFIED",
+  "error": "Already satisfied: 1 requested book are already cited in suggested_additional_references. No changes were needed.",
+  "eventCount": 2,
+  "hasProposal": false,
+  "weekGapDiagnostics": null,
+  "clarificationKind": null,
+  "clarificationAction": null
+}

@@ -1,0 +1,11 @@
+{
+  "label": "P4",
+  "jobId": "b51e1404e0141a0aa1735df8",
+  "status": "done",
+  "durationMs": 210,
+  "eventCount": 4,
+  "hasProposal": true,
+  "weekGapDiagnostics": null,
+  "clarificationKind": null,
+  "clarificationAction": null
+}

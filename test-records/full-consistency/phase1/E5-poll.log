@@ -1,0 +1,11 @@
+{
+  "label": "E5",
+  "jobId": "70a5a2401b79399efc22235b",
+  "status": "done",
+  "durationMs": 93793,
+  "eventCount": 13,
+  "hasProposal": true,
+  "weekGapDiagnostics": null,
+  "clarificationKind": null,
+  "clarificationAction": null
+}

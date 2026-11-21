@@ -1,0 +1,41 @@
+{
+  "label": "P8",
+  "jobId": "055ce2007a00a4c6cda7801f",
+  "submittedWallClock": "2026-11-21T04:14:16.399Z",
+  "terminalWallClock": "2026-11-21T04:14:16.504Z",
+  "durationMs": 105,
+  "firstPollMs": 105,
+  "body": {
+    "id": "055ce2007a00a4c6cda7801f",
+    "status": "failed",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "contractVersion": 2,
+    "events": [
+      {
+        "at": "2026-11-21T04:14:04.857Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-21T04:14:06.097Z",
+        "type": "clarification",
+        "message": "I could not map \"stoichiometry\", \"organic chemistry laboratory techniques\" to a syllabus section. Select the section or name it more specifically."
+      },
+      {
+        "at": "2026-11-21T04:14:06.097Z",
+        "type": "failed",
+        "message": "I could not map \"stoichiometry\", \"organic chemistry laboratory techniques\" to a syllabus section. Select the section or name it more specifically."
+      }
+    ],
+    "error": "I could not map \"stoichiometry\", \"organic chemistry laboratory techniques\" to a syllabus section. Select the section or name it more specifically.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": true,
+    "clarificationPrompt": "I could not map \"stoichiometry\", \"organic chemistry laboratory techniques\" to a syllabus section. Select the section or name it more specifically.",
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null,
+    "_httpStatus": 200,
+    "_elapsedMs": 105
+  }
+}

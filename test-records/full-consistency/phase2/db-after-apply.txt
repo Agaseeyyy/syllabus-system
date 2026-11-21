@@ -1,0 +1,74 @@
+### DRAFT
+cmwpu9vpe0001qsse6ebwghd8|DRAFT|false|2026-11-21 04:18:42.353|564f384d91f1c43fed1648d2ebfc2ebf
+### DRAFT AI UPDATES (id|status|requestId|groups_count|createdAt|appliedGroupIds)
+prop_df1c2a448d4da80ff4b653fb|REJECTED|af4694e4-8545-40f0-b55f-5aeef2b7d2b9|9|2026-11-21 03:33:01.651|
+prop_0020867c29db16b4987f354c|REJECTED|572f4643-b1aa-47d9-9ee3-954e56530e7a|1|2026-11-21 03:36:41.192|
+prop_8a2ea58feee83aa315b57ddd|REJECTED|0235ec27-79be-4ad8-ab28-9a30d51505b1|2|2026-11-21 03:39:04.345|
+prop_227988a780b51bf606d678bb|REJECTED|5af4edcf-df80-42ce-958f-d2707894c670|9|2026-11-21 03:42:39.183|
+prop_87668b1dc5c706ecf07aecae|REJECTED|d0c9514b-cb65-4118-b1c3-3e805dc89471|9|2026-11-21 03:45:07.827|
+prop_ee265beb5f6df29d2978dd93|REJECTED|4a06a956-7543-4e0f-847e-5f80c3bc8bf3|1|2026-11-21 03:46:55.781|
+prop_9060933de614c4a366a21991|REJECTED|1fdc1ff4-18de-409c-b2f6-69ad0a057383|9|2026-11-21 03:50:37.901|
+prop_2d1be139ebd37c762e13e1f7|APPLIED|a4fc4188-a861-4461-a93d-0b63ddc38acc|9|2026-11-21 03:52:26.448|["group_1", "group_2", "group_3", "group_4", "group_5", "group_6", "group_7", "group_8", "group_9"]
+prop_dfb86c1c7be4c80bf634c439|PROPOSED|087ec365-87de-40b7-b903-6a65a043916a|1|2026-11-21 04:09:07.334|
+prop_3a22a237ddb5bbaab1a0e7ec|PROPOSED|f2bf2d4a-5ef0-47a4-976a-a1d8f1330065|1|2026-11-21 04:10:32.026|
+prop_7a5fb5c4f943d043e0ceca02|PROPOSED|16faa72c-df82-4f52-ac2e-34fd6a3229d3|1|2026-11-21 04:16:41.18|
+prop_32eacd22224e8ded9baa9f58|APPLIED|0e03c77c-6442-4f83-9555-d294545a68e5|1|2026-11-21 04:17:59.644|["group_1"]
+### GLOBAL COUNTS
+APPLIED=8
+PARTIALLY_APPLIED=1
+PROPOSED=29
+REJECTED=10
+### DRAFT GROUP TARGETS
+prop_df1c2a448d4da80ff4b653fb -> course_outcomes [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> suggested_additional_references [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> course_assessment_measures [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> continuous_quality_improvement_measures [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> grading_system [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> course_requirements [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> learning_plan [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> alignment_assessment_tasks [REGENERATE]
+prop_df1c2a448d4da80ff4b653fb -> course_outline [REGENERATE]
+prop_0020867c29db16b4987f354c -> learning_plan [REGENERATE]
+prop_8a2ea58feee83aa315b57ddd -> learning_plan [REGENERATE]
+prop_8a2ea58feee83aa315b57ddd -> course_assessment_measures [REGENERATE]
+prop_227988a780b51bf606d678bb -> alignment_assessment_tasks [REGENERATE]
+prop_227988a780b51bf606d678bb -> grading_system [REGENERATE]
+prop_227988a780b51bf606d678bb -> course_requirements [REGENERATE]
+prop_227988a780b51bf606d678bb -> suggested_additional_references [REGENERATE]
+prop_227988a780b51bf606d678bb -> course_assessment_measures [REGENERATE]
+prop_227988a780b51bf606d678bb -> continuous_quality_improvement_measures [REGENERATE]
+prop_227988a780b51bf606d678bb -> course_outcomes [REGENERATE]
+prop_227988a780b51bf606d678bb -> course_outline [REGENERATE]
+prop_227988a780b51bf606d678bb -> learning_plan [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> alignment_assessment_tasks [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> course_requirements [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> grading_system [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> learning_plan [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> suggested_additional_references [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> course_assessment_measures [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> continuous_quality_improvement_measures [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> course_outcomes [REGENERATE]
+prop_87668b1dc5c706ecf07aecae -> course_outline [REGENERATE]
+prop_ee265beb5f6df29d2978dd93 -> learning_plan [REGENERATE]
+prop_9060933de614c4a366a21991 -> grading_system [REGENERATE]
+prop_9060933de614c4a366a21991 -> suggested_additional_references [REGENERATE]
+prop_9060933de614c4a366a21991 -> course_assessment_measures [REGENERATE]
+prop_9060933de614c4a366a21991 -> continuous_quality_improvement_measures [REGENERATE]
+prop_9060933de614c4a366a21991 -> course_outcomes [REGENERATE]
+prop_9060933de614c4a366a21991 -> course_outline [REGENERATE]
+prop_9060933de614c4a366a21991 -> alignment_assessment_tasks [REGENERATE]
+prop_9060933de614c4a366a21991 -> learning_plan [REGENERATE]
+prop_9060933de614c4a366a21991 -> course_requirements [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> course_outline [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> course_outcomes [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> continuous_quality_improvement_measures [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> course_assessment_measures [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> suggested_additional_references [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> grading_system [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> course_requirements [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> learning_plan [REGENERATE]
+prop_2d1be139ebd37c762e13e1f7 -> alignment_assessment_tasks [REGENERATE]
+prop_dfb86c1c7be4c80bf634c439 -> suggested_additional_references [REFINE]
+prop_3a22a237ddb5bbaab1a0e7ec -> learning_plan [REFINE]
+prop_7a5fb5c4f943d043e0ceca02 -> learning_plan [REGENERATE]
+prop_32eacd22224e8ded9baa9f58 -> course_outcomes [REFINE]

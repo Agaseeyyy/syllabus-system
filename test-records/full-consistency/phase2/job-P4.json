@@ -1,0 +1,497 @@
+{
+  "label": "P4",
+  "jobId": "b51e1404e0141a0aa1735df8",
+  "submittedWallClock": "2026-11-21T04:09:07.557Z",
+  "terminalWallClock": "2026-11-21T04:09:07.767Z",
+  "durationMs": 210,
+  "firstPollMs": 210,
+  "body": {
+    "id": "b51e1404e0141a0aa1735df8",
+    "status": "done",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "result": {
+      "mode": "section",
+      "suggestion": {
+        "suggested_additional_references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Lewis et al. 2024. Mobile IP. Ed-Tech Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13260.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Fincher, Sally. 2023. Computer science education. Routledge, Taylor &amp; Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831.</span></p></li></ul>"
+      },
+      "contractVersion": 3,
+      "proposal": {
+        "proposalId": "prop_dfb86c1c7be4c80bf634c439",
+        "syllabusId": "cmwpu9vpe0001qsse6ebwghd8",
+        "actorId": "usr_qa_instructor",
+        "requestId": "087ec365-87de-40b7-b903-6a65a043916a",
+        "baseUpdatedAt": "2026-11-21T03:53:31.824Z",
+        "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+        "templateHash": "bd32f79fe823cac4",
+        "courseHash": "0c2dd1191341fd6d",
+        "contextHash": "a2e544435a759cbc",
+        "promptVersion": "2.0",
+        "contractVersion": 3,
+        "requiresClarification": false,
+        "clarificationPrompt": null,
+        "groups": [
+          {
+            "id": "group_1",
+            "operation": "REFINE",
+            "targetSection": "suggested_additional_references",
+            "authorization": {
+              "mode": "document_operations",
+              "targetSection": "suggested_additional_references",
+              "definition": {
+                "name": "suggested_additional_references",
+                "label": "Suggested Additional References",
+                "locked": false,
+                "source": {
+                  "blockId": "p_308",
+                  "bodyIndex": 19,
+                  "endBlockId": "p_330",
+                  "endBodyIndex": 43,
+                  "regionTables": [],
+                  "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+                  "replacedParagraphs": [
+                    "p_309",
+                    "p_310",
+                    "p_311",
+                    "p_312",
+                    "p_313",
+                    "p_314",
+                    "p_315",
+                    "p_316",
+                    "p_317",
+                    "p_318",
+                    "p_319",
+                    "p_320",
+                    "p_321",
+                    "p_322",
+                    "p_323",
+                    "p_324",
+                    "p_325",
+                    "p_326",
+                    "p_327",
+                    "p_328",
+                    "p_329",
+                    "p_330"
+                  ]
+                },
+                "binding": "references",
+                "aiConfig": {
+                  "enabled": true
+                },
+                "richText": true,
+                "semantic": {
+                  "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "valueSource": "user",
+                "autoNumbered": false,
+                "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+                "resourceContent": "references",
+                "referencePurpose": "additional"
+              },
+              "operations": [
+                {
+                  "kind": "insert_text",
+                  "targetId": "target_7eb2cdab37d251f6004fe8c155f3e17f",
+                  "selectionIds": [],
+                  "anchorId": null,
+                  "position": "after",
+                  "findText": null,
+                  "mark": null,
+                  "listType": null,
+                  "count": 1,
+                  "instruction": "Insert one new list item after the existing third entry, containing the canonical citation for the selected book: Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831. Preserve the existing 'Books' heading and all three existing entries unchanged; do not add styling or marks.",
+                  "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                  "dependsOn": []
+                }
+              ],
+              "constraints": {
+                "termWeeks": 19
+              }
+            },
+            "changes": {
+              "values": [
+                {
+                  "operationId": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                  "value": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Lewis et al. 2024. Mobile IP. Ed-Tech Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13260.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Fincher, Sally. 2023. Computer science education. Routledge, Taylor &amp; Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831.</span></p></li></ul>"
+                }
+              ]
+            },
+            "metadata": {
+              "citationRequest": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": 1,
+                "countMode": "add",
+                "generalReadingTitles": []
+              },
+              "referenceEvidence": [
+                {
+                  "title": "Computer science education.",
+                  "refId": "B707e0dd200451c91b20ec4c8859565a61950fc49e737b35f01d26d944ae60537",
+                  "bookId": "cmtsgcsir00ancz8kn18viivr",
+                  "sourceTags": [
+                    "CSPC_LIBRARY"
+                  ],
+                  "citation": "Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831.",
+                  "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831",
+                  "isKoha": true,
+                  "year": 2023,
+                  "operationId": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                  "sourceType": "catalog",
+                  "renderedCitation": "Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831."
+                }
+              ],
+              "contextReadKeys": [
+                "course_title",
+                "semester_academic_year",
+                "degree_program",
+                "course_code",
+                "course_title_2",
+                "credit_units",
+                "contact_hours_lec",
+                "contact_hours_lab",
+                "prerequisites",
+                "course_description",
+                "grading_computation",
+                "program_chair_name",
+                "dean_name",
+                "program_outcomes",
+                "course_outcomes",
+                "course_outline",
+                "course_requirements",
+                "grading_system",
+                "learning_plan",
+                "_courseSdgIds"
+              ],
+              "operations": [
+                {
+                  "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                  "kind": "insert_text",
+                  "targetId": "target_7eb2cdab37d251f6004fe8c155f3e17f",
+                  "instruction": "Insert one new list item after the existing third entry, containing the canonical citation for the selected book: Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831. Preserve the existing 'Books' heading and all three existing entries unchanged; do not add styling or marks.",
+                  "dependsOn": [],
+                  "location": {
+                    "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                    "before": {
+                      "rowId": null,
+                      "field": null,
+                      "path": [
+                        2,
+                        2
+                      ]
+                    },
+                    "after": {
+                      "rowId": null,
+                      "field": null,
+                      "path": [
+                        2,
+                        3
+                      ]
+                    }
+                  }
+                }
+              ],
+              "inputHash": "5577dd39aeeea633",
+              "sdgMappings": []
+            },
+            "baseline": {
+              "hashVersion": 2,
+              "targetHash": "246320938f8af437",
+              "dependencyHashes": {
+                "course_title": "6e7dd0c50040e1fa",
+                "semester_academic_year": "0b5b0f5360ea7256",
+                "degree_program": "21c927715c6b2735",
+                "course_code": "a7352c67ea5537b4",
+                "course_title_2": "a914da614472a18e",
+                "credit_units": "a4aab3f1f08004e9",
+                "contact_hours_lec": "a4aab3f1f08004e9",
+                "contact_hours_lab": "98089e6d36f78e97",
+                "prerequisites": "c44e6dd700593104",
+                "course_description": "ea2d2630e0f1af10",
+                "grading_computation": "ea1de38acb2451bf",
+                "program_chair_name": "066c08e194180e8a",
+                "dean_name": "326bb30aeb290326",
+                "program_outcomes": "d6cd3632bdb80810",
+                "course_outcomes": "6b133cd95908b9cb",
+                "course_outline": "45306f40b7f0f238",
+                "course_requirements": "eb8dd6f4a9ebe26d",
+                "grading_system": "ccc4dfe46a6d6e4a",
+                "learning_plan": "d5d67008761201ad",
+                "_courseSdgIds": "afee6685d7f36b47"
+              }
+            },
+            "constraints": {
+              "termWeeks": 19
+            },
+            "contractVersion": 3
+          }
+        ],
+        "expiresAt": "2026-11-21T04:39:07.297Z",
+        "createdAt": "2026-11-21T04:09:07.297Z",
+        "status": "PROPOSED",
+        "validationErrors": []
+      }
+    },
+    "proposal": {
+      "proposalId": "prop_dfb86c1c7be4c80bf634c439",
+      "syllabusId": "cmwpu9vpe0001qsse6ebwghd8",
+      "actorId": "usr_qa_instructor",
+      "requestId": "087ec365-87de-40b7-b903-6a65a043916a",
+      "baseUpdatedAt": "2026-11-21T03:53:31.824Z",
+      "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0c2dd1191341fd6d",
+      "contextHash": "a2e544435a759cbc",
+      "promptVersion": "2.0",
+      "contractVersion": 3,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "suggested_additional_references",
+          "authorization": {
+            "mode": "document_operations",
+            "targetSection": "suggested_additional_references",
+            "definition": {
+              "name": "suggested_additional_references",
+              "label": "Suggested Additional References",
+              "locked": false,
+              "source": {
+                "blockId": "p_308",
+                "bodyIndex": 19,
+                "endBlockId": "p_330",
+                "endBodyIndex": 43,
+                "regionTables": [],
+                "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+                "replacedParagraphs": [
+                  "p_309",
+                  "p_310",
+                  "p_311",
+                  "p_312",
+                  "p_313",
+                  "p_314",
+                  "p_315",
+                  "p_316",
+                  "p_317",
+                  "p_318",
+                  "p_319",
+                  "p_320",
+                  "p_321",
+                  "p_322",
+                  "p_323",
+                  "p_324",
+                  "p_325",
+                  "p_326",
+                  "p_327",
+                  "p_328",
+                  "p_329",
+                  "p_330"
+                ]
+              },
+              "binding": "references",
+              "aiConfig": {
+                "enabled": true
+              },
+              "richText": true,
+              "semantic": {
+                "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+                "role": "references",
+                "confirmed": true
+              },
+              "valueSource": "user",
+              "autoNumbered": false,
+              "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+              "resourceContent": "references",
+              "referencePurpose": "additional"
+            },
+            "operations": [
+              {
+                "kind": "insert_text",
+                "targetId": "target_7eb2cdab37d251f6004fe8c155f3e17f",
+                "selectionIds": [],
+                "anchorId": null,
+                "position": "after",
+                "findText": null,
+                "mark": null,
+                "listType": null,
+                "count": 1,
+                "instruction": "Insert one new list item after the existing third entry, containing the canonical citation for the selected book: Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831. Preserve the existing 'Books' heading and all three existing entries unchanged; do not add styling or marks.",
+                "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                "dependsOn": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            }
+          },
+          "changes": {
+            "values": [
+              {
+                "operationId": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                "value": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Lewis et al. 2024. Mobile IP. Ed-Tech Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13260.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Fincher, Sally. 2023. Computer science education. Routledge, Taylor &amp; Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831.</span></p></li></ul>"
+              }
+            ]
+          },
+          "metadata": {
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": 1,
+              "countMode": "add",
+              "generalReadingTitles": []
+            },
+            "referenceEvidence": [
+              {
+                "title": "Computer science education.",
+                "refId": "B707e0dd200451c91b20ec4c8859565a61950fc49e737b35f01d26d944ae60537",
+                "bookId": "cmtsgcsir00ancz8kn18viivr",
+                "sourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "citation": "Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831.",
+                "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831",
+                "isKoha": true,
+                "year": 2023,
+                "operationId": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                "sourceType": "catalog",
+                "renderedCitation": "Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831."
+              }
+            ],
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "operations": [
+              {
+                "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                "kind": "insert_text",
+                "targetId": "target_7eb2cdab37d251f6004fe8c155f3e17f",
+                "instruction": "Insert one new list item after the existing third entry, containing the canonical citation for the selected book: Fincher, Sally. 2023. Computer science education. Routledge, Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27831. Preserve the existing 'Books' heading and all three existing entries unchanged; do not add styling or marks.",
+                "dependsOn": [],
+                "location": {
+                  "id": "op_9fe53075-bc0f-44cc-83aa-8092cc65f24a",
+                  "before": {
+                    "rowId": null,
+                    "field": null,
+                    "path": [
+                      2,
+                      2
+                    ]
+                  },
+                  "after": {
+                    "rowId": null,
+                    "field": null,
+                    "path": [
+                      2,
+                      3
+                    ]
+                  }
+                }
+              }
+            ],
+            "inputHash": "5577dd39aeeea633",
+            "sdgMappings": []
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "246320938f8af437",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "0b5b0f5360ea7256",
+              "degree_program": "21c927715c6b2735",
+              "course_code": "a7352c67ea5537b4",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "prerequisites": "c44e6dd700593104",
+              "course_description": "ea2d2630e0f1af10",
+              "grading_computation": "ea1de38acb2451bf",
+              "program_chair_name": "066c08e194180e8a",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "d6cd3632bdb80810",
+              "course_outcomes": "6b133cd95908b9cb",
+              "course_outline": "45306f40b7f0f238",
+              "course_requirements": "eb8dd6f4a9ebe26d",
+              "grading_system": "ccc4dfe46a6d6e4a",
+              "learning_plan": "d5d67008761201ad",
+              "_courseSdgIds": "afee6685d7f36b47"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-21T04:39:07.297Z",
+      "createdAt": "2026-11-21T04:09:07.297Z",
+      "status": "PROPOSED",
+      "validationErrors": []
+    },
+    "contractVersion": 3,
+    "progress": {
+      "steps": [
+        "update"
+      ],
+      "done": [
+        "update"
+      ],
+      "current": null,
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-21T04:08:58.234Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-21T04:09:03.109Z",
+        "type": "authorized",
+        "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+      },
+      {
+        "at": "2026-11-21T04:09:07.266Z",
+        "type": "operation_ready",
+        "message": "1 operation(s) validated in Suggested Additional References."
+      },
+      {
+        "at": "2026-11-21T04:09:07.351Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ],
+    "_httpStatus": 200,
+    "_elapsedMs": 210
+  }
+}

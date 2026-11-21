@@ -1,0 +1,342 @@
+{
+  "label": "E4",
+  "jobId": "33488b71fab1857f7118bf6d",
+  "terminalStatus": "done",
+  "durationMs": 128877,
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "requiresClarification": null,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "chunk_done: Generated \"outcomes\" in 4s.",
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "chunk_done: Generated \"outcomes\" in 10s.",
+    "chunk_done: Generated \"scheduled_blocks\" in 20s (10 library lookups).",
+    "citation_proposals: The block draft proposed source bindings and content labels for 1 learning plan(s) against 140 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 12 block(s) did not account for every co",
+    "grounding_gap: Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 12 short content item(s) - 8 distinct record(s), 12 pair(s), 3",
+    "citation_reuse: Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 7714ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 8217ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on",
+    "citation_plan: Component-level citation planning: 5 complete, 0 partial, 7 without support, 7 uncovered component(s). Searches: 0 campus, 0 backup; 15 evidence pair(s). Assessment calls: 7/32; elapsed 11s/240s.",
+    "grounding_gap: Additional references 'suggested_additional_references' need review: 5/6 identified campus books and 3/5 recent books. Tools and institutional resources were not counted as books.",
+    "chunk_done: Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved.",
+    "chunk_done: Generated \"learning_plan_detail\" in 4s.",
+    "chunk_done: Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation.",
+    "chunk_done: Generated \"assessment\" in 9s.",
+    "done: Draft completed."
+  ],
+  "weekGapDiagnostics": null,
+  "proposalId": "prop_227988a780b51bf606d678bb",
+  "proposalStatus": "PROPOSED",
+  "groupCount": 9,
+  "targetKeys": [
+    {
+      "id": "group_1",
+      "section": "suggested_additional_references",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_2",
+      "section": "course_assessment_measures",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_3",
+      "section": "continuous_quality_improvement_measures",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_4",
+      "section": "course_outcomes",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_5",
+      "section": "course_outline",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_6",
+      "section": "alignment_assessment_tasks",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_7",
+      "section": "learning_plan",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_8",
+      "section": "course_requirements",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_9",
+      "section": "grading_system",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    }
+  ],
+  "unfulfilledFacets": [],
+  "proposalClarification": null,
+  "checks": {
+    "objectObject": [],
+    "booksCanonical": [
+      {
+        "path": "result.suggested_additional_references",
+        "strongBooks": true,
+        "ulListStyle": true,
+        "li": true,
+        "plainNewlineOnly": false,
+        "len": 1576
+      }
+    ],
+    "rubricShape": [
+      {
+        "path": "result.course_assessment_measures",
+        "table": true,
+        "th": true,
+        "centeredCells": 28,
+        "strong": 22,
+        "len": 9275
+      }
+    ],
+    "weeklyRefs": [
+      {
+        "path": "changes[6][0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 158,
+        "sample": "Ledin, Jim. 2020. Modern computer architecture and organization. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=12241."
+      },
+      {
+        "path": "changes[6][2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 156,
+        "sample": "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+      },
+      {
+        "path": "changes[6][3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 192,
+        "sample": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+      },
+      {
+        "path": "changes[6][4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 152,
+        "sample": "Kuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580."
+      },
+      {
+        "path": "changes[6][5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 166,
+        "sample": "Rains, Tim. 2023. Cybersecurity threats, malware trends, and strategies. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29302."
+      },
+      {
+        "path": "changes[6][6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][12].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][13].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 158,
+        "sample": "Ledin, Jim. 2020. Modern computer architecture and organization. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=12241."
+      },
+      {
+        "path": "result.learning_plan[2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 156,
+        "sample": "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+      },
+      {
+        "path": "result.learning_plan[3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 192,
+        "sample": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+      },
+      {
+        "path": "result.learning_plan[4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 152,
+        "sample": "Kuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580."
+      },
+      {
+        "path": "result.learning_plan[5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 166,
+        "sample": "Rains, Tim. 2023. Cybersecurity threats, malware trends, and strategies. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29302."
+      },
+      {
+        "path": "result.learning_plan[6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[12].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[13].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      }
+    ]
+  }
+}

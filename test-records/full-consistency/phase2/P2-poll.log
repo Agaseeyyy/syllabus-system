@@ -1,0 +1,11 @@
+{
+  "label": "P2",
+  "jobId": "a6952ce0e07296987a1dd189",
+  "status": "done",
+  "durationMs": 2182,
+  "eventCount": 4,
+  "hasProposal": true,
+  "weekGapDiagnostics": null,
+  "clarificationKind": null,
+  "clarificationAction": null
+}

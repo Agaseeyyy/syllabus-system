@@ -1,0 +1,233 @@
+{
+  "label": "E2",
+  "jobId": "a3efd6d725afd3474c374c5a",
+  "terminalStatus": "done",
+  "durationMs": 26910,
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "requiresClarification": null,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "grounding_gap: Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Tried 14 retained and 9 post-block shared candidate/component pair(s); 5 and 1 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "citation_timing: Discovery batches: 2297ms wall time; assessment model calls: 12829ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 8 summing 8976ms path time (title 3767ms, vector 5951ms, description ",
+    "citation_plan: Component-level citation planning: 6 complete, 0 partial, 0 without support, 4 uncovered component(s). Searches: 4 campus, 4 backup; 31 evidence pair(s). Assessment calls: 8/32; elapsed 16s/240s.",
+    "done: Draft completed."
+  ],
+  "weekGapDiagnostics": null,
+  "proposalId": "prop_0020867c29db16b4987f354c",
+  "proposalStatus": "PROPOSED",
+  "groupCount": 1,
+  "targetKeys": [
+    {
+      "id": "group_1",
+      "section": "learning_plan",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    }
+  ],
+  "unfulfilledFacets": [],
+  "proposalClarification": null,
+  "checks": {
+    "objectObject": [],
+    "booksCanonical": null,
+    "rubricShape": [],
+    "weeklyRefs": [
+      {
+        "path": "changes[0][0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[0][1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "changes[0][2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "changes[0][3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[0][4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 207,
+        "sample": "Pomperada, Jake Rodriguez. 2022. Introduction to computer programming with java. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32656."
+      },
+      {
+        "path": "changes[0][5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "changes[0][6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[0][7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[0][8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 150,
+        "sample": "Bansal, S.K. 2023. Internet and web designing. APH Publishing Corporation. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31317."
+      },
+      {
+        "path": "changes[0][9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[0][10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Palani, Narayanan. 2023. The web accessibility project. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30513."
+      },
+      {
+        "path": "changes[0][11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "result.learning_plan[2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "result.learning_plan[3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 207,
+        "sample": "Pomperada, Jake Rodriguez. 2022. Introduction to computer programming with java. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32656."
+      },
+      {
+        "path": "result.learning_plan[5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+      },
+      {
+        "path": "result.learning_plan[6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 150,
+        "sample": "Bansal, S.K. 2023. Internet and web designing. APH Publishing Corporation. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31317."
+      },
+      {
+        "path": "result.learning_plan[9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 142,
+        "sample": "Palani, Narayanan. 2023. The web accessibility project. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30513."
+      },
+      {
+        "path": "result.learning_plan[11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      }
+    ]
+  }
+}

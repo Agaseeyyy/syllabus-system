@@ -1,0 +1,311 @@
+{
+  "label": "E7",
+  "jobId": "36869c605f935beff8f2b93b",
+  "terminalStatus": "done",
+  "durationMs": 158204,
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "requiresClarification": null,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "chunk_done: Generated \"outcomes\" in 8s.",
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "chunk_done: Generated \"outcomes\" in 16s.",
+    "chunk_done: Generated \"scheduled_blocks\" in 23s (10 library lookups).",
+    "citation_proposals: The block draft proposed source bindings and content labels for 1 learning plan(s) against 139 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con",
+    "citation_selection: Final selection refused 14 supported source(s) with uncovered edges (additions_disallowed 14). Examples: additions_disallowed: Computer fundamentals; additions_disallowed: Introduction to computer programming with java; additions_disallowed: Professionals and careers in computer science and technolo",
+    "grounding_gap: Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Reviewed 25 proposed source/exercise pair(s) from 10 content item(s) in the draft's own catalog lookups (16 component(s) supported; 5 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 4 short content item(s) - 2 distinct record(s), 4 pair(s), ",
+    "citation_reuse: Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 8191ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 13379ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o",
+    "citation_plan: Component-level citation planning: 2 complete, 0 partial, 3 without support, 8 uncovered component(s). Searches: 0 campus, 0 backup; 32 evidence pair(s). Assessment calls: 8/32; elapsed 20s/240s.",
+    "grounding_gap: Additional references 'suggested_additional_references' need review: 1/6 identified campus books and 1/5 recent books. Tools and institutional resources were not counted as books.",
+    "chunk_done: Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved.",
+    "chunk_done: Generated \"learning_plan_detail\" in 3s.",
+    "chunk_done: Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation.",
+    "chunk_done: Generated \"assessment\" in 8s.",
+    "done: Draft completed."
+  ],
+  "weekGapDiagnostics": null,
+  "proposalId": "prop_9060933de614c4a366a21991",
+  "proposalStatus": "PROPOSED",
+  "groupCount": 9,
+  "targetKeys": [
+    {
+      "id": "group_1",
+      "section": "suggested_additional_references",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_2",
+      "section": "course_assessment_measures",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_3",
+      "section": "continuous_quality_improvement_measures",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_4",
+      "section": "course_outcomes",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_5",
+      "section": "course_outline",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_6",
+      "section": "alignment_assessment_tasks",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_7",
+      "section": "learning_plan",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_8",
+      "section": "course_requirements",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    },
+    {
+      "id": "group_9",
+      "section": "grading_system",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    }
+  ],
+  "unfulfilledFacets": [],
+  "proposalClarification": null,
+  "checks": {
+    "objectObject": [],
+    "booksCanonical": [
+      {
+        "path": "result.suggested_additional_references",
+        "strongBooks": true,
+        "ulListStyle": true,
+        "li": true,
+        "plainNewlineOnly": false,
+        "len": 475
+      }
+    ],
+    "rubricShape": [
+      {
+        "path": "result.course_assessment_measures",
+        "table": true,
+        "th": true,
+        "centeredCells": 28,
+        "strong": 22,
+        "len": 8263
+      }
+    ],
+    "weeklyRefs": [
+      {
+        "path": "changes[6][0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 131,
+        "sample": "Wyatt, Dariel. 2024. Computer security. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28015."
+      },
+      {
+        "path": "changes[6][4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 131,
+        "sample": "Wyatt, Dariel. 2024. Computer security. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28015."
+      },
+      {
+        "path": "changes[6][6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "changes[6][11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[0].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[1].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[2].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[3].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 131,
+        "sample": "Wyatt, Dariel. 2024. Computer security. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28015."
+      },
+      {
+        "path": "result.learning_plan[4].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[5].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 131,
+        "sample": "Wyatt, Dariel. 2024. Computer security. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28015."
+      },
+      {
+        "path": "result.learning_plan[6].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[7].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[8].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[9].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[10].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      },
+      {
+        "path": "result.learning_plan[11].references",
+        "hasBlankLine": false,
+        "citationCount": 0,
+        "duplicateCitations": [],
+        "len": 0,
+        "sample": ""
+      }
+    ]
+  }
+}

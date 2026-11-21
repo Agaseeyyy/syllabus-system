@@ -1,0 +1,38 @@
+{
+  "label": "P2",
+  "jobId": "a6952ce0e07296987a1dd189",
+  "terminalStatus": "done",
+  "durationMs": 2182,
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "requiresClarification": null,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within course_outcomes; preserve unrelated content and managed values.",
+    "operation_ready: 10 operation(s) validated in Course Outcomes.",
+    "done: Draft completed."
+  ],
+  "weekGapDiagnostics": null,
+  "proposalId": "prop_32eacd22224e8ded9baa9f58",
+  "proposalStatus": "PROPOSED",
+  "groupCount": 1,
+  "targetKeys": [
+    {
+      "id": "group_1",
+      "section": "course_outcomes",
+      "operation": "REFINE",
+      "contractVersion": 3
+    }
+  ],
+  "unfulfilledFacets": [],
+  "proposalClarification": null,
+  "checks": {
+    "objectObject": [],
+    "booksCanonical": null,
+    "rubricShape": [],
+    "weeklyRefs": []
+  }
+}

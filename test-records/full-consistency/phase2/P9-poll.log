@@ -1,0 +1,21 @@
+{
+  "label": "P9",
+  "jobId": "c0c5f35cc80d5aceb2fd4701",
+  "status": "failed",
+  "durationMs": 147,
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The request targets suggested_additional_references, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "eventCount": 3,
+  "hasProposal": false,
+  "weekGapDiagnostics": null,
+  "clarificationKind": "scope_conflict",
+  "clarificationAction": {
+    "type": "scope_conflict",
+    "requestedKeys": [
+      "suggested_additional_references"
+    ],
+    "currentSelection": [
+      "learning_plan"
+    ]
+  }
+}
