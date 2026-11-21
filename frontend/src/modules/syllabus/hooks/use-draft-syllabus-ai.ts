@@ -655,6 +655,9 @@ export function useDraftSyllabusAi({
    * current draft and clears both clarification states (no PATCH persistence
    * needed — there is no proposal). Books are preserved by runGenerate's
    * targetBooks default. Busy state is enforced by the disabled buttons.
+   * §73: a section_choice button is that same rerun with includeKeys set to the
+   * single chosen section, so the chosen week maps to a bounded segment run on
+   * the current draft baseline (baseUpdatedAt is read by runGenerate as usual).
    */
   const resolveTerminalClarification = useCallback((choice: TerminalClarificationChoice) => {
     const rerun = buildTerminalClarificationRerun(choice, latestRequest);

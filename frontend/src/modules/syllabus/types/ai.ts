@@ -64,7 +64,7 @@ export type CopilotGenerateOptions = {
 // proposal-based class) stays at exactly three options. Absent/unknown kind
 // renders the plain alert text exactly as before (backward compatible).
 // ---------------------------------------------------------------------------
-export type TerminalClarificationKind = "full_mode_conflict" | "scope_conflict";
+export type TerminalClarificationKind = "full_mode_conflict" | "scope_conflict" | "section_choice";
 
 export type FullModeConflictAction = {
   type: "full_mode_conflict";
@@ -82,9 +82,22 @@ export type ScopeConflictAction = {
   currentSelection: string[];
 };
 
+/**
+ * §73: a named week that exists in more than one mapped section. The backend
+ * sends the candidate keys + human labels and the original instruction; each
+ * button reruns that instruction bounded to exactly one chosen section.
+ */
+export type SectionChoiceAction = {
+  type: "section_choice";
+  instruction: string | null;
+  options: Array<{ key: string; label: string }>;
+  message?: string;
+};
+
 export type TerminalClarificationAction =
   | FullModeConflictAction
-  | ScopeConflictAction;
+  | ScopeConflictAction
+  | SectionChoiceAction;
 
 export type TerminalClarification = {
   kind: TerminalClarificationKind;
@@ -94,7 +107,8 @@ export type TerminalClarification = {
 /** A resolved choice: the intent is what the rerun semantics dispatch on. */
 export type TerminalClarificationChoice =
   | { kind: "full_mode_conflict"; intent: "narrow" | "full"; action: FullModeConflictAction }
-  | { kind: "scope_conflict"; intent: "change_selection" | "add_to_selection"; action: ScopeConflictAction };
+  | { kind: "scope_conflict"; intent: "change_selection" | "add_to_selection"; action: ScopeConflictAction }
+  | { kind: "section_choice"; intent: "select_section"; action: SectionChoiceAction; optionKey: string };
 
 // Structured follow-up carried on a proposal whose weekly citation request was
 // only partly fulfilled. Its shape and closed option enum come from the shared

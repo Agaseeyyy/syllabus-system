@@ -76,6 +76,27 @@ function TerminalClarificationChoices({
 }) {
   if (!isKnownTerminalClarification(clarification)) return null;
   const { kind, action } = clarification;
+  // §73: a neutral section choice can offer any number of mapped sections.
+  // Each button is the same instruction rebounded to one section; no other
+  // terminal surface (progress, red failure) is rendered alongside it.
+  if (kind === "section_choice" && action.type === "section_choice") {
+    return (
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose the section that contains this week">
+        {action.options.map(option => (
+          <Button
+            key={option.key}
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            className="h-auto min-h-7 shrink whitespace-normal text-left"
+            onClick={() => onResolve({ kind, intent: "select_section", action, optionKey: option.key })}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+    );
+  }
   const labels = terminalClarificationLabels(kind, action);
   let choices: TerminalClarificationChoice[];
   if (kind === "full_mode_conflict" && action.type === "full_mode_conflict") {

@@ -129,6 +129,12 @@ function sectionCatalog(structure, currentContents) {
       kind: Array.isArray(entry.fields) ? "table" : "field",
       populated: hasContent(currentContents?.[entry.name], findStructureEntry(structure, entry.name)),
       editableFieldRoles: fields.map(field => field.semantic?.role ?? field.binding).filter(Boolean),
+      // §73: candidate detection for week binding reads the CATALOGUE's mapped
+      // week field (confirmed role or explicit binding), the same signal the
+      // row resolver uses. Content shape (hasWeekRows) and incidental prose
+      // columns (requirement_timeframe) must never nominate a week target.
+      weekBinding: fields.some(field =>
+        (field.semantic?.confirmed && field.semantic.role === "week_range") || field.binding === "week_range"),
       // Named so the classifier can limit work to a column inside a section;
       // only editable columns are offered, and only their labels.
       editableFields: fields.filter(field => isAiEditableTemplateField(field, entry))
@@ -181,6 +187,24 @@ function isScheduleSection(section) {
     section.editableFieldRoles.includes("requirement_timeframe");
 }
 
+// §73 — WEEK-BINDING candidates are sections with a MAPPED week field. This is
+// deliberately NOT isScheduleSection(): a schedule can be declared by row shape
+// or by a requirement_timeframe column, and neither owns a named-week edit.
+// The shipped template therefore yields exactly course_outline + learning_plan;
+// course_requirements stays in schedule rebuilds but never in week binding.
+function isWeekBindingCandidate(section) {
+  return section?.weekBinding === true || section?.editableFieldRoles?.includes("week_range") === true;
+}
+
+function sectionChoiceLabel(section) {
+  const identifier = String(section?.semanticRole || section?.key || section?.label || "")
+    .replace(/^(?:[ivxlcdm]+\.?\s+|\d+[.)]?\s+)/, "")
+    .replace(/[_-]+/g, " ")
+    .toLowerCase()
+    .trim();
+  return identifier.replace(/\b\w/g, character => character.toUpperCase()) || String(section?.key ?? "section");
+}
+
 // Does the instructor's own phrase name this section? Used to tell an explicit
 // target ("the course outline") from a guess the classifier made for a request
 // that only cites weeks or content ("add a row after week 4").
@@ -227,20 +251,22 @@ function instructionNamesSection(instruction, section) {
 }
 
 /**
- * §72 — deterministic, selection-aware binding of the request's effective
+ * §72/§73 — deterministic, selection-aware binding of the request's effective
  * target. The classifier only supplies semantics; the instructor's own words
- * and selection own the scope.
+ * and selection own the scope. Week candidates are enumerated from the EDITABLE
+ * catalogue by a MAPPED week field, never by content shape.
  *
+ * Rule order:
  *  1. an explicitly NAMED section ("course outline", "learning plan",
  *     "references") wins — even when the classifier guessed another section;
- *  2. a week (with optional "topic"/"content"/"entry") but no named section
- *     binds to the currently selected week-bearing section, never to another
- *     week-bearing table just because the word "topic" appears;
- *  3. with no selection, a week-only request prefers the learning plan (that
- *     is where weeks live); only a genuine tie (two selected week-bearing
- *     sections, or two with no learning plan and no selection) is ambiguous.
+ *  2. exactly one week-binding candidate → use it, with no ask;
+ *  3. multiple candidates + exactly one selected → use the selected one;
+ *  4. multiple candidates + more than one selected → neutral section_choice;
+ *  5. multiple candidates + no selection → neutral section_choice (NO silent
+ *     learning_plan default);
+ *  6. no candidate → the classifier decides unchanged.
  *
- * @returns {{basis: "named_section"|"week_selected"|"week_default"|"week_ambiguous"|"classifier", keys: string[], ambiguous: boolean}}
+ * @returns {{basis: "named_section"|"week_selected"|"week_default"|"week_ambiguous"|"classifier", keys: string[], ambiguous: boolean, candidates?: Array<{key: string, label: string}>}}
  */
 function resolveInstructionBinding({ instruction, facts, targetKeys = [], explicitSections = [], sections = [] }) {
   const available = new Set(sections.map(section => section.key));
@@ -257,18 +283,32 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
   ]).filter(key => available.has(key));
   if (named.length > 0) return { basis: "named_section", keys: named, ambiguous: false };
 
-  if (facts.targetWeeks.length > 0) {
-    const weekBearing = unique(facts.targetWeeks.map(target => target.key)).filter(key => available.has(key));
-    const selectedWeekBearing = weekBearing.filter(key => explicitSections.includes(key));
-    if (selectedWeekBearing.length === 1) return { basis: "week_selected", keys: selectedWeekBearing, ambiguous: false };
-    if (selectedWeekBearing.length > 1) return { basis: "week_ambiguous", keys: selectedWeekBearing, ambiguous: true };
-    const learningPlan = weekBearing.find(key => sections.find(section => section.key === key)?.semanticRole === "learning_plan");
-    if (learningPlan) return { basis: "week_default", keys: [learningPlan], ambiguous: false };
-    if (weekBearing.length === 1) return { basis: "week_default", keys: weekBearing, ambiguous: false };
-    return { basis: "week_ambiguous", keys: weekBearing, ambiguous: true };
+  // Week binding needs a named week that RESOLVES to mapped week rows. A
+  // whole-document regeneration, a vague edit, or a week with no matching row
+  // must never be turned into a section-choice question just because the
+  // template has week columns. Unresolved week prose keeps the classifier and
+  // the existing schedule-shape rules (e.g. adding a row to an empty plan).
+  if ((facts.targetWeeks ?? []).length === 0) {
+    return { basis: "classifier", keys: [...targetKeys], ambiguous: false };
   }
+  const catalogued = sections.filter(section => available.has(section.key) && isWeekBindingCandidate(section));
+  const weekKeys = unique((facts.targetWeeks ?? []).map(target => target.key)).filter(key => available.has(key));
+  // A named week that resolves to rows in only one of the candidates is already
+  // disambiguated by the data; a week that resolves in both keeps both options.
+  const resolved = weekKeys.length > 0
+    ? catalogued.filter(section => weekKeys.includes(section.key))
+    : catalogued;
+  const candidates = resolved.map(section => ({ key: section.key, label: sectionChoiceLabel(section) }));
 
-  return { basis: "classifier", keys: [...targetKeys], ambiguous: false };
+  if (candidates.length === 0) return { basis: "classifier", keys: [...targetKeys], ambiguous: false };
+  if (candidates.length === 1) {
+    return { basis: "week_default", keys: [candidates[0].key], ambiguous: false, candidates };
+  }
+  const selected = candidates.filter(candidate => explicitSections.includes(candidate.key));
+  if (selected.length === 1) {
+    return { basis: "week_selected", keys: [selected[0].key], ambiguous: false, candidates };
+  }
+  return { basis: "week_ambiguous", keys: candidates.map(candidate => candidate.key), ambiguous: true, candidates };
 }
 
 // Everything the request wants done to one section, derived from the resolved
@@ -565,6 +605,27 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // scope_conflict. The deterministic binding replaces that guess.
   const binding = resolveInstructionBinding({ instruction, facts, targetKeys, explicitSections, sections });
   if (binding.ambiguous) {
+    // §73: a named week that lives in more than one week-bound section is a
+    // NEUTRAL choice between peer sections, not a selection conflict. Two
+    // selections are no more authoritative than none here: the instructor must
+    // pick which mapped section the week belongs to.
+    if (binding.basis === "week_ambiguous") {
+      const refs = extractWeekReferences(instruction);
+      const weekPhrase = refs.length
+        ? refs.map(ref => ref.start === ref.end ? `Week ${ref.start}` : `Weeks ${ref.start}-${ref.end}`).join(", ")
+        : "That week";
+      const message = `${weekPhrase} exists in more than one section. Which did you mean?`;
+      return clarification(message, {
+        clarificationKind: "section_choice",
+        clarificationAction: {
+          type: "section_choice",
+          instruction: instruction ?? null,
+          options: binding.candidates.map(candidate => ({ ...candidate })),
+          message,
+        },
+        reasonCode: "SECTION_CHOICE",
+      });
+    }
     return clarification(
       `The instruction names a week but not a section. Select one of ${binding.keys.join(", ")} or name the section to update.`,
       {
@@ -726,21 +787,24 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     }
   }
 
-  // A week or row change that names no section is about the teaching schedule,
-  // not whichever week-bearing section the classifier happened to pick. Follow
-  // the learning plan when it is the only populated schedule candidate; an
-  // explicit "course outline" still wins because its own words named it.
+  // §73: the old fallback silently switched a week/row change to learning_plan
+  // whenever one was populated. That is gone. A deterministic binding already
+  // owns every request with resolved week rows; this last-resort shape hint
+  // only applies when NO week rows resolved and the CLASSIFIER left exactly one
+  // key. It may use the single week-bound candidate, but a tie stays unsettled
+  // (never a silent learning_plan pick).
   const rowStructural = raw?.action === "structural" && ["rows", "columns"].includes(raw?.structuralScope);
   const citesWeeks = extractWeekReferences(instruction).length > 0;
-  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1 && !selectionBound && binding.basis !== "named_section") {
+  if (facts.targetWeeks.length === 0 && binding.basis === "classifier" &&
+      (rowStructural || citesWeeks) && effectiveKeys.size === 1 && !selectionBound) {
     const [only] = effectiveKeys;
     const current = sections.find(section => section.key === only);
     const namedSection = (raw?.targets ?? []).some(target =>
       target.keys.includes(only) && phraseNamesSection(target.phrase, current ?? {}));
-    const learningPlan = sections.find(section =>
-      section.semanticRole === "learning_plan" && section.key !== only && section.populated && !excludedKeys.has(section.key));
-    if (!namedSection && current && current.semanticRole !== "learning_plan" && learningPlan) {
-      effectiveKeys = new Set([learningPlan.key]);
+    const candidates = sections.filter(section => isWeekBindingCandidate(section) && section.key !== only &&
+      section.populated && !excludedKeys.has(section.key));
+    if (!namedSection && current && candidates.length === 1) {
+      effectiveKeys = new Set([candidates[0].key]);
     }
   }
 

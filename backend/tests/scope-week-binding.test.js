@@ -77,14 +77,15 @@ function classification(overrides = {}) {
   };
 }
 
-async function resolve({ instruction, mode = "segment", includeKeys, strategyResponse }) {
+async function resolve({ instruction, mode = "segment", includeKeys, strategyResponse,
+  structureOverride = structure, contentsOverride = currentContents }) {
   return resolveRequestStrategy({
     instruction,
     mode,
     targetSection: undefined,
     includeKeys,
-    currentContents,
-    structure,
+    currentContents: contentsOverride,
+    structure: structureOverride,
     course: { title: "Networking 2", courseCode: "IT 316" },
     llmModel: {},
     callModel: async () => strategyResponse,
@@ -118,16 +119,105 @@ test("week-only + selected course_outline binds to the outline, not the plan", a
   assert.deepEqual(result.scopedRowIndices, { course_outline: [1] });
 });
 
-test("week-only + no selection defaults to the learning plan in full mode", async () => {
+test("week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan", async () => {
   const result = await resolve({
     instruction: "reword the topic for week 3",
     mode: "full",
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification, true);
+  assert.equal(result.reasonCode, "SECTION_CHOICE");
+  assert.equal(result.clarificationKind, "section_choice");
+  assert.equal(result.clarificationAction.type, "section_choice");
+  assert.equal(result.clarificationAction.instruction, "reword the topic for week 3");
+  assert.deepEqual(result.clarificationAction.options, [
+    { key: "course_outline", label: "Course Outline" },
+    { key: "learning_plan", label: "Learning Plan" },
+  ]);
+  assert.equal(result.clarificationAction.message, result.clarificationPrompt);
+  assert.match(result.clarificationPrompt, /Week 3 exists in more than one section\. Which did you mean\?/);
+  assert.equal(result.effectiveBinding, undefined, "an ask has no bound proposal scope");
+});
+
+test("week-only + two selected week sections is also a neutral section_choice (no silent learning_plan)", async () => {
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    includeKeys: ["course_outline", "learning_plan"],
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification, true);
+  assert.equal(result.clarificationKind, "section_choice");
+  assert.deepEqual(result.clarificationAction.options.map(option => option.key), ["course_outline", "learning_plan"]);
+});
+
+test("exactly one mapped week candidate binds directly with no ask", async () => {
+  const onlyPlan = {
+    ...structure,
+    sectionOrder: ["learning_plan", "course_outcomes"],
+    loops: structure.loops.filter(entry => entry.name === "learning_plan"),
+  };
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    mode: "full",
+    structureOverride: onlyPlan,
     strategyResponse: classification(),
   });
   assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
   assert.equal(result.effectiveBinding.basis, "week_default");
   assert.deepEqual(result.scopeKeys, ["learning_plan"]);
   assert.deepEqual(result.scopedRowIndices, { learning_plan: [1] });
+});
+
+test("course_requirements is excluded from week binding: it has requirement_timeframe, not a mapped week field", async () => {
+  const withRequirements = {
+    ...structure,
+    loops: [
+      ...structure.loops,
+      {
+        name: "course_requirements", label: "VI. COURSE REQUIREMENTS", aiConfig: { enabled: true },
+        semantic: { confirmed: true, role: "course_requirements" },
+        fields: [{
+          name: "requirement_timeframe", binding: "requirement_timeframe",
+          semantic: { confirmed: true, role: "requirement_timeframe" },
+        }],
+      },
+    ],
+  };
+  const withContents = {
+    ...currentContents,
+    course_requirements: [{ requirement_timeframe: "Week 3" }, { requirement_timeframe: "Week 5" }],
+  };
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    mode: "full",
+    structureOverride: withRequirements,
+    contentsOverride: withContents,
+    strategyResponse: classification(),
+  });
+  assert.equal(result.clarificationKind, "section_choice");
+  assert.deepEqual(result.clarificationAction.options, [
+    { key: "course_outline", label: "Course Outline" },
+    { key: "learning_plan", label: "Learning Plan" },
+  ], "requirement_timeframe prose must not nominate a third candidate");
+});
+
+test("no mapped week candidate leaves the classifier in charge", async () => {
+  const noWeeks = {
+    sectionOrder: ["course_outcomes"],
+    variables: structure.variables,
+    loops: [],
+  };
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    mode: "full",
+    structureOverride: noWeeks,
+    strategyResponse: classification({
+      targets: [{ phrase: "course outcomes", keys: ["course_outcomes"], fieldKeys: [] }],
+    }),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.effectiveBinding.basis, "classifier");
+  assert.deepEqual(result.scopeKeys, ["course_outcomes"]);
 });
 
 test("explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons", async () => {

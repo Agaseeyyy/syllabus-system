@@ -961,6 +961,9 @@ async function runSyllabusSuggestion(params) {
       // Absent fields = today's plain-text behavior (handoff §50).
       error.clarificationKind = requestStrategy.clarificationKind;
       error.clarificationAction = requestStrategy.clarificationAction;
+      // §73: a neutral section_choice travels with its own reasonCode so the
+      // terminal poll identifies the ask even without the structured card.
+      if (requestStrategy.reasonCode) error.reasonCode = requestStrategy.reasonCode;
       throw error;
     }
     if (requestedScope?.length) {

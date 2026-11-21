@@ -40,6 +40,17 @@ export function buildTerminalClarificationRerun(
   choice: TerminalClarificationChoice,
   latestRequest: string | null,
 ): TerminalClarificationRerun {
+  if (choice.kind === "section_choice") {
+    // §73: the SAME instruction, re-run as a segment bounded to the ONE section
+    // the instructor picked. Books/context and baseUpdatedAt are untouched:
+    // runGenerate preserves the panel's books and the current draft baseline.
+    const { instruction, options } = choice.action;
+    const chosen = options.find(option => option.key === choice.optionKey) ?? options[0];
+    return {
+      instruction: instruction ?? latestRequest ?? "",
+      runOptions: { includeKeys: chosen ? [chosen.key] : [choice.optionKey] },
+    };
+  }
   if (choice.kind === "full_mode_conflict") {
     const { routedKeys, instruction } = choice.action;
     if (choice.intent === "narrow") {
@@ -76,6 +87,13 @@ export function terminalClarificationLabels(
 
 export function isKnownTerminalClarification(value: TerminalClarification | null | undefined): boolean {
   if (!value || !value.action) return false;
-  return value.kind === value.action.type
-    && (value.kind === "full_mode_conflict" || value.kind === "scope_conflict");
+  if (value.kind !== value.action.type) return false;
+  if (value.kind === "full_mode_conflict" || value.kind === "scope_conflict") return true;
+  return value.kind === "section_choice"
+    && value.action.type === "section_choice"
+    && Array.isArray(value.action.options)
+    && value.action.options.length > 0
+    && value.action.options.every(option =>
+      typeof option?.key === "string" && option.key.length > 0
+      && typeof option?.label === "string" && option.label.length > 0);
 }
