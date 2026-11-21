@@ -86,7 +86,10 @@ const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GA
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
  * options.env sets flags per call, exactly as production reads them.
  */
-async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null } = {}) {
+async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null,
+  // §77 B: model the no-selection week add - not catalog-assisted, with the
+  // model's own (refusable) candidate book attached, no instructor selection.
+  catalogAssisted = true, noSelectionWeekAdd = false, selectedBooks = null, exclusiveBooks = false, priorityBookIds = [] } = {}) {
   const saved = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
   for (const key of ENV_KEYS) delete process.env[key];
   Object.assign(process.env, env);
@@ -140,8 +143,12 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
       requirements, referenceText: "", sourceMembership: "weekly", allowBibliographyAdditions: true,
       citationPolicy: POLICY, courseSubject: COURSE, catalogEvidence: storeWith(storeBooks),
       assessmentRun, decisionCache: assessmentRun.decisionCache, callModel,
-      catalogAssisted: true, proposedBindings, declaredBindings: declared, annotationTransport: "ok",
+      catalogAssisted, proposedBindings, declaredBindings: declared, annotationTransport: "ok",
       citationScope: "week",
+      ...(noSelectionWeekAdd ? { noSelectionWeekAdd: true } : {}),
+      ...(selectedBooks ? { selectedBooks } : {}),
+      ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
+      ...(priorityBookIds.length ? { priorityBookIds } : {}),
       ...(onEvent ? { onEvent } : {}),
     });
     return { outcome, searches, rows };
@@ -697,4 +704,84 @@ test("§70: proposed round is unchanged by the week-gap parallelism (flag on/off
   const after = on.outcome.summary.searchStats;
   assert.equal(after.proposedCandidates, before.proposedCandidates);
   assert.equal(after.proposedComponents, before.proposedComponents);
+});
+
+// ---------------------------------------------------------------------------
+// §77 B — no-selection, week-scoped citation add. The model's attached book is
+// a proposal (selectedBooks), not an instructor selection (priorityBookIds is
+// empty, exclusiveBooks false). The widened gate must fire, replay the same
+// deterministic top-K through the same assessor, and never force a citation.
+// ---------------------------------------------------------------------------
+
+const NO_SELECTION_ENV = { REFERENCE_WEEK_GAP_DISCOVERY: "true" };
+const NO_SELECTION_BASE = { env: NO_SELECTION_ENV, catalogAssisted: false, noSelectionWeekAdd: true };
+// The model-attached candidate in the live no-selection run carried an on-topic
+// evidence span and was refused by the evidence gate (catalog_title /
+// title_not_explicit) - so the week had sawCandidate=true and no support.
+const REFUSABLE_PROPOSAL = book("b_proposal", "Research methods in computing", [WEEK8_PHRASE]);
+
+test("§77 B: no-selection week add fires discovery and installs one supported citation", async () => {
+  const { outcome, searches } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    // The model attached a refusable generic book to the Week 6-7 cell.
+    selectedBooks: [REFUSABLE_PROPOSAL],
+    discovered: new Map([[WEEK8_PHRASE, ETHICS]]),
+  });
+  assert.ok(searches.length >= 1, "week-gap discovery ran for the no-selection add");
+  assert.ok(searches.some(search => search.query.includes("Professional Standards")), "week-scoped query");
+  assert.ok(outcome.summary.weekGapDiscovery.weeksAttempted >= 1);
+  assert.ok(outcome.summary.weekGapDiscovery.candidatesAdded >= 1);
+  const mapping = week8(outcome);
+  assert.ok(["complete", "partial"].includes(mapping.status), "the week is no longer empty");
+  assert.ok(mapping.assignments.length >= 1);
+  assert.ok(mapping.sources.some(source => source.title.includes("ethic")), "the supported discovered book was installed");
+  assert.equal(gapReason(mapping), null);
+  // Scoped to the requested week: no other row was touched.
+  assert.equal(outcome.mappings.some(item => item.rowIndex === 0), false);
+  assert.equal(outcome.mappings.some(item => item.rowIndex === 2), false);
+  assert.equal(outcome.mappings.find(item => item.rowIndex === 3).assignments.length, 0);
+});
+
+test("§77 B: unsupported week keeps its honest empty (no fabricated citation)", async () => {
+  const { outcome, searches } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    selectedBooks: [REFUSABLE_PROPOSAL],
+    discovered: new Map([[WEEK8_PHRASE, [OFFTOPIC]]]),
+    mode: "rejectAll",
+  });
+  assert.ok(searches.length >= 1, "discovery ran");
+  const mapping = week8(outcome);
+  assert.equal(mapping.assignments.length, 0);
+  assert.ok(gapReason(mapping), "same no_supported_evidence reason retained");
+});
+
+test("§77 B: kill switch disables the no-selection path entirely", async () => {
+  const { outcome, searches } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "false" },
+    selectedBooks: [GENERIC],
+    discovered: new Map([[WEEK8_PHRASE, ETHICS]]),
+  });
+  assert.equal(searches.length, 0, "no discovery when the kill switch is off");
+  assert.equal(outcome.summary.weekGapDiscovery, undefined, "no diagnostics on the disabled path");
+  assert.equal(week8(outcome).assignments.length, 0);
+});
+
+test("§77 B: instructor-selected/exclusive books never open the no-selection gate", async () => {
+  const { outcome, searches } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    selectedBooks: [ETHICS[0]],
+    exclusiveBooks: true,
+    priorityBookIds: [ETHICS[0].id],
+    discovered: new Map([[WEEK8_PHRASE, ETHICS]]),
+  });
+  assert.equal(searches.length, 0, "exclusive/selected path is untouched by the widened gate");
+  assert.equal(outcome.summary.weekGapDiscovery, undefined);
+});
+
+test("§77 B: without the scoped flag the legacy path is byte-identical", async () => {
+  const legacy = await runPlanner({ env: { REFERENCE_WEEK_GAP_DISCOVERY: "false" }, catalogAssisted: false, selectedBooks: [GENERIC] });
+  const unchanged = await runPlanner({ env: NO_SELECTION_ENV, catalogAssisted: false, selectedBooks: [GENERIC] });
+  assert.equal(stable(unchanged.outcome), stable(legacy.outcome), "no flag means no new behavior");
+  assert.equal(unchanged.outcome.summary.weekGapDiscovery, undefined);
 });

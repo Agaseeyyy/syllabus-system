@@ -70,20 +70,10 @@ const {
 // citation authority (measured escape: 3 nursing books restored into an IT syllabus
 // via one unanchored saved topic).
 async function collectAnchoredOutlineTopicTexts(contents, course, description, structure) {
-  const { collectPlanTopics } = require("./generation/chunk-planner");
-  const { anchoredTopicTexts } = require("./references");
-  try {
-    const texts = (collectPlanTopics(contents, structure) ?? [])
-      .filter((t) => typeof t?.text === "string" && t.text.trim())
-      .map((t) => t.text);
-    return await anchoredTopicTexts(texts, {
-      title: course?.title ?? null,
-      code: course?.courseCode ?? null,
-      description: description ?? null,
-    });
-  } catch (_) {
-    return [];
-  }
+  // §77 D: shared with the bounded v2/v3 paths so every catalog subject gate
+  // carries the same anchored, resolved week topic lines.
+  const { referenceGateTopicLines } = require("./generation/reference-gate-topics");
+  return referenceGateTopicLines(contents, structure, course, description);
 }
 
 function pickSection(suggestion, targetSection) {

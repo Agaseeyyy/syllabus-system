@@ -27,6 +27,7 @@ const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
 const { createDocumentContext } = require("./document-context");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
+const { referenceGateTopicLines } = require("./reference-gate-topics");
 const { createCitationLedger } = require("../references/citation-ledger");
 const { referenceYearWindow } = require("./request-interpretation");
 const {
@@ -331,6 +332,9 @@ async function runAuthorizedUpdate({
   const { resolveCitationRequest } = require("../references/citation-policy");
   const citationRequest = tasks.some(({ authorization, task }) => authorization.mode === "append_references" || task.requiresTools)
     ? deps?.citationRequest ?? await resolveCitationRequest(instruction, callModel) : null;
+  // §77 D: anchored, resolved week topic lines for the catalog subject gate.
+  // Shared with ai.service.js and operation-run.js; no threshold is lowered.
+  const gateTopicLines = await referenceGateTopicLines(currentContents, structure, course);
   const groups = [];
   let workingContents = structuredClone(currentContents);
   const contextReadKeys = new Set();
@@ -343,6 +347,7 @@ async function runAuthorizedUpdate({
         title: course.title ?? null,
         code: course.courseCode ?? null,
         description: course.description ?? null,
+        topicLines: gateTopicLines,
       };
       const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest }).execute;
       const topics = proposalService.dependencySectionsFor(key, structure)
@@ -426,6 +431,7 @@ async function runAuthorizedUpdate({
               title: course?.title ?? null,
               code: course?.courseCode ?? null,
               description: course?.description ?? null,
+              topicLines: gateTopicLines,
             }, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest }),
           } : {}) },
           toolCollector: toolTexts,

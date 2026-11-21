@@ -942,6 +942,10 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         ...(priorityBookIds.length ? { priorityBookIds } : {}),
         ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
+        // §77 B: only a named/scoped week add on the non-catalog-assisted path
+        // opts into the week-gap replay; full passes keep their legacy flow.
+        noSelectionWeekAdd: !catalogAssisted && !exclusiveBooks && priorityBookIds.length === 0 &&
+          Boolean(scopedRowIndices?.[loop.name]?.length),
         protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
         courseSubject,
         callModel,
@@ -1535,6 +1539,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // lines without one are excluded above, so no null book can reach the
         // planner's author/chunk loading (topic-citation-planner :311/:832).
         allowBibliographyAdditions: independentWeeklySources, selectedBooks: plannerBooks, selectedWebSources, bibliographyBooks: registry.books, citationPolicy: policy,
+        // §77 B: a no-selection, week-scoped add (the single trial row above)
+        // may fall back to the bounded week-gap replay. The model's attached
+        // candidate in plannerBooks is a proposal, not an instructor selection.
+        noSelectionWeekAdd: !options.exclusiveBooks && (options.priorityBooks ?? []).length === 0 && selectedWebSources.length === 0,
         ...(requirement ? { requirements: [{ ...requirement, rowIndex: 0 }] } : {}),
         courseSubject,
         signal: options.signal, assessmentRun, decisionCache, catalogEvidence: options.catalogEvidence,

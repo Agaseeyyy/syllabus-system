@@ -11,6 +11,7 @@ const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries, findOutOfWindowCitations } = require("../references");
 const { referenceYearWindow } = require("./request-interpretation");
+const { referenceGateTopicLines } = require("./reference-gate-topics");
 const { reconcileCitationRequest } = require("../references/citation-policy");
 const { matchesFormattedCitation, normalizeTitle, joinReferenceLines } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
@@ -239,7 +240,11 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     context.prompt += selectedContext;
     if (web) Object.assign(context.tools, web.tools);
     if (referenceTasks.size) {
-      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description }, { yearFloor: referenceYearFloor, citationPolicy: citationRequest, catalogEvidence });
+      // §77 D: the model-facing tool must carry the anchored, resolved week
+      // topic lines. Without them description-only gate scoring rejects the
+      // model's own on-topic query (0.3429 < 0.35) before any catalog search.
+      const topicLines = await referenceGateTopicLines(workingContents, structure, course);
+      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description, topicLines }, { yearFloor: referenceYearFloor, citationPolicy: citationRequest, catalogEvidence });
       context.tools.lookupBook = { ...lookup, execute: async args => {
         signal?.throwIfAborted();
         const response = await lookup.execute(args);

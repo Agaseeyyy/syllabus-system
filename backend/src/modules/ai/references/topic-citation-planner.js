@@ -1012,7 +1012,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // MAX_CONCURRENT_CITATION_CALLS) brought the clean A/B median delta to -2.5%
   // (gate ≤20% AND ≤15s). Set =false for byte-identical legacy behavior.
   const weekGapFlag = weekGapEnv("REFERENCE_WEEK_GAP_DISCOVERY", "true");
-  if (catalogAssisted && weekScope && !annotationTransportMissing && !options.selectedBooks &&
+  // §77 B: the no-selection, week-scoped reference add reaches this planner
+  // from finalizeScopedCitationGroups with the model's own candidate books in
+  // options.selectedBooks. Those are proposals, not an instructor selection:
+  // priorityBookIds is empty and exclusiveBooks is false. Allow the SAME bounded
+  // replay for that path. The flag is set only by the scoped week-add callers;
+  // the intrinsic checks keep exclusive/selected-books semantics intact even if
+  // a caller mislabels its path. Everything below (top-K, caps, timeouts, the
+  // evidence gate and the §76 selector) is unchanged.
+  const noSelectionWeekAdd = options.noSelectionWeekAdd === true && !exclusiveBooks && priorityBookIds.size === 0;
+  const weekGapApplicable = (catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd;
+  if (weekScope && weekGapApplicable && !annotationTransportMissing &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
     const maxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
     const topK = weekGapEnv("WEEK_GAP_TOP_K", 3, { integer: true });
@@ -1028,8 +1038,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // budget, quota or policy guard already owns the gap. CARE/orientation and
       // mapping-less rows are not in `active` at all (classification gate) and
       // are excluded again here; a week with no substantive topic is skipped.
+      // §77 B: the no-selection add runs this fallback BEFORE the normal phases
+      // loop assesses the model's attached proposals, so `sawCandidate` is not
+      // set yet. The requested week is empty by definition of the add; keep the
+      // provider/budget/quota/policy guards, drop only that ordering-dependent
+      // condition for this path.
       const gapWeeks = [...componentResults.values()].filter(item =>
-        !item.supported.length && item.sawCandidate && !item.budgetExhausted && !item.sawUnavailable &&
+        !item.supported.length && (noSelectionWeekAdd || item.sawCandidate) && !item.budgetExhausted && !item.sawUnavailable &&
         !item.retrievalStatus.unavailable && !item.retrievalStatus.truncated && !item.shortlistTruncated && !item.policyBlocked &&
         item.requirement.classification === "instructional" && item.topic.annotationKey &&
         contentTokens(item.topic.text).length >= 2);
@@ -1524,7 +1539,22 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const selection = selectCitationSources([...assessed.values()], { bibliographyLines, bibliographyBooks, bibliographyByLine: options.bibliographyByLine,
     rebuildBibliography: options.rebuildBibliography,
     writableLines: options.writableBibliographyLines, protectedCitationIds, allowAdditions: allowBibliographyAdditions,
-    referenceLimit, requiredBookIds: options.selectedBooks?.map(book => book.id) ?? null,
+    // §77 B: in a no-selection week add, `selectedBooks` is the model's own
+    // proposal (Harris in the reproduced failure), not an instructor target.
+    // The selector's required-target branch must include the books the evidence
+    // gate actually SUPPORTED - including a deterministically discovered one -
+    // while still honouring explicitly designated general readings (which live
+    // in options.selectedBooks). An unsupported proposal is absent from
+    // `assessed`, so naming it here cannot force an unevidenced citation.
+    referenceLimit, requiredBookIds: noSelectionWeekAdd
+      ? (() => {
+          const ids = [...new Set([
+            ...(options.selectedBooks ?? []).map(book => book.id),
+            ...[...componentResults.values()].flatMap(item => item.supported.map(support => support.book?.id).filter(Boolean)),
+          ])];
+          return ids.length ? ids : null;
+        })()
+      : options.selectedBooks?.map(book => book.id) ?? null,
     maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null,
     weekScope, maxSourcesPerWeek: MAX_SOURCES_PER_WEEK });
   const refusals = selection.refusals ?? [];
