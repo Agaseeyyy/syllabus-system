@@ -94,8 +94,11 @@ no user draft written.
 
 ## 6. Deploy / equality / caveats
 
-Filled in after the fast-forward/push: feature HEAD = parent local `main` = `Agaseeyyy/main` = VPS
-HEAD; pm2 `syllabus-system` ONLINE; backend healthz 200; frontend 200. Automatic CI/CD deploys.
+Verified after the fast-forward/push: feature HEAD = parent local `main` = `Agaseeyyy/main` = VPS
+HEAD = `da45e6499b399aaccefa0cab02fd75660dd3deb2`. Automatic CI/CD auto-pulled the push; the VPS
+pm2 `syllabus-system` process was restarted afterwards (id 3, pid 2002088, ONLINE) so the running
+server picks up the code. Backend `healthz` 200, frontend 200 on the VPS. No `ai_config` change, no
+migration, no history rewrite.
 
 Caveats: (a) model output is non-deterministic across the SDK transport — four live attempts refused
 a title that raw replay accepts; no rule was weakened to force acceptance. (b) One fixture/subject.
