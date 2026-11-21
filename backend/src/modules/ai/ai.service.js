@@ -28,7 +28,7 @@ const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop } = requir
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
-const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks } = require("./generation/request-interpretation");
+const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks, interpretRequestSemantics } = require("./generation/request-interpretation");
 const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
 const { applyGroupToContents } = require("./generation/delta-merger");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
@@ -984,6 +984,15 @@ async function runSyllabusSuggestion(params) {
         throw error;
       }
     }
+    // §72 — a deterministically bound week/section is NOT a narrowing conflict:
+    // "reword the topic for week 3" binds to the named week (or the default
+    // learning plan), so full/auto mode routes to that bounded scope directly.
+    // The guard stays for vague/ambiguous instructions (no deterministic
+    // binding) and for genuine whole-document regenerations.
+    const effectiveBinding = requestStrategy?.effectiveBinding;
+    const boundedByInstruction = Boolean(effectiveBinding)
+      && ["named_section", "week_selected", "week_default"].includes(effectiveBinding.basis)
+      && !interpretRequestSemantics(instruction).wholeDocument;
     // A full-syllabus regeneration whose instruction was classified as a bounded
     // change is a genuine conflict: the instructor chose "whole" but the words
     // ask for only a part. Ask them to pick one instead of silently narrowing
@@ -991,6 +1000,7 @@ async function runSyllabusSuggestion(params) {
     // branch above already handles classifiers that asked first, and a
     // regenerate_full / whole-coverage strategy is not a narrowing at all.
     if (wasExplicitFullMode && requestStrategy && !requestStrategy.requiresClarification
+      && !boundedByInstruction
       && requestStrategy.strategy !== "regenerate_full" && requestStrategy.coverage !== "whole") {
       const routed = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
       // "All keys" is the AI-editable section catalogue the classifier routes

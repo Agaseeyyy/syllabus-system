@@ -309,6 +309,10 @@ export function useDraftSyllabusAi({
       setGenerationEvents([]);
       setFailureMessage(null);
       setGenerationReasonCode(null);
+      // §72: a new run starts with a clean terminal surface. A prior
+      // clarification must never survive into the next generation's progress.
+      setClarificationPrompt(null);
+      setTerminalClarification(null);
 
       const requestId =
         typeof crypto !== "undefined" && crypto.randomUUID
@@ -363,6 +367,9 @@ export function useDraftSyllabusAi({
       let reasonCode: string | null = null;
       let authNoticeShown = false;
       let consecutivePollErrors = 0;
+      // §72: captured in this closure so the terminal handling below can clear
+      // progress and suppress the raw failure synchronously in the same tick.
+      let terminalClarificationPayload: TerminalClarification | null = null;
 
       while (!data && !failed) {
         await new Promise((r) => setTimeout(r, 2000));
@@ -375,8 +382,11 @@ export function useDraftSyllabusAi({
             continue;
           }
           consecutivePollErrors++;
-          if (consecutivePollErrors < 5) {
-            // Transient network/polling glitch during long-running generation — retry poll
+          // §72: a FAILED job is terminal, not a transient poll error. Retrying
+          // it five times was why the red failure card and the "Generating…"
+          // panel appeared for ~10s before the clarification choices. Only a
+          // transport/auth failure (no terminal flag) is retried.
+          if (!polled.terminal && consecutivePollErrors < 5) {
             continue;
           }
           failed = polled.error;
@@ -392,10 +402,11 @@ export function useDraftSyllabusAi({
               kind: polled.clarificationKind,
               action: polled.clarificationAction,
             })) {
-            setTerminalClarification({
+            terminalClarificationPayload = {
               kind: polled.clarificationKind,
               action: polled.clarificationAction,
-            });
+            };
+            setTerminalClarification(terminalClarificationPayload);
           }
           break;
         }
@@ -455,6 +466,17 @@ export function useDraftSyllabusAi({
 
       setIsGenerating(false);
       try { sessionStorage.removeItem(storageKey); } catch { /* Optional recovery storage. */ }
+
+      // §72 — one state rule for a terminal clarification: clear the
+      // generating/progress state and suppress the raw failure entirely. The
+      // clarification card is the only terminal surface (title/message/buttons).
+      if (terminalClarificationPayload) {
+        setGenerationProgress(null);
+        setFailureMessage(null);
+        setClarificationPrompt((prompt) => prompt ?? failed ?? null);
+        setGenerationEvents(events => events.filter(event => event.type !== "failed"));
+        return false;
+      }
 
       if (!data) {
         setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);

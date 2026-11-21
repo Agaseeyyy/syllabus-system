@@ -1,0 +1,170 @@
+"use strict";
+
+// §72 — deterministic, selection-aware week/section target binding.
+//
+// The user's bare "reword the topic for week 3" with learning_plan selected
+// used to produce a scope_conflict on course_outline: the old W4 guard treated
+// every week-bearing section as if the instructor had named it, then crossed
+// that with the classifier's "topic → course_outline" guess. These pin the six
+// required behaviors without a live model or a database.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { resolveRequestStrategy } = require("../src/modules/ai/generation/request-strategy");
+
+// Both a Course Outline and a Learning Plan carry mapped week columns, so a
+// bare "week 3" resolves to rows in BOTH unless binding chooses one.
+const structure = {
+  sectionOrder: ["course_outline", "learning_plan"],
+  variables: [],
+  loops: [
+    {
+      name: "course_outline", label: "IV. COURSE OUTLINE", aiConfig: { enabled: true },
+      semantic: { confirmed: true, role: "course_outline" },
+      fields: [
+        { name: "week", binding: "week_range", semantic: { role: "week_range" } },
+        { name: "topic", binding: "learning_content", semantic: { role: "learning_content" } },
+      ],
+    },
+    {
+      name: "learning_plan", label: "V. LEARNING PLAN", aiConfig: { enabled: true },
+      semantic: { confirmed: true, role: "learning_plan" },
+      fields: [
+        { name: "week", binding: "week_range", semantic: { role: "week_range" } },
+        { name: "topic", binding: "learning_content", semantic: { role: "learning_content" } },
+      ],
+    },
+  ],
+};
+
+const currentContents = {
+  course_outline: [
+    { week: "Week 1", topic: "Intro" },
+    { week: "Week 3", topic: "Outline topic three" },
+    { week: "Week 5", topic: "Outline topic five" },
+  ],
+  learning_plan: [
+    { week: "Week 1", topic: "Plan week one" },
+    { week: "Week 3", topic: "Plan topic three" },
+    { week: "Week 5", topic: "Plan topic five" },
+  ],
+};
+
+function classification(overrides = {}) {
+  return {
+    coverage: "targets",
+    wholeDocumentEvidence: null,
+    // The live misread: the word "topic" is mapped to the outline.
+    targets: [{ phrase: "topic", keys: ["course_outline"], fieldKeys: [] }],
+    excludedKeys: [],
+    unresolvedTargets: [],
+    action: "edit",
+    requestedTermWeeks: null,
+    referenceActions: [],
+    referenceSourcePolicy: "catalog_verified",
+    existingContentPolicy: "preserve_existing",
+    fillMissingRequested: false,
+    fillMissingScope: "targets",
+    preserveExplicit: false,
+    confidence: 0.9,
+    ...overrides,
+  };
+}
+
+async function resolve({ instruction, mode = "segment", includeKeys, strategyResponse }) {
+  return resolveRequestStrategy({
+    instruction,
+    mode,
+    targetSection: undefined,
+    includeKeys,
+    currentContents,
+    structure,
+    course: { title: "Networking 2", courseCode: "IT 316" },
+    llmModel: {},
+    callModel: async () => strategyResponse,
+  });
+}
+
+test("week-only + selected learning_plan binds to the plan and its week-3 row, no outline conflict", async () => {
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    includeKeys: ["learning_plan"],
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.effectiveBinding.basis, "week_selected");
+  assert.deepEqual(result.effectiveBinding.keys, ["learning_plan"]);
+  assert.deepEqual(result.scopeKeys, ["learning_plan"]);
+  assert.equal(result.scopeKeys.includes("course_outline"), false);
+  assert.deepEqual(result.scopedRowIndices, { learning_plan: [1] }, "only the week-3 row is writable");
+  assert.equal(result.strategy, "operations");
+});
+
+test("week-only + selected course_outline binds to the outline, not the plan", async () => {
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    includeKeys: ["course_outline"],
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.effectiveBinding.basis, "week_selected");
+  assert.deepEqual(result.scopeKeys, ["course_outline"]);
+  assert.deepEqual(result.scopedRowIndices, { course_outline: [1] });
+});
+
+test("week-only + no selection defaults to the learning plan in full mode", async () => {
+  const result = await resolve({
+    instruction: "reword the topic for week 3",
+    mode: "full",
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.effectiveBinding.basis, "week_default");
+  assert.deepEqual(result.scopeKeys, ["learning_plan"]);
+  assert.deepEqual(result.scopedRowIndices, { learning_plan: [1] });
+});
+
+test("explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons", async () => {
+  const result = await resolve({
+    instruction: "reword the course outline topic for week 3",
+    includeKeys: ["learning_plan"],
+    strategyResponse: classification(),
+  });
+  assert.equal(result.requiresClarification, true);
+  assert.equal(result.clarificationKind, "scope_conflict");
+  assert.equal(result.clarificationAction.type, "scope_conflict");
+  assert.deepEqual(result.clarificationAction.requestedKeys, ["course_outline"]);
+  assert.deepEqual(result.clarificationAction.currentSelection, ["learning_plan"]);
+  assert.match(result.clarificationPrompt, /course_outline/);
+});
+
+test("an explicit whole-document instruction in full mode still routes to regenerate_full", async () => {
+  const result = await resolve({
+    instruction: "Regenerate the complete syllabus.",
+    mode: "full",
+    strategyResponse: classification({
+      coverage: "whole",
+      wholeDocumentEvidence: "complete syllabus",
+      action: "regenerate_full",
+      targets: [],
+    }),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.strategy, "regenerate_full");
+  assert.equal(result.coverage, "whole");
+  assert.equal(result.effectiveBinding.basis, "classifier", "no named section, no week");
+});
+
+test("an ambiguous no-target instruction in full mode still clarifies instead of widening", async () => {
+  const result = await resolve({
+    instruction: "Improve the thing.",
+    mode: "full",
+    strategyResponse: classification({ targets: [], unresolvedTargets: ["the thing"] }),
+  });
+  assert.equal(result.requiresClarification, true);
+  assert.match(result.clarificationPrompt, /could not map|could not determine/i);
+  // A vague instruction has no deterministic effective binding to suppress the
+  // full-mode guard: the clarification is the correct terminal outcome.
+  assert.equal(result.effectiveBinding, undefined);
+});

@@ -203,6 +203,67 @@ function phraseNamesSection(phrase, section) {
   return [...spoken].some(word => declared.has(word));
 }
 
+// §72 — an instructor NAMES a section only when the section's own declared
+// name appears as a contiguous phrase in the instruction. Word-level guessing
+// ("topic" → course_outline, "requirement" → course_requirements) is a
+// classifier read, not the instructor's words: a week-only request must bind
+// to the selected week-bearing section instead of the classifier's guess.
+// Leading section numbering ("V. LEARNING PLAN") is ignored.
+function instructionNamesSection(instruction, section) {
+  const text = normalizeText(instruction).replace(/[^a-z0-9]+/g, " ").trim();
+  if (!text) return false;
+  return [section.label, section.semanticRole, section.key]
+    .filter(Boolean)
+    .map((value) => normalizeText(value)
+      .replace(/^(?:[ivxlcdm]+\.?\s+|\d+[.)]?\s+)/, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim())
+    // Single-word roles ("references", "notes") name a CONTENT type in prose
+    // ("use references published in 2019"), not a section: a real section name
+    // is multi-word ("learning plan", "course outline", "suggested additional
+    // references"). Bare bibliography wording is covered by facts.namedSections.
+    .filter((phrase) => phrase.length > 3 && phrase.includes(" "))
+    .some((phrase) => new RegExp(`\\b${phrase}\\b`).test(text));
+}
+
+/**
+ * §72 — deterministic, selection-aware binding of the request's effective
+ * target. The classifier only supplies semantics; the instructor's own words
+ * and selection own the scope.
+ *
+ *  1. an explicitly NAMED section ("course outline", "learning plan",
+ *     "references") wins — even when the classifier guessed another section;
+ *  2. a week (with optional "topic"/"content"/"entry") but no named section
+ *     binds to the currently selected week-bearing section, never to another
+ *     week-bearing table just because the word "topic" appears;
+ *  3. with no selection, a week-only request prefers the learning plan (that
+ *     is where weeks live); only a genuine tie (two selected week-bearing
+ *     sections, or two with no learning plan and no selection) is ambiguous.
+ *
+ * @returns {{basis: "named_section"|"week_selected"|"week_default"|"week_ambiguous"|"classifier", keys: string[], ambiguous: boolean}}
+ */
+function resolveInstructionBinding({ instruction, facts, targetKeys = [], explicitSections = [], sections = [] }) {
+  const available = new Set(sections.map(section => section.key));
+  const named = unique([
+    ...facts.namedSections,
+    ...sections.filter(section => instructionNamesSection(instruction, section)).map(section => section.key),
+  ]).filter(key => available.has(key));
+  if (named.length > 0) return { basis: "named_section", keys: named, ambiguous: false };
+
+  if (facts.targetWeeks.length > 0) {
+    const weekBearing = unique(facts.targetWeeks.map(target => target.key)).filter(key => available.has(key));
+    const selectedWeekBearing = weekBearing.filter(key => explicitSections.includes(key));
+    if (selectedWeekBearing.length === 1) return { basis: "week_selected", keys: selectedWeekBearing, ambiguous: false };
+    if (selectedWeekBearing.length > 1) return { basis: "week_ambiguous", keys: selectedWeekBearing, ambiguous: true };
+    const learningPlan = weekBearing.find(key => sections.find(section => section.key === key)?.semanticRole === "learning_plan");
+    if (learningPlan) return { basis: "week_default", keys: [learningPlan], ambiguous: false };
+    if (weekBearing.length === 1) return { basis: "week_default", keys: weekBearing, ambiguous: false };
+    return { basis: "week_ambiguous", keys: weekBearing, ambiguous: true };
+  }
+
+  return { basis: "classifier", keys: [...targetKeys], ambiguous: false };
+}
+
 // Everything the request wants done to one section, derived from the resolved
 // facets and the template's own declarations — never from which engine the
 // routing happens to pick. Both consumers below read this, so the fill plan and
@@ -473,7 +534,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // One deterministic fact-extraction pass. The widen / fill / scope rules
   // below read `facts`; they must never re-match the prose. A named section or
   // named week is a hard bound the classifier cannot override.
-  const facts = extractRequestFacts({
+  let facts = extractRequestFacts({
     instruction, interpretation, structure, currentContents, sections,
     targetKeys, selectedBookIds, exclusiveBooks,
     explicitSections: explicitSections.filter(key => available.has(key)),
@@ -490,21 +551,52 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     scopedRowIndices[target.key] = unique([...(scopedRowIndices[target.key] ?? []), ...target.rowIndices]);
   }
 
-  if (selectionBound) {
-    // The guard must compare the request's EFFECTIVE targets, not the raw
-    // classifier list. When the prose names a section ("Weeks 4-5 of the
-    // Learning Plan"), that named section is the hard bound: the reference-
-    // action branch will never widen past it, and a bibliography key the
-    // classifier attached to the request is its misread, not the instructor's
-    // target (live W4: "The request targets suggested_additional_references"
-    // for a Learning Plan prompt). A classifier-only target that the prose
-    // never names still stands, so a genuinely out-of-selection request
-    // clarifies exactly as before.
-    const namedSections = new Set([...facts.namedSections, ...facts.targetWeeks.map(target => target.key)]);
-    const effectiveTargetKeys = namedSections.size > 0
-      ? [...namedSections].filter(key => targetKeys.includes(key) || explicitSections.includes(key))
+  // §72 — bind the effective target BEFORE any scope guard or engine routing.
+  // The old W4 guard treated every week-bearing section as if the instructor
+  // had named it, so a bare "topic for week 3" with learning_plan selected
+  // cross-referenced the classifier's course_outline guess into a false
+  // scope_conflict. The deterministic binding replaces that guess.
+  const binding = resolveInstructionBinding({ instruction, facts, targetKeys, explicitSections, sections });
+  if (binding.ambiguous) {
+    return clarification(
+      `The instruction names a week but not a section. Select one of ${binding.keys.join(", ")} or name the section to update.`,
+      {
+        clarificationKind: "scope_conflict",
+        clarificationAction: {
+          type: "scope_conflict",
+          requestedKeys: [...binding.keys],
+          currentSelection: [...explicitSections],
+        },
+      },
+    );
+  }
+  // A week-only binding replaces the classifier's target list with the bound
+  // section. An explicitly named section does the same when the request is
+  // selection-bound (the instructor's words outrank the classifier's guess),
+  // but it must not discard other targets in an unbounded compound request
+  // ("add references and fill the named plan") — there the classifier's facets
+  // still decide the work.
+  const scopeTargetKeys = binding.basis === "week_selected" || binding.basis === "week_default"
+    ? binding.keys
+    : binding.basis === "named_section" && (selectionBound || targetKeys.length === 0)
+      ? binding.keys
       : targetKeys;
-    const outside = effectiveTargetKeys.filter(key => !selected.has(key));
+  if (binding.basis !== "classifier") {
+    facts = extractRequestFacts({
+      instruction, interpretation, structure, currentContents, sections,
+      targetKeys: scopeTargetKeys, selectedBookIds, exclusiveBooks,
+      explicitSections: explicitSections.filter(key => available.has(key)),
+      requestedFields: fillFieldKeys,
+      availableKeys: available,
+    });
+  }
+
+  if (selectionBound) {
+    // §72: compare the request's EFFECTIVE target (named section, or the
+    // selected/default week-bearing section) against the selection. A named
+    // section outside the selection is still a genuine conflict with both
+    // fix-it buttons; a week-only request bound to the selected section is not.
+    const outside = scopeTargetKeys.filter(key => !selected.has(key));
     if (outside.length > 0) {
       return clarification(
         `The request targets ${outside.join(", ")}, but the current selection is ${[...selected].join(", ")}. Select the requested section or widen the selection.`,
@@ -524,16 +616,23 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   if (!selectionBound && forceWholeCoverage) {
     coverage = "whole";
   }
+  // §72: in full/auto mode a deterministically bound week/section is a bounded
+  // job, not a whole-document one. Let the binding open exactly that scope; a
+  // genuine whole-document request (evidence-backed "whole coverage") stays
+  // whole and still reaches the full-mode conflict guard in the service.
+  if (!selectionBound && binding.basis !== "classifier" && coverage !== "whole") {
+    coverage = "targets";
+  }
   // Narrowing guard only: a whole-document claim that the instruction never
   // supports is pulled back to the request's real targets.
   if (coverage === "whole" && !hasWholeDocumentEvidence(instruction, interpretation.wholeDocumentEvidence)) {
-    coverage = targetKeys.length > 0 ? "targets" : "selection";
+    coverage = scopeTargetKeys.length > 0 ? "targets" : "selection";
   }
 
   const hasStructuralTarget = Number.isInteger(requestedTermWeeks) ||
     ["refresh", "replace", "add", "reformat"].includes(referenceAction) ||
     (fillMissingRequested && fillAll);
-  if (coverage === "targets" && targetKeys.length === 0 && !hasStructuralTarget) {
+  if (coverage === "targets" && scopeTargetKeys.length === 0 && !hasStructuralTarget) {
     if (raw?.unresolvedTargets?.length) {
       return clarification(
         `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`,
@@ -548,7 +647,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     );
   }
 
-  const conflictingKeys = targetKeys.filter(key => excludedKeys.has(key));
+  const conflictingKeys = scopeTargetKeys.filter(key => excludedKeys.has(key));
   if (conflictingKeys.length > 0) {
     return clarification(`The request both targets and excludes ${conflictingKeys.join(", ")}. Which should I follow?`);
   }
@@ -562,7 +661,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   let effectiveKeys = coverage === "whole"
     ? new Set(allKeys)
     : coverage === "targets"
-      ? new Set(targetKeys)
+      ? new Set(scopeTargetKeys)
       : new Set(selected.size > 0 ? selected : allKeys);
 
   if (Number.isInteger(requestedTermWeeks)) {
@@ -590,7 +689,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     if (namedSections.size === 0 && coverage !== "whole") {
       // Unqualified reference work: the dedicated collection is the target.
       effectiveKeys = new Set(referenceKeys);
-    } else if (namesOnlyBibliography && targetKeys.length === 0 && coverage !== "whole") {
+    } else if (namesOnlyBibliography && scopeTargetKeys.length === 0 && coverage !== "whole") {
       // "Add the selected book to Suggested Additional References" names the
       // bibliography itself: scope to it, without widening to anything else.
       effectiveKeys = new Set([...namedSections]);
@@ -608,13 +707,25 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   }
   for (const key of excludedKeys) effectiveKeys.delete(key);
 
+  // §72: a week-only binding also pins the WRITE to the rows the named week
+  // resolves to, even when the request named no column. Without this the
+  // bounded engine could regenerate the whole bound section; with it the
+  // merge consumer keeps every row outside the named week verbatim (L1).
+  if (binding.basis === "week_selected" || binding.basis === "week_default") {
+    for (const target of facts.targetWeeks) {
+      if (scopeTargetKeys.includes(target.key) && target.rowIndices.length > 0) {
+        scopedRowIndices[target.key] = unique([...(scopedRowIndices[target.key] ?? []), ...target.rowIndices]);
+      }
+    }
+  }
+
   // A week or row change that names no section is about the teaching schedule,
   // not whichever week-bearing section the classifier happened to pick. Follow
   // the learning plan when it is the only populated schedule candidate; an
   // explicit "course outline" still wins because its own words named it.
   const rowStructural = raw?.action === "structural" && ["rows", "columns"].includes(raw?.structuralScope);
   const citesWeeks = extractWeekReferences(instruction).length > 0;
-  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1 && !selectionBound) {
+  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1 && !selectionBound && binding.basis !== "named_section") {
     const [only] = effectiveKeys;
     const current = sections.find(section => section.key === only);
     const namedSection = (raw?.targets ?? []).some(target =>
@@ -760,6 +871,10 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     coverage,
     confidence,
     facts,
+    // §72: the deterministic target binding the service reads before deciding
+    // whether a full-mode request is a genuine whole-document conflict. Absent
+    // on forced/mock policies = legacy behavior (guard stays active).
+    effectiveBinding: { basis: binding.basis, keys: [...binding.keys], ambiguous: binding.ambiguous },
     interpretationMode: interpretation.mode,
     unresolvedTargets: raw?.unresolvedTargets ?? [],
     verified: null,
@@ -1099,6 +1214,7 @@ module.exports = {
   extractRequestedTermWeeks,
   extractWeekReferences,
   outOfTermWeekReference,
+  resolveInstructionBinding,
   resolveSectionOwnership,
   planEngineSplit,
   strategyOutsideSelection,

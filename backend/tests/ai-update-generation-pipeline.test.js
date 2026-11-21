@@ -1564,6 +1564,31 @@ test("PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal cov
   } finally { provider.chunkedHandler = null; db.restore(); resetClarificationFlags(); }
 });
 
+test("PIPE-CLARIFY-01f: a week-bound effective target in full mode is NOT a full_mode_conflict", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "Reworded topic" }] })], { scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction"],
+    // §72: the resolver attaches the deterministic binding; the service must
+    // route to this bounded scope instead of firing the full-mode guard.
+    effectiveBinding: { basis: "week_default", keys: ["table_instruction"], ambiguous: false },
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full",
+      instruction: "reword the topic for week 3",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false,
+      "a deterministically week-bound instruction must not raise the full-mode conflict");
+    assert.ok(result.proposal, "the bounded result reaches a proposal");
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
 test("PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior", async () => {
   const draft = createDraft();
   draft.contents.notes = "";

@@ -160,6 +160,10 @@ export type GetSyllabusGenerationJobResult =
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
       reasonCode?: string;
+      // A failed JOB status is terminal (a transport/auth failure is not).
+      // §72: the poll loop must stop on it instead of retrying five times with
+      // a stale "Generating…" panel and a raw failure card on screen.
+      terminal?: boolean;
     };
 
 export async function getSyllabusGenerationJob(
@@ -243,6 +247,7 @@ export async function getSyllabusGenerationJob(
       if (body.status === "failed") {
         return {
           ok: false,
+          terminal: true,
           error: body.error ?? "Generation failed. Try again.",
           events,
           partialSuggestion,

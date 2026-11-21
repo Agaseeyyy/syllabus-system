@@ -211,6 +211,15 @@ export function GenerationStatus({
     [events],
   );
 
+  // §72 — ONE state rule: a terminal clarification owns the whole surface.
+  // When a known descriptor is present, the clarification card is the only
+  // thing rendered: no destructive failure card, no busy narration, no
+  // success/scope banners. The hook clears isGenerating/progress alongside it,
+  // so the panel's "Generating…" step list disappears in the same commit.
+  const hasTerminalClarification = Boolean(
+    terminalClarification && isKnownTerminalClarification(terminalClarification),
+  );
+
   // Clarification prompt from AI model. A known PROMPT-ONLY terminal descriptor
   // adds fix-it choice buttons under the same alert; unknown/absent kinds stay
   // plain text exactly as before (backward compatible).
@@ -228,7 +237,7 @@ export function GenerationStatus({
           <span className="text-foreground">
             <span className="font-semibold">Clarification needed:</span> {clarificationPrompt}
           </span>
-          {terminalClarification && onResolveTerminalClarification ? (
+          {hasTerminalClarification && terminalClarification && onResolveTerminalClarification ? (
             <TerminalClarificationChoices
               clarification={terminalClarification}
               disabled={isBusy}
