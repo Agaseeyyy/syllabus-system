@@ -4184,3 +4184,85 @@ CI/CD deploy + pm2/health.
   post-apply linked-update warning is code-level/unit proven, not live-replayed.
 - The ops proposal diff is not a separate inline panel in this UI build; the filled-week evidence
   is the Week 3 row screenshot plus the stored single-operation diff.
+
+## §74 — SUBTOPIC-AWARE TITLE GATE FOR COMPOUND WEEKS (2026-11-21)
+
+Code commits `61c0125c` + `c684af93`; records `test-records/title-gate-fix/` (`4817a9c9`). Base
+`97ebe24c0e42c7878c9350be53b98b9fb857d519`. DB `syllabus_catalog_prod_clone_20261103`.
+
+### Root cause (verified, not re-derived)
+
+`weekRequirement()` (`topic-citation-planner.js:241-257`) collapses a week into ONE compound phrase
+(`headingContext` + every academic bullet joined by `"; "`). `catalog_title` was removed at `:1177`
+(and twice more in the assisted/week-gap bundle builders) and independently refused at `:364-366`
+because `containsPhrase(title, wholeCompoundPhrase)` is false. The title never reached the judge;
+real runs judged only `catalog_contents`/`catalog_description` and both were unsupported for the
+Week 6–7 case study. A stub-model replay of the real planner returned 2 judge calls, bases
+`["catalog_contents","catalog_description"]`, `sources: []`. Evidence: `/tmp/opencode/rerun-determinism/REPORT.md`,
+`/tmp/opencode/week67-evidence/REPORT.md`, `test-records/title-gate-fix/offline-before.txt`.
+
+### Gate rule (exact) and decomposition source
+
+Keep the authored units already used to build the compound — `requirement.headingContext` plus the
+deduped `requirement.topics[].text` bullet lines from `plan-topics.js` — as `topic.subtopicPhrases`
+(compound weeks only; one authored unit ⇒ no subtopic list). Reuse `contentTokens`, `stem`,
+`containsPhrase`, `mentionsComponent`; no new parser. For week scope a `catalog_title` is admitted
+when it contains the whole compound verbatim (old rule) OR explicitly contains at least two distinct
+substantive content terms of those units (`contentTokens(unit).length >= 2`; stopwords/short tokens
+dropped). "Evaluating research: methodology for people who need to read research" admits
+(evaluating + research); a one-token "Research", a generic "Introduction to computing" (one shared
+term), and unrelated titles do not. The assessed unit stays the compound phrase: the judge still
+returns `partial_component`/`full_component`. An admitted title is judged on its own verbatim span
+(not merged with ToC/description); `bundle.evidence` order and the dedup fingerprint are unchanged.
+Component scope and single-unit weeks keep the exact-phrase + `full_component` rule; `termGate`,
+quote anchoring, verbatim containment and `include_anyway` are untouched. Deterministic gate reasons
+`{bookId,basis,reason}` (`title_not_explicit`, `topic_term_absent`) now ride on the zero-match
+`unsupported_selection` question/group metadata and survive reload.
+
+### Tests / gates
+
+Focused: 238 tests / 238 pass / 0 fail (9 suites). Full backend: 1788 / 1743 pass / 38 fail /
+7 skip; failure-name diff vs `test-records/retest-r12/final2-failures.txt`: **zero new / zero missing**.
+Backend eslint on the changed files: zero NEW errors; the six reported errors are byte-identical to
+the HEAD baseline (four `exampleContent` `no-undef`, one `no-useless-assignment`, one
+`no-unsafe-finally`) and were deliberately left alone. New test file:
+`backend/tests/ai-week-subtopic-title-gate.test.js` (7 cases: compound week with one subtopic title
+→ `catalog_title` judged and `partial_component` accepted; unrelated and single-token titles refused;
+single-component week unchanged; component scope refuses partial; `topic_term_absent` persisted;
+diagnostics survive builder/merge/reload).
+
+### Offline proof (real draft, read-only)
+
+`offline-before.txt` → `offline-after.txt`: judge calls 2→1, bases
+`["catalog_contents","catalog_description"]` → `["catalog_title"]`, sources `[]` →
+`["cmu1m3l4n05akf18klfmhrm7n"]`, status `unsupported` → `complete` with the stub
+`partial_component` verdict. No write to `cmwpebpk50002llsenicbemes`.
+
+### Live proof (TEST fixture only, 4/4 runs)
+
+Fixture `title_gate_fix_ita315_week67` (clone of the ITA-315 research-methods draft, Week 6–7
+compound topic, empty references, "Evaluating research" selected at request time). All four exact
+prompt runs (`add reference citation for week 6-7 in the learning plan`) ended `done`, group
+`[learning_plan]`, ONE judge call on `catalog_title` — proving the pre-gate fix live. The configured
+provider returned `unsupported`/`related_only` (once with an over-length reason → `invalid_decision`),
+so no verified citation was produced and the `unsupported_selection` card remained: jobs
+`843bca0f…`, `d5bb0acf…`, `4464a765…`, `518df17e…`; proposals `prop_ddaf72cb…`, `prop_3a32dda6…`,
+`prop_06368a0e…`, `prop_a9f7e453…`. Captured prompt replays against the same model returned
+`supported/partial_component`; residual is provider variance, not a gate failure. Screenshot
+`L1-live-clarification.png`; row diff empty; fixture `updatedAt` advanced only via the proposal flow.
+L2/L3 controls (unrelated book/title, single-component week) are unit-proven; no budget remained for
+extra live runs. No proposals applied; user drafts untouched. Full detail:
+`test-records/title-gate-fix/LIVE-PROOF.md` and `REPORT.md`.
+
+### Git workflow invariant (user requirement)
+
+Before pushing: **fast-forward the parent local `main` (`/home/agaseeyyy/Documents/projects/personal/syllabus-system`)
+to this records/docs commit, then push local `main` to `Agaseeyyy`.** Verify feature HEAD = parent
+main = remote main = VPS HEAD, then automatic CI/CD + pm2 `syllabus-system` ONLINE, backend healthz
+200 and frontend 200. The parent was already fast-forwarded to the code commits before the live runs
+(the dev servers live in that worktree).
+
+### Caveats
+
+One fixture/subject; L2/L3 controls are offline-only within the 4-run cap; live L1 acceptance was
+blocked by a variable provider verdict despite a correct judge input; six pre-existing lint errors.
