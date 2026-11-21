@@ -32,7 +32,19 @@ The pm2 restart (uptime 18s at verification) shows CI/CD completed the automatic
 Note: `/api/v1/healthz` and `/healthz` are auth-gated (401 without a session cookie); the public
 backend liveness endpoint is `/api/v1/book-lookup/healthz` (200).
 
+## Final docs-only commit (verbatim)
+
+```
+feature/user-book-selection HEAD = 9d49cded1119e2d80d08bc5b12d04ffe5eef0d1b
+parent local main = 9d49cded1119e2d80d08bc5b12d04ffe5eef0d1b
+Agaseeyyy/main = 9d49cded1119e2d80d08bc5b12d04ffe5eef0d1b
+VPS HEAD = 9d49cded1119e2d80d08bc5b12d04ffe5eef0d1b
+pm2 id 3 syllabus-system online (pid 2007901); backend healthz 200; frontend 200
+```
+
+Push result: `To github.com:Agaseeyyy/syllabus-system.git / a21fee51..9d49cded  feature/user-book-selection -> main`.
+
 ## Code deployed
 
 `71775daa` — the deterministic evidence-slot selector and its unit tests — plus records/handoff
-`a21fee51`. No `ai_config`, migration, DB or history change.
+`a21fee51` and this docs commit. No `ai_config`, migration, DB or history change.
