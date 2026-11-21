@@ -4,6 +4,10 @@ const { z } = require("zod");
 const { randomUUID } = require("node:crypto");
 const TOPIC_EVIDENCE_BATCH_SIZE = 10;
 const MAX_DECISION_DIAGNOSTIC_BYTES = 8192;
+// The judge's own cap is unchanged (decisionSchema.reason). §75 only repairs an
+// over-length reason at the boundary so a valid refusal is not mislabeled as a
+// transport/decision failure.
+const MAX_REASON_LENGTH = 350;
 // A quote shorter than this cannot meaningfully anchor an acceptance (a bare
 // "a" or "CPU" would otherwise satisfy containment).
 const MIN_QUOTE_LENGTH = 12;
@@ -50,6 +54,20 @@ function topicContentTerms(topic) {
 function uncoveredTopicTerms(topic, evidence) {
   const tokens = new Set(normalizeQuotedText(evidence).split(" ").map(token => stem(token.replace(/[^\p{L}\p{N}]/gu, ""))));
   return topicContentTerms(topic).filter(word => !tokens.has(stem(word)));
+}
+
+// §75 — truncate an over-length reason at a word boundary, never past the
+// judge's 350-char cap. This is a transport-boundary repair of prose length
+// only: the verdict, both booleans and coverageRelation are copied through by
+// the caller untouched. A reason with no usable boundary is cut hard at the cap.
+function truncateReason(value) {
+  if (typeof value !== "string" || value.length <= MAX_REASON_LENGTH) return value;
+  const window = value.slice(0, MAX_REASON_LENGTH);
+  const boundary = Math.max(window.lastIndexOf(" "), window.lastIndexOf("\n"), window.lastIndexOf("\t"),
+    window.lastIndexOf(";"), window.lastIndexOf(","), window.lastIndexOf("."));
+  const cut = boundary >= MAX_REASON_LENGTH * 0.8 ? boundary : MAX_REASON_LENGTH;
+  const trimmed = window.slice(0, cut).trimEnd();
+  return trimmed || window.trimEnd();
 }
 
 // Never log the input evidence/context or values of unexpected fields. Keep
@@ -192,6 +210,22 @@ async function evaluateTopicEvidence(cases, callModel, { signal, termGate = true
         normalizedRaw.coverageRelation ??= normalizedRaw.coverage_relation;
         delete normalizedRaw.coverage_relation;
       }
+    }
+    // §75 — repair ONLY an over-long reason before strict validation. A valid
+    // unsupported/related_only refusal whose prose ran past 350 chars used to
+    // fail the schema cap, be logged as invalid_decision and surface upstream as
+    // "provider unavailable", hiding the real refusal. Verdict, booleans and
+    // coverageRelation are preserved verbatim; genuinely malformed or absent
+    // decisions still fail closed. This is a distinct repair log, never a
+    // transport failure, so an actual outage is never masked by this path.
+    if (normalizedRaw && typeof normalizedRaw === "object" && !Array.isArray(normalizedRaw)
+      && typeof normalizedRaw.reason === "string" && normalizedRaw.reason.length > MAX_REASON_LENGTH) {
+      const originalLength = normalizedRaw.reason.length;
+      normalizedRaw = { ...normalizedRaw, reason: truncateReason(normalizedRaw.reason) };
+      console.warn(`[ai/references] repaired_reason ${JSON.stringify({ batchId, decisionIndex,
+        caseId: Number.isInteger(normalizedRaw.id) ? normalizedRaw.id : null,
+        originalLength, repairedLength: normalizedRaw.reason.length,
+        verdict: normalizedRaw.verdict, coverageRelation: normalizedRaw.coverageRelation })}`);
     }
     const parsed = decisionSchema.safeParse(normalizedRaw);
     if (!parsed.success) {

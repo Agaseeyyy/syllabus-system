@@ -192,7 +192,48 @@ test("week scope accepts a substantive part of the scheduled block and still ref
   }), { termGate: false }))[0].verdict, "unsupported");
 });
 
-test("transport retains malformed decisions for independent strict validation without weakening the requested schema", async () => {
+test("a 361-char related_only refusal is truncated and stays unsupported/related_only (not unavailable)", async context => {
+  const warnings = [];
+  context.mock.method(console, "warn", message => warnings.push(message));
+  const scope = "Evaluating research and critical appraisal of scholarly works in computing";
+  const evidence = "This book teaches research design, sampling and measurement for scholarly studies.";
+  const base = "The excerpt teaches adjacent research evaluation and sampling but omits the required critical appraisal of scholarly works and the stakeholder needs assessment instrumentation in computing. ";
+  const longReason = base.repeat(4).slice(0, 361);
+  assert.equal(longReason.length, 361);
+  const result = await evaluateTopicEvidence([{ topic: scope, evidence }], async () => ({
+    decisions: [{ id: 0, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+      coverageRelation: "related_only", reason: longReason }],
+  }), { termGate: false, scope: "week" });
+  assert.deepEqual(result, [{ verdict: "unsupported", reason: "related_only", explanation: result[0].explanation,
+    coverageRelation: "related_only", substantiveCoverage: false, sameInstructionalMeaning: false }]);
+  assert.equal(typeof result[0].explanation, "string");
+  assert.ok(result[0].explanation.length <= 350, `reason not capped: ${result[0].explanation.length}`);
+  assert.ok(longReason.startsWith(result[0].explanation), "the truncated reason is a verbatim prefix, not a rewrite");
+  assert.equal(warnings.filter(line => line.includes("invalid_decision")).length, 0, "a valid refusal is never mislabeled invalid_decision");
+  const repairs = warnings.filter(line => line.startsWith("[ai/references] repaired_reason "))
+    .map(line => JSON.parse(line.slice("[ai/references] repaired_reason ".length)));
+  assert.equal(repairs.length, 1);
+  assert.deepEqual({ originalLength: repairs[0].originalLength, verdict: repairs[0].verdict, coverageRelation: repairs[0].coverageRelation,
+    repairedLength: repairs[0].repairedLength }, { originalLength: 361, verdict: "unsupported", coverageRelation: "related_only", repairedLength: result[0].explanation.length });
+});
+
+test("only genuinely malformed week decisions stay unavailable; a transport error is not masked", async context => {
+  const warnings = [];
+  context.mock.method(console, "warn", message => warnings.push(message));
+  const cases = [{ topic: "Evaluating research", evidence: "Evaluating research design and sampling." }];
+  const badRelation = await evaluateTopicEvidence(cases, async () => ({ decisions: [{ id: 0, verdict: "unsupported",
+    sameInstructionalMeaning: false, substantiveCoverage: false, coverageRelation: "not_a_relation", reason: "Bad relation." }] }),
+  { termGate: false, scope: "week" });
+  assert.deepEqual(badRelation, [{ verdict: "unavailable", reason: "invalid_decision" }]);
+  const missingReason = await evaluateTopicEvidence(cases, async () => ({ decisions: [{ id: 0, verdict: "unsupported",
+    sameInstructionalMeaning: false, substantiveCoverage: false, coverageRelation: "related_only" }] }),
+  { termGate: false, scope: "week" });
+  assert.deepEqual(missingReason, [{ verdict: "unavailable", reason: "invalid_decision" }]);
+  await assert.rejects(evaluateTopicEvidence(cases, async () => { throw new Error("provider unavailable"); },
+    { termGate: false, scope: "week" }), /provider unavailable/, "a real transport failure still propagates");
+});
+
+test("transport retains malformed decisions for strict validation; only over-long reasons are repaired at the boundary", async () => {
   const { z } = require("zod");
   const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
   const cases = Array.from({ length: 6 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers.", evidenceBasis: "catalog_description" }));
@@ -204,12 +245,16 @@ test("transport retains malformed decisions for independent strict validation wi
     const requested = z.toJSONSchema(options.zodSchema);
     assert.equal(requested.properties.decisions.items.additionalProperties, false);
     assert.equal(options.zodSchema.safeParse({ decisions }).success, false);
+    // The requested schema still enforces the 350-char cap; §75 only repairs the
+    // raw decision at the transport boundary before strict per-decision parsing.
+    assert.equal(options.zodSchema.safeParse({ decisions: [{ ...valid(0), reason: "x".repeat(351) }] }).success, false);
     assert.deepEqual(Object.keys(JSON.parse(options.syllabusPrompt).formatExample.decisions[0]).sort(),
       ["id", "verdict", "sameInstructionalMeaning", "substantiveCoverage", "coverageRelation", "reason"].sort());
     return parseAndValidate(JSON.stringify({ decisions }), options.responseSchema, undefined, options.schemaOptions);
   }, { termGate: false });
-  assert.deepEqual(results.map(result => result.verdict), ["supported", "unavailable", "unavailable", "unavailable", "unsupported", "supported"]);
-  assert.ok(results.slice(1, 4).every(result => result.reason === "invalid_decision"));
+  assert.deepEqual(results.map(result => result.verdict), ["supported", "unavailable", "supported", "unavailable", "unsupported", "supported"]);
+  assert.equal(results[1].reason, "invalid_decision");
+  assert.equal(results[3].reason, "invalid_decision");
   assert.equal(results[4].reason, "quote_unverified");
 });
 
@@ -228,7 +273,7 @@ test("malformed duplicates cannot authorize a valid sibling with the same ID", a
   await assert.rejects(evaluateTopicEvidence(cases, async () => ({ decisions: [], unexpected: true }), { termGate: false }));
 });
 
-test("syllabus text normalization cannot rewrite assessment quotes or repair invalid reasons", async () => {
+test("syllabus text normalization cannot rewrite quotes; over-long reasons are repaired at the word boundary", async () => {
   const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
   const evidence = "CPU instruction execution in Prelim/Midterm laboratory activities.";
   const cases = [{ topic: "CPU", evidence }, { topic: "CPU", evidence }];
@@ -240,10 +285,12 @@ test("syllabus text normalization cannot rewrite assessment quotes or repair inv
     assert.deepEqual(parsed, raw, "preserve raw values until strict per-decision validation");
     return parsed;
   }, { termGate: false });
-  assert.deepEqual(results, [{ verdict: "supported", quote: evidence }, { verdict: "unavailable", reason: "invalid_decision" }]);
+  // The long reason is truncated (not rewritten by syllabus normalization) and
+  // the otherwise valid supported decision stands on its own verbatim quote.
+  assert.deepEqual(results, [{ verdict: "supported", quote: evidence }, { verdict: "supported", quote: evidence }]);
 });
 
-test("invalid decision diagnostics identify exact fields and limits without leaking context or unexpected values", async context => {
+test("invalid decision diagnostics and the reason-repair log identify fields/limits without leaking context", async context => {
   const warnings = [];
   context.mock.method(console, "warn", message => warnings.push(message));
   const cases = Array.from({ length: 5 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers. PRIVATE_EVIDENCE",
@@ -259,19 +306,23 @@ test("invalid decision diagnostics identify exact fields and limits without leak
   ];
   delete decisions[3].coverageRelation;
   const result = await evaluateTopicEvidence(cases, async () => ({ decisions }), { termGate: false });
-  assert.deepEqual(result.map(item => item.verdict), ["unavailable", "unavailable", "unavailable", "unavailable", "supported"]);
+  assert.deepEqual(result.map(item => item.verdict), ["unavailable", "supported", "unavailable", "unavailable", "supported"]);
   assert.equal(decisions[0].reason_short, "PRIVATE_UNEXPECTED_VALUE", "logging cannot mutate or repair the response");
   const diagnostics = warnings.filter(line => line.startsWith("[ai/references] invalid_decision "))
     .map(line => JSON.parse(line.slice("[ai/references] invalid_decision ".length)));
-  assert.equal(diagnostics.length, 4);
+  assert.equal(diagnostics.length, 3, "the repaired reason is not an invalid_decision");
   assert.equal(new Set(diagnostics.map(item => item.batchId)).size, 1);
-  assert.deepEqual(diagnostics.map(item => item.caseId), [0, 1, 2, 3]);
+  assert.deepEqual(diagnostics.map(item => item.caseId), [0, 2, 3]);
   assert.deepEqual(diagnostics[0].issues[0], { code: "unrecognized_keys", path: [], unexpectedKeys: ["reason_short", "apiKey"] });
-  assert.equal(diagnostics[1].issues[0].maximum, 350);
-  assert.equal(diagnostics[1].received.reason.length, 351);
-  assert.deepEqual(diagnostics[2].issues[0], { code: "invalid_type", path: ["sameInstructionalMeaning"], expected: "boolean" });
-  assert.equal(diagnostics[2].received.sameInstructionalMeaning.type, "string");
-  assert.deepEqual(diagnostics[3].issues[0].path, ["coverageRelation"]);
+  assert.deepEqual(diagnostics[1].issues[0], { code: "invalid_type", path: ["sameInstructionalMeaning"], expected: "boolean" });
+  assert.equal(diagnostics[1].received.sameInstructionalMeaning.type, "string");
+  assert.deepEqual(diagnostics[2].issues[0].path, ["coverageRelation"]);
+  const repairs = warnings.filter(line => line.startsWith("[ai/references] repaired_reason "))
+    .map(line => JSON.parse(line.slice("[ai/references] repaired_reason ".length)));
+  assert.equal(repairs.length, 1);
+  assert.deepEqual({ caseId: repairs[0].caseId, originalLength: repairs[0].originalLength, repairedLength: repairs[0].repairedLength,
+    verdict: repairs[0].verdict, coverageRelation: repairs[0].coverageRelation },
+    { caseId: 1, originalLength: 351, repairedLength: 350, verdict: "supported", coverageRelation: "full_component" });
   const text = warnings.join("\n");
   for (const secret of ["PRIVATE_EVIDENCE", "PRIVATE_ROW", "PRIVATE_COURSE", "PRIVATE_UNEXPECTED_VALUE", "PRIVATE_API_KEY",
     "credential-value", "sk-secret-value", "private-token", "owner@example.com"]) assert.ok(!text.includes(secret), secret);

@@ -292,6 +292,23 @@ function explicitlyNamesPhrase(record, phrase, subtopicPhrases = []) {
   return matched.size >= 2;
 }
 
+// §74/§75 — judge-basis selection for one selected bundle. Pure and exported so
+// both caps can be pinned by unit tests (2 for selected books, 1 for discovery/
+// default). `bundle.evidence` order and record identity are never mutated; the
+// title's own-span gate lives in decide() and is unchanged.
+function selectExcerptRecords(bundle, limit, item, weekScope) {
+  const records = bundle.evidence.slice(0, limit);
+  if (!weekScope || !item?.topic?.subtopicPhrases?.length) return records;
+  const title = bundle.evidence.find(record => record.basis === "catalog_title" &&
+    explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases));
+  if (!title || limit <= 1) return title ? [title] : records;
+  const nonTitle = bundle.evidence.filter(record => record !== title);
+  const best = nonTitle.find(record => record.basis === "catalog_contents")
+    ?? nonTitle.find(record => record.basis === "catalog_description")
+    ?? nonTitle[0];
+  return best ? [title, best].slice(0, limit) : [title];
+}
+
 function annotationTopicKeys(topic) {
   return topic?.annotationKeys?.length ? topic.annotationKeys : topic?.annotationKey ? [topic.annotationKey] : [];
 }
@@ -411,18 +428,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
     return true;
   };
-  // §74 — an admitted week title is judged on its OWN verbatim span. Merging it
-  // into a long ToC/description excerpt changes the case the reviewer sees (a
-  // title names a topic; unseen chapters do not). `bundle.evidence` itself keeps
-  // its legacy order — that order is part of the assessed-evidence fingerprint
-  // and dedup contract — so an unadmitted book is byte-identical to legacy.
-  const excerptRecords = (bundle, limit, item) => {
-    const records = bundle.evidence.slice(0, limit);
-    if (!weekScope || !item?.topic?.subtopicPhrases?.length) return records;
-    const title = bundle.evidence.find(record => record.basis === "catalog_title" &&
-      explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases));
-    return title ? [title] : records;
-  };
+  // §74/§75 — an admitted week title is judged on its OWN verbatim span, but
+  // never INSTEAD OF the normal evidence. The pure selector keeps the cap at
+  // SELECTED_BOOK_EXCERPT_LIMIT = 2 (no extra model call): title first, then the
+  // best admissible non-title record. `bundle.evidence` order and dedup
+  // fingerprints are untouched and limit 1 stays title-only.
+  const excerptRecords = (bundle, limit, item) => selectExcerptRecords(bundle, limit, item, weekScope);
 
   // Frozen decision reuse: identical (component, evidence) judged once per
   // request regardless of which row or topic asks (plan §E).
@@ -1578,4 +1589,4 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     ...(gateDiagnostics.length ? { gateDiagnostics } : {}) };
 }
 
-module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS };
+module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, selectExcerptRecords };

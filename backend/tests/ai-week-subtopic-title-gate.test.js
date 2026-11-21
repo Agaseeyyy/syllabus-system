@@ -18,7 +18,7 @@ Module._load = function (request, parent, ...args) {
   if (request.endsWith("shared/lib/db")) return { prisma: { book: { findMany: async () => [] } } };
   return originalLoad.call(this, request, parent, ...args);
 };
-const { planWeeklyCitations } = require("../src/modules/ai/references/topic-citation-planner");
+const { planWeeklyCitations, selectExcerptRecords } = require("../src/modules/ai/references/topic-citation-planner");
 Module._load = originalLoad;
 const { buildUnsupportedSelectionQuestion, mergeUnsupportedSelectionQuestions } = require("../src/modules/ai/generation/reference-postprocess");
 const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
@@ -70,6 +70,75 @@ async function plan({ row, books, scope = "week", relation = "partial_component"
 }
 
 const gateReasons = out => (out?.gateDiagnostics ?? []).map(entry => `${entry.basis}:${entry.reason}`);
+
+// §75 — the judge basis selector is pure, so both caps are pinned here. Records
+// mirror the real relevance ranking: non-title basis-rank 2 first, title rank 1
+// last. The title explicitly names two substantive units of the compound week.
+const wkRecord = (id, basis, text) => ({ evidenceId: id, sourceId: "b1", basis, contentHash: `h_${id}`, text, locator: id });
+const wkTitle = wkRecord("t_b1", "catalog_title", "Evaluating research: methodology for people who need to read research");
+const wkToc = wkRecord("c_b1_0", "catalog_contents", "Reading and research report -- Sampling -- Measurement");
+const wkDesc = wkRecord("d_b1_0", "catalog_description", "A study of research practices and their evaluation.");
+const wkItem = () => ({
+  component: { phrase: "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance" },
+  topic: { text: "Stakeholder Needs Assessment and Evaluation of Scholarly Works", subtopicPhrases: [
+    "Stakeholder Needs Assessment and Evaluation of Scholarly Works",
+    "Needs assessment techniques and instruments",
+    "Evaluating and assessing published scholarly works in computing",
+    "Critical appraisal of research quality and relevance",
+  ] },
+});
+
+test("selected books judge the admitted title ALONGSIDE the ToC, not instead of it", () => {
+  const bundle = { evidence: [wkToc, wkDesc, wkTitle] };
+  const picked = selectExcerptRecords(bundle, 2, wkItem(), true);
+  assert.deepEqual(picked.map(record => record.basis), ["catalog_title", "catalog_contents"]);
+  assert.equal(picked[0], wkTitle, "title is the same record object, placed first");
+  assert.equal(picked[1], wkToc, "the ToC entry wins over the description window");
+  assert.equal(picked[0].text, wkTitle.text, "title still judged on its own verbatim span");
+  assert.equal(picked[1].text, wkToc.text, "ToC still judged on its own verbatim span");
+  assert.equal(new Set(picked.map(record => record.evidenceId)).size, 2, "no duplicate title");
+  assert.deepEqual(bundle.evidence.map(record => record.evidenceId), ["c_b1_0", "d_b1_0", "t_b1"], "bundle order/fingerprints untouched");
+});
+
+test("with no admissible ToC the title is paired with the description window", () => {
+  const picked = selectExcerptRecords({ evidence: [wkDesc, wkTitle] }, 2, wkItem(), true);
+  assert.deepEqual(picked.map(record => record.basis), ["catalog_title", "catalog_description"]);
+  assert.equal(picked[0], wkTitle);
+  assert.equal(picked[1], wkDesc);
+});
+
+test("limit 1 (discovery/default) stays title-only", () => {
+  const picked = selectExcerptRecords({ evidence: [wkToc, wkDesc, wkTitle] }, 1, wkItem(), true);
+  assert.deepEqual(picked, [wkTitle]);
+});
+
+test("excerpt order/dedup is stable for title-first, unadmitted, and non-week cases", () => {
+  assert.deepEqual(selectExcerptRecords({ evidence: [wkTitle, wkToc, wkDesc] }, 2, wkItem(), true).map(r => r.evidenceId), ["t_b1", "c_b1_0"]);
+  const noTitle = { evidence: [wkToc, wkDesc] };
+  assert.deepEqual(selectExcerptRecords(noTitle, 2, wkItem(), true), [wkToc, wkDesc], "no admitted title keeps the legacy slice");
+  assert.deepEqual(selectExcerptRecords({ evidence: [wkToc, wkDesc, wkTitle] }, 2, wkItem(), false), [wkToc, wkDesc], "component scope unchanged");
+  assert.deepEqual(selectExcerptRecords({ evidence: [wkToc, wkDesc, wkTitle] }, 2,
+    { ...wkItem(), topic: { text: "x", subtopicPhrases: [] } }, true), [wkToc, wkDesc], "single-unit week unchanged");
+});
+
+test("a refusing judge sees title + ToC as separate bases; related_only stays unsupported", async () => {
+  const target = book("title-match", "Evaluating research: methodology for people who need to read research");
+  const seenCases = [];
+  const callModel = async ({ syllabusPrompt }) => {
+    const payload = JSON.parse(syllabusPrompt);
+    for (const c of payload.cases ?? []) seenCases.push({ basis: c.evidenceBasis, evidence: c.evidence });
+    return { decisions: (payload.cases ?? []).map(c => ({ id: c.id, verdict: "unsupported",
+      sameInstructionalMeaning: false, substantiveCoverage: false, coverageRelation: "related_only",
+      reason: "Adjacent material only." })) };
+  };
+  const out = await planWeeklyCitations([compoundRow()], COLUMNS, { citationScope: "week", selectedBooks: [target],
+    priorityBookIds: [target.id], exclusiveBooks: true, referenceText: "", courseSubject: COURSE, callModel });
+  assert.deepEqual(seenCases.map(c => c.basis), ["catalog_title", "catalog_contents"]);
+  assert.match(seenCases[0].evidence, /^Evaluating research/, "title judged on its own span");
+  assert.match(seenCases[1].evidence, /Research design/, "ToC judged alongside it");
+  assert.deepEqual(out.mappings[0].sources, []);
+  assert.equal(out.mappings[0].gaps[0].reason, "no_supported_evidence");
+});
 
 test("compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted", async () => {
   const target = book("title-match", "Evaluating research: methodology for people who need to read research");
