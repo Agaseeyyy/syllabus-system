@@ -411,17 +411,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
     return true;
   };
-  // §74 — an admitted title is added to the JUDGED excerpt ahead of the other
-  // evidence, but `bundle.evidence` itself keeps its legacy order. That order
-  // is part of the assessed-evidence fingerprint/dedup contract, so reordering
-  // it would change which record a replay considers already judged.
+  // §74 — an admitted week title is judged on its OWN verbatim span. Merging it
+  // into a long ToC/description excerpt changes the case the reviewer sees (a
+  // title names a topic; unseen chapters do not). `bundle.evidence` itself keeps
+  // its legacy order — that order is part of the assessed-evidence fingerprint
+  // and dedup contract — so an unadmitted book is byte-identical to legacy.
   const excerptRecords = (bundle, limit, item) => {
     const records = bundle.evidence.slice(0, limit);
     if (!weekScope || !item?.topic?.subtopicPhrases?.length) return records;
     const title = bundle.evidence.find(record => record.basis === "catalog_title" &&
       explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases));
-    if (!title || records.some(record => record.evidenceId === title.evidenceId)) return records;
-    return [title, ...records].slice(0, limit);
+    return title ? [title] : records;
   };
 
   // Frozen decision reuse: identical (component, evidence) judged once per
