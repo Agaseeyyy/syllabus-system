@@ -1,0 +1,22 @@
+
+> @syllabus-system/shared@1.0.0 build /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/shared
+> tsup index.ts schemas/schema.ts --format esm,cjs --dts --out-dir dist --splitting false
+
+CLI Building entry: index.ts, schemas/schema.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Target: es2022
+ESM Build start
+CJS Build start
+CJS dist/index.cjs          64.09 KB
+CJS dist/schemas/schema.cjs 34.74 KB
+CJS ⚡️ Build success in 128ms
+ESM dist/schemas/schema.js 26.28 KB
+ESM dist/index.js          51.86 KB
+ESM ⚡️ Build success in 129ms
+DTS Build start
+DTS ⚡️ Build success in 12017ms
+DTS dist/index.d.ts           16.27 KB
+DTS dist/schemas/schema.d.ts  65.42 KB
+DTS dist/index.d.cts          16.27 KB
+DTS dist/schemas/schema.d.cts 65.42 KB

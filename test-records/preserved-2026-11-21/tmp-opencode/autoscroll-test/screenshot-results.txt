@@ -1,0 +1,33 @@
+Screenshot scenario test passed.
+{
+  "scan": {
+    "items": [
+      {
+        "label": "1.1 Introduction 1/1",
+        "status": "checked",
+        "active": false
+      },
+      {
+        "label": "1.2 Basics 1/1",
+        "status": "checked",
+        "active": false
+      },
+      {
+        "label": "4.1.3 The <style> Element and the Internal Stylesheet",
+        "status": "checked",
+        "active": true
+      },
+      {
+        "label": "4.2. HTML Styling and Layout – Part 2 0/3",
+        "status": "unchecked",
+        "active": false
+      }
+    ],
+    "actionable": [],
+    "nextText": "Next"
+  },
+  "outcome": {
+    "paused": false,
+    "pageCount": 2
+  }
+}

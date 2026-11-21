@@ -1,0 +1,15 @@
+{
+  "caseId": "M8",
+  "draftId": "weekgap_test_it101_20261121",
+  "mode": "segment",
+  "instruction": "Add the selected books to Week 8 references.",
+  "withBookLookup": true,
+  "maxWaitMs": 480000,
+  "selectedBookIds": [
+    "cmtsgcs04006ccz8kpkpqopmz"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan"
+  ]
+}

@@ -1,0 +1,103 @@
+STATUS: {"title":"completed","vector":"truncated","description":"completed","contents":"completed","subjects":"completed","chunks":"truncated","selection":"truncated"}
+METRICS: {"pathMs":{"title":2620,"vector":4172,"description":2811,"contents":2844,"subjects":2860,"chunks":5200,"embedMs":2701},"totalMs":5234,"pathRows":{"title":0,"vector":30,"description":0,"contents":0,"subjects":0,"chunks":30},"pathCandidateContributions":{"title":0,"vector":30,"description":0,"contents":0,"subjects":0,"chunks":0},"chunkOnlyCandidates":13,"chunkOnlyWithChunks":13,"candidateCount":43}
+CANDIDATES: 43
+
+[0] id=cmtsgcr3r000dcz8kl1tk9ccm
+  title=Professionals and careers in computer science and technology | year=2021 | tags=["CSPC_LIBRARY"] | sim=0.6518052401310909
+  desc=Table of Contents: Emerging jobs in computer science and technology -- Professionalism in computer science -- Regulating technology -- Computer knowledge manage
+  toc=["Emerging jobs in computer science and technology -- Professionalism in computer science -- Regulating technology -- Co
+
+[1] id=cmu1mzc2i06vaf18k4236jg8e
+  title=Information and computer ethics | year=2020 | tags=["CSPC_LIBRARY"] | sim=0.6377477974290546
+  desc=Table of Contents: Introduction to information ethics -- Information technology and moral methodology -- Normative theories and computer ethics -- Ethical issue
+  toc=["Introduction to information ethics -- Information technology and moral methodology -- Normative theories and computer 
+
+[2] id=cmtsgcru0004zcz8k9krcvx65
+  title=Computing essentials : making IT work for you | year=2023 | tags=["CSPC_LIBRARY"] | sim=0.5747583440211969
+  desc=Table of Contents: Information technology, the internet, and you -- The internet, the web, and electronic commerce -- Application software -- System software --
+  toc=["Information technology, the internet, and you -- The internet, the web, and electronic commerce -- Application softwar
+
+[3] id=cmu1l8hb902zuf18kkqey5d7g
+  title=Researching information systems and computing | year=2022 | tags=["CSPC_LIBRARY"] | sim=0.5622842125209008
+  desc="Written specifically for information systems (IS) and computing students and providing everything they need to know about executing a research project, this te
+  toc=["Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- 
+
+[4] id=cmu1mu58c06lnf18kd9ucn16o
+  title=Living in the IT era. | year=2020 | tags=["CSPC_LIBRARY"] | sim=0.5580769915764471
+  desc=Table of Contents: Information technology in everyday life -- Information technology in education -- Information technology in business -- Electronic informatio
+  toc=["Information technology in everyday life -- Information technology in education -- Information technology in business -
+
+[5] id=cmtsgcrbf001hcz8ks82fcwjx
+  title=Data governance | year=2020 | tags=["CSPC_LIBRARY"] | sim=0.5555090572877204
+  desc=Table of Contents: Prologue: an executive overview -- Introduction -- Data literacy and concepts -- Overview: a day in the life of a data governance program and
+  toc=["Prologue: an executive overview -- Introduction -- Data literacy and concepts -- Overview: a day in the life of a data
+
+[6] id=cmu1m4qk905cef18kw2vpmn2s
+  title=The evolving landscape of ethical digital technology | year=2021 | tags=["CSPC_LIBRARY"] | sim=0.5535379179806671
+  desc="This book is an anthology of the author's work over the past of 25 years of pioneering research in digital ethics. It is structured into five themes: Journey, 
+  toc=["Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information
+
+[7] id=cmtsgcris002pcz8kmahk0o48
+  title=Practical data science for information professionals | year=2020 | tags=["CSPC_LIBRARY"] | sim=0.5419137850845909
+  desc=The growing importance of data science, and the increasing role of information professionals in the management and use of data, are brought together in Practica
+  toc=["What is data science? -- Little data, big data -- The process of data science -- Tools for data analysis -- Clustering
+
+[8] id=cmtsgcs04006ccz8kpkpqopmz
+  title=Ethics in information technology | year=2022 | tags=["CSPC_LIBRARY"] | sim=0.5417889282763225
+  desc="This reference text introduces concepts of computer and internet crime, ethics in information technology, and privacy techniques. It comprehensively covers imp
+  toc=["An overview of ethics -- Computer & Internet crime -- Organization privacy -- Intellectual property -- Ethics of IT or
+
+[9] id=cmu1i1rvl00g09g8k7os68xq1
+  title=Living in the information technology era | year=2023 | tags=["CSPC_LIBRARY"] | sim=0.5303073001640709
+  desc=Table of Contents: An operating system -- Computer hardware -- Network and mobile devices -- File management -- Software -- Cloud computing -- Security and main
+  toc=["An operating system -- Computer hardware -- Network and mobile devices -- File management -- Software -- Cloud computi
+
+[10] id=cmuvx1txi04erpy8kb230nz5h
+  title=Computer Ethics Across Disciplines | year=2025 | tags=["OPEN_ALEX"] | sim=0.6422475489071232
+  desc=
+  toc=
+
+[11] id=cmv475hwd03h11h8k6nva8jzq
+  title=Ethical and Legal Aspects of Computing | year=2024 | tags=["OPEN_ALEX"] | sim=0.6263532867713586
+  desc=
+  toc=
+
+[12] id=cmuxcmfo2013fd18kdanzgbwc
+  title=Information Technology Ethics | year=2025 | tags=["OPEN_ALEX"] | sim=0.6072277554545499
+  desc=This book explains moral dilemmas in the IT industry, focusing on a different area of IT ethics. It starts by introducing theories, decision-making models, and 
+  toc=
+
+[13] id=cmuxcml7n02f3d18kxsb4ky34
+  title=Impact of Scientific Computing on Science and Society | year=2023 | tags=["OPEN_ALEX"] | sim=0.598666751464289
+  desc=
+  toc=
+
+[14] id=cmuvx2tr00epppy8kfl3jzkak
+  title=Fostering Responsible Computing Research | year=2022 | tags=["OPEN_ALEX"] | sim=0.5881914952143982
+  desc=
+  toc=
+
+[15] id=cmuvx1ype05ojpy8kjl78uhuw
+  title=Computer technologies in professional activity | year=2023 | tags=["OPEN_ALEX"] | sim=0.5829365103727558
+  desc=The textbook reveals modern aspects of the use of computer technology in professional activities. The features of work in the main text and table processors are
+  toc=
+
+[16] id=cmv475aak01v11h8kvxltbw1h
+  title=The Strategies of Informing Technology in the 21st Century | year=2021 | tags=["OPEN_ALEX"] | sim=0.5792513082626766
+  desc=Digital technology is ever-changing, which means that those working or planning to work in IT or apply IT systems must strategize how and what applications and 
+  toc=
+
+[17] id=cmuvx1txq04etpy8knpg0vopv
+  title=A Case Study for Computer Ethics in Context | year=2024 | tags=["OPEN_ALEX"] | sim=0.5769584706301992
+  desc=Aimed at addressing the difficulties associated with teaching often abstract elements of technical ethics, this book is an extended fictional case study into th
+  toc=
+
+[18] id=cmtxbnpi5003v0g8kgha05ax7
+  title=Data ethics : building trust : how digital technologies can serve humanity | year=2023 | tags=["OPEN_ALEX"] | sim=0.5646576348314939
+  desc=Other Definitions of Data Ethics refer to the said discipline as follows:-• Data mindfulness guiding the ethical use of data within all organizations.5 • A spec
+  toc=
+
+[19] id=cmv475hwv03h41h8klz57jevr
+  title=Ethical AI and Digital Responsibility in Modern Computing | year=2026 | tags=["OPEN_ALEX"] | sim=0.5643976926804231
+  desc=
+  toc=

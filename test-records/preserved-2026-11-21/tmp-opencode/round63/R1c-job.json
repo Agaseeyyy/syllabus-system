@@ -1,0 +1,49 @@
+{
+  "tag": "R1c",
+  "startedAt": "2026-11-20T12:51:19.967Z",
+  "finishedAt": "2026-11-20T12:51:23.820Z",
+  "polls": 1,
+  "jobId": "ab55cd0dfc22d89bd01f9410",
+  "submit": {
+    "jobId": "ab55cd0dfc22d89bd01f9410",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "final": {
+    "id": "ab55cd0dfc22d89bd01f9410",
+    "status": "failed",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "contractVersion": 2,
+    "events": [
+      {
+        "at": "2026-11-20T12:51:20.622Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-20T12:51:22.715Z",
+        "type": "clarification",
+        "message": "The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration."
+      },
+      {
+        "at": "2026-11-20T12:51:22.716Z",
+        "type": "failed",
+        "message": "The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration."
+      }
+    ],
+    "error": "The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": true,
+    "clarificationPrompt": "The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.",
+    "clarificationKind": "full_mode_conflict",
+    "clarificationAction": {
+      "type": "full_mode_conflict",
+      "routedKeys": [
+        "suggested_additional_references"
+      ],
+      "instruction": "Restyle the references in proper format."
+    },
+    "retryable": false,
+    "resetAt": null
+  }
+}

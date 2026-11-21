@@ -1,0 +1,248 @@
+{
+  "tag": "R3",
+  "startedAt": "2026-11-19T13:36:53.997Z",
+  "finishedAt": "2026-11-19T13:37:07.083Z",
+  "polls": 4,
+  "jobId": "027febbb79c448f40041be33",
+  "submit": {
+    "jobId": "027febbb79c448f40041be33",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "final": {
+    "id": "027febbb79c448f40041be33",
+    "status": "done",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "result": {
+      "mode": "segment",
+      "suggestion": {
+        "course_assessment_measures": "<p style=\"text-align:center\"><strong>Network Diagram and Simulation 1 Rubric (Midterm Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Diagram Accuracy</strong></td><td>Diagram shows all required devices, correct addressing, and complete VLAN labels with no errors.</td><td>Diagram shows most devices and addressing with only minor labeling omissions.</td><td>Diagram shows half of the required devices and addressing with several labeling errors.</td><td>Diagram shows fewer than half of the required devices and lacks usable addressing.</td></tr><tr><td><strong>Switching Configuration</strong></td><td>All switches are configured correctly with working VLANs, trunks, and access ports.</td><td>Most switches are configured correctly with minor trunk or port errors.</td><td>Only half of the switch configuration works as specified.</td><td>Switch configuration fails to establish the required VLAN connectivity.</td></tr><tr><td><strong>Simulation and Connectivity Testing</strong></td><td>All connectivity tests pass and results are documented with clear evidence.</td><td>Most connectivity tests pass and are documented with minor gaps.</td><td>Half of the connectivity tests pass and documentation is incomplete.</td><td>Few connectivity tests pass and no usable evidence is presented.</td></tr><tr><td><strong>Configuration File and Documentation</strong></td><td>Configuration files and documentation are complete, organized, and follow naming conventions.</td><td>Configuration files and documentation are complete with minor convention lapses.</td><td>Configuration files and documentation are partial and loosely organized.</td><td>Configuration files and documentation are missing or unusable.</td></tr><tr><td><strong>Team Participation</strong></td><td>All members contribute visibly and meet every assigned deliverable deadline.</td><td>Most members contribute and most deadlines are met.</td><td>Half of the members contribute and several deadlines are missed.</td><td>Few members contribute and deliverables are largely incomplete.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Network Diagram and Simulation 2 Rubric (Final Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Routing Configuration</strong></td><td>All static and dynamic routes are configured correctly and routing tables are complete.</td><td>Most routes are configured correctly with minor table inconsistencies.</td><td>Half of the routes are configured and tables are partly incomplete.</td><td>Routing configuration fails to deliver the required reachability.</td></tr><tr><td><strong>WAN and Wireless Setup</strong></td><td>WAN links and wireless devices are configured correctly and operate as specified.</td><td>Most WAN and wireless settings are correct with minor operational issues.</td><td>Half of the WAN and wireless settings are correct and partly operational.</td><td>WAN and wireless setup is incomplete or non-operational.</td></tr><tr><td><strong>Address Translation and Services</strong></td><td>NAT, DHCP, DNS, and ARP services work correctly and are verified with test output.</td><td>Most services work correctly and are verified with minor gaps.</td><td>Half of the services work and verification is incomplete.</td><td>Services fail to operate and no verification is provided.</td></tr><tr><td><strong>Security and Access Controls</strong></td><td>Device hardening and access controls are applied consistently across all devices.</td><td>Hardening and access controls are applied on most devices.</td><td>Hardening and access controls are applied on half of the devices.</td><td>Hardening and access controls are largely absent.</td></tr><tr><td><strong>Technical Report and Presentation</strong></td><td>Report and defense are complete, accurate, and confidently delivered by all members.</td><td>Report and defense are complete with minor inaccuracies in delivery.</td><td>Report and defense are partial and delivery needs improvement.</td><td>Report and defense are incomplete and poorly delivered.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Quizzes and Learning Tasks Rubric (Class Standing)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Accuracy of Subnetting and Addressing Work</strong></td><td>All computations and address plans are correct and clearly shown.</td><td>Most computations are correct with minor arithmetic slips.</td><td>Half of the computations are correct and steps are partly shown.</td><td>Few computations are correct and no steps are shown.</td></tr><tr><td><strong>Command and Configuration Recall</strong></td><td>All required commands and configuration steps are recalled and applied correctly.</td><td>Most commands and steps are recalled with minor errors.</td><td>Half of the commands and steps are recalled.</td><td>Few commands are recalled and applied incorrectly.</td></tr><tr><td><strong>Timeliness of Submission</strong></td><td>All quizzes and learning tasks are submitted on or before the deadline.</td><td>Most tasks are submitted on time with one late submission.</td><td>Half of the tasks are submitted on time with several late submissions.</td><td>Most tasks are submitted late or not at all.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Participation Rubric (Team Monitoring)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Fulfillment of Assigned Role</strong></td><td>Assigned role is fully performed and reported in every team session.</td><td>Assigned role is performed in most team sessions.</td><td>Assigned role is performed in half of the team sessions.</td><td>Assigned role is rarely performed or not reported.</td></tr><tr><td><strong>Contribution to Deliverables</strong></td><td>Contributes substantial work to every team deliverable.</td><td>Contributes work to most team deliverables.</td><td>Contributes work to half of the team deliverables.</td><td>Contributes little or no work to team deliverables.</td></tr><tr><td><strong>Attendance and Consultation</strong></td><td>Attends all laboratory sessions and consultations and raises concerns promptly.</td><td>Attends most sessions and consultations with minor absences.</td><td>Attends half of the sessions and consultations.</td><td>Attends few sessions and consultations.</td></tr></tbody></table><p></p>"
+      },
+      "contractVersion": 2,
+      "proposal": {
+        "proposalId": "prop_e7e445c645449728636a42ca",
+        "syllabusId": "cmwhd5bsz0000nysekudhr3ec",
+        "actorId": "usr_qa_instructor",
+        "requestId": "r3-1795095327212",
+        "baseUpdatedAt": "2026-11-15T04:57:33.443Z",
+        "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+        "templateHash": "bd32f79fe823cac4",
+        "courseHash": "c80d7d66b6cbd261",
+        "contextHash": "87404b3ae186636d",
+        "promptVersion": "2.0",
+        "contractVersion": 2,
+        "requiresClarification": false,
+        "clarificationPrompt": null,
+        "groups": [
+          {
+            "id": "group_1",
+            "operation": "REFINE",
+            "targetSection": "course_assessment_measures",
+            "minimumAdditions": 1,
+            "authorizationSummary": "Resolve the requested changes within the selected content; preserve unrelated content and managed values.",
+            "changes": "<p style=\"text-align:center\"><strong>Network Diagram and Simulation 1 Rubric (Midterm Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Diagram Accuracy</strong></td><td>Diagram shows all required devices, correct addressing, and complete VLAN labels with no errors.</td><td>Diagram shows most devices and addressing with only minor labeling omissions.</td><td>Diagram shows half of the required devices and addressing with several labeling errors.</td><td>Diagram shows fewer than half of the required devices and lacks usable addressing.</td></tr><tr><td><strong>Switching Configuration</strong></td><td>All switches are configured correctly with working VLANs, trunks, and access ports.</td><td>Most switches are configured correctly with minor trunk or port errors.</td><td>Only half of the switch configuration works as specified.</td><td>Switch configuration fails to establish the required VLAN connectivity.</td></tr><tr><td><strong>Simulation and Connectivity Testing</strong></td><td>All connectivity tests pass and results are documented with clear evidence.</td><td>Most connectivity tests pass and are documented with minor gaps.</td><td>Half of the connectivity tests pass and documentation is incomplete.</td><td>Few connectivity tests pass and no usable evidence is presented.</td></tr><tr><td><strong>Configuration File and Documentation</strong></td><td>Configuration files and documentation are complete, organized, and follow naming conventions.</td><td>Configuration files and documentation are complete with minor convention lapses.</td><td>Configuration files and documentation are partial and loosely organized.</td><td>Configuration files and documentation are missing or unusable.</td></tr><tr><td><strong>Team Participation</strong></td><td>All members contribute visibly and meet every assigned deliverable deadline.</td><td>Most members contribute and most deadlines are met.</td><td>Half of the members contribute and several deadlines are missed.</td><td>Few members contribute and deliverables are largely incomplete.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Network Diagram and Simulation 2 Rubric (Final Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Routing Configuration</strong></td><td>All static and dynamic routes are configured correctly and routing tables are complete.</td><td>Most routes are configured correctly with minor table inconsistencies.</td><td>Half of the routes are configured and tables are partly incomplete.</td><td>Routing configuration fails to deliver the required reachability.</td></tr><tr><td><strong>WAN and Wireless Setup</strong></td><td>WAN links and wireless devices are configured correctly and operate as specified.</td><td>Most WAN and wireless settings are correct with minor operational issues.</td><td>Half of the WAN and wireless settings are correct and partly operational.</td><td>WAN and wireless setup is incomplete or non-operational.</td></tr><tr><td><strong>Address Translation and Services</strong></td><td>NAT, DHCP, DNS, and ARP services work correctly and are verified with test output.</td><td>Most services work correctly and are verified with minor gaps.</td><td>Half of the services work and verification is incomplete.</td><td>Services fail to operate and no verification is provided.</td></tr><tr><td><strong>Security and Access Controls</strong></td><td>Device hardening and access controls are applied consistently across all devices.</td><td>Hardening and access controls are applied on most devices.</td><td>Hardening and access controls are applied on half of the devices.</td><td>Hardening and access controls are largely absent.</td></tr><tr><td><strong>Technical Report and Presentation</strong></td><td>Report and defense are complete, accurate, and confidently delivered by all members.</td><td>Report and defense are complete with minor inaccuracies in delivery.</td><td>Report and defense are partial and delivery needs improvement.</td><td>Report and defense are incomplete and poorly delivered.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Quizzes and Learning Tasks Rubric (Class Standing)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Accuracy of Subnetting and Addressing Work</strong></td><td>All computations and address plans are correct and clearly shown.</td><td>Most computations are correct with minor arithmetic slips.</td><td>Half of the computations are correct and steps are partly shown.</td><td>Few computations are correct and no steps are shown.</td></tr><tr><td><strong>Command and Configuration Recall</strong></td><td>All required commands and configuration steps are recalled and applied correctly.</td><td>Most commands and steps are recalled with minor errors.</td><td>Half of the commands and steps are recalled.</td><td>Few commands are recalled and applied incorrectly.</td></tr><tr><td><strong>Timeliness of Submission</strong></td><td>All quizzes and learning tasks are submitted on or before the deadline.</td><td>Most tasks are submitted on time with one late submission.</td><td>Half of the tasks are submitted on time with several late submissions.</td><td>Most tasks are submitted late or not at all.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Participation Rubric (Team Monitoring)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Fulfillment of Assigned Role</strong></td><td>Assigned role is fully performed and reported in every team session.</td><td>Assigned role is performed in most team sessions.</td><td>Assigned role is performed in half of the team sessions.</td><td>Assigned role is rarely performed or not reported.</td></tr><tr><td><strong>Contribution to Deliverables</strong></td><td>Contributes substantial work to every team deliverable.</td><td>Contributes work to most team deliverables.</td><td>Contributes work to half of the team deliverables.</td><td>Contributes little or no work to team deliverables.</td></tr><tr><td><strong>Attendance and Consultation</strong></td><td>Attends all laboratory sessions and consultations and raises concerns promptly.</td><td>Attends most sessions and consultations with minor absences.</td><td>Attends half of the sessions and consultations.</td><td>Attends few sessions and consultations.</td></tr></tbody></table><p></p>",
+            "metadata": {
+              "contextReadKeys": [
+                "course_title",
+                "semester_academic_year",
+                "degree_program",
+                "course_code",
+                "course_title_2",
+                "credit_units",
+                "contact_hours_lec",
+                "contact_hours_lab",
+                "prerequisites",
+                "course_description",
+                "grading_computation",
+                "program_chair_name",
+                "dean_name",
+                "program_outcomes",
+                "course_outcomes",
+                "course_outline",
+                "course_requirements",
+                "grading_system",
+                "learning_plan",
+                "_courseSdgIds"
+              ],
+              "citationRequest": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": []
+              }
+            },
+            "baseline": {
+              "hashVersion": 2,
+              "targetHash": "e75ae5b5fbab9578",
+              "dependencyHashes": {
+                "course_title": "1e9b2bc82b70bde6",
+                "semester_academic_year": "0b5b0f5360ea7256",
+                "degree_program": "d660b02b6629c320",
+                "course_code": "747796e46b9fad38",
+                "course_title_2": "d9bdef9927302e7b",
+                "credit_units": "a4aab3f1f08004e9",
+                "contact_hours_lec": "cc11310c456c3690",
+                "contact_hours_lab": "a4aab3f1f08004e9",
+                "prerequisites": "c44e6dd700593104",
+                "course_description": "78c4477ce076b5e2",
+                "grading_computation": "57e5f10c8cae81ec",
+                "program_chair_name": "284905fc988a8e21",
+                "dean_name": "326bb30aeb290326",
+                "program_outcomes": "f8be829d0e104b5f",
+                "course_outcomes": "009e21218be58daa",
+                "course_outline": "074ea083b4e1be73",
+                "course_requirements": "c215869f808ee544",
+                "grading_system": "a6bbd5c4e524ea2b",
+                "learning_plan": "cf86e26d5452de82",
+                "_courseSdgIds": "d604104ba4007ea1"
+              }
+            },
+            "constraints": {
+              "termWeeks": 19
+            },
+            "contractVersion": 2
+          }
+        ],
+        "expiresAt": "2026-11-19T14:07:06.556Z",
+        "createdAt": "2026-11-19T13:37:06.556Z",
+        "status": "PROPOSED",
+        "validationErrors": [
+          "REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+        ]
+      }
+    },
+    "proposal": {
+      "proposalId": "prop_e7e445c645449728636a42ca",
+      "syllabusId": "cmwhd5bsz0000nysekudhr3ec",
+      "actorId": "usr_qa_instructor",
+      "requestId": "r3-1795095327212",
+      "baseUpdatedAt": "2026-11-15T04:57:33.443Z",
+      "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "c80d7d66b6cbd261",
+      "contextHash": "87404b3ae186636d",
+      "promptVersion": "2.0",
+      "contractVersion": 2,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "course_assessment_measures",
+          "minimumAdditions": 1,
+          "authorizationSummary": "Resolve the requested changes within the selected content; preserve unrelated content and managed values.",
+          "changes": "<p style=\"text-align:center\"><strong>Network Diagram and Simulation 1 Rubric (Midterm Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Diagram Accuracy</strong></td><td>Diagram shows all required devices, correct addressing, and complete VLAN labels with no errors.</td><td>Diagram shows most devices and addressing with only minor labeling omissions.</td><td>Diagram shows half of the required devices and addressing with several labeling errors.</td><td>Diagram shows fewer than half of the required devices and lacks usable addressing.</td></tr><tr><td><strong>Switching Configuration</strong></td><td>All switches are configured correctly with working VLANs, trunks, and access ports.</td><td>Most switches are configured correctly with minor trunk or port errors.</td><td>Only half of the switch configuration works as specified.</td><td>Switch configuration fails to establish the required VLAN connectivity.</td></tr><tr><td><strong>Simulation and Connectivity Testing</strong></td><td>All connectivity tests pass and results are documented with clear evidence.</td><td>Most connectivity tests pass and are documented with minor gaps.</td><td>Half of the connectivity tests pass and documentation is incomplete.</td><td>Few connectivity tests pass and no usable evidence is presented.</td></tr><tr><td><strong>Configuration File and Documentation</strong></td><td>Configuration files and documentation are complete, organized, and follow naming conventions.</td><td>Configuration files and documentation are complete with minor convention lapses.</td><td>Configuration files and documentation are partial and loosely organized.</td><td>Configuration files and documentation are missing or unusable.</td></tr><tr><td><strong>Team Participation</strong></td><td>All members contribute visibly and meet every assigned deliverable deadline.</td><td>Most members contribute and most deadlines are met.</td><td>Half of the members contribute and several deadlines are missed.</td><td>Few members contribute and deliverables are largely incomplete.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Network Diagram and Simulation 2 Rubric (Final Project and Examination)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Routing Configuration</strong></td><td>All static and dynamic routes are configured correctly and routing tables are complete.</td><td>Most routes are configured correctly with minor table inconsistencies.</td><td>Half of the routes are configured and tables are partly incomplete.</td><td>Routing configuration fails to deliver the required reachability.</td></tr><tr><td><strong>WAN and Wireless Setup</strong></td><td>WAN links and wireless devices are configured correctly and operate as specified.</td><td>Most WAN and wireless settings are correct with minor operational issues.</td><td>Half of the WAN and wireless settings are correct and partly operational.</td><td>WAN and wireless setup is incomplete or non-operational.</td></tr><tr><td><strong>Address Translation and Services</strong></td><td>NAT, DHCP, DNS, and ARP services work correctly and are verified with test output.</td><td>Most services work correctly and are verified with minor gaps.</td><td>Half of the services work and verification is incomplete.</td><td>Services fail to operate and no verification is provided.</td></tr><tr><td><strong>Security and Access Controls</strong></td><td>Device hardening and access controls are applied consistently across all devices.</td><td>Hardening and access controls are applied on most devices.</td><td>Hardening and access controls are applied on half of the devices.</td><td>Hardening and access controls are largely absent.</td></tr><tr><td><strong>Technical Report and Presentation</strong></td><td>Report and defense are complete, accurate, and confidently delivered by all members.</td><td>Report and defense are complete with minor inaccuracies in delivery.</td><td>Report and defense are partial and delivery needs improvement.</td><td>Report and defense are incomplete and poorly delivered.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Quizzes and Learning Tasks Rubric (Class Standing)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Accuracy of Subnetting and Addressing Work</strong></td><td>All computations and address plans are correct and clearly shown.</td><td>Most computations are correct with minor arithmetic slips.</td><td>Half of the computations are correct and steps are partly shown.</td><td>Few computations are correct and no steps are shown.</td></tr><tr><td><strong>Command and Configuration Recall</strong></td><td>All required commands and configuration steps are recalled and applied correctly.</td><td>Most commands and steps are recalled with minor errors.</td><td>Half of the commands and steps are recalled.</td><td>Few commands are recalled and applied incorrectly.</td></tr><tr><td><strong>Timeliness of Submission</strong></td><td>All quizzes and learning tasks are submitted on or before the deadline.</td><td>Most tasks are submitted on time with one late submission.</td><td>Half of the tasks are submitted on time with several late submissions.</td><td>Most tasks are submitted late or not at all.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Participation Rubric (Team Monitoring)</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Fulfillment of Assigned Role</strong></td><td>Assigned role is fully performed and reported in every team session.</td><td>Assigned role is performed in most team sessions.</td><td>Assigned role is performed in half of the team sessions.</td><td>Assigned role is rarely performed or not reported.</td></tr><tr><td><strong>Contribution to Deliverables</strong></td><td>Contributes substantial work to every team deliverable.</td><td>Contributes work to most team deliverables.</td><td>Contributes work to half of the team deliverables.</td><td>Contributes little or no work to team deliverables.</td></tr><tr><td><strong>Attendance and Consultation</strong></td><td>Attends all laboratory sessions and consultations and raises concerns promptly.</td><td>Attends most sessions and consultations with minor absences.</td><td>Attends half of the sessions and consultations.</td><td>Attends few sessions and consultations.</td></tr></tbody></table><p></p>",
+          "metadata": {
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            }
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "e75ae5b5fbab9578",
+            "dependencyHashes": {
+              "course_title": "1e9b2bc82b70bde6",
+              "semester_academic_year": "0b5b0f5360ea7256",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "747796e46b9fad38",
+              "course_title_2": "d9bdef9927302e7b",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "prerequisites": "c44e6dd700593104",
+              "course_description": "78c4477ce076b5e2",
+              "grading_computation": "57e5f10c8cae81ec",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "f8be829d0e104b5f",
+              "course_outcomes": "009e21218be58daa",
+              "course_outline": "074ea083b4e1be73",
+              "course_requirements": "c215869f808ee544",
+              "grading_system": "a6bbd5c4e524ea2b",
+              "learning_plan": "cf86e26d5452de82",
+              "_courseSdgIds": "d604104ba4007ea1"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-19T14:07:06.556Z",
+      "createdAt": "2026-11-19T13:37:06.556Z",
+      "status": "PROPOSED",
+      "validationErrors": [
+        "REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+      ]
+    },
+    "contractVersion": 2,
+    "progress": {
+      "steps": [
+        "section"
+      ],
+      "done": [
+        "section"
+      ],
+      "current": null,
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-19T13:36:54.533Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T13:37:06.559Z",
+        "type": "validation_warning",
+        "message": "Fresh-generation output deviated: REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+      },
+      {
+        "at": "2026-11-19T13:37:06.583Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  }
+}

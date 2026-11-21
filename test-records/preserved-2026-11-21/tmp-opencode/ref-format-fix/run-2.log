@@ -1,0 +1,3 @@
+{"tag":"ref-format-2","jobId":"45bee189278e6aea62931800","submittedAt":"2026-11-20T19:08:00.184Z"}
+  ...ref-format-2 running 10s
+{"tag":"ref-format-2","jobId":"45bee189278e6aea62931800","terminal":"failed","reasonCode":"GENERATION_FAILED","elapsedMs":40860,"done":true}

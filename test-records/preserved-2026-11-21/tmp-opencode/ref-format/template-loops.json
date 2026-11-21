@@ -1,0 +1,876 @@
+cmw3bfkv70003d7seat5iemp1|[
+    {
+        "name": "program_outcomes",
+        "label": "Program Outcomes",
+        "fields": [
+            {
+                "name": "program_outcome",
+                "label": "Program Outcomes",
+                "locked": true,
+                "binding": "program_outcomes",
+                "semantic": {
+                    "id": "c95b2a7f-9a90-43f8-ad25-e9b1d6ae747c",
+                    "role": "program_outcome",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "program"
+            },
+            {
+                "name": "program_indicator",
+                "label": "Program Indicators",
+                "locked": true,
+                "binding": "program_indicators",
+                "semantic": {
+                    "id": "b0860c15-2e04-47ec-941c-ff7cfd83f46f",
+                    "role": "program_indicator",
+                    "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "program"
+            }
+        ],
+        "locked": true,
+        "source": {
+            "rowSpan": 12,
+            "groupLabel": "Program Outcomes",
+            "sectionTitle": "II. CONSTRUCTIVE ALIGNMENT MATRIX",
+            "tableBlockId": "tbl_2",
+            "templateRowIndex": 0
+        },
+        "binding": "program_outcomes",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "495e4919-2e98-44bd-a668-ef5809265115",
+            "role": "program_outcomes",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                0,
+                1
+            ]
+        },
+        "exampleRows": [
+            {
+                "program_outcome": "PO1: Understand best practices and standards and their applications.",
+                "program_indicator": "PI 1: Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions."
+            },
+            {
+                "program_outcome": "PO2: Analyze complex problems, and identify and define the computing requirements appropriate to its solution.",
+                "program_indicator": "PI 2: Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system."
+            },
+            {
+                "program_outcome": "PO3: Identify and analyze user needs and take them into account in the selection, creation, evaluation and administration of computer-based systems.",
+                "program_indicator": "PI 3: Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems."
+            },
+            {
+                "program_outcome": "PO4: Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints. ",
+                "program_indicator": "PI 4: Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints."
+            },
+            {
+                "program_outcome": "PO5: Integrate IT-based solutions into the user environment effectively.",
+                "program_indicator": "PI 5: Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment."
+            },
+            {
+                "program_outcome": "PO6: Apply knowledge through the use of current techniques, skills, tools and practices necessary for the IT profession.",
+                "program_indicator": "PI 6: Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions."
+            },
+            {
+                "program_outcome": "PO7: Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal.",
+                "program_indicator": "PI 7: Performs effectively in project teams by fulfilling assigned roles, contributing to collective deliverables, and practicing shared accountability."
+            },
+            {
+                "program_outcome": "PO8: Assist in the creation of an effective IT project plan.",
+                "program_indicator": "PI 8: Drafts fundamental components of a project management plan, including task breakdowns, resource allocations, schedules, and risk assessments."
+            },
+            {
+                "program_outcome": "PO9: Communicate effectively with the computing community and with society at large about complex computing activities through logical writing, presentations, and clear instructions. ",
+                "program_indicator": "PI 9: Produces structured technical documentation and delivers clear oral presentations tailored appropriately to both technical and non-technical audiences."
+            },
+            {
+                "program_outcome": "PO10: Analyze the local and global impact of computing information technology on individuals, organizations, and society.",
+                "program_indicator": "PI 10: Evaluates the economic, environmental, and social consequences of implementing a given IT solution on stakeholders locally and globally."
+            },
+            {
+                "program_outcome": "PO11: Understand professional, ethical, legal, security and social issues and responsibilities in the utilization of information technology.",
+                "program_indicator": "PI 11: Applies relevant data privacy regulations, intellectual property laws, and ethical standards to IT system design and technology deployment."
+            },
+            {
+                "program_outcome": "PO12: Recognize the need for and engage in planning self-learning and improving performance as a foundation for continuing professional development.",
+                "program_indicator": "PI 12: Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands."
+            }
+        ],
+        "valueSource": "program",
+        "topicSdgFieldId": null,
+        "protectedColIndices": [
+            0,
+            2
+        ]
+    },
+    {
+        "name": "course_outcomes",
+        "label": "Course Outcomes",
+        "fields": [
+            {
+                "name": "course_outcome",
+                "label": "Course Outcomes",
+                "locked": false,
+                "binding": "course_outcomes",
+                "semantic": {
+                    "id": "6c563ab1-018d-4283-bcc1-0810a9bdec3f",
+                    "role": "course_outcome",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+            },
+            {
+                "name": "course_indicator",
+                "label": "Course Indicators",
+                "locked": false,
+                "binding": "outcome_indicator",
+                "semantic": {
+                    "id": "5d63c641-e358-4076-8d6a-c7c82383f563",
+                    "role": "outcome_indicator",
+                    "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+            }
+        ],
+        "locked": false,
+        "source": {
+            "rowSpan": 12,
+            "groupLabel": "Course Outcomes",
+            "sectionTitle": "II. CONSTRUCTIVE ALIGNMENT MATRIX",
+            "tableBlockId": "tbl_2",
+            "templateRowIndex": 12
+        },
+        "binding": "course_outcomes",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "3d6fef8d-6895-4b70-bfb1-7346feafe773",
+            "role": "course_outcomes",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                12,
+                13
+            ]
+        },
+        "exampleRows": [
+            {
+                "course_outcome": "CO1. Apply appropriate IT standards and best practices in the design and development of the capstone project",
+                "course_indicator": "CI 1: System design follows specific software engineering principles, coding standards, and documentation guidelines. "
+            },
+            {
+                "course_outcome": "CO2. Analyze a real-world problem and formulate detailed system requirements aligned with user and community needs.",
+                "course_indicator": "CI 2: Refined problem analysis and system requirements validated by stakeholder feedback; objectives are 100% SMART. "
+            },
+            {
+                "course_outcome": "CO3. Gather and interpret user requirements to inform system design, development, and testing.",
+                "course_indicator": "CI 3: Finalized requirements, architecture, and database designs demonstrate direct alignment with stakeholder needs. "
+            },
+            {
+                "course_outcome": "CO4. Design and implement a functional IT-based solution, and evaluate its effectiveness in addressing identified problems.",
+                "course_indicator": "CI 4: Delivery of all major modules and features defined in the system diagram; system is functional and largely free of bugs. "
+            },
+            {
+                "course_outcome": "CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.",
+                "course_indicator": "CI 5: System integration, usability, and reliability demonstrated in a live or simulated environment with client validation. "
+            },
+            {
+                "course_outcome": "CO6. Utilize modern development tools, platforms, and techniques in the implementation and testing of the capstone system.",
+                "course_indicator": "CI 6: Documented use of specific frameworks, version control, and modern software tools in Chapter 3 and 4 of the manuscript."
+            },
+            {
+                "course_outcome": "CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.",
+                "course_indicator": "CI 7: Equitable task distribution and active, coordinated participation during oral presentations and defenses. "
+            },
+            {
+                "course_outcome": "CO8. Develop and maintain a comprehensive project plan including timelines, roles, deliverables, and risk management. ",
+                "course_indicator": "CI 8: Presentation of updated project management plans including task assignments and risk mitigation strategies. "
+            },
+            {
+                "course_outcome": "CO9. Present project outputs clearly and logically in both oral defenses and written documentation, tailored to technical and non-technical audiences.",
+                "course_indicator": "CI 9: Professional manuscript formatting (ACM style) and confident delivery during oral examinations. "
+            },
+            {
+                "course_outcome": "CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on stakeholders.",
+                "course_indicator": "CI 10: Documented significance, community benefits, and sustainability of the system for intended users. "
+            },
+            {
+                "course_outcome": "CO11. Demonstrate awareness of ethical, legal, and social considerations in the development and proposed use of the system.",
+                "course_indicator": "CI 11: Discussion of compliance with IP rights, Data Privacy Act, and cybersecurity practices during the defense. "
+            },
+            {
+                "course_outcome": "CO12: Demonstrate initiative and independence in learning new tools or knowledge necessary for completing the capstone project.",
+                "course_indicator": "CI 12: Competence in resolving &quot;planted bugs&quot; and independence in acquiring necessary technical skills for completion. "
+            }
+        ],
+        "valueSource": "user",
+        "topicSdgFieldId": null,
+        "protectedColIndices": [
+            0,
+            2
+        ]
+    },
+    {
+        "name": "course_outline",
+        "label": "Course Outline",
+        "fields": [
+            {
+                "name": "week_range",
+                "label": "Week",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                    "id": "2d588f74-1e99-447a-8a60-ce070a21edb8",
+                    "role": "week_range",
+                    "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+            },
+            {
+                "name": "learning_content",
+                "label": "Course Content",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                    "id": "b1737981-2ccd-4295-90f2-a8db555586b8",
+                    "role": "learning_content",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+            }
+        ],
+        "source": {
+            "sectionTitle": "III. COURSE OUTLINE AND TIMEFRAME",
+            "tableBlockId": "tbl_3",
+            "templateRowIndex": 0
+        },
+        "binding": "course_outline",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "61a60590-e20c-425b-a61c-32f4090c041a",
+            "role": "course_outline",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                0,
+                1
+            ]
+        },
+        "exampleRows": [
+            {
+                "week_range": "Week 1",
+                "learning_content": "Course OrientationLaboratory Manual OrientationCapstone Project 2 Guidelines and Deliverables"
+            },
+            {
+                "week_range": "Week 2 - 4",
+                "learning_content": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)"
+            },
+            {
+                "week_range": "Week 4-6",
+                "learning_content": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)"
+            },
+            {
+                "week_range": "Week 7",
+                "learning_content": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation"
+            },
+            {
+                "week_range": "Week 8-9",
+                "learning_content": "Pre-Oral Defense"
+            },
+            {
+                "week_range": "Week 10",
+                "learning_content": "CARE Week"
+            },
+            {
+                "week_range": "Week 11-12",
+                "learning_content": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation"
+            },
+            {
+                "week_range": "Week 13-15",
+                "learning_content": "Final Oral Defense"
+            },
+            {
+                "week_range": "Week 16-18",
+                "learning_content": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation"
+            },
+            {
+                "week_range": "Week 19",
+                "learning_content": "CARE Week"
+            }
+        ],
+        "topicSdgFieldId": null
+    },
+    {
+        "name": "alignment_assessment_tasks",
+        "label": "Alignment Of Course Outcomes With Summary Assessment Tasks",
+        "fields": [
+            {
+                "name": "course_objective",
+                "label": "Course Objectives",
+                "locked": false,
+                "binding": "course_outcomes",
+                "semantic": {
+                    "id": "bec52fbd-bdd3-4c0a-ad9e-e8706905c9e3",
+                    "role": "course_outcome",
+                    "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+            },
+            {
+                "name": "summative_assessment_task",
+                "label": "Summative Assessment Task",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                    "id": "e8f0557d-8a78-42ac-a343-014995f61ade",
+                    "role": "assessment",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+            },
+            {
+                "name": "details",
+                "label": "Details",
+                "locked": false,
+                "semantic": {
+                    "id": "dd7a23ca-05ce-4b62-8a15-62f159b3ec9f",
+                    "role": "generic",
+                    "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+            }
+        ],
+        "source": {
+            "sectionTitle": "IV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS",
+            "tableBlockId": "tbl_4",
+            "templateRowIndex": 1
+        },
+        "binding": "constructive_alignment",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "8960d803-430e-439d-802a-ca8f2008ed0a",
+            "role": "alignment",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                1,
+                2
+            ]
+        },
+        "exampleRows": [
+            {
+                "details": "Present the completed system design following appropriate software engineering principles, coding standards, documentation standards, and relevant IT best practices.",
+                "course_objective": "Apply appropriate IT standards and best practices in the design and development of the capstone project",
+                "summative_assessment_task": "Pre-Proposal Defense"
+            },
+            {
+                "details": "Defend the refined problem analysis, validated system requirements, and proposed solution based on stakeholder feedback and project objectives.",
+                "course_objective": "Analyze a real-world problem and formulate detailed system requirements aligned with user and community needs.",
+                "summative_assessment_task": "Pre-Proposal Defense"
+            },
+            {
+                "details": "Present the finalized requirements, system architecture, database design, and testing plan demonstrating alignment with stakeholder needs.",
+                "course_objective": "Gather and interpret user requirements to inform system design, development, and testing.",
+                "summative_assessment_task": "Pre-Proposal Defense"
+            },
+            {
+                "details": "Demonstrate the near-complete functional system, explain key features, implementation progress, and initial testing results validating the proposed solution.",
+                "course_objective": "Design and implement a functional IT-based solution, and evaluate its effectiveness in addressing identified problems.",
+                "summative_assessment_task": "Pre-Proposal Defense"
+            },
+            {
+                "details": "Demonstrate the fully functional and deployed system in a simulated or actual environment, showcasing system integration, usability, reliability, and readiness for implementation.",
+                "course_objective": "Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.",
+                "summative_assessment_task": "Final Defense"
+            },
+            {
+                "details": "Present the development environment, software tools, frameworks, version control, testing methodologies, and technologies used throughout system development.",
+                "course_objective": "Utilize modern development tools, platforms, and techniques in the implementation and testing of the capstone system.",
+                "summative_assessment_task": "Pre-Proposal Defense"
+            },
+            {
+                "details": "Demonstrate effective teamwork through equitable task distribution, project coordination, milestone accomplishment, and active participation during project presentations and defenses.",
+                "course_objective": "Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.",
+                "summative_assessment_task": "Pre-Proposal Defense and Final Defense"
+            },
+            {
+                "details": "Present and update the project management plan, including project schedule, task assignments, deliverables, progress reports, and risk mitigation strategies.",
+                "course_objective": "Develop and maintain a comprehensive project plan including timelines, roles, deliverables, and risk management. ",
+                "summative_assessment_task": "Pre-Proposal Defense and Final Defense"
+            },
+            {
+                "details": "Deliver organized oral presentations and submit complete technical documentation, demonstrating effective communication with evaluators and stakeholders.",
+                "course_objective": "Present project outputs clearly and logically in both oral defenses and written documentation, tailored to technical and non-technical audiences.",
+                "summative_assessment_task": "Pre-Proposal Defense and Final Defense"
+            },
+            {
+                "details": "Explain the significance, expected benefits, limitations, sustainability, and potential impact of the developed system on its intended users and community.",
+                "course_objective": "Analyze and reflect on the societal relevance and impact of the capstone solution on stakeholders.",
+                "summative_assessment_task": "Pre-Proposal Defense and Final Defense"
+            },
+            {
+                "details": "Discuss compliance with ethical standards, intellectual property rights, data privacy regulations, cybersecurity practices, accessibility, and professional responsibilities in system development.",
+                "course_objective": "Demonstrate awareness of ethical, legal, and social considerations in the development and proposed use of the system.",
+                "summative_assessment_task": "Pre-Proposal Defense and Final Defense"
+            }
+        ],
+        "topicSdgFieldId": null
+    },
+    {
+        "name": "learning_plan",
+        "label": "Learning Plan",
+        "fields": [
+            {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                    "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                    "role": "learning_outcome",
+                    "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+            },
+            {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                    "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                    "role": "learning_content",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+            },
+            {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                    "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                    "role": "resources",
+                    "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+            },
+            {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                    "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                    "role": "learning_activity",
+                    "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+            },
+            {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                    "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                    "role": "assessment",
+                    "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+            },
+            {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                    "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                    "role": "references",
+                    "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+            },
+            {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                    "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                    "role": "week_range",
+                    "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+            }
+        ],
+        "source": {
+            "sectionTitle": "V. LEARNING PLAN",
+            "tableBlockId": "tbl_5",
+            "templateRowIndex": 1
+        },
+        "binding": "learning_plan",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "c462176b-84da-4c39-8071-95514d394576",
+            "role": "learning_plan",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                1,
+                2
+            ]
+        },
+        "exampleRows": [
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+            },
+            {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+            },
+            {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+            },
+            {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+            }
+        ],
+        "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+    },
+    {
+        "name": "course_requirements",
+        "label": "Course Requirements",
+        "fields": [
+            {
+                "name": "grading_period",
+                "label": "Grading Period",
+                "locked": true,
+                "binding": "requirement_period",
+                "semantic": {
+                    "id": "cf9b5457-bd14-46a3-becd-8919d18a9974",
+                    "role": "requirement_period",
+                    "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "calendar"
+            },
+            {
+                "name": "project_tasks",
+                "label": "Project/Product/Performance Tasks",
+                "locked": false,
+                "binding": "requirement_tasks",
+                "semantic": {
+                    "id": "258f20c9-52e4-4027-b31c-b7eab9447a9f",
+                    "role": "requirement_tasks",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+            },
+            {
+                "name": "time_frame",
+                "label": "Time Frame",
+                "locked": true,
+                "binding": "requirement_timeframe",
+                "semantic": {
+                    "id": "0c134b4b-c4c5-4ec9-82fa-c73ffddf4414",
+                    "role": "requirement_timeframe",
+                    "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "calendar"
+            }
+        ],
+        "source": {
+            "sectionTitle": "VII. COURSE REQUIREMENTS",
+            "tableBlockId": "tbl_6",
+            "templateRowIndex": 1
+        },
+        "binding": "course_requirements",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "e782a85d-93ae-482f-ba2c-38f6637d4853",
+            "role": "course_requirements",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                1,
+                2
+            ]
+        },
+        "exampleRows": [
+            {
+                "time_frame": "August to October ",
+                "project_tasks": "Midterm Project: 100% Working Project Output: This is the complete capstone project output that is functional and demonstrates the core goals and objectives, with only minor finishing touches or low-priority issues remaining.Midterm Examination: Pre-Oral Defense: A preparatory oral examination prior to final defense which requires the team to defend the research project from any arguments and show evidence in front of the Research Panel of Evaluators. This will serve as midterm examination.",
+                "grading_period": "Midterm"
+            },
+            {
+                "time_frame": "October to December",
+                "project_tasks": "Final Project: Final 100% Working Project Output: This is the completed capstone project output, with all intended features, functionalities, and documentation perfectly implemented, thoroughly tested, optimized, and ready for deployment without any outstanding issues or bugs.Final Examination: Final-Oral Defense: This is the final oral examination for the team to defend the research project from any arguments and show evidence in front of the Research Panel of Evaluators. This will serve as final examination.",
+                "grading_period": "Final Term"
+            }
+        ],
+        "valueSource": "calendar",
+        "templateRows": [
+            {
+                "time_frame": "<p style=\"text-align:justify\">August to October </p>",
+                "project_tasks": "<p style=\"text-align:justify\"><strong>Midterm Project:</strong> 100% Working Project Output: This is the complete capstone project output that is functional and demonstrates the core goals and objectives, with only minor finishing touches or low-priority issues remaining.</p><p style=\"text-align:justify\"><strong>Midterm Examination:</strong> Pre-Oral Defense: A preparatory oral examination prior to final defense which requires the team to defend the research project from any arguments and show evidence in front of the Research Panel of Evaluators. This will serve as midterm examination.</p>",
+                "grading_period": "<p style=\"text-align:justify\">Midterm</p>"
+            },
+            {
+                "time_frame": "<p style=\"text-align:justify\">October to December</p>",
+                "project_tasks": "<p style=\"text-align:justify\"><strong>Final Project:</strong> Final 100% Working Project Output: This is the completed capstone project output, with all intended features, functionalities, and documentation perfectly implemented, thoroughly tested, optimized, and ready for deployment without any outstanding issues or bugs.</p><p style=\"text-align:justify\"><strong>Final Examination</strong>: Final-Oral Defense: This is the final oral examination for the team to defend the research project from any arguments and show evidence in front of the Research Panel of Evaluators. This will serve as final examination.</p>",
+                "grading_period": "<p style=\"text-align:justify\">Final Term</p>"
+            }
+        ],
+        "topicSdgFieldId": null,
+        "requirementRowBindings": [
+            "midterm",
+            "final"
+        ],
+        "requirementPeriodContinuations": [
+            false,
+            false
+        ]
+    },
+    {
+        "name": "grading_system",
+        "label": "Grading System",
+        "fields": [
+            {
+                "name": "criteria",
+                "label": "Criteria",
+                "locked": false,
+                "binding": "grading_criteria",
+                "semantic": {
+                    "id": "78538c2d-54f1-40b4-8aa0-f66198102dbd",
+                    "role": "grading_criteria",
+                    "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+            },
+            {
+                "name": "percentage",
+                "label": "Percentage",
+                "locked": true,
+                "binding": "grading_percentage",
+                "semantic": {
+                    "id": "d7e3faf9-2744-4d9e-90ee-52d3ac916313",
+                    "role": "grading_percentage",
+                    "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "grading"
+            }
+        ],
+        "locked": true,
+        "source": {
+            "rowSpan": 4,
+            "sectionTitle": "VIII. GRADING SYSTEM",
+            "tableBlockId": "tbl_7",
+            "templateRowIndex": 1
+        },
+        "binding": "grading_system",
+        "maxRows": 40,
+        "minRows": 1,
+        "aiConfig": {
+            "enabled": true
+        },
+        "semantic": {
+            "id": "da61538b-912d-45eb-86da-4f5f5edd8658",
+            "role": "grading_system",
+            "confirmed": true
+        },
+        "removable": false,
+        "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+                1,
+                2
+            ]
+        },
+        "exampleRows": [
+            {
+                "criteria": "Class Standing (Deliverables, Participation Rubric Rating, Attendance)",
+                "percentage": "40%"
+            },
+            {
+                "criteria": "Examination (Pre-Oral Defense (Midterm), Final Oral Defense (Finals))",
+                "percentage": "30%"
+            },
+            {
+                "criteria": "Project (Project Rubric Rating (System Capstone Project Output for Midterm and Finals)",
+                "percentage": "30%"
+            },
+            {
+                "criteria": "TOTAL",
+                "percentage": "100%"
+            }
+        ],
+        "valueSource": "grading",
+        "templateRows": [
+            {
+                "criteria": "Class Standing (Deliverables, Participation Rubric Rating, Attendance)",
+                "percentage": "<p style=\"text-align:center\">40%</p>"
+            },
+            {
+                "criteria": "Examination (Pre-Oral Defense (Midterm), Final Oral Defense (Finals))",
+                "percentage": "<p style=\"text-align:center\">30%</p>"
+            },
+            {
+                "criteria": "Project (Project Rubric Rating (System Capstone Project Output for Midterm and Finals)",
+                "percentage": "<p style=\"text-align:center\">30%</p>"
+            },
+            {
+                "criteria": "TOTAL",
+                "percentage": "<p style=\"text-align:center\">100%</p>"
+            }
+        ],
+        "topicSdgFieldId": null,
+        "gradingRowBindings": [
+            "classStanding",
+            "examination",
+            "project",
+            "total"
+        ]
+    }
+]

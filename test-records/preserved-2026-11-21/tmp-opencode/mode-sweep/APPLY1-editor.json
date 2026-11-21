@@ -1,0 +1,18 @@
+{
+  "url": "http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit&section=sec-vars-ix-course-assessment-measures",
+  "tables": 4,
+  "thead": 4,
+  "th": 24,
+  "center": 96,
+  "centeredBoldTitles": [
+    "Switched Network Build Project Rubric (Midterm)",
+    "Network Diagram and Simulation 1 Rubric (Midterm Project and Examination)",
+    "Integrated Routed and Wireless Network Project Rubric (Finals)",
+    "Network Diagram and Simulation 2 Rubric (Final Project and Examination)",
+    "Midterm Examination Rubric",
+    "Quizzes and Learning Tasks Rubric (Class Standing)",
+    "Final Examination Rubric",
+    "Participation Rubric (Team Monitoring)"
+  ],
+  "acceptButtons": 0
+}

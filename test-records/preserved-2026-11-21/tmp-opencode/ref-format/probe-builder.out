@@ -1,0 +1,24 @@
+
+### plain text, NO configured default (configured defaultAlignment=undefined)
+  [0] jc="both" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### plain text, configured 'justify' (configured defaultAlignment=justify)
+  [0] jc="both" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### plain text, configured 'left' (configured defaultAlignment=left)
+  [0] jc="left" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### HTML explicit text-align:left, NO configured default (configured defaultAlignment=undefined)
+  [0] jc="left" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### HTML explicit text-align:justify, NO configured default (configured defaultAlignment=undefined)
+  [0] jc="both" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### DOUBLE NEWLINE plain text, NO configured default (configured defaultAlignment=undefined)
+  [0] jc="both" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+  [1] jc="both" text=""
+  [2] jc="both" text="Benitez, Ian P. (unknown year). Workbook in network core competencies. https://l"
+
+### scalar plain URL -> align=undefined downgradeInheritedJustification=true
+
+### scalar HTML justify URL -> align="both" downgradeInheritedJustification=undefined

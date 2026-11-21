@@ -1,0 +1,410 @@
+{
+  "syllabusId": "weekgap_topk_it101_20261121",
+  "mode": "full",
+  "currentContents": {
+    "course_title": "<p><strong>INTRODUCTION TO COMPUTING</strong></p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 2029-2030",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "course_code": "IT 101",
+    "course_title_2": "Introduction to Computing",
+    "credit_units": "3",
+    "sdg_focus": "(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure",
+    "contact_hours_lec": "2",
+    "contact_hours_lab": "3",
+    "prerequisites": "CS 101, ITEC 321/W29 QA101s",
+    "consultation_hours": "",
+    "instructor_email": "agbustarga@my.cspc.edu.ph, qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "course_description": "This course provides an overview of the computing industry and the Information Technology profession, covering fundamental concepts of computer systems, hardware architecture, software, data representation, and operating systems. Students will explore network communications, internet technologies, basic database concepts, and information security, while examining the ethical and societal impacts of modern computing. Through hands-on laboratory exercises, learners will develop practical proficiency in operating system environments, productivity tools, and basic web development to solve real-world business and organizational problems.",
+    "suggested_additional_references": "",
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.40) + Midterm Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.40) + Final Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "course_assessment_measures": "<p style=\"text-align:center\"><strong>MIDTERM PROJECT RUBRIC: COMPUTING SYSTEM SPECIFICATION REPORT</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>User Needs Documentation</strong></td><td>Documents all user groups and needs of the small organization, separating functional from non-functional requirements with clear traceability.</td><td>Documents most user groups and needs, with minor gaps in separating functional from non-functional requirements.</td><td>Documents only half of the user groups and needs, with unclear requirement categories.</td><td>Documents fewer than half of the user groups and needs, with no requirement categories.</td></tr><tr><td><strong>Hardware and Software Specification</strong></td><td>Specifies hardware and software components completely, matching every documented need with accurate technical justification.</td><td>Specifies most components, with at least 75% of needs matched to justified selections.</td><td>Specifies only half of the components, with weak or missing justification for selections.</td><td>Specifies fewer than half of the components, with no justification for selections.</td></tr><tr><td><strong>Operating System Configuration Plan</strong></td><td>Presents a complete configuration plan with correct settings, storage organization, and user account provisions for the organization.</td><td>Presents a mostly complete configuration plan with minor omissions in settings or user provisions.</td><td>Presents a partial configuration plan covering only basic settings and file organization.</td><td>Presents an incomplete configuration plan with incorrect or missing settings.</td></tr><tr><td><strong>Professional Standards Applied</strong></td><td>Cites applicable professional codes and standards and justifies every specification decision against them.</td><td>Cites applicable standards and justifies at least 75% of specification decisions.</td><td>Cites standards but justifies only half of the specification decisions.</td><td>Rarely cites standards and provides no justification for specification decisions.</td></tr><tr><td><strong>Report Presentation and Walkthrough</strong></td><td>Report is complete, well organized, and presented confidently with all team members answering queries accurately.</td><td>Report is organized and presented clearly, with most queries answered accurately.</td><td>Report has formatting gaps and is presented with limited command of the content.</td><td>Report is incomplete and presented without clarity or supporting evidence.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MIDTERM EXAMINATION RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Computing Fundamentals and Data Representation</strong></td><td>Converts numeric, character, and multimedia data across number systems correctly and explains each resulting representation.</td><td>Converts most data correctly with accurate explanations for at least 75% of items.</td><td>Converts only half of the items correctly with partial explanations.</td><td>Converts fewer than half of the items correctly with no explanations.</td></tr><tr><td><strong>Hardware and Software Concepts</strong></td><td>Identifies all functional units and software categories and explains their interaction accurately.</td><td>Identifies most units and categories with accurate explanation of interaction.</td><td>Identifies only half of the units and categories with limited explanation.</td><td>Identifies fewer than half of the units and categories with incorrect explanations.</td></tr><tr><td><strong>Operating System Tasks</strong></td><td>Describes operating system tasks, file organization, and productivity procedures completely and correctly.</td><td>Describes most tasks and procedures with minor inaccuracies.</td><td>Describes only basic tasks with several inaccuracies.</td><td>Describes few tasks with major inaccuracies.</td></tr><tr><td><strong>Professional Standards and Ethics</strong></td><td>Applies the correct professional code or standard to each case and justifies the recommended action.</td><td>Applies the correct standard to most cases with adequate justification.</td><td>Applies standards to only half of the cases with weak justification.</td><td>Rarely applies standards and offers no justification.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL PROJECT RUBRIC: INTEGRATED COMPUTING SOLUTION DEMONSTRATION</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Web-Based Information Output</strong></td><td>Builds a complete web-based information output with correct structure, styling, and accessible content that meets all stated requirements.</td><td>Builds a functional output meeting at least 75% of stated requirements with minor structural gaps.</td><td>Builds a partial output meeting only half of the requirements with noticeable structural errors.</td><td>Builds an incomplete output meeting fewer than half of the requirements.</td></tr><tr><td><strong>Database Integration</strong></td><td>Integrates a database-backed information output with correct tables, fields, and queries producing accurate reports.</td><td>Integrates most database elements with accurate reports for at least 75% of queries.</td><td>Integrates only basic tables with inaccurate or incomplete reports.</td><td>Integrates few database elements with no working report output.</td></tr><tr><td><strong>Security Practices Applied</strong></td><td>Applies authentication, backup, and data protection practices correctly and documents each safeguard in the deployed solution.</td><td>Applies most security practices with adequate documentation of safeguards.</td><td>Applies only basic security practices with limited documentation.</td><td>Applies few security practices with no documentation.</td></tr><tr><td><strong>Integration and Setup Documentation</strong></td><td>Installs and configures the solution in the simulated office environment with complete, reproducible setup steps for a sample user.</td><td>Installs and configures the solution with mostly complete setup steps.</td><td>Installs the solution with incomplete setup steps and partial configuration.</td><td>Installs the solution without usable setup documentation.</td></tr><tr><td><strong>Evaluation and Usability Review</strong></td><td>Demonstrates the solution against the requirements checklist and incorporates peer usability findings with clear recommendations.</td><td>Demonstrates against most checklist items and reports peer usability findings.</td><td>Demonstrates against half of the checklist items with limited usability findings.</td><td>Demonstrates against few checklist items with no usability findings.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL EXAMINATION RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Communications</strong></td><td>Describes network types, topologies, media, and protocol addressing accurately and applies them to given scenarios.</td><td>Describes most network concepts accurately with minor errors in application.</td><td>Describes only basic network concepts with several application errors.</td><td>Describes few network concepts with major errors.</td></tr><tr><td><strong>Internet Technologies and Web Standards</strong></td><td>Explains internet services, web page structure, and accessibility standards correctly with supporting examples.</td><td>Explains most internet and web concepts with adequate examples.</td><td>Explains only half of the concepts with limited examples.</td><td>Explains fewer than half of the concepts without examples.</td></tr><tr><td><strong>Database Concepts</strong></td><td>Analyzes information requirements into correct entities, fields, and relationships and explains query results.</td><td>Analyzes most requirements correctly with minor modeling errors.</td><td>Analyzes only basic requirements with noticeable modeling errors.</td><td>Analyzes few requirements with incorrect data organization.</td></tr><tr><td><strong>Information Security and Societal Impact</strong></td><td>Examines security threats and safeguards and explains the societal impact of computing with cited standards.</td><td>Examines most threats and safeguards with adequate discussion of societal impact.</td><td>Examines only basic threats with limited discussion of societal impact.</td><td>Examines few threats with no discussion of societal impact.</td></tr></tbody></table><p></p>",
+    "continuous_quality_improvement_measures": "<ol><li>Laboratory exercises are returned with checked rubrics within seven days so learners can correct procedural and formatting errors before the next graded task.</li><li>Learners scoring below 75% in Quiz 1 or Quiz 2 attend a scheduled onsite remediation session on number systems and hardware concepts before the Midterm Examination.</li><li>Midterm Project teams with incomplete user needs documentation receive written feedback and resubmit the requirements section within five days.</li><li>Peer usability review findings from the Final Project are consolidated into a class improvement log for the next course offering.</li><li>Learning logs are reviewed every three weeks to confirm that identified knowledge gaps are matched with self-study resources and evidence of proficiency.</li><li>Laboratory workstation and software availability is audited before Weeks 6-7 and Weeks 13-14 to keep hands-on tasks on schedule.</li><li>Final course grades are withheld until all laboratory outputs, project documentation, and archival requirements are submitted and verified.</li><li>Assessment results are analyzed each term to adjust the weighting of practice time for topics where class performance falls below the 75% passing standard.</li></ol>",
+    "prepared_by": "<p><strong>AGASSI BUSTARGA</strong></p><p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO7:</strong> Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.</p>",
+        "program_indicator": "<p><strong>PI7:</strong> Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO8:</strong> Recognize the need for and engage in planning selflearning and improving performance as a foundation for continuing professional development.</p>",
+        "program_indicator": "<p><strong>PI8:</strong> Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands.</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p>",
+        "course_indicator": "<p><strong>CI1:</strong> Correctly converts numeric, character, and multimedia data across number systems and explains the resulting representations in graded exercises.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p>",
+        "course_indicator": "<p><strong>CI2:</strong> Submitted requirement statements separate functional from non-functional needs and trace each need to a stated user group.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p>",
+        "course_indicator": "<p><strong>CI3:</strong> Case analyses cite the applicable standard or ethical provision and justify the recommended professional action.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p>",
+        "course_indicator": "<p><strong>CI4:</strong> Hardware, software, and operating system recommendations are matched to documented user needs with stated justification.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p>",
+        "course_indicator": "<p><strong>CI5:</strong> Laboratory outputs are completed within the prescribed procedure and meet the stated formatting and accuracy criteria.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p>",
+        "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and used by a sample user with documented setup steps.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p>",
+        "course_indicator": "<p><strong>CI7:</strong> Delivered artifact meets the agreed requirements checklist and passes the peer and instructor usability review.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p>",
+        "course_indicator": "<p><strong>CI8:</strong> Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency.</p>"
+      }
+    ],
+    "course_outline": [
+      {
+        "week_range": "Week 1",
+        "learning_content": "<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul>",
+        "_rowId": "1fdbc4cd-19aa-478e-b942-71ed43b78a32"
+      },
+      {
+        "week_range": "Weeks 2–3",
+        "learning_content": "<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul>",
+        "_rowId": "d62eadf7-5b92-4e3e-888a-87484ad083fd"
+      },
+      {
+        "week_range": "Weeks 4–5",
+        "learning_content": "<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul>",
+        "_rowId": "c4b4832b-89c8-4f9c-8c35-c1f6073a6afb"
+      },
+      {
+        "week_range": "Weeks 6–7",
+        "learning_content": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul>",
+        "_rowId": "d443a09f-bcae-442a-817b-081a54f10f83"
+      },
+      {
+        "week_range": "Week 8",
+        "learning_content": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul>",
+        "_rowId": "d1cc894c-7b18-4c2c-be14-025d3164ed9a"
+      },
+      {
+        "week_range": "Week 9",
+        "learning_content": "<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul>",
+        "_rowId": "69341b77-e817-47ab-85dc-7c7810f08ba2"
+      },
+      {
+        "week_range": "Week 10",
+        "learning_content": "<p>CARE WEEK</p>",
+        "_rowId": "ed892d19-6c02-4591-8bec-fdaa9f3bdfa2"
+      },
+      {
+        "week_range": "Weeks 11–12",
+        "learning_content": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul>",
+        "_rowId": "e32fedd1-2845-489d-b6dd-220ee8492546"
+      },
+      {
+        "week_range": "Weeks 13–14",
+        "learning_content": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul>",
+        "_rowId": "c0ed6f4d-2f4d-4800-9052-d4fc6e99c98c"
+      },
+      {
+        "week_range": "Week 15",
+        "learning_content": "<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul>",
+        "_rowId": "c66f85cf-09db-42a6-83ba-a9784492b76a"
+      },
+      {
+        "week_range": "Weeks 16–17",
+        "learning_content": "<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul>",
+        "_rowId": "a3599a17-ec46-4927-892e-ebdb6b829937"
+      },
+      {
+        "week_range": "Week 18",
+        "learning_content": "<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul>",
+        "_rowId": "cf323481-23bb-422d-8f71-5d29ed6dc671"
+      },
+      {
+        "week_range": "Week 19",
+        "learning_content": "<p>CARE WEEK</p>",
+        "_rowId": "8ee197fa-2e68-41f8-9d49-a0f089c66a67"
+      }
+    ],
+    "alignment_assessment_tasks": [
+      {
+        "course_objective": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p>",
+        "summative_assessment_task": "Quiz 1: Computing Fundamentals and Data Representation",
+        "details": "Short written quiz requiring conversion of numeric and character data across number systems and explanation of how hardware components process the converted data."
+      },
+      {
+        "course_objective": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p>",
+        "summative_assessment_task": "Activity 1: User Needs and Requirements Brief",
+        "details": "Team submission of a one-page requirements brief for a small organization, separating functional from non-functional needs and tracing each to a user group."
+      },
+      {
+        "course_objective": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p>",
+        "summative_assessment_task": "Activity 2: Ethics and Standards Case Analysis",
+        "details": "Written case analysis citing the applicable professional code or standard and justifying the recommended course of action for a computing dilemma."
+      },
+      {
+        "course_objective": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p>",
+        "summative_assessment_task": "Midterm Project: Computing System Specification Report",
+        "details": "Report presenting documented user needs, a hardware and software specification, and an operating system configuration plan with justification for each selection."
+      },
+      {
+        "course_objective": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p>",
+        "summative_assessment_task": "Laboratory Exercises 1-4: Productivity and Operating System Tasks",
+        "details": "Graded laboratory outputs covering operating system navigation, file management, and productivity document production, checked against procedure and accuracy criteria."
+      },
+      {
+        "course_objective": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p>",
+        "summative_assessment_task": "Final Project: Integrated Computing Solution Demonstration",
+        "details": "Live demonstration of the solution installed and configured in a simulated office environment, with documented setup steps and a sample user walkthrough."
+      },
+      {
+        "course_objective": "<p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p>",
+        "summative_assessment_task": "Final Project: Integrated Computing Solution Demonstration",
+        "details": "Evaluation of the delivered artifact against the agreed requirements checklist, peer usability review, and instructor assessment of constraint compliance."
+      },
+      {
+        "course_objective": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p>",
+        "summative_assessment_task": "Activity 3: Personal Learning Plan and Learning Log",
+        "details": "Submitted learning log identifying knowledge gaps, selected self-study resources, and evidence of newly acquired proficiency in an emerging computing topic."
+      },
+      {
+        "course_objective": "<p><strong>CO1, CO2, CO3, CO4, CO5</strong></p>",
+        "summative_assessment_task": "Midterm Examination",
+        "details": "Major written examination covering Weeks 1 to 9 topics on computing fundamentals, data representation, hardware and software, operating systems, and professional standards."
+      },
+      {
+        "course_objective": "<p><strong>CO1, CO2, CO3, CO4, CO5, CO6, CO7, CO8</strong></p>",
+        "summative_assessment_task": "Final Examination",
+        "details": "Major written examination covering Weeks 11 to 18 topics on networks, internet technologies, databases, information security, and the societal impact of computing."
+      }
+    ],
+    "learning_plan": [
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p><ul><li>Recognize the institutional VMG and the course policies, grading system, and flexible learning arrangement.</li><li>Describe the scope of the computing industry and the roles of the Information Technology profession.</li><li>Identify computing disciplines and career paths in business and industry.</li><li>Examine personal entry skills and record them in a learning log.</li></ul>",
+        "content_area": "<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Computing Discipline Matrix Template</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Course orientation briefing</p><p>Self-assessment activity</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Attendance</p><p>Participation</p><p>Learning Task 1 (Computing Discipline Matrix)</p>",
+        "references": "",
+        "time_frame": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "_rowId": "61fc5fae-2247-45d5-83f4-8ced144688d4",
+        "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><ul><li>Describe the history and generations of computer systems.</li><li>Identify the functional units of a computer and their roles.</li><li>Apply number system conversion procedures to binary, octal, decimal, and hexadecimal values.</li><li>Examine character coding and multimedia data formats used in storage.</li></ul>",
+        "content_area": "<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Number System Conversion Worksheet</p><p>Laboratory Workstations</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided number conversion drills</p><p>Hands-on laboratory work</p><p>Buzz Session</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Quiz 1 (Computing Fundamentals and Data Representation)</p><p>Laboratory Exercise 1 (Number System Conversion)</p>",
+        "references": "",
+        "time_frame": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "606d5981-77e6-4603-8434-2d3eb8138bcd",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p><ul><li>Examine the processor, memory, and input/output subsystems of a computer.</li><li>Analyze system software and application software categories.</li><li>Describe how software and hardware interact during task execution.</li><li>Identify user needs that determine hardware and software selection.</li></ul>",
+        "content_area": "<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Hardware Component Photo Set</p><p>User Needs Brief Template</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Hardware demonstration</p><p>Group Dynamics</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Quiz 2 (Hardware and Software)</p><p>Activity 1 (User Needs and Requirements Brief)</p>",
+        "references": "",
+        "time_frame": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "cf7e2c54-7984-4fc3-ab62-d6dc8e33ec39",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p><ul><li>Perform operating system navigation and file management tasks.</li><li>Apply productivity practices to produce formatted documents and worksheets.</li><li>Demonstrate correct directory organization and storage procedures.</li><li>Perform presentation and collaboration tasks following prescribed procedures.</li></ul>",
+        "content_area": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Workstations</p><p>Productivity Software Suite</p><p>Laboratory Exercise Sheets</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided laboratory walkthrough</p><p>Hands-on practice</p><p>Peer checking of outputs</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Laboratory Exercise 2 (Operating System and File Management)</p><p>Laboratory Exercise 3 (Productivity Document Production)</p>",
+        "references": "",
+        "time_frame": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "bd631282-a0ec-4c7f-9897-23f8c31b73cb",
+        "_sdgIds": "[\"SDG4\",\"SDG8\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>\",\"ids\":[\"SDG4\",\"SDG8\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p><ul><li>Examine professional codes of conduct and computing standards.</li><li>Analyze ethical dilemmas involving intellectual property, privacy, and data use.</li><li>Describe digital inclusion and accessibility considerations.</li><li>Examine the societal and economic impact of computing on work and community.</li></ul>",
+        "content_area": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Ethics Case Packet</p><p>Professional Code Excerpts</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Case analysis</p><p>Buzz Session</p><p>Debate on ethical dilemmas</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Activity 2 (Ethics and Standards Case Analysis)</p><p>Participation</p>",
+        "references": "",
+        "time_frame": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+        "_rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+        "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p><p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p><ul><li>Analyze the computing needs of a small organization into functional and non-functional requirements.</li><li>Present a justified hardware, software, and operating system specification with a configuration plan.</li></ul>",
+        "content_area": "<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Midterm Project Rubric</p><p>Specification Report Template</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Consolidated review session</p><p>Project walkthrough</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Midterm Project (Computing System Specification Report)</p><p>Midterm Examination</p>",
+        "references": "",
+        "time_frame": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+        "_rowId": "9f883f07-46a2-4328-b3b3-17970e42067e",
+        "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "<p>CARE WEEK</p>",
+        "resources_materials": "<p>N/A</p>",
+        "teaching_learning_activities": "<p>N/A</p>",
+        "assessment_tasks": "<p>N/A</p>",
+        "references": "",
+        "time_frame": "Week 10",
+        "_rowId": "5cee5f36-424b-4c8a-84f9-3fdd96b4aa3f",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><ul><li>Describe network types, topologies, and transmission media.</li><li>Identify the functions of network devices and protocol layers.</li><li>Examine addressing schemes used in local and wide area networks.</li></ul>",
+        "content_area": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Network Topology Diagrams</p><p>Laboratory Workstations</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Topology diagramming exercise</p><p>Hands-on laboratory work</p><p>Group Dynamics</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Quiz 3 (Network Communications)</p><p>Laboratory Exercise 4 (Network Configuration Walkthrough)</p>",
+        "references": "",
+        "time_frame": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "71692e97-5b26-4d69-bd82-679a974471f1",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p><p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p><ul><li>Describe the World Wide Web and common internet services.</li><li>Apply markup and styling techniques to build a simple web page.</li><li>Examine web standards and accessibility practices.</li><li>Perform publishing and testing of a simple web output.</li></ul>",
+        "content_area": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Web Standards Reference Sheet</p><p>Laboratory Workstations</p><p>Web Authoring Tools</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Live coding demonstration</p><p>Hands-on web page construction</p><p>Peer review of outputs</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Laboratory Exercise 5 (Basic Web Page Construction)</p><p>Deliverables</p>",
+        "references": "",
+        "time_frame": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "2d6c8114-b18b-4c1e-a6a2-8723b9f75724",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p><ul><li>Describe data, information, and database organization.</li><li>Identify tables, records, fields, and relationships in a sample data set.</li><li>Analyze simple information requirements into data entities and fields.</li><li>Perform basic querying and report generation.</li></ul>",
+        "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Sample Data Set</p><p>Laboratory Workstations</p><p>Database Exercise Sheet</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided query practice</p><p>Hands-on laboratory work</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Quiz 4 (Database Concepts)</p><p>Laboratory Exercise 6 (Simple Database and Report)</p>",
+        "references": "",
+        "time_frame": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "_rowId": "c4ef6344-a1c7-4039-9a9d-d6b3cae1476b",
+        "_sdgIds": "[\"SDG4\",\"SDG8\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>\",\"ids\":[\"SDG4\",\"SDG8\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p><p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p><ul><li>Examine security threats, vulnerabilities, and safeguards.</li><li>Apply authentication, backup, and data protection practices.</li><li>Demonstrate installation and configuration of a solution in a simulated office environment.</li><li>Recognize personal knowledge gaps and record self-study evidence in the learning log.</li></ul>",
+        "content_area": "<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Security Safeguards Checklist</p><p>Setup Documentation Template</p><p>Laboratory Workstations</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Threat scenario analysis</p><p>Simulated office installation</p><p>Documentation workshop</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Activity 3 (Personal Learning Plan and Learning Log)</p><p>Deliverables</p>",
+        "references": "",
+        "time_frame": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+        "_rowId": "861f2cd7-8ff0-4634-91ac-75af5c67589b",
+        "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p><p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p><ul><li>Demonstrate the integrated solution against the agreed requirements checklist.</li><li>Evaluate the output through peer usability review.</li><li>Examine the societal impact of the integrated solution.</li></ul>",
+        "content_area": "<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Final Project Rubric</p><p>Requirements Checklist</p><p>Peer Usability Review Form</p>",
+        "teaching_learning_activities": "<p>Interactive discussion</p><p>Consolidated review session</p><p>Project demonstration</p><p>Peer usability review</p><p>Real Time Consultations</p>",
+        "assessment_tasks": "<p>Final Project (Integrated Computing Solution Demonstration)</p><p>Final Examination</p>",
+        "references": "",
+        "time_frame": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+        "_rowId": "02c318ca-90c2-4180-8003-53f9407431d6",
+        "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "<p>CARE WEEK</p>",
+        "resources_materials": "<p>N/A</p>",
+        "teaching_learning_activities": "<p>N/A</p>",
+        "assessment_tasks": "<p>N/A</p>",
+        "references": "",
+        "time_frame": "Week 19",
+        "_rowId": "3d022361-7551-4247-937b-67f697c9a5da",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+      }
+    ],
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "<p><strong>Midterm Project: Computing System Specification Report</strong> – Teams document the computing needs of a small organization and produce a justified hardware, software, and operating system specification with a configuration plan. The report is submitted with laboratory outputs and presented in a short walkthrough during Week 9.</p><p><strong>Written Examination:</strong> A major written examination covering topics from Weeks 1 to 9, including computing fundamentals, data representation, hardware and software, operating systems, and professional standards.</p>",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "<p><strong>Final Project: Integrated Computing Solution Demonstration</strong> – Teams build a simple web-based information output, integrate it into a simulated office environment, and demonstrate it against an agreed requirements checklist with a peer usability review. The demonstration and documentation are submitted during Week 18.</p><p><strong>Written Examination:</strong> A major written examination covering topics from Weeks 11 to 18, including network communications, internet technologies, database concepts, information security, and the societal impact of computing.</p>",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_system": [
+      {
+        "criteria": "<p><strong>Class Standing</strong> (Attendance, Participation, Quizzes 1-4, Laboratory Exercises 1-6, Learning Tasks and Activities)</p>",
+        "percentage": "<p style=\"text-align:center\">40%</p>"
+      },
+      {
+        "criteria": "<p><strong>Examination</strong> (Midterm Examination covering Weeks 1-9 topics; Final Examination covering Weeks 11-18 topics)</p>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<p><strong>Project</strong> (Midterm Project: Computing System Specification Report; Final Project: Integrated Computing Solution Demonstration)</p>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<p><strong>TOTAL</strong></p>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "_courseSdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+  },
+  "instruction": "",
+  "withBookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "standardsRevision": "04d12b4e155e3f9ff4d4802db664bf9b7cceaffe344d7d5b007ae697d03bd775",
+  "requestId": "W2-1795211210555",
+  "baseUpdatedAt": "2026-11-21T05:46:42.183Z"
+}

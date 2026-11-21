@@ -1,0 +1,193 @@
+diff --git a/backend/src/modules/ai/ai.service.js b/backend/src/modules/ai/ai.service.js
+index 405fede6..baeb531f 100644
+--- a/backend/src/modules/ai/ai.service.js
++++ b/backend/src/modules/ai/ai.service.js
+@@ -34,7 +34,7 @@ const { applyGroupToContents } = require("./generation/delta-merger");
+ const { ensureTableSeparationInContents } = require("./generation/table-spacing");
+ const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
+ const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
+-const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups } = require("./generation/reference-postprocess");
++const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
+ const { runGenerationGuards } = require("./guard/generation-guards");
+ // context loading moved to generation/generation-context-gate.js
+ const { loadGenerationContext } = require("./generation/generation-context-gate");
+@@ -360,6 +360,11 @@ async function runAuthorizedUpdatePath({
+   // question, which is carried on the proposal below.
+   const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
+   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
++  // §60: symmetric finalization point for the bounded path — the shared
++  // normalizer now owns Books/rubric formatting on all three paths. Runs after
++  // the last operation finalizer and before createProposal persists the groups;
++  // no guard/authorization/REFINE logic is touched. See adapter for rationale.
++  normalizeOperationGroupsFormatting(groups, structure);
+   const proposal = proposalService.createProposal({
+     syllabusId,
+     actorId,
+diff --git a/backend/src/modules/ai/generation/reference-postprocess.js b/backend/src/modules/ai/generation/reference-postprocess.js
+index 3536dc85..9111cc44 100644
+--- a/backend/src/modules/ai/generation/reference-postprocess.js
++++ b/backend/src/modules/ai/generation/reference-postprocess.js
+@@ -83,6 +83,45 @@ function normalizeDeterministicOutputFormatting(entries, result) {
+   }
+ }
+ 
++// §60: third call-site of the SAME shared gate — not a third normalizer.
++// The bounded operations path (ai.service.js runAuthorizedUpdatePath) returns
++// before both existing gates: the full/chunked call at generate-chunked.js:1088
++// and the segment path's call via clearUnverifiableReferencesOnOutage at
++// section-reference-postprocess.js:234 (reference-postprocess.js:473). Its
++// generated field values live in `groups[].changes[].values[].value.text`
++// rather than in a keyed result object, so the gate cannot reach them by
++// itself. This adapter maps each payload under its group's `targetSection`
++// field name into a one-key result, runs the identical (mutually exclusive)
++// rubric/reference detectors, and writes only the value text back — rich-text
++// `marks` are left byte-identical. It is invoked at the bounded path's last
++// finalization point, after the operation finalizer and before `createProposal`
++// persists the groups: the symmetric equivalent of the other two call sites,
++// which likewise normalize immediately before validation/persistence. The
++// normalizer is idempotent, so already-canonical cells and any later full/
++// segment pass over the same text stay zero-diff.
++function normalizeOperationGroupsFormatting(groups, structure) {
++  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((entry) => ({
++    name: entry?.name,
++    exampleContent: entry?.exampleContent,
++    resourceContent: entry?.resourceContent,
++  }));
++  for (const group of groups ?? []) {
++    const key = group?.targetSection;
++    const values = group?.changes?.values;
++    if (typeof key !== "string" || !Array.isArray(values)) continue;
++    for (const payload of values) {
++      const rich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
++      const text = rich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
++      if (typeof text !== "string") continue;
++      const result = { [key]: text };
++      normalizeDeterministicOutputFormatting(entries, result);
++      if (result[key] === text) continue;
++      if (rich) payload.value = { ...payload.value, text: result[key] };
++      else payload.value = result[key];
++    }
++  }
++}
++
+ // Template-example variables carry institutional content (websites, tools)
+ // copied verbatim; grounding passes must not treat them as catalog citations.
+ function hasTemplateExampleContent(entry) {
+@@ -1689,4 +1728,5 @@ module.exports = {
+   rewritePartialOperationInstructions,
+   syncOperationReviewMetadata,
+   normalizeDeterministicOutputFormatting,
++  normalizeOperationGroupsFormatting,
+ };
+diff --git a/backend/tests/ai-rubric-wrapper-fixes.test.js b/backend/tests/ai-rubric-wrapper-fixes.test.js
+index 2ab3d299..41f0317e 100644
+--- a/backend/tests/ai-rubric-wrapper-fixes.test.js
++++ b/backend/tests/ai-rubric-wrapper-fixes.test.js
+@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
+ 
+ const { ensureTableWrappers } = require("../src/modules/ai/references/reference-html");
+ const { normalizeRubricTableAlignment } = require("../src/modules/ai/references/reference-html");
+-const { normalizeDeterministicOutputFormatting } = require("../src/modules/ai/generation/reference-postprocess");
++const { normalizeDeterministicOutputFormatting, normalizeOperationGroupsFormatting } = require("../src/modules/ai/generation/reference-postprocess");
+ const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
+ const { withGroundingReasons, GENERIC_NOOP } = require("../src/modules/ai/generation/failure-reasons");
+ const { unexpiredProposals } = require("../src/modules/ai/generation/proposal-service");
+@@ -286,3 +286,98 @@ test("§57 choke point centers titles in rubric fields only; non-rubric fields s
+   assert.equal(result.other_section, rubricHtml);
+ });
+ 
++// --- §60: bounded operations path -> the SAME shared normalization gate -----
++
++// The REAL `suggested_additional_references` text persisted by R6b's
++// prop_3111c2d60b74c87ad6899a8e (REFINE), verbatim (len 499, 4 newlines, 0 <ul>).
++// Source: test-records/mode-sweep/R6b-db-changes.txt (DB SELECT, SELECT-only).
++const R6B_PLAIN_CITATIONS =
++  "Sharma, Sanjay. 2020. A text book of computer networks. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11275.\n\n" +
++  "Rangisetti, Anil Kumar. 2023. Advanced network simulations simplified. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30246.\n\n" +
++  "Shin, Bongsik. 2022. A practical introduction to enterprise network and security management. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28535.";
++
++const BOOKS_EXAMPLE = "Books\n" + "Michael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Validation. CSPC Press. ".repeat(4);
++
++const operationGroup = (targetSection, text, rich = false) => ({
++  targetSection,
++  operation: "REFINE",
++  changes: {
++    values: [{
++      value: rich
++        ? { text, marks: [{ mark: "italic", findText: "A text book of computer networks" }] }
++        : text,
++      operationId: "op_df3b697f-24cd-4eaa-b47c-af64395df05a",
++    }],
++  },
++});
++
++const count = (text, re) => (text.match(re) ?? []).length;
++const valueText = (payload) => typeof payload?.value === "string" ? payload.value : payload?.value?.text;
++
++test("§60 bounded finalization turns the real R6b plain citations into canonical Books + ul/li", () => {
++  const groups = [operationGroup("suggested_additional_references", R6B_PLAIN_CITATIONS, true)];
++  const structure = { variables: [{ name: "suggested_additional_references", exampleContent: BOOKS_EXAMPLE, resourceContent: "references" }], loops: [] };
++  normalizeOperationGroupsFormatting(groups, structure);
++  const text = groups[0].changes.values[0].value.text;
++  assert.equal(count(text, /<ul\b/g), 1);
++  assert.equal(count(text, /<li>/g), 3);
++  assert.equal(count(text, /data-list-style="disc"/g), 1);
++  assert.equal(count(text, /<strong>Books<\/strong>/g), 1);
++  assert.equal(count(text, /\n/g), 1);
++  // Every citation + its biblionumber anchor survives verbatim.
++  for (const n of ["11275", "30246", "28535"]) assert.equal(text.includes(`biblionumber=${n}`), true);
++  for (const title of ["A text book of computer networks", "Advanced network simulations simplified", "A practical introduction to enterprise network and security management"]) {
++    assert.equal(text.includes(title), true, title);
++  }
++  // Rich-text marks are untouched by the formatting gate.
++  assert.deepEqual(groups[0].changes.values[0].value.marks, [{ mark: "italic", findText: "A text book of computer networks" }]);
++});
++
++test("§60 rubric field through the same call gets §54/§57 wrapping + centering", () => {
++  const rubric = orphanBlock("MIDTERM PROJECT RUBRIC");
++  const groups = [operationGroup("course_assessment_measures", rubric)];
++  const structure = { variables: [{ name: "course_assessment_measures", exampleContent: "Criteria | Rating" }], loops: [] };
++  normalizeOperationGroupsFormatting(groups, structure);
++  const text = valueText(groups[0].changes.values[0]);
++  assert.equal(count(text, /<table>/g), 1);
++  assert.match(text, /text-align:\s*center/);
++  assert.match(text, /<p style="text-align:center"><strong>MIDTERM PROJECT RUBRIC<\/strong><\/p><table><thead>/);
++});
++
++test("§60 ordinary prose / history fields pass through byte-identical", () => {
++  const prose = "<p>This is a plain history field.</p><p>Keep it exactly as authored.</p>";
++  const groups = [
++    operationGroup("course_history", prose),
++    operationGroup("grading_system", prose),
++  ];
++  const structure = { variables: [
++    { name: "course_history", exampleContent: null },
++    { name: "grading_system", exampleContent: null },
++  ], loops: [] };
++  normalizeOperationGroupsFormatting(groups, structure);
++  assert.equal(valueText(groups[0].changes.values[0]), prose);
++  assert.equal(valueText(groups[1].changes.values[0]), prose);
++});
++
++test("§60 idempotency: a second pass on canonical output is a zero-byte diff", () => {
++  const groups = [operationGroup("suggested_additional_references", R6B_PLAIN_CITATIONS, true)];
++  const structure = { variables: [{ name: "suggested_additional_references", exampleContent: BOOKS_EXAMPLE, resourceContent: "references" }], loops: [] };
++  normalizeOperationGroupsFormatting(groups, structure);
++  const once = groups[0].changes.values[0].value.text;
++  normalizeOperationGroupsFormatting(groups, structure);
++  assert.equal(groups[0].changes.values[0].value.text, once);
++});
++
++test("§60 full/segment paths' existing behavior is unchanged by the new gate", () => {
++  // Full path: a plain-text result map still canonicalizes via the shared gate.
++  const full = { suggested_additional_references: R6B_PLAIN_CITATIONS };
++  normalizeDeterministicOutputFormatting([{ name: "suggested_additional_references", exampleContent: BOOKS_EXAMPLE, resourceContent: "references" }], full);
++  assert.equal(count(full.suggested_additional_references, /<li>/g), 3);
++  // Segment path: an already-canonical cell is byte-identical through both the
++  // shared gate and the new bounded adapter (double normalization is safe).
++  const groups = [operationGroup("suggested_additional_references", full.suggested_additional_references)];
++  const structure = { variables: [{ name: "suggested_additional_references", exampleContent: BOOKS_EXAMPLE, resourceContent: "references" }], loops: [] };
++  normalizeOperationGroupsFormatting(groups, structure);
++  assert.equal(valueText(groups[0].changes.values[0]), full.suggested_additional_references);
++});
++

@@ -1,0 +1,32 @@
+{
+  "tag": "F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures",
+  "draft": "",
+  "section": "",
+  "steps": [
+    "URL http://localhost:3000/instructors/syllabi-list?mode=edit",
+    "review wait failed: locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewButtons=0",
+    "reviewSections wait failed: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewSectionsCount=0",
+    "URL_AFTER=http://localhost:3000/instructors/syllabi-list?mode=edit",
+    "sectionButtons=1",
+    "URL_SECTION=http://localhost:3000/instructors/syllabi-list?mode=edit"
+  ],
+  "dom": {
+    "url": "http://localhost:3000/instructors/syllabi-list?mode=edit",
+    "strongBooksCount": 0,
+    "listEnvelopes": [],
+    "tables": [
+      {
+        "thead": 1,
+        "th": 8,
+        "td": 16,
+        "centerStyle": 0
+      }
+    ],
+    "centeredBoldTitles": [],
+    "reviewPanels": [],
+    "acceptButtonsPresent": [],
+    "bodyTail": "Welcome, QA\nInstructor\nGeneral\nDashboard\nMy Syllabi\nTemplates\nAcademics\nRepository\nQI\nqa-instructor@cspc.edu.ph\nQA Instructor\nToggle Sidebar\nSyllabi List\n\nView and manage all your course syllabi in one place.\n\nSystem Online\nToggle theme\n9+\nNotifications\nMy Syllabi\n2\n\nSyllabi you created or are assigned to teach. AY 2027-2028 · 1st Semester\n\nNew Syllabus\nImport from File\nRevise from Repository\nMy Syllabi2\nAll Syllabi2\nAY 2027-2028\n1st Semester\nAll statuses\n\t\nCOURSE CODE\n\t\nCOURSE TITLE\n\tINSTRUCTORS\t\nSEMESTER\n\tSTATUS\t\nLAST MODIFIED\nSORTED DESCENDING\n\tACTIONS\n\n\tCCCS 101\t\nIntroduction to Computing\nBSCS · 1st Year · AY 2027-2028\n\t\nQI\n\t1st Semester\t\nDraft\t\nNov 19, 2026\n\t\nOpen menu\n\n\n\tIT 101\t\nIntroduction to Computing\nBSIT · 2nd Year · AY 2027-2028\n\t\nQI\nQA\n\t1st Semester\t\nDraft\t\nNov 19, 2026\n\t\nOpen menu\n\nShowing 1-2 of 2 syllabi\n\nPrevious\nNext"
+  }
+}

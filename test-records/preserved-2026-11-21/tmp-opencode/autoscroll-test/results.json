@@ -1,0 +1,408 @@
+[
+  {
+    "mode": "checked",
+    "scan": {
+      "sidebar": {
+        "knownCount": 3,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "checked",
+            "active": true
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": "Next"
+    },
+    "outcome": {
+      "running": true,
+      "paused": false,
+      "busy": false,
+      "pageCount": 2,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 1,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 2,
+          "paused": false
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 2,
+          "paused": false
+        }
+      ],
+      "banner": true
+    }
+  },
+  {
+    "mode": "unchecked",
+    "scan": {
+      "sidebar": {
+        "knownCount": 3,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "unchecked",
+            "active": true
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": "Next"
+    },
+    "outcome": {
+      "running": true,
+      "paused": true,
+      "busy": false,
+      "pageCount": 1,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 0,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollPause",
+          "reason": "Sidebar items are still unchecked. Complete or acknowledge them before continuing.",
+          "detail": "Unchecked: 1.3 Current Lesson"
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "Sidebar items are still unchecked. Complete or acknowledge them before continuing.",
+          "detail": "Unchecked: 1.3 Current Lesson",
+          "pageCount": 1,
+          "paused": true
+        }
+      ],
+      "banner": true,
+      "resumed": {
+        "running": true,
+        "paused": false,
+        "busy": false,
+        "pageCount": 2,
+        "speed": 200,
+        "target": "ref: <Node>"
+      }
+    }
+  },
+  {
+    "mode": "unknown-active",
+    "scan": {
+      "sidebar": {
+        "knownCount": 2,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "unknown",
+            "active": true
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": "Next"
+    },
+    "outcome": {
+      "running": true,
+      "paused": true,
+      "busy": false,
+      "pageCount": 1,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 0,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollPause",
+          "reason": "Sidebar items are still unchecked. Complete or acknowledge them before continuing.",
+          "detail": "Unchecked: 1.3 Current Lesson"
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "Sidebar items are still unchecked. Complete or acknowledge them before continuing.",
+          "detail": "Unchecked: 1.3 Current Lesson",
+          "pageCount": 1,
+          "paused": true
+        }
+      ],
+      "banner": true
+    }
+  },
+  {
+    "mode": "questions",
+    "scan": {
+      "sidebar": {
+        "knownCount": 3,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": "Next"
+    },
+    "outcome": {
+      "running": true,
+      "paused": true,
+      "busy": false,
+      "pageCount": 1,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 0,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollPause",
+          "reason": "This page contains quiz questions. Answer them or use the AI suggestions, then press Resume.",
+          "detail": "Auto-advance is paused so questions are not skipped."
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "This page contains quiz questions. Answer them or use the AI suggestions, then press Resume.",
+          "detail": "Auto-advance is paused so questions are not skipped.",
+          "pageCount": 1,
+          "paused": true
+        }
+      ],
+      "banner": true
+    }
+  },
+  {
+    "mode": "no-next",
+    "scan": {
+      "sidebar": {
+        "knownCount": 3,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "checked",
+            "active": true
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": null
+    },
+    "outcome": {
+      "running": true,
+      "paused": true,
+      "busy": false,
+      "pageCount": 1,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 0,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollPause",
+          "reason": "Reached the end but could not find an enabled Next button. This may be the last page, or something needs attention."
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "Reached the end but could not find an enabled Next button. This may be the last page, or something needs attention.",
+          "detail": "",
+          "pageCount": 1,
+          "paused": true
+        }
+      ],
+      "banner": true
+    }
+  },
+  {
+    "mode": "no-change",
+    "scan": {
+      "sidebar": {
+        "knownCount": 3,
+        "items": [
+          {
+            "label": "1.1 Introduction",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.2 Basics",
+            "status": "checked",
+            "active": false
+          },
+          {
+            "label": "1.3 Current Lesson",
+            "status": "checked",
+            "active": true
+          },
+          {
+            "label": "1.4 Next Lesson",
+            "status": "unknown",
+            "active": false
+          }
+        ]
+      },
+      "nextText": "Next"
+    },
+    "outcome": {
+      "running": true,
+      "paused": true,
+      "busy": false,
+      "pageCount": 1,
+      "speed": 200,
+      "target": "ref: <Node>"
+    },
+    "details": {
+      "nextClicks": 0,
+      "messages": [
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 2,
+          "paused": false
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "",
+          "detail": "",
+          "pageCount": 1,
+          "paused": false
+        },
+        {
+          "action": "autoScrollPause",
+          "reason": "Clicked Next, but the page did not change. A dialog, validation message, or unfinished activity may need attention."
+        },
+        {
+          "action": "autoScrollStatus",
+          "reason": "Clicked Next, but the page did not change. A dialog, validation message, or unfinished activity may need attention.",
+          "detail": "",
+          "pageCount": 1,
+          "paused": true
+        }
+      ],
+      "banner": true
+    }
+  }
+]

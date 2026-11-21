@@ -1,0 +1,22 @@
+{
+  "caseId": "M12",
+  "jobId": "ef5a9d184682767f2f649929",
+  "terminal": "failed",
+  "durationMs": 55325,
+  "pollCount": 36,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "",
+  "selectedBookIds": [],
+  "flag": "unset(default true)",
+  "groupCount": 0,
+  "groupSections": [],
+  "groupsWithDiagnostics": [],
+  "weekMappings": [],
+  "error": "The additional-reference selection exceeds the book limits. Choose fewer sources or revise the existing reference list. Your saved content has not changed.",
+  "reasonCode": "GENERATION_FAILED",
+  "eventCount": 9,
+  "weekGapEvents": [
+    "Week-gap targeted discovery (§66, bounded): 2 still-empty week(s) searched, 6 top-ranked candidate(s) replayed through the existing reviewer in 4824ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "strongBooksCount": 1,
+  "listEnvelopes": 2,
+  "reviewPanels": 4,
+  "acceptButtons": [
+    "Accept",
+    "Accept field",
+    "Accept all (1)"
+  ],
+  "objectObject": 0
+}

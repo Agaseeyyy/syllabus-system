@@ -1,0 +1,46 @@
+{
+  "tag": "F3",
+  "startedAt": "2026-11-19T18:10:36.822Z",
+  "finishedAt": "2026-11-19T18:10:49.136Z",
+  "polls": 4,
+  "jobId": "4f3cd1384718f0023f4c2c2a",
+  "submit": {
+    "jobId": "4f3cd1384718f0023f4c2c2a",
+    "status": "pending",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653"
+  },
+  "final": {
+    "id": "4f3cd1384718f0023f4c2c2a",
+    "status": "failed",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "contractVersion": 2,
+    "progress": {
+      "steps": [
+        "section"
+      ],
+      "done": [],
+      "current": "section",
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-19T18:10:36.923Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T18:10:46.745Z",
+        "type": "failed",
+        "message": "The new reference \"[RefId:Bd4f227024f5e7f0797839c06d410c23eafbdf9785a838ee1c1a0d06ca4b2baad]\" in \"suggested_additional_references\" was refused because its identity could not be resolved to an instructor-selected catalog record. The instructor-selected books are \"Computer fundamentals\", \"Internet and"
+      }
+    ],
+    "error": "The new reference \"[RefId:Bd4f227024f5e7f0797839c06d410c23eafbdf9785a838ee1c1a0d06ca4b2baad]\" in \"suggested_additional_references\" was refused because its identity could not be resolved to an instructor-selected catalog record. The instructor-selected books are \"Computer fundamentals\", \"Internet and web technologies\" and \"Computer systems and networking technology\". No content was changed.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null
+  }
+}

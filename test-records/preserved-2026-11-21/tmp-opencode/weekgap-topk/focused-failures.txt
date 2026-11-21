@@ -1,0 +1,3 @@
+replay: a coordinated full generation runs the assisted path end to end
+same-fixture before/after: sizes, evidence shown and omitted
+full outline and assessment drafting consume the same completed scheduled blocks

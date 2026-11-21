@@ -1,0 +1,19 @@
+{
+  "tag": "R2a",
+  "job": "d051d03cf71e60a6fc951e0a",
+  "steps": [
+    "URL http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit",
+    "already-satisfied message visible",
+    "SAM panel opened",
+    "neutral status card visible",
+    "screenshot saved; NO accept/reject/apply/dismiss clicks performed"
+  ],
+  "dom": {
+    "statusCards": [
+      "Already satisfied: 3 requested books are already cited in suggested_additional_references. No changes were needed."
+    ],
+    "alerts": [],
+    "actionButtons": [],
+    "bodyTail": "\nThe system did not map 10 sections from IT-316-NETWORKING_2-IAN-BENITEZ.docx to this template.\nView Notes (10)\n✕\nDocument Sections\n98% complete\nSYLLABUS\n2 fields\n2/2\nCourse Information\n11 fields\n11/11\nII. CONSTRUCTIVE ALIGNMENT MATRIX\n2 tables\n17/17\nIII. COURSE OUTLINE AND TIMEFRAME\n1 table\n16/16\nIV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS\n1 table\n0/1\nV. LEARNING PLAN\n1 table\n68/70\nVI. SUGGESTED ADDITIONAL REFERENCES\n1 field\n1/1\nVII. COURSE REQUIREMENTS\n1 table\n2/2\nVIII. GRADING SYSTEM\n1 field · 1 table\n5/5\nIX. COURSE ASSESSMENT MEASURES\n1 field\n1/1\nX. CONTINUOUS QUALITY IMPROVEMENT MEASURES\n1 field\n1/1\nSignatures\n3 fields\n3/3\nArial, Arial, sans-serif\nClear\nClick any field to format text\nSYLLABUS\n\nEnter course details for this section. The exported syllabus will use these details.\n\nShow locked\n2 fields\nCourse Title\nFixed\n\nNETWORKING 2\n\nSemester, Academic Year\nFixed\n1st Semester, S/Y 2027-2028\nPrevious\nNext\nSave Draft\nSubmit for Review\nSAM\n✕\nAssist\nBooks\n\nEmpty cells remain\n\n2 empty cells across 1 section.\n\nFill empty cells\n\nQuick requests\n\nOBE alignment\nAcademic tone\nMap outcomes\nBalance assessments\n\nYour request\n\nAdd the selected books to Suggested Additional References.\n\nAlready satisfied: 3 requested books are already cited in suggested_additional_references. No changes were needed.\n\nScope\n\nAuto\nAdd source\n\nSAM can make mistakes, always review its output."
+  }
+}

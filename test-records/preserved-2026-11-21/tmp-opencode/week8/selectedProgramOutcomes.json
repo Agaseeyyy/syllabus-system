@@ -1,0 +1,130 @@
+[
+    {
+        "id": "PO1",
+        "code": "PO1",
+        "text": "Apply knowledge of computing, science and mathematics appropriate to the discipline.",
+        "catalogId": "6a981216-89ea-4d81-a83b-ba6c6bb8a72b",
+        "indicators": [
+            {
+                "id": "PI1",
+                "code": "PI1",
+                "text": "Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.",
+                "catalogId": "b7fe4b64-eeb3-40f8-862c-be922d74ec02",
+                "catalogCode": "PI1"
+            }
+        ],
+        "catalogCode": "PO1"
+    },
+    {
+        "id": "PO2",
+        "code": "PO3",
+        "text": "Analyze complex problems, and identify and define the computing requirements appropriate to its solution.",
+        "catalogId": "496b59c7-e950-466e-a4c1-81d82c1e144f",
+        "indicators": [
+            {
+                "id": "PI2",
+                "code": "PI3",
+                "text": "Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.",
+                "catalogId": "6fd6db4e-09ac-49ff-bf95-23a3349443bf",
+                "catalogCode": "PI3"
+            }
+        ],
+        "catalogCode": "PO3"
+    },
+    {
+        "id": "PO3",
+        "code": "PO2",
+        "text": "Understand best practices and standards and their applications.",
+        "catalogId": "df2fa0ab-4070-40ab-8cac-ac6f524dc88d",
+        "indicators": [
+            {
+                "id": "PI3",
+                "code": "PI2",
+                "text": "Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.",
+                "catalogId": "ba8e0107-4392-4d38-954d-5fc42a8a2be6",
+                "catalogCode": "PI2"
+            }
+        ],
+        "catalogCode": "PO2"
+    },
+    {
+        "id": "PO4",
+        "code": "PO4",
+        "text": "Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.",
+        "catalogId": "08a65b5e-5bce-4b4b-88db-a8c513827e20",
+        "indicators": [
+            {
+                "id": "PI4",
+                "code": "PI4",
+                "text": "Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.",
+                "catalogId": "8c1a8888-e9bc-4193-947a-fa21e67edd51",
+                "catalogCode": "PI4"
+            }
+        ],
+        "catalogCode": "PO4"
+    },
+    {
+        "id": "PO5",
+        "code": "PO5",
+        "text": "Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.",
+        "catalogId": "0d805c36-c9bd-4a91-a0db-b8c25b462358",
+        "indicators": [
+            {
+                "id": "PI5",
+                "code": "PI5",
+                "text": "Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.",
+                "catalogId": "b40baf92-5261-4f5c-883a-0cfb651ac17f",
+                "catalogCode": "PI5"
+            }
+        ],
+        "catalogCode": "PO5"
+    },
+    {
+        "id": "PO6",
+        "code": "PO13",
+        "text": "Integrate IT-based solutions into the user environment effectively.",
+        "catalogId": "50454e90-524b-46b0-80b9-7f316dc6fdb1",
+        "indicators": [
+            {
+                "id": "PI6",
+                "code": "PI13",
+                "text": "Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.",
+                "catalogId": "7b55ae3a-baf0-4c4d-ad85-5f2c993192e9",
+                "catalogCode": "PI13"
+            }
+        ],
+        "catalogCode": "PO13"
+    },
+    {
+        "id": "PO7",
+        "code": "PO12",
+        "text": "Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.",
+        "catalogId": "e8af8498-d422-4142-bd4f-282efc5da727",
+        "indicators": [
+            {
+                "id": "PI7",
+                "code": "PI12",
+                "text": "Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.",
+                "catalogId": "93d31aaf-7eca-48f1-9bbc-92ba7011bcad",
+                "catalogCode": "PI12"
+            }
+        ],
+        "catalogCode": "PO12"
+    },
+    {
+        "id": "PO8",
+        "code": "PO11",
+        "text": "Recognize the need for and engage in planning selflearning and improving performance as a foundation for continuing professional development.",
+        "catalogId": "ed529635-f61d-4675-b6bc-639d7ac6aef1",
+        "indicators": [
+            {
+                "id": "PI8",
+                "code": "PI11",
+                "text": "Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands.",
+                "catalogId": "7fcd319f-b642-4d75-b8a0-46b754e70ccf",
+                "catalogCode": "PI11"
+            }
+        ],
+        "catalogCode": "PO11"
+    }
+]

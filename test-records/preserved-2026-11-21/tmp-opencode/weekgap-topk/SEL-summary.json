@@ -1,0 +1,232 @@
+{
+  "caseId": "SEL",
+  "jobId": "1eafd517cf9e5dd62e69de81",
+  "terminal": "done",
+  "durationMs": 141566,
+  "mode": "full",
+  "selectedBookIds": [
+    "cmtj8llq300bc5v8kvzsut52z",
+    "cmu1m4qk905cef18kw2vpmn2s"
+  ],
+  "groupCount": 2,
+  "groupsWithDiagnostics": [
+    {
+      "section": "learning_plan",
+      "enabled": true,
+      "weeksAttempted": 2,
+      "candidatesAdded": 6,
+      "elapsedMs": 17001,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology p",
+          "query": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "staged": [
+            {
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "title": "Information technology",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+              "title": "Introduction to computers for healthcare professionals",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+              "title": "Managing information technology outsourcing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY"
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "title": "Information technology",
+              "verdict": "unsupported",
+              "reason": "The catalog contents cover employability skills and LibreOffice/web topics; they do not teach course orientation, flexible learning arrangements, computing industry overview, IT profession, computing disciplines/career paths, or learning log setup."
+            },
+            {
+              "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+              "title": "Introduction to computers for healthcare professionals",
+              "verdict": "unavailable",
+              "reason": "invalid_decision"
+            },
+            {
+              "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+              "title": "Managing information technology outsourcing",
+              "verdict": "unsupported",
+              "reason": "The excerpt is a catalog description of an IT outsourcing management textbook (sourcing, contracts, governance, DevOps). It does not teach course orientation, flexible learning, computing discipline overview, career paths, or learning-log setup."
+            }
+          ],
+          "notJudged": []
+        },
+        {
+          "weekRef": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report",
+          "query": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report generation; Deriving data requirements from user needs",
+          "staged": [
+            {
+              "bookId": "cmu1m26pk0585f18kmerkqwr3",
+              "title": "Database systems",
+              "year": 2023,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.7169062540149348
+            },
+            {
+              "bookId": "cmw8thc6w01dbn5setw5zj9na",
+              "title": "Beginning database design solutions",
+              "year": 2023,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcsec009ocz8kz6braupd",
+              "title": "Principles of database development and management",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6829682181496503
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1m26pk0585f18kmerkqwr3",
+              "title": "Database systems",
+              "verdict": "unsupported",
+              "reason": "Catalog contents list database concepts, data models, DBMS, and relational DBMS, which are adjacent to the week's scope. They do not establish teaching of tables/records/fields/relationships, basic querying and report generation, or deriving data requirements from user needs."
+            },
+            {
+              "bookId": "cmw8thc6w01dbn5setw5zj9na",
+              "title": "Beginning database design solutions",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtsgcsec009ocz8kz6braupd",
+              "title": "Principles of database development and management",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            }
+          ],
+          "notJudged": []
+        }
+      ]
+    }
+  ],
+  "jobWeekGapDiagnostics": {
+    "enabled": true,
+    "weeksAttempted": 2,
+    "candidatesAdded": 6,
+    "elapsedMs": 17001,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "topicSnippet": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology p",
+        "query": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+        "staged": [
+          {
+            "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+            "title": "Information technology",
+            "year": 2024,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+            "title": "Introduction to computers for healthcare professionals",
+            "year": 2021,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+            "title": "Managing information technology outsourcing",
+            "year": 2022,
+            "source": "CSPC_LIBRARY"
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+            "title": "Information technology",
+            "verdict": "unsupported",
+            "reason": "The catalog contents cover employability skills and LibreOffice/web topics; they do not teach course orientation, flexible learning arrangements, computing industry overview, IT profession, computing disciplines/career paths, or learning log setup."
+          },
+          {
+            "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+            "title": "Introduction to computers for healthcare professionals",
+            "verdict": "unavailable",
+            "reason": "invalid_decision"
+          },
+          {
+            "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+            "title": "Managing information technology outsourcing",
+            "verdict": "unsupported",
+            "reason": "The excerpt is a catalog description of an IT outsourcing management textbook (sourcing, contracts, governance, DevOps). It does not teach course orientation, flexible learning, computing discipline overview, career paths, or learning-log setup."
+          }
+        ],
+        "notJudged": []
+      },
+      {
+        "weekRef": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "topicSnippet": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report",
+        "query": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report generation; Deriving data requirements from user needs",
+        "staged": [
+          {
+            "bookId": "cmu1m26pk0585f18kmerkqwr3",
+            "title": "Database systems",
+            "year": 2023,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.7169062540149348
+          },
+          {
+            "bookId": "cmw8thc6w01dbn5setw5zj9na",
+            "title": "Beginning database design solutions",
+            "year": 2023,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmtsgcsec009ocz8kz6braupd",
+            "title": "Principles of database development and management",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.6829682181496503
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1m26pk0585f18kmerkqwr3",
+            "title": "Database systems",
+            "verdict": "unsupported",
+            "reason": "Catalog contents list database concepts, data models, DBMS, and relational DBMS, which are adjacent to the week's scope. They do not establish teaching of tables/records/fields/relationships, basic querying and report generation, or deriving data requirements from user needs."
+          },
+          {
+            "bookId": "cmw8thc6w01dbn5setw5zj9na",
+            "title": "Beginning database design solutions",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmtsgcsec009ocz8kz6braupd",
+            "title": "Principles of database development and management",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          }
+        ],
+        "notJudged": []
+      }
+    ]
+  },
+  "weekGapEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 2 still-empty week(s) searched, 6 top-ranked candidate(s) replayed through the existing reviewer in 17001ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    }
+  ],
+  "error": null,
+  "reasonCode": null,
+  "eventCount": 15
+}

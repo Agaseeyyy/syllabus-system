@@ -1,0 +1,19 @@
+{
+  "tag": "F1b",
+  "jobId": "e105278e4c88367cc89335dc",
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "clarificationKind": "",
+  "proposalId": "",
+  "groups": 0,
+  "fields": {},
+  "aggregate": {
+    "books_fields": 0,
+    "canonical_books_fields": 0,
+    "plain_books_fields": 0,
+    "rubric_fields": 0,
+    "rubric_tables": 0,
+    "rubric_center_ok": 0,
+    "centered_titles_total": 0
+  }
+}

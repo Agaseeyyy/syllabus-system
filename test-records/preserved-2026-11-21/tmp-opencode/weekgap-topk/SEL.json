@@ -1,0 +1,13 @@
+{
+  "caseId": "SEL",
+  "draftId": "weekgap_topk_it101_20261121",
+  "mode": "full",
+  "instruction": "",
+  "withBookLookup": true,
+  "selectedBookIds": [
+    "cmtj8llq300bc5v8kvzsut52z",
+    "cmu1m4qk905cef18kw2vpmn2s"
+  ],
+  "maxWaitMs": 480000,
+  "exclusiveBooks": false
+}

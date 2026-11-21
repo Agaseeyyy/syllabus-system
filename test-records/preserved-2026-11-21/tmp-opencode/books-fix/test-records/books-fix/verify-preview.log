@@ -1,0 +1,25 @@
+URL http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit
+review wait failed: locator.waitFor: Timeout 25000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /Review\s*\d+/ }).f
+reviewButtons=0
+reviewSections=0
+URL_AFTER=http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit
+sectionButtons=1
+URL_SECTION=http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit&section=sec-vars-vi-suggested-additional-references
+REPORT {
+  "url": "http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit&section=sec-vars-vi-suggested-additional-references",
+  "booksStrongCount": 1,
+  "uls": [
+    {
+      "attrs": "data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"",
+      "liCount": 2,
+      "text": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learnin"
+    }
+  ],
+  "diffPanels": [
+    "SPAN:Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "SPAN:3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+  ]
+}
+screenshot saved; NO accept/reject/apply/dismiss clicks performed

@@ -1,0 +1,119 @@
+◇ injected env (19) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m23.341 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m150.721 ms - 359[0m
+[0mGET /api/v1/dashboard [32m200 [0m111.110 ms - 359[0m
+[0mGET /api/v1/syllabus/weekgap_instr_it101_20261121 [32m200 [0m265.198 ms - 137448[0m
+AppError: AI generation is available only for editable drafts.
+    at generateSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.controller.js:144:88)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  status: 400
+}
+[0mPOST /api/v1/ai/generate-syllabus [33m400 [0m54.945 ms - 82[0m
+[0mGET /api/v1/syllabus/weekgap_topk_it101_20261121 [32m200 [0m326.099 ms - 151113[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m359.383 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m46.685 ms - 316[0m
+[ai.service] plan scope {}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[ai/generate-chunked] grade formula: no unlocked host key in scope for any chunk — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m1619.223 ms - 450[0m
+[llm-client] ttfb=1607ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m37.747 ms - 450[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m29.486 ms - 450[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m21.620 ms - 450[0m
+[ai/generate-chunked] chunk outcomes (3 keys, cap 10000tok) done in 6.1s, book lookups used: 0, tokens in/out: 49028→1565
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m29.535 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m32.987 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m26.808 ms - 8527[0m
+[llm-client] ttfb=3843ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m50.126 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m8077.939 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m18.714 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m17.174 ms - 8527[0m
+[llm-client] ttfb=2146ms
+[ai/references] course relevance excluded 26/40 catalog candidates
+[llm-client] ttfb=1127ms
+[ai/references] course relevance excluded 27/34 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m8.571 ms - 8527[0m
+[llm-client] ttfb=634ms
+[ai/references] course relevance excluded 23/39 catalog candidates
+[llm-client] ttfb=583ms
+[ai/references] course relevance excluded 22/37 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m12.475 ms - 8527[0m
+[llm-client] ttfb=566ms
+[ai/references] course relevance excluded 15/30 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m25.396 ms - 8527[0m
+[llm-client] ttfb=1896ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m25.294 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m29.320 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m25.175 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m22.254 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m34.668 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m30.897 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m38.986 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m26.197 ms - 8527[0m
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 36.5s, book lookups used: 8, tokens in/out: 106208→6824
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m72.990 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m28.068 ms - 9027[0m
+[llm-client] ttfb=933ms
+[llm-client] ttfb=1452ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m17.024 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m20.528 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m26.776 ms - 9027[0m
+[llm-client] ttfb=549ms
+[ai/references] 5 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 5 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m527.776 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m605.972 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m412.817 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m18.707 ms - 9027[0m
+[llm-client] ttfb=908ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m19.757 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m19.463 ms - 9027[0m
+[llm-client] ttfb=1968ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m23.541 ms - 9027[0m
+[llm-client] ttfb=873ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m26.622 ms - 9027[0m
+[llm-client] ttfb=460ms
+[llm-client] ttfb=483ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m52.318 ms - 9027[0m
+[llm-client] ttfb=478ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m23.860 ms - 9027[0m
+[llm-client] ttfb=600ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m13.644 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m8.986 ms - 9027[0m
+[llm-client] ttfb=2872ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m23.154 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m21.566 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m19.977 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m12.420 ms - 9027[0m
+[llm-client] ttfb=685ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m36.869 ms - 16507[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m21.780 ms - 16968[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m18.570 ms - 16968[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m18.899 ms - 16968[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m18.777 ms - 16968[0m
+[llm-client] ttfb=6023ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m29.476 ms - 16968[0m
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 8.5s, book lookups used: 0, tokens in/out: 51191→1146
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m8.518 ms - 17285[0m
+[llm-client] ttfb=1758ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m27.188 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m24.870 ms - 17285[0m
+[llm-client] ttfb=1738ms
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m28.573 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m27.920 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m24.098 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m22.950 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m27.221 ms - 17285[0m
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m30.627 ms - 17285[0m
+[ai/generate-chunked] chunk assessment (3 keys, cap 10000tok) done in 13.2s, book lookups used: 0, tokens in/out: 117916→2727
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m202 [0m27.979 ms - 17389[0m
+[llm-client] ttfb=1011ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 4 candidate section(s))
+[llm-client] ttfb=492ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/51ea0f8b8325c06a3c39c3fa [32m200 [0m39.426 ms - 304621[0m

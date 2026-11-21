@@ -1,0 +1,7 @@
+
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/frontend/src/modules/syllabus/hooks/use-draft-syllabus-ai.ts
+   901:5  warning  React Hook useCallback has an unnecessary dependency: 'syllabi.standardsRevision'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+  1055:6  warning  React Hook useCallback has an unnecessary dependency: 'syllabi.standardsRevision'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)
+

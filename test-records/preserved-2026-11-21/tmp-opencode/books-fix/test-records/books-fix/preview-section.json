@@ -1,0 +1,36 @@
+{
+  "url": "http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit&section=sec-vars-vi-suggested-additional-references",
+  "buttons": [
+    "QIqa-instructor@cspc.edu.phQA Instructor",
+    "SAM",
+    "Selections",
+    "Save Draft",
+    "Submit for Review",
+    "Clear",
+    "Previous",
+    "Next",
+    "Save Draft",
+    "Submit for Review"
+  ],
+  "uls": [
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 1,
+      "text": "Welcome, QAInstructor"
+    },
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 5,
+      "text": "DashboardMy SyllabiTemplatesAcademicsRepository"
+    },
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 1,
+      "text": "QIqa-instructor@cspc.edu.phQA Instructor"
+    }
+  ],
+  "booksTextNodes": [],
+  "hasBooksStrong": 0,
+  "suggestionWords": true,
+  "bodyHead": "General\nQI\nIT 101\nSyllabi List\n/\nIntroduction to Computing\n2027-2028 · 1st Semester · 2nd Year\nSAM\nSelections\nSave Draft\nSubmit for Review\nClear\nClick any field to format text\nVI. SUGGESTED ADDITIONAL REFERENCES\n\nEnter course details for this section. The exported syllabus will use these details.\n\n1 field\nSuggested Additional References\nClick to enter suggested additional references...\nPrevious\nNext\nSave Draft\nSubmit for Review"
+}

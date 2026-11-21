@@ -1,0 +1,313 @@
+{
+  "caseId": "W2",
+  "jobId": "be8449e3e6a12e6bf6d72cfd",
+  "terminal": "done",
+  "durationMs": 60841,
+  "mode": "full",
+  "selectedBookIds": [],
+  "groupCount": 2,
+  "groupsWithDiagnostics": [
+    {
+      "section": "learning_plan",
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 9,
+      "elapsedMs": 6262,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology p",
+          "query": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "staged": [
+            {
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "title": "Information technology",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+              "title": "Introduction to computers for healthcare professionals",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+              "title": "Managing information technology outsourcing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY"
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "title": "Information technology",
+              "verdict": "unsupported",
+              "reason": "The excerpt is a Class X vocational IT syllabus covering employability skills and LibreOffice/web security units. It does not teach course orientation, flexible learning arrangements, computing industry overview, IT profession, computing disciplines/career paths, or personal learning log setup."
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+              "title": "Introduction to computers for healthcare professionals"
+            },
+            {
+              "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+              "title": "Managing information technology outsourcing"
+            }
+          ],
+          "notJudgedReason": "only_first_candidate_replayed"
+        },
+        {
+          "weekRef": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, ",
+          "query": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "staged": [
+            {
+              "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+              "title": "The evolving landscape of ethical digital technology",
+              "year": 2021,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5833336561918929
+            },
+            {
+              "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+              "title": "Professionals and careers in computer science and technology",
+              "year": 2021,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.658759215996248
+            },
+            {
+              "bookId": "cmu1mzc2i06vaf18k4236jg8e",
+              "title": "Information and computer ethics",
+              "year": 2020,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6580072625888564
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+              "title": "The evolving landscape of ethical digital technology",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+              "title": "Professionals and careers in computer science and technology"
+            },
+            {
+              "bookId": "cmu1mzc2i06vaf18k4236jg8e",
+              "title": "Information and computer ethics"
+            }
+          ],
+          "notJudgedReason": "only_first_candidate_replayed"
+        },
+        {
+          "weekRef": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems",
+          "query": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "staged": [
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+              "title": "Operating system concepts",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6205961354542026
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "verdict": "unsupported",
+              "reason": "Catalog contents list computer/OS basics, software-hardware interaction, and networks, but no number systems/data representation review, no specification for documented user needs, no OS configuration planning, and no professional standards for specification decisions. Only adjacent fundamentals are"
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals"
+            },
+            {
+              "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+              "title": "Operating system concepts"
+            }
+          ],
+          "notJudgedReason": "only_first_candidate_replayed"
+        }
+      ]
+    }
+  ],
+  "jobWeekGapDiagnostics": {
+    "enabled": true,
+    "weeksAttempted": 3,
+    "candidatesAdded": 9,
+    "elapsedMs": 6262,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "topicSnippet": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology p",
+        "query": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+        "staged": [
+          {
+            "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+            "title": "Information technology",
+            "year": 2024,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+            "title": "Introduction to computers for healthcare professionals",
+            "year": 2021,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+            "title": "Managing information technology outsourcing",
+            "year": 2022,
+            "source": "CSPC_LIBRARY"
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+            "title": "Information technology",
+            "verdict": "unsupported",
+            "reason": "The excerpt is a Class X vocational IT syllabus covering employability skills and LibreOffice/web security units. It does not teach course orientation, flexible learning arrangements, computing industry overview, IT profession, computing disciplines/career paths, or personal learning log setup."
+          }
+        ],
+        "notJudged": [
+          {
+            "bookId": "cmtsgcucj00qkcz8kn87ps9dn",
+            "title": "Introduction to computers for healthcare professionals"
+          },
+          {
+            "bookId": "cmu1mzdxa06vhf18k9dt30x22",
+            "title": "Managing information technology outsourcing"
+          }
+        ],
+        "notJudgedReason": "only_first_candidate_replayed"
+      },
+      {
+        "weekRef": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+        "topicSnippet": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, ",
+        "query": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+        "staged": [
+          {
+            "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+            "title": "The evolving landscape of ethical digital technology",
+            "year": 2021,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5833336561918929
+          },
+          {
+            "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+            "title": "Professionals and careers in computer science and technology",
+            "year": 2021,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.658759215996248
+          },
+          {
+            "bookId": "cmu1mzc2i06vaf18k4236jg8e",
+            "title": "Information and computer ethics",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.6580072625888564
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+            "title": "The evolving landscape of ethical digital technology",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          }
+        ],
+        "notJudged": [
+          {
+            "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+            "title": "Professionals and careers in computer science and technology"
+          },
+          {
+            "bookId": "cmu1mzc2i06vaf18k4236jg8e",
+            "title": "Information and computer ethics"
+          }
+        ],
+        "notJudgedReason": "only_first_candidate_replayed"
+      },
+      {
+        "weekRef": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+        "topicSnippet": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems",
+        "query": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+        "staged": [
+          {
+            "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+            "title": "Computer fundamentals",
+            "year": 2024,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmtj8llq300bc5v8kvzsut52z",
+            "title": "Computer fundamentals",
+            "year": 2021,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+            "title": "Operating system concepts",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.6205961354542026
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+            "title": "Computer fundamentals",
+            "verdict": "unsupported",
+            "reason": "Catalog contents list computer/OS basics, software-hardware interaction, and networks, but no number systems/data representation review, no specification for documented user needs, no OS configuration planning, and no professional standards for specification decisions. Only adjacent fundamentals are"
+          }
+        ],
+        "notJudged": [
+          {
+            "bookId": "cmtj8llq300bc5v8kvzsut52z",
+            "title": "Computer fundamentals"
+          },
+          {
+            "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+            "title": "Operating system concepts"
+          }
+        ],
+        "notJudgedReason": "only_first_candidate_replayed"
+      }
+    ]
+  },
+  "weekGapEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 6262ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    }
+  ],
+  "error": null,
+  "reasonCode": null,
+  "eventCount": 15
+}

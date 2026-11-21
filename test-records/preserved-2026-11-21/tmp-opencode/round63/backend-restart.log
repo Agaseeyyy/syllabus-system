@@ -1,0 +1,414 @@
+◇ injected env (19) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/health [33m401 [0m691.206 ms - 24[0m
+[0mGET /api/v1/dashboard [32m200 [0m204.061 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m91.645 ms - 339[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m428.467 ms - 142[0m
+[llm-client] ttfb=1368ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["suggested_additional_references"],"fillFieldKeys":{},"scopeKeys":["suggested_additional_references"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m202 [0m19.602 ms - 316[0m
+[llm-client] ttfb=707ms
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m17.744 ms - 792[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m193.140 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m176.784 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m182.169 ms - 1608[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m603.373 ms - 221922[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m89.778 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m41.878 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m55.901 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m40.700 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m91.510 ms - 22[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m73.284 ms - 22[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m18.625 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m19.226 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m39.476 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m20.803 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m15.353 ms - 792[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m24.928 ms - -[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m65.314 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m21.706 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m48.866 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m41.232 ms - 17[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m65.689 ms - 22[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m63.787 ms - 22[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m67.114 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m19.159 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m12.426 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m131.207 ms - 792[0m
+[0mGET /api/v1/ai/generate-syllabus/d051d03cf71e60a6fc951e0a [32m200 [0m232.485 ms - 792[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m79.778 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m30.238 ms - -[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m4.466 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m0.708 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m5.004 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m154.958 ms - 176[0m
+[0mGET /api/v1/dashboard [32m200 [0m174.882 ms - 176[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m115.295 ms - 208414[0m
+[0mGET /api/v1/dashboard [32m200 [0m30.280 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m12.939 ms - 339[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m198.387 ms - 142[0m
+[llm-client] ttfb=1075ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["course_assessment_measures"],"fillFieldKeys":{},"scopeKeys":["course_assessment_measures"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[llm-client] ttfb=700ms
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m10.812 ms - 754[0m
+[llm-client] ttfb=1691ms
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m11.677 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m9.890 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m6.275 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m41.350 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m18.586 ms - 754[0m
+[llm-client] ttfb=1912ms
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m10.877 ms - 754[0m
+[llm-client] ttfb=2898ms
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m202 [0m13.390 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/44098d659f1ff4af54c766da [32m200 [0m8.931 ms - 173786[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m28.343 ms - 81643[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m261.758 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m259.166 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m181.150 ms - 1608[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m428.361 ms - 221922[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m42.532 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m78.824 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m42.744 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m91.712 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m126.598 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m108.933 ms - 81643[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m86.177 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m14.467 ms - -[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m67.043 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m20.086 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m21.802 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m17.549 ms - 17[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m57.338 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m34.601 ms - 81643[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m36.505 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m26.276 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m24.520 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m15.931 ms - -[0m
+[0mGET /api/v1/dashboard [32m200 [0m37.435 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m74.395 ms - 339[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m184.532 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m134.378 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m128.274 ms - 1608[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m364.668 ms - 221922[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m32.264 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m15.944 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m10.097 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m13.430 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m25.425 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m25.501 ms - 81643[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m29.699 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m30.744 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m29.900 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m10.292 ms - -[0m
+[0mGET /api/v1/dashboard [32m200 [0m37.872 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m29.189 ms - 339[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m64.540 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m43.898 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m48.667 ms - 1608[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m177.888 ms - 221922[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m39.421 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m14.606 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m19.017 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m6.178 ms - 17[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m21.076 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m23.246 ms - 81643[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m32.287 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m9.577 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m17.816 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m32.459 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m33.255 ms - 43[0m
+(node:782411) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/prop_fca787c0206d92452d61d07a/apply [32m200 [0m554.243 ms - 128193[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m66.283 ms - 60[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m208.516 ms - 221906[0m
+[0mGET /api/v1/settings [32m200 [0m81.632 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m83.617 ms - 1608[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m22.141 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m10.709 ms - -[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/prop_fca787c0206d92452d61d07a/apply [32m200 [0m33.593 ms - 126821[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m69.617 ms - 221906[0m
+[0mGET /api/v1/dashboard [32m200 [0m25.180 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m27.604 ms - 339[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m101.136 ms - 142[0m
+[llm-client] ttfb=835ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["course_assessment_measures"],"fillFieldKeys":{},"scopeKeys":["course_assessment_measures"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[llm-client] ttfb=715ms
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m5.813 ms - 754[0m
+[llm-client] ttfb=1307ms
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m5.876 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m7.443 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m9.974 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m6.639 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m8.118 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m59.372 ms - 754[0m
+[llm-client] ttfb=1501ms
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m5.498 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m5.453 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m5.700 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m14.240 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m6.877 ms - 754[0m
+[llm-client] ttfb=1810ms
+[llm-client] ttfb=1652ms
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m9.606 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m202 [0m8.188 ms - 754[0m
+[0mGET /api/v1/ai/generate-syllabus/c78f2429aefd45f3abf43499 [32m200 [0m7.202 ms - 1253[0m
+[0mGET /api/v1/dashboard [32m200 [0m41.656 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m33.173 ms - 339[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m135.441 ms - 142[0m
+[llm-client] ttfb=943ms
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"reformat","referenceActions":["reformat"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["suggested_additional_references"],"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[llm-client] ttfb=661ms
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m10.520 ms - 316[0m
+[llm-client] ttfb=893ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m7.813 ms - 389[0m
+[llm-client] ttfb=2478ms
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m8.555 ms - 389[0m
+[llm-client] ttfb=545ms
+[ai/references] course relevance excluded 6/13 catalog candidates
+[llm-client] ttfb=912ms
+[ai/references] course relevance excluded 4/11 catalog candidates
+[llm-client] ttfb=552ms
+[ai/references] course relevance excluded 11/13 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m11.952 ms - 389[0m
+[llm-client] ttfb=2774ms
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m18.202 ms - 389[0m
+[ai.service] references grounding gaps (section path): CITATION SOURCE BALANCE REJECTED — provide ~15 entries total: at least 6 from CSPC_LIBRARY (campus library) results and at most 5 from supplementary sources. Current: 0 campus-library / 0 supplementary out of 10 entries. The lookupBook resu
+[llm-client] ttfb=1356ms
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m45.964 ms - 389[0m
+[llm-client] ttfb=567ms
+[ai/references] course relevance excluded 15/20 catalog candidates
+[llm-client] ttfb=854ms
+[ai/references] course relevance excluded 15/30 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m5.266 ms - 389[0m
+[llm-client] ttfb=3308ms
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m11.078 ms - 389[0m
+[ai.service] references grounding gaps remain (section path): recency: 0 within 5 years, 0 undated; koha share: 0 campus / 0 supplementary
+[ai/references] selection flow (suggested_additional_references): RefId bullets resolved to catalog citations
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m202 [0m11.600 ms - 389[0m
+[llm-client] ttfb=1307ms
+[ai/references] course relevance excluded 4/36 catalog candidates
+[ai/references] repair normalized 9 lines to catalog citations, removed 5 duplicate lines
+[ai.service] references repaired from catalog (section path): kept 9, restored 1
+[ai/references] course relevance excluded 4/36 catalog candidates
+[ai/references] repair normalized 10 lines to catalog citations, removed 0 duplicate lines
+[0mGET /api/v1/ai/generate-syllabus/2f892f922105fca77a4115d9 [32m200 [0m12.641 ms - 26847[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m21.524 ms - 11581[0m
+[0mGET /api/v1/dashboard [32m200 [0m39.870 ms - 339[0m
+[0mGET /api/v1/dashboard [32m200 [0m32.585 ms - 339[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m97.454 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m70.058 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m48.707 ms - 1608[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec [32m200 [0m176.993 ms - 221906[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m22.105 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m17.065 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m15.344 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m8.839 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m26.924 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m23.229 ms - 11581[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m39.881 ms - 22[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m21.771 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m19.188 ms - 17[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m14.697 ms - -[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/comments [32m200 [0m22.597 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m15.933 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m15.582 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m11.587 ms - 17[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m32.218 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/ai-updates/pending [32m200 [0m20.437 ms - 11581[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m28.372 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m12.044 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/field-lock [32m200 [0m15.627 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwhd5bsz0000nysekudhr3ec/events [32m200 [0m15.874 ms - -[0m
+[0mGET / [33m401 [0m76.673 ms - 24[0m
+[0mGET /api/v1/dashboard [32m200 [0m186.352 ms - 176[0m
+[0mGET /api/v1/dashboard [32m200 [0m97.884 ms - 176[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m442.764 ms - 100491[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m175.949 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/52dd725ba58ca358b3e693a7 [32m200 [0m19.479 ms - 906[0m
+[0mGET /api/v1/dashboard [32m200 [0m79.001 ms - 176[0m
+[0mGET /api/v1/dashboard [32m200 [0m104.288 ms - 176[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m205.184 ms - 142[0m
+[llm-client] ttfb=859ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["grading_system"],"fillFieldKeys":{},"scopeKeys":["grading_system"]}
+[ai.service] ownership drift ["grading_system:bulk_regenerate->routed_ops"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[llm-client] ttfb=540ms
+[llm-client] ttfb=513ms
+[0mGET /api/v1/ai/generate-syllabus/5fe8814d099dd8f81c45b240 [32m202 [0m26.288 ms - 389[0m
+[llm-client] ttfb=1331ms
+[0mGET /api/v1/ai/generate-syllabus/5fe8814d099dd8f81c45b240 [32m200 [0m17.616 ms - 7350[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m92.372 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m98.966 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m235.977 ms - 856[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m424.279 ms - 100491[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m91.957 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m99.986 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m102.331 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m81.752 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m125.666 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/ai-updates/pending [32m200 [0m88.066 ms - 3035[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m140.364 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/events [32m200 [0m58.634 ms - -[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/ai-updates/pending [32m200 [0m40.188 ms - 3035[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m88.480 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m137.241 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m88.455 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m60.478 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m75.033 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/ai-updates/pending [32m200 [0m57.501 ms - 3035[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m130.961 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m85.528 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m77.802 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m27.158 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/events [32m200 [0m21.140 ms - -[0m
+[0mGET /api/v1/dashboard [32m200 [0m103.541 ms - 176[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m32.856 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m20.011 ms - 30[0m
+[0mGET /api/v1/settings [32m200 [0m381.845 ms - 647[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m513.952 ms - 4831[0m
+[0mGET /api/v1/settings [32m200 [0m443.668 ms - 647[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m369.574 ms - 4831[0m
+[0mGET /api/v1/settings [32m200 [0m116.908 ms - 647[0m
+[0mGET /api/v1/templates [32m200 [0m209.380 ms - 75245[0m
+[0mGET /api/v1/curriculums [32m200 [0m175.770 ms - 752[0m
+[0mGET /api/v1/syllabus?scope=mine&academicYear=2027-2028&semester=1st+Semester&sort=lastModified%3Adesc&page=1&pageSize=8 [32m200 [0m165.058 ms - 987[0m
+[0mGET /api/v1/syllabus?scope=all&academicYear=2027-2028&semester=1st+Semester&sort=lastModified%3Adesc&page=1&pageSize=8 [32m200 [0m225.050 ms - 987[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m92.467 ms - 60[0m
+[0mGET /api/v1/syllabus [32m200 [0m122.530 ms - 856[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m347.396 ms - 100491[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m114.255 ms - -[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m75.635 ms - 60[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m66.575 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m42.825 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m40.987 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m37.473 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m211.883 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/ai-updates/pending [32m200 [0m55.855 ms - 16[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m84.945 ms - 22[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/preview-pdf [32m200 [0m17880.142 ms - -[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m18.413 ms - 43[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m423.168 ms - 142[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m103.793 ms - 43[0m
+[ai.service] plan scope {}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/generate-chunked] grade formula: no unlocked host key in scope for any chunk — skipping formula placement
+[llm-client] ttfb=1391ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m36.253 ms - 450[0m
+[llm-client] ttfb=1587ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m16.926 ms - 450[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m26.351 ms - 450[0m
+[ai/parse-validate] LLM bad payload: len=7575 status=AI_INVALID_JSON head={\"course_outcomes\":[{\"course_outcome\":\"<p><strong>CO1:</strong> Apply fundamental computing concepts, number systems, an
+[ai/parse-validate] JSON parse error: Unexpected non-whitespace character after JSON at position 2576 (line 1 column 2577)
+[ai/llm-call] invalid JSON: finishReason=stop outputTokens=1685 maxOutputTokens=10000
+[ai/llm-call] chunk attempt 0 failed in 7.5s (busy=false): AI returned invalid JSON
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m25.249 ms - 450[0m
+[llm-client] ttfb=1008ms
+[llm-client] ttfb=790ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m14.678 ms - 450[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m9.912 ms - 450[0m
+[ai/llm-call] chunk attempt 1 succeeded in 6.5s
+[ai/generate-chunked] chunk outcomes (3 keys, cap 10000tok) done in 14.5s, book lookups used: 0, tokens in/out: 37088→1685+37254→1736
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m27.142 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m11.599 ms - 8528[0m
+[llm-client] ttfb=1407ms
+[ai/catalog-tool] subject gate rejected query (best similarity 34%): "operating systems file management processes"
+[ai/catalog-tool] subject gate rejected query (best similarity 35%): "database concepts relational model SQL introduction"
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/events [32m200 [0m65.657 ms - -[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m5301.871 ms - 8528[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m2004.455 ms - 17[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m78.565 ms - 8528[0m
+[llm-client] ttfb=1158ms
+[ai/references] course relevance excluded 28/41 catalog candidates
+[llm-client] ttfb=918ms
+[ai/references] course relevance excluded 20/34 catalog candidates
+[llm-client] ttfb=606ms
+[ai/references] course relevance excluded 21/36 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m82.378 ms - 8528[0m
+[llm-client] ttfb=3066ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m80.107 ms - 8528[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m76.532 ms - 8528[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m41.147 ms - 8528[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m62.608 ms - 8528[0m
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 30.6s, book lookups used: 10, tokens in/out: 54108→5811
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m69.005 ms - 9029[0m
+[llm-client] ttfb=1124ms
+[llm-client] ttfb=1479ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m73.300 ms - 9029[0m
+[llm-client] ttfb=1202ms
+[ai/references] 6 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 6 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m31.969 ms - 9029[0m
+[llm-client] ttfb=734ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m35.920 ms - 9029[0m
+[ai/references] invalid_decision {"batchId":"4a27c4f2-91f4-4fd3-ba2b-51b68d667da8","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","quote"],"issues":[{"code":"too_big","path":["reason"],"maximum":350}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":93,"preview":"Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data"},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":17,"preview":"partial_component"},"reason":{"type":"string","length":355,"preview":"Catalog contents explicitly name number systems, data formats, representing numerical data, comp"}}}
+[ai/references] invalid_decision {"batchId":"4a27c4f2-91f4-4fd3-ba2b-51b68d667da8","decisionIndex":4,"caseId":4,"receivedType":"object","receivedKeys":["id","verdict","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","quote"],"issues":[{"code":"too_big","path":["reason"],"maximum":350}],"issueCount":1,"received":{"id":{"type":"number","value":4},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":93,"preview":"Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data"},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":17,"preview":"partial_component"},"reason":{"type":"string","length":382,"preview":"Catalog names number systems, data formats, representing numerical data, computer system organiz"}}}
+[ai/references] 2 malformed decision(s) left unavailable; other decisions were validated independently; batch=4a27c4f2-91f4-4fd3-ba2b-51b68d667da8; diagnostics=2
+[llm-client] ttfb=717ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m33.069 ms - 9029[0m
+[llm-client] ttfb=678ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=1974ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m43.023 ms - 9029[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m125.621 ms - 9029[0m
+[llm-client] ttfb=806ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m17.562 ms - 10249[0m
+[llm-client] ttfb=2429ms
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 3.9s, book lookups used: 0, tokens in/out: 40657→689
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m40.392 ms - 10566[0m
+[llm-client] ttfb=1467ms
+[llm-client] ttfb=1151ms
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m34.149 ms - 10566[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m27.722 ms - 10566[0m
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m61.076 ms - 10566[0m
+[ai/generate-chunked] chunk assessment (3 keys, cap 10000tok) done in 10.9s, book lookups used: 0, tokens in/out: 84974→2642
+[llm-client] ttfb=541ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 4 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m202 [0m51.315 ms - 10670[0m
+[llm-client] ttfb=1008ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/b12bf970930ef141ad513817 [32m200 [0m82.976 ms - 378912[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m106.337 ms - 60[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m189.333 ms - 100491[0m
+[0mGET /api/v1/settings [32m200 [0m90.830 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m107.017 ms - 856[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m47.935 ms - 60[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m103.877 ms - 100491[0m
+[0mGET /api/v1/settings [32m200 [0m66.831 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m81.593 ms - 856[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m71.246 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/ai-updates/prop_5534731df874a1feeba6cdc1/apply [32m200 [0m3115.315 ms - 137686[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4 [32m200 [0m232.287 ms - 226092[0m
+[0mGET /api/v1/settings [32m200 [0m64.250 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m81.512 ms - 856[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/comments [32m200 [0m107.423 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m16.187 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m20.132 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m25.968 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m14.259 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m12.884 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m16.835 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m14.820 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m31.615 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m23.417 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m45.952 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwox7n08000hlasezq433nj4/events [32m200 [0m108.990 ms - -[0m
+[0mDELETE /api/v1/syllabus/cmwox7n08000hlasezq433nj4/field-lock [32m200 [0m12.492 ms - 17[0m
+[0mGET /api/healthz [33m401 [0m26.098 ms - 24[0m
+[0mGET /healthz [33m401 [0m4.939 ms - 24[0m
+[0mGET /api/v1/dashboard [32m200 [0m51.128 ms - 176[0m
+[0mGET /api/v1/dashboard [32m200 [0m38.046 ms - 176[0m
+[0mGET /api/syllabus/weekgap_test_it101_20261121 [33m404 [0m18.276 ms - 179[0m
+[0mGET /api/v1/syllabus/weekgap_test_it101_20261121 [32m200 [0m145.475 ms - 225804[0m

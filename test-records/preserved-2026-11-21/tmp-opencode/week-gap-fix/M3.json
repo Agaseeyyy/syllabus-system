@@ -1,0 +1,11 @@
+{
+  "caseId": "M3",
+  "draftId": "weekgap_test_it101_20261121",
+  "mode": "segment",
+  "instruction": "Complete the Learning Plan references for the ethics and professional standards week.",
+  "withBookLookup": true,
+  "maxWaitMs": 480000,
+  "includeKeys": [
+    "learning_plan"
+  ]
+}

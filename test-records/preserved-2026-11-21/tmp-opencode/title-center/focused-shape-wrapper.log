@@ -1,0 +1,226 @@
+TAP version 13
+# Subtest: F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+ok 1 - F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+  ---
+  duration_ms: 3.613735
+  type: 'test'
+  ...
+# Subtest: F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+ok 2 - F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+  ---
+  duration_ms: 62.967189
+  type: 'test'
+  ...
+# Subtest: F0 invariant 3: canonical citations occur exactly once and only inside <li>
+ok 3 - F0 invariant 3: canonical citations occur exactly once and only inside <li>
+  ---
+  duration_ms: 0.971221
+  type: 'test'
+  ...
+# Subtest: F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+ok 4 - F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+  ---
+  duration_ms: 5.847752
+  type: 'test'
+  ...
+# Subtest: F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+ok 5 - F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+  ---
+  duration_ms: 31.931893
+  type: 'test'
+  ...
+# Subtest: F0: an empty cell gets the byte-exact baseline wrapper
+ok 6 - F0: an empty cell gets the byte-exact baseline wrapper
+  ---
+  duration_ms: 0.998352
+  type: 'test'
+  ...
+# Subtest: F0: a plain-text cell is wrapped into the Books list
+ok 7 - F0: a plain-text cell is wrapped into the Books list
+  ---
+  duration_ms: 2.54059
+  type: 'test'
+  ...
+# Subtest: F3: appendReferences targets the Books list of a formatted cell and does not throw
+ok 8 - F3: appendReferences targets the Books list of a formatted cell and does not throw
+  ---
+  duration_ms: 47.700655
+  type: 'test'
+  ...
+# Subtest: F3: updateBibliographyText targets the Books list, not the last <ul>
+ok 9 - F3: updateBibliographyText targets the Books list, not the last <ul>
+  ---
+  duration_ms: 16.028099
+  type: 'test'
+  ...
+# Subtest: FIX B: normalizer centers header cells and numeric score cells only
+ok 10 - FIX B: normalizer centers header cells and numeric score cells only
+  ---
+  duration_ms: 17.261139
+  type: 'test'
+  ...
+# Subtest: FIX B: a table with text-only cells keeps its text alignment unchanged
+ok 11 - FIX B: a table with text-only cells keeps its text alignment unchanged
+  ---
+  duration_ms: 1.304752
+  type: 'test'
+  ...
+# Subtest: FIX B: entry-level gate skips non-rubric / no-example fields
+ok 12 - FIX B: entry-level gate skips non-rubric / no-example fields
+  ---
+  duration_ms: 3.193767
+  type: 'test'
+  ...
+# Subtest: FIX B: a rubric field with no table is left byte-identical
+ok 13 - FIX B: a rubric field with no table is left byte-identical
+  ---
+  duration_ms: 0.19017
+  type: 'test'
+  ...
+# Subtest: \#3 a single orphan thead+tbody block is wrapped into one real <table>
+ok 14 - \#3 a single orphan thead+tbody block is wrapped into one real <table>
+  ---
+  duration_ms: 8.242515
+  type: 'test'
+  ...
+# Subtest: \#3 multiple orphan blocks in one cell (IT 101 has 4 rubrics) each get a table
+ok 15 - \#3 multiple orphan blocks in one cell (IT 101 has 4 rubrics) each get a table
+  ---
+  duration_ms: 2.777204
+  type: 'test'
+  ...
+# Subtest: \#3 idempotency: a second pass is a byte-for-byte no-op
+ok 16 - \#3 idempotency: a second pass is a byte-for-byte no-op
+  ---
+  duration_ms: 1.371073
+  type: 'test'
+  ...
+# Subtest: \#3 already-wrapped content is untouched, including nested attributes
+ok 17 - \#3 already-wrapped content is untouched, including nested attributes
+  ---
+  duration_ms: 17.443743
+  type: 'test'
+  ...
+# Subtest: \#3 attributes on orphan cells survive the wrap verbatim
+ok 18 - \#3 attributes on orphan cells survive the wrap verbatim
+  ---
+  duration_ms: 0.555143
+  type: 'test'
+  ...
+# Subtest: \#3 a bare orphan <tr> run (no thead/tbody) is also wrapped
+ok 19 - \#3 a bare orphan <tr> run (no thead/tbody) is also wrapped
+  ---
+  duration_ms: 0.492532
+  type: 'test'
+  ...
+# Subtest: \#3 non-table rich text is returned unchanged
+ok 20 - \#3 non-table rich text is returned unchanged
+  ---
+  duration_ms: 1.054434
+  type: 'test'
+  ...
+# Subtest: \#3 export parser: read-time wrap turns the 0-table stored cell into >= 4 table blocks
+ok 21 - \#3 export parser: read-time wrap turns the 0-table stored cell into >= 4 table blocks
+  ---
+  duration_ms: 18.421569
+  type: 'test'
+  ...
+# Subtest: \#3 the §51 post-generation choke point wraps then centers orphan rubrics
+ok 22 - \#3 the §51 post-generation choke point wraps then centers orphan rubrics
+  ---
+  duration_ms: 7.884824
+  type: 'test'
+  ...
+# Subtest: \#3 the choke point still leaves non-rubric fields byte-identical (§51 invariant)
+ok 23 - \#3 the choke point still leaves non-rubric fields byte-identical (§51 invariant)
+  ---
+  duration_ms: 0.727713
+  type: 'test'
+  ...
+# Subtest: \#5 the recorded dead-end shape carries the verbatim grounding reasons
+ok 24 - \#5 the recorded dead-end shape carries the verbatim grounding reasons
+  ---
+  duration_ms: 0.499572
+  type: 'test'
+  ...
+# Subtest: \#5 unchanged when no events exist, and unchanged for a non-generic error
+ok 25 - \#5 unchanged when no events exist, and unchanged for a non-generic error
+  ---
+  duration_ms: 0.189542
+  type: 'test'
+  ...
+# Subtest: \#4 pending list excludes expired rows and includes valid ones
+ok 26 - \#4 pending list excludes expired rows and includes valid ones
+  ---
+  duration_ms: 2.260454
+  type: 'test'
+  ...
+# Subtest: \#4 pending list keeps the fromRecord shape and an empty input stays empty
+ok 27 - \#4 pending list keeps the fromRecord shape and an empty input stays empty
+  ---
+  duration_ms: 0.909904
+  type: 'test'
+  ...
+# Subtest: §57 the bold title paragraph immediately above a rubric table is centered
+ok 28 - §57 the bold title paragraph immediately above a rubric table is centered
+  ---
+  duration_ms: 8.487098
+  type: 'test'
+  ...
+# Subtest: §57 all four rubric titles in one field are centered, tables unchanged
+ok 29 - §57 all four rubric titles in one field are centered, tables unchanged
+  ---
+  duration_ms: 11.436443
+  type: 'test'
+  ...
+# Subtest: §57 a second pass is a byte-for-byte no-op (idempotent)
+ok 30 - §57 a second pass is a byte-for-byte no-op (idempotent)
+  ---
+  duration_ms: 34.858116
+  type: 'test'
+  ...
+# Subtest: §57 non-bold prose (and heading-caps prose) before a table is NOT centered
+ok 31 - §57 non-bold prose (and heading-caps prose) before a table is NOT centered
+  ---
+  duration_ms: 1.56299
+  type: 'test'
+  ...
+# Subtest: §57 an intervening prose paragraph stops title detection (conservative)
+ok 32 - §57 an intervening prose paragraph stops title detection (conservative)
+  ---
+  duration_ms: 0.642364
+  type: 'test'
+  ...
+# Subtest: §57 whitespace and comments between title and table are allowed
+ok 33 - §57 whitespace and comments between title and table are allowed
+  ---
+  duration_ms: 1.977604
+  type: 'test'
+  ...
+# Subtest: §57 an already-centered title is preserved byte-identically
+ok 34 - §57 an already-centered title is preserved byte-identically
+  ---
+  duration_ms: 1.964525
+  type: 'test'
+  ...
+# Subtest: §57 style is merged: other declarations survive, an existing alignment is replaced
+ok 35 - §57 style is merged: other declarations survive, an existing alignment is replaced
+  ---
+  duration_ms: 6.739643
+  type: 'test'
+  ...
+# Subtest: §57 choke point centers titles in rubric fields only; non-rubric fields stay byte-zero
+ok 36 - §57 choke point centers titles in rubric fields only; non-rubric fields stay byte-zero
+  ---
+  duration_ms: 13.583839
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2210.925581

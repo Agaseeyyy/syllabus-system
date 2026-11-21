@@ -1,0 +1,9 @@
+BEFORE {"len":442,"ul":0,"li":0,"dataListStyle":0,"booksHeading":0,"biblionumber":3,"newlines":2}
+AFTER  {"len":984,"ul":1,"li":3,"dataListStyle":1,"booksHeading":1,"biblionumber":3,"newlines":1}
+RUBRIC_UNCHANGED_WITH_BOTH_ENTRIES false (any diff is the pre-existing rubric normalizer, not the reference pass)
+RUBRIC_BYTE_IDENTICAL_WITH_REFERENCE_ENTRY_ONLY true
+--- CANONICAL OUTPUT (verbatim) ---
+<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>Books</strong></span></p>
+<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18" style="--list-indent:36pt;--list-hanging:18pt"><li><p style="text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1"><span>Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.</span></p></li><li><p style="text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1"><span>Sharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032.</span></p></li><li><p style="text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1"><span>3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.</span></p></li></ul>
+--- END CANONICAL OUTPUT ---
+IDEMPOTENT true

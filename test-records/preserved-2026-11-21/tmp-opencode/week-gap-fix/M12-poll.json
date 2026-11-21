@@ -1,0 +1,75 @@
+{
+  "id": "ef5a9d184682767f2f649929",
+  "status": "failed",
+  "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "outcomes",
+      "learning_plan",
+      "course_outline",
+      "assessment",
+      "references"
+    ],
+    "done": [
+      "outcomes"
+    ],
+    "current": "learning_plan",
+    "total": 5
+  },
+  "events": [
+    {
+      "at": "2026-11-20T17:15:16.577Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-20T17:15:26.188Z",
+      "type": "chunk_done",
+      "message": "Generated \"outcomes\" in 9s."
+    },
+    {
+      "at": "2026-11-20T17:15:51.858Z",
+      "type": "chunk_done",
+      "message": "Generated \"scheduled_blocks\" in 26s (6 library lookups)."
+    },
+    {
+      "at": "2026-11-20T17:15:51.876Z",
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 166 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+    },
+    {
+      "at": "2026-11-20T17:16:10.098Z",
+      "type": "citation_reuse",
+      "message": "Reviewed 28 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (18 component(s) supported; 7 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 3 short content item(s) - 2 distinct record(s), 3 pair(s), "
+    },
+    {
+      "at": "2026-11-20T17:16:10.098Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 2 still-empty week(s) searched, 6 top-ranked candidate(s) replayed through the existing reviewer in 4824ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-20T17:16:10.098Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 15113ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-20T17:16:10.098Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 1 without support, 2 uncovered component(s). Searches: 0 campus, 0 backup; 33 evidence pair(s). Assessment calls: 10/32; elapsed 17s/240s."
+    },
+    {
+      "at": "2026-11-20T17:16:11.165Z",
+      "type": "failed",
+      "message": "The additional-reference selection exceeds the book limits. Choose fewer sources or revise the existing reference list. Your saved content has not changed."
+    }
+  ],
+  "error": "The additional-reference selection exceeds the book limits. Choose fewer sources or revise the existing reference list. Your saved content has not changed.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}

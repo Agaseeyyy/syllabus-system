@@ -1,0 +1,117 @@
+{
+  "caseId": "M2",
+  "jobId": "97ff11112921dc9772e390a7",
+  "terminal": "done",
+  "durationMs": 66270,
+  "pollCount": 41,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "",
+  "selectedBookIds": [],
+  "flag": "unset(default true)",
+  "groupCount": 2,
+  "groupSections": [
+    "suggested_additional_references",
+    "learning_plan"
+  ],
+  "groupsWithDiagnostics": [
+    {
+      "section": "learning_plan",
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 9,
+      "elapsedMs": 8321,
+      "timeouts": 0,
+      "skippedReason": null
+    }
+  ],
+  "weekMappings": [
+    {
+      "section": "learning_plan",
+      "rows": [
+        {
+          "rowIndex": 0,
+          "status": "unsupported",
+          "citationCount": 0,
+          "gaps": [
+            "unsupported:no_supported_evidence"
+          ]
+        },
+        {
+          "rowIndex": 1,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 2,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 3,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 4,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 5,
+          "status": "unsupported",
+          "citationCount": 0,
+          "gaps": [
+            "unsupported:no_supported_evidence"
+          ]
+        },
+        {
+          "rowIndex": 7,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 8,
+          "status": "complete",
+          "citationCount": 1,
+          "gaps": []
+        },
+        {
+          "rowIndex": 9,
+          "status": "unsupported",
+          "citationCount": 0,
+          "gaps": [
+            "unsupported:no_supported_evidence"
+          ]
+        },
+        {
+          "rowIndex": 10,
+          "status": "unsupported",
+          "citationCount": 0,
+          "gaps": [
+            "unsupported:no_supported_evidence"
+          ]
+        },
+        {
+          "rowIndex": 11,
+          "status": "unsupported",
+          "citationCount": 0,
+          "gaps": [
+            "unsupported:no_supported_evidence"
+          ]
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "reasonCode": null,
+  "eventCount": 13,
+  "weekGapEvents": [
+    "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 8321ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  ]
+}

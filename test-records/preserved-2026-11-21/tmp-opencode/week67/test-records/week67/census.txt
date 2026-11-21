@@ -1,0 +1,93 @@
+TOTAL ROWS: 13
+====================================================================================================
+
+### ROW 0 | time_frame='Week 1' | status='unsupported' | reasons=['no_supported_evidence'] | gapstatus=['unsupported']
+    references len=0 verbatim=''
+    nsrc=0 nev=0 nassign=0 suitableReadings=5 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Course Orientation and Foundations of Research in Computing Course orientation: VMG, grading system, policies, requirements, and consultation schedule Purpose and products of research in computing Overview of the research process and its phases Researcher responsibilities, ethics, and inclusive research practice SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=['Course Orientation and Foundations of Research in Computing; Course orientation: VMG, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice']
+
+### ROW 1 | time_frame='Weeks 2-3' | status='complete' | reasons=[] | gapstatus=[]
+    references len=365 verbatim='Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.'
+    nsrc=2 nev=2 nassign=2 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Research Process, Ethics, and Legal Responsibilities Research process phases and research paradigms Organizational problems as research opportunities in computing Ethical principles, informed consent, and confidentiality Data privacy, intellectual property, and inclusive research practice SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 2 | time_frame='Weeks 4-5' | status='complete' | reasons=[] | gapstatus=[]
+    references len=315 verbatim='Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239.\n\nFrancisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315.'
+    nsrc=2 nev=2 nassign=2 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Problem Identification and Research Objectives Problem analysis of organizational processes Statement of the problem, scope, and delimitation SMART research objectives Variables, operational definitions, and hypothesis formulation SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 3 | time_frame='Weeks 6-7' | status='unsupported' | reasons=['no_supported_evidence'] | gapstatus=['unsupported']
+    references len=0 verbatim=''
+    nsrc=0 nev=0 nassign=0 suitableReadings=4 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Stakeholder Needs Assessment and Evaluation of Scholarly Works Needs assessment techniques and instruments Translating user needs into requirements and evaluation criteria Evaluating and assessing published scholarly works in computing Critical appraisal of research quality and relevance SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=['Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance']
+
+### ROW 4 | time_frame='Week 8' | status='complete' | reasons=[] | gapstatus=[]
+    references len=296 verbatim='Easterby-Smith, Mark. 2021. Management and business research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29608.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.'
+    nsrc=2 nev=2 nassign=2 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Literature Review and Synthesis Searching and selecting scholarly computing sources Citation standards and reference management Thematic synthesis and identification of research gaps Institutional manuscript format and structure SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 5 | time_frame='Week 9' | status='complete' | reasons=[] | gapstatus=[]
+    references len=365 verbatim='Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.'
+    nsrc=2 nev=2 nassign=2 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Integration of Research Foundations and Concept Paper Draft Research process, ethics, and legal responsibilities Problem identification, SMART objectives, and variables Stakeholder needs assessment and evaluation criteria Literature review synthesis and citation standards SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 6 | time_frame='Week 10' | status=None | reasons=[] | gapstatus=[]
+    references len=0 verbatim=''
+    nsrc=0 nev=0 nassign=0 suitableReadings=0 retrievalStatus=None
+    citationDiagnostics=None
+    content_area(text)='CARE WEEK'
+    gap phrases=[]
+
+### ROW 7 | time_frame='Weeks 11-12' | status='complete' | reasons=[] | gapstatus=[]
+    references len=479 verbatim='Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nBurkholder et al. 2020. Research design and methods. SAGE Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26686.'
+    nsrc=3 nev=3 nassign=3 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Research Designs and Methodologies Quantitative, qualitative, and mixed methods designs Design and creation, case study, and action research in computing Matching research design to objectives and constraints Justifying methodological choices SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 8 | time_frame='Weeks 13-14' | status='complete' | reasons=[] | gapstatus=[]
+    references len=432 verbatim='Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nGrønmo, Sigmund. 2023. Social research methods. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31364.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.'
+    nsrc=3 nev=3 nassign=3 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Data Gathering Instruments and Sampling Sampling techniques and sample size determination Questionnaire, interview, and observation instruments Validity, reliability, and pilot testing Consent, confidentiality, and secure data handling SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 9 | time_frame='Weeks 15-16' | status='complete' | reasons=[] | gapstatus=[]
+    references len=406 verbatim='Francisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315.\n\nPeck, Roxy. 2024. Statistics. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30493.\n\nThrane, Christer. 2022. Doing statistical analysis. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29233.'
+    nsrc=3 nev=3 nassign=3 suitableReadings=0 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Data Management and Statistical Analysis Data management planning and documentation Descriptive statistics and data presentation Inferential statistics and hypothesis testing Interpreting and reporting analysis results SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 10 | time_frame='Week 17' | status='complete' | reasons=[] | gapstatus=[]
+    references len=224 verbatim='Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324/9781003790280&type=googlepdf.'
+    nsrc=1 nev=1 nassign=1 suitableReadings=3 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Concept Paper Integration and Implementation Planning Integrating findings into the user environment Implementation and adoption planning Manuscript formatting and ethics compliance Consultation records and learning log review SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 11 | time_frame='Week 18' | status='complete' | reasons=[] | gapstatus=[]
+    references len=523 verbatim='Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nParahoo, Kader. 2024. How to design studies and write research proposals. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33808.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.'
+    nsrc=3 nev=3 nassign=3 suitableReadings=1 retrievalStatus={'truncated': False, 'unavailable': False, 'pathsCompleted': 0}
+    citationDiagnostics=None
+    content_area(text)='Integration of Applied Research Methods and Concept Paper Defense Research designs and methodological justification Instruments, sampling, and data management Statistical analysis and interpretation Ethics, privacy, intellectual property, and inclusive practice SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure'
+    gap phrases=[]
+
+### ROW 12 | time_frame='Week 19' | status=None | reasons=[] | gapstatus=[]
+    references len=0 verbatim=''
+    nsrc=0 nev=0 nassign=0 suitableReadings=0 retrievalStatus=None
+    citationDiagnostics=None
+    content_area(text)='CARE WEEK'
+    gap phrases=[]

@@ -1,0 +1,56 @@
+{
+  "tag": "R6",
+  "startedAt": "2026-11-19T13:42:36.032Z",
+  "finishedAt": "2026-11-19T13:42:48.558Z",
+  "polls": 4,
+  "jobId": "ace30141945b32a06d509148",
+  "submit": {
+    "jobId": "ace30141945b32a06d509148",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "final": {
+    "id": "ace30141945b32a06d509148",
+    "status": "failed",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "contractVersion": 2,
+    "progress": {
+      "steps": [
+        "update"
+      ],
+      "done": [],
+      "current": "update",
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-19T13:42:36.264Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T13:42:40.865Z",
+        "type": "authorized",
+        "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+      },
+      {
+        "at": "2026-11-19T13:42:45.337Z",
+        "type": "repair",
+        "message": "Repairing values for the same authorized operations: Reference additions must not duplicate existing or newly selected citations. These sources are already present: Computer fundamentals. Select different verified sources; existingReferenceContent contains the complete current list."
+      },
+      {
+        "at": "2026-11-19T13:42:46.560Z",
+        "type": "failed",
+        "message": "Reference additions must not duplicate existing or newly selected citations. These sources are already present: Computer fundamentals. Select different verified sources; existingReferenceContent contains the complete current list."
+      }
+    ],
+    "error": "Reference additions must not duplicate existing or newly selected citations. These sources are already present: Computer fundamentals. Select different verified sources; existingReferenceContent contains the complete current list.",
+    "reasonCode": "INVALID_GENERATION",
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null
+  }
+}

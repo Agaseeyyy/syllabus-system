@@ -1,0 +1,480 @@
+{
+  "id": "8bad3fc3719051c9e2bd871a",
+  "status": "done",
+  "standardsRevision": "04d12b4e155e3f9ff4d4802db664bf9b7cceaffe344d7d5b007ae697d03bd775",
+  "result": {
+    "mode": "segment",
+    "suggestion": {
+      "course_assessment_measures": "<p style=\"text-align:center\"><strong>MIDTERM PROJECT RUBRIC: COMPUTING SYSTEM SPECIFICATION REPORT</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>User Needs Documentation</strong></td><td>Team documents the small organization's needs completely, separating functional from non-functional requirements and tracing each to a user group. (20pts)</td><td>Team documents most needs and separates requirement types, with minor gaps in user-group tracing. (15pts)</td><td>Team documents only half of the needs and mixes functional with non-functional requirements. (10pts)</td><td>Team submits incomplete or untraced needs with no clear requirement types. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Specification</strong></td><td>Every hardware and software item is specified with capacity, cost, and justification linked to a documented need. (20pts)</td><td>Most items are specified with justification; a few selections lack a stated need. (15pts)</td><td>Only half of the items are specified and justification is generic. (10pts)</td><td>Specification lists items without capacity or justification. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System Configuration Plan</strong></td><td>Configuration plan states installation, account, storage, and backup steps that a technician could follow without assistance. (20pts)</td><td>Plan states most configuration steps with minor omissions in storage or backup. (15pts)</td><td>Plan states only half of the required configuration steps. (10pts)</td><td>Plan lists configuration goals without executable steps. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards and Professional Practice</strong></td><td>Report cites applicable computing standards and ethical provisions and applies them to each specification decision. (20pts)</td><td>Report cites standards and applies them to most decisions. (15pts)</td><td>Report cites standards but applies them to only half of the decisions. (10pts)</td><td>Report mentions standards without applying them to decisions. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Report Presentation and Walkthrough</strong></td><td>Report follows the prescribed template and the walkthrough explains each section clearly within the allotted time. (20pts)</td><td>Report follows the template with minor formatting lapses; walkthrough is clear but uneven. (15pts)</td><td>Report partially follows the template; walkthrough covers only half of the sections. (10pts)</td><td>Report departs from the template and the walkthrough is disorganized. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL PROJECT RUBRIC: INTEGRATED COMPUTING SOLUTION DEMONSTRATION</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Web-Based Information Output</strong></td><td>Output presents database-backed information with correct structure, styling, and accessibility practices throughout. (20pts)</td><td>Output presents information correctly with minor structure or accessibility lapses. (15pts)</td><td>Output presents only half of the required information and styling is inconsistent. (10pts)</td><td>Output is incomplete and does not display stored information correctly. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Integration in Simulated Office Environment</strong></td><td>Solution is installed, configured, and reachable by the sample user with every setup step documented. (20pts)</td><td>Solution is installed and reachable; documentation omits a few setup steps. (15pts)</td><td>Solution is installed but only partially configured for the sample user. (10pts)</td><td>Solution is not installed in the simulated environment. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Security Practices Applied</strong></td><td>Authentication, backup, and data protection practices are applied and evidenced in the demonstration. (20pts)</td><td>Most safeguards are applied with minor gaps in backup or access control. (15pts)</td><td>Only half of the required safeguards are applied. (10pts)</td><td>Safeguards are described but not applied to the solution. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirements Checklist Compliance</strong></td><td>Every item on the agreed requirements checklist is met and verified during the demonstration. (20pts)</td><td>At least 75% of checklist items are met and verified. (15pts)</td><td>Only 50% of checklist items are met. (10pts)</td><td>Less than 50% of checklist items are met. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Peer Usability Review and Societal Impact</strong></td><td>Peer review findings are consolidated and the societal impact of the solution is explained with evidence. (20pts)</td><td>Peer findings are consolidated and impact is explained with minor gaps. (15pts)</td><td>Peer findings are listed without consolidation; impact is mentioned briefly. (10pts)</td><td>No peer review evidence or impact discussion is presented. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MIDTERM EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Computing Fundamentals and Data Representation</strong></td><td>All number system conversions and character coding items are answered correctly with shown procedures. (20pts)</td><td>At least 75% of conversion and coding items are correct with shown procedures. (15pts)</td><td>Only 50% of conversion and coding items are correct. (10pts)</td><td>Less than 50% of conversion and coding items are correct. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Concepts</strong></td><td>Answers correctly explain processor, memory, input/output, and software categories with accurate terminology. (20pts)</td><td>Answers explain most subsystems and software categories accurately. (15pts)</td><td>Answers explain only half of the subsystems and categories. (10pts)</td><td>Answers contain major conceptual errors in hardware and software. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System and Productivity Tasks</strong></td><td>Answers describe file management, directory organization, and productivity procedures in correct sequence. (20pts)</td><td>Answers describe most procedures with minor sequencing errors. (15pts)</td><td>Answers describe only half of the procedures correctly. (10pts)</td><td>Answers show no clear grasp of operating system procedures. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards, Ethics, and Professional Practice</strong></td><td>Answers cite the applicable code or standard and justify the professional action for each case. (20pts)</td><td>Answers cite the applicable code for most cases with adequate justification. (15pts)</td><td>Answers cite codes for only half of the cases. (10pts)</td><td>Answers give opinions without citing any standard or code. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirement Analysis</strong></td><td>Answers separate functional from non-functional requirements and trace each to a stated user group. (20pts)</td><td>Answers separate requirement types with minor tracing gaps. (15pts)</td><td>Answers identify requirements but do not classify them. (10pts)</td><td>Answers restate the scenario without identifying requirements. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Network Communications</strong></td><td>Answers correctly describe topologies, media, devices, protocol layers, and addressing for given scenarios. (20pts)</td><td>Answers describe most network concepts accurately with minor errors. (15pts)</td><td>Answers describe only half of the network concepts correctly. (10pts)</td><td>Answers show major misconceptions about networks. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Internet Technologies and Web Standards</strong></td><td>Answers explain web services, page structure, and accessibility standards with correct terminology. (20pts)</td><td>Answers explain most web concepts with minor terminology lapses. (15pts)</td><td>Answers explain only half of the web concepts. (10pts)</td><td>Answers confuse web services and page structure. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Database Concepts</strong></td><td>Answers correctly identify tables, records, fields, relationships, and query outputs for the given data set. (20pts)</td><td>Answers identify most database elements correctly. (15pts)</td><td>Answers identify only half of the database elements. (10pts)</td><td>Answers cannot distinguish records from fields or relationships. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Information Security</strong></td><td>Answers classify threats and prescribe authentication, backup, and data protection safeguards for each case. (20pts)</td><td>Answers classify most threats and prescribe appropriate safeguards. (15pts)</td><td>Answers classify only half of the threats correctly. (10pts)</td><td>Answers list threats without prescribing safeguards. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Societal Impact and Professional Responsibility</strong></td><td>Answers examine the societal impact of computing and justify professional responsibilities with cited provisions. (20pts)</td><td>Answers examine impact and responsibilities with minor gaps in citation. (15pts)</td><td>Answers discuss impact briefly without citing provisions. (10pts)</td><td>Answers give unsupported opinions on impact. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p>",
+      "course_outcomes": [
+        {
+          "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p>",
+          "course_indicator": "<p><strong>CI1:</strong> Correctly converts numeric, character, and multimedia data across number systems and explains the resulting representations in graded exercises.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p>",
+          "course_indicator": "<p><strong>CI2:</strong> Submitted requirement statements separate functional from non-functional needs and trace each need to a stated user group.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p>",
+          "course_indicator": "<p><strong>CI3:</strong> Case analyses cite the applicable standard or ethical provision and justify the recommended professional action.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p>",
+          "course_indicator": "<p><strong>CI4:</strong> Hardware, software, and operating system recommendations are matched to documented user needs with stated justification.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p>",
+          "course_indicator": "<p><strong>CI5:</strong> Laboratory outputs are completed within the prescribed procedure and meet the stated formatting and accuracy criteria.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p>",
+          "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and used by a sample user with documented setup steps.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p>",
+          "course_indicator": "<p><strong>CI7:</strong> Delivered artifact meets the agreed requirements checklist and passes the peer and instructor usability review.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p>",
+          "course_indicator": "<p><strong>CI8:</strong> Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency.</p>"
+        }
+      ]
+    },
+    "contractVersion": 2,
+    "proposal": {
+      "proposalId": "prop_f011b725a228bba64f50f1d8",
+      "syllabusId": "weekgap_topk_it101_20261121",
+      "actorId": "usr_qa_instructor",
+      "requestId": "SEG-1795212022222",
+      "baseUpdatedAt": "2026-11-21T05:46:42.183Z",
+      "standardsRevision": "04d12b4e155e3f9ff4d4802db664bf9b7cceaffe344d7d5b007ae697d03bd775",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "545a6af473aa724e",
+      "promptVersion": "2.0",
+      "contractVersion": 2,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "course_outcomes",
+          "minimumAdditions": 1,
+          "authorizationSummary": "Resolve the requested changes within the selected content; preserve unrelated content and managed values.",
+          "changes": [
+            {
+              "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p>",
+              "course_indicator": "<p><strong>CI1:</strong> Correctly converts numeric, character, and multimedia data across number systems and explains the resulting representations in graded exercises.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p>",
+              "course_indicator": "<p><strong>CI2:</strong> Submitted requirement statements separate functional from non-functional needs and trace each need to a stated user group.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p>",
+              "course_indicator": "<p><strong>CI3:</strong> Case analyses cite the applicable standard or ethical provision and justify the recommended professional action.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p>",
+              "course_indicator": "<p><strong>CI4:</strong> Hardware, software, and operating system recommendations are matched to documented user needs with stated justification.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p>",
+              "course_indicator": "<p><strong>CI5:</strong> Laboratory outputs are completed within the prescribed procedure and meet the stated formatting and accuracy criteria.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p>",
+              "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and used by a sample user with documented setup steps.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p>",
+              "course_indicator": "<p><strong>CI7:</strong> Delivered artifact meets the agreed requirements checklist and passes the peer and instructor usability review.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p>",
+              "course_indicator": "<p><strong>CI8:</strong> Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency.</p>"
+            }
+          ],
+          "metadata": {
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            }
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "8e35a87aa16e6852",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "e40f429dc1f435e2",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "prerequisites": "2365a53fe17815bf",
+              "course_description": "2db01945d8055e08",
+              "grading_computation": "57e5f10c8cae81ec",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "895af4e916a2ddcb",
+              "course_outline": "5faf2e3972f5eef8",
+              "course_requirements": "30a8d55b08ca3535",
+              "grading_system": "3113e9e5b266df61",
+              "learning_plan": "7ae8719cd280d22f",
+              "_courseSdgIds": "af833844db17e2bb"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 2
+        },
+        {
+          "id": "group_2",
+          "operation": "REFINE",
+          "targetSection": "course_assessment_measures",
+          "changes": "<p style=\"text-align:center\"><strong>MIDTERM PROJECT RUBRIC: COMPUTING SYSTEM SPECIFICATION REPORT</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>User Needs Documentation</strong></td><td>Team documents the small organization's needs completely, separating functional from non-functional requirements and tracing each to a user group. (20pts)</td><td>Team documents most needs and separates requirement types, with minor gaps in user-group tracing. (15pts)</td><td>Team documents only half of the needs and mixes functional with non-functional requirements. (10pts)</td><td>Team submits incomplete or untraced needs with no clear requirement types. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Specification</strong></td><td>Every hardware and software item is specified with capacity, cost, and justification linked to a documented need. (20pts)</td><td>Most items are specified with justification; a few selections lack a stated need. (15pts)</td><td>Only half of the items are specified and justification is generic. (10pts)</td><td>Specification lists items without capacity or justification. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System Configuration Plan</strong></td><td>Configuration plan states installation, account, storage, and backup steps that a technician could follow without assistance. (20pts)</td><td>Plan states most configuration steps with minor omissions in storage or backup. (15pts)</td><td>Plan states only half of the required configuration steps. (10pts)</td><td>Plan lists configuration goals without executable steps. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards and Professional Practice</strong></td><td>Report cites applicable computing standards and ethical provisions and applies them to each specification decision. (20pts)</td><td>Report cites standards and applies them to most decisions. (15pts)</td><td>Report cites standards but applies them to only half of the decisions. (10pts)</td><td>Report mentions standards without applying them to decisions. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Report Presentation and Walkthrough</strong></td><td>Report follows the prescribed template and the walkthrough explains each section clearly within the allotted time. (20pts)</td><td>Report follows the template with minor formatting lapses; walkthrough is clear but uneven. (15pts)</td><td>Report partially follows the template; walkthrough covers only half of the sections. (10pts)</td><td>Report departs from the template and the walkthrough is disorganized. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL PROJECT RUBRIC: INTEGRATED COMPUTING SOLUTION DEMONSTRATION</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Web-Based Information Output</strong></td><td>Output presents database-backed information with correct structure, styling, and accessibility practices throughout. (20pts)</td><td>Output presents information correctly with minor structure or accessibility lapses. (15pts)</td><td>Output presents only half of the required information and styling is inconsistent. (10pts)</td><td>Output is incomplete and does not display stored information correctly. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Integration in Simulated Office Environment</strong></td><td>Solution is installed, configured, and reachable by the sample user with every setup step documented. (20pts)</td><td>Solution is installed and reachable; documentation omits a few setup steps. (15pts)</td><td>Solution is installed but only partially configured for the sample user. (10pts)</td><td>Solution is not installed in the simulated environment. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Security Practices Applied</strong></td><td>Authentication, backup, and data protection practices are applied and evidenced in the demonstration. (20pts)</td><td>Most safeguards are applied with minor gaps in backup or access control. (15pts)</td><td>Only half of the required safeguards are applied. (10pts)</td><td>Safeguards are described but not applied to the solution. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirements Checklist Compliance</strong></td><td>Every item on the agreed requirements checklist is met and verified during the demonstration. (20pts)</td><td>At least 75% of checklist items are met and verified. (15pts)</td><td>Only 50% of checklist items are met. (10pts)</td><td>Less than 50% of checklist items are met. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Peer Usability Review and Societal Impact</strong></td><td>Peer review findings are consolidated and the societal impact of the solution is explained with evidence. (20pts)</td><td>Peer findings are consolidated and impact is explained with minor gaps. (15pts)</td><td>Peer findings are listed without consolidation; impact is mentioned briefly. (10pts)</td><td>No peer review evidence or impact discussion is presented. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MIDTERM EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Computing Fundamentals and Data Representation</strong></td><td>All number system conversions and character coding items are answered correctly with shown procedures. (20pts)</td><td>At least 75% of conversion and coding items are correct with shown procedures. (15pts)</td><td>Only 50% of conversion and coding items are correct. (10pts)</td><td>Less than 50% of conversion and coding items are correct. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Concepts</strong></td><td>Answers correctly explain processor, memory, input/output, and software categories with accurate terminology. (20pts)</td><td>Answers explain most subsystems and software categories accurately. (15pts)</td><td>Answers explain only half of the subsystems and categories. (10pts)</td><td>Answers contain major conceptual errors in hardware and software. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System and Productivity Tasks</strong></td><td>Answers describe file management, directory organization, and productivity procedures in correct sequence. (20pts)</td><td>Answers describe most procedures with minor sequencing errors. (15pts)</td><td>Answers describe only half of the procedures correctly. (10pts)</td><td>Answers show no clear grasp of operating system procedures. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards, Ethics, and Professional Practice</strong></td><td>Answers cite the applicable code or standard and justify the professional action for each case. (20pts)</td><td>Answers cite the applicable code for most cases with adequate justification. (15pts)</td><td>Answers cite codes for only half of the cases. (10pts)</td><td>Answers give opinions without citing any standard or code. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirement Analysis</strong></td><td>Answers separate functional from non-functional requirements and trace each to a stated user group. (20pts)</td><td>Answers separate requirement types with minor tracing gaps. (15pts)</td><td>Answers identify requirements but do not classify them. (10pts)</td><td>Answers restate the scenario without identifying requirements. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Network Communications</strong></td><td>Answers correctly describe topologies, media, devices, protocol layers, and addressing for given scenarios. (20pts)</td><td>Answers describe most network concepts accurately with minor errors. (15pts)</td><td>Answers describe only half of the network concepts correctly. (10pts)</td><td>Answers show major misconceptions about networks. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Internet Technologies and Web Standards</strong></td><td>Answers explain web services, page structure, and accessibility standards with correct terminology. (20pts)</td><td>Answers explain most web concepts with minor terminology lapses. (15pts)</td><td>Answers explain only half of the web concepts. (10pts)</td><td>Answers confuse web services and page structure. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Database Concepts</strong></td><td>Answers correctly identify tables, records, fields, relationships, and query outputs for the given data set. (20pts)</td><td>Answers identify most database elements correctly. (15pts)</td><td>Answers identify only half of the database elements. (10pts)</td><td>Answers cannot distinguish records from fields or relationships. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Information Security</strong></td><td>Answers classify threats and prescribe authentication, backup, and data protection safeguards for each case. (20pts)</td><td>Answers classify most threats and prescribe appropriate safeguards. (15pts)</td><td>Answers classify only half of the threats correctly. (10pts)</td><td>Answers list threats without prescribing safeguards. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Societal Impact and Professional Responsibility</strong></td><td>Answers examine the societal impact of computing and justify professional responsibilities with cited provisions. (20pts)</td><td>Answers examine impact and responsibilities with minor gaps in citation. (15pts)</td><td>Answers discuss impact briefly without citing provisions. (10pts)</td><td>Answers give unsupported opinions on impact. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p>",
+          "metadata": {
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            }
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "33c30cbe120d05a5",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "e40f429dc1f435e2",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "prerequisites": "2365a53fe17815bf",
+              "course_description": "2db01945d8055e08",
+              "grading_computation": "57e5f10c8cae81ec",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "895af4e916a2ddcb",
+              "course_outcomes": "8e35a87aa16e6852",
+              "course_outline": "5faf2e3972f5eef8",
+              "course_requirements": "30a8d55b08ca3535",
+              "grading_system": "3113e9e5b266df61",
+              "learning_plan": "7ae8719cd280d22f",
+              "_courseSdgIds": "af833844db17e2bb"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-20T22:31:07.226Z",
+      "createdAt": "2026-11-20T22:01:07.226Z",
+      "status": "PROPOSED",
+      "validationErrors": [
+        "REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+      ]
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_f011b725a228bba64f50f1d8",
+    "syllabusId": "weekgap_topk_it101_20261121",
+    "actorId": "usr_qa_instructor",
+    "requestId": "SEG-1795212022222",
+    "baseUpdatedAt": "2026-11-21T05:46:42.183Z",
+    "standardsRevision": "04d12b4e155e3f9ff4d4802db664bf9b7cceaffe344d7d5b007ae697d03bd775",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "0ff3ceee50e3c48c",
+    "contextHash": "545a6af473aa724e",
+    "promptVersion": "2.0",
+    "contractVersion": 2,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "course_outcomes",
+        "minimumAdditions": 1,
+        "authorizationSummary": "Resolve the requested changes within the selected content; preserve unrelated content and managed values.",
+        "changes": [
+          {
+            "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p>",
+            "course_indicator": "<p><strong>CI1:</strong> Correctly converts numeric, character, and multimedia data across number systems and explains the resulting representations in graded exercises.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p>",
+            "course_indicator": "<p><strong>CI2:</strong> Submitted requirement statements separate functional from non-functional needs and trace each need to a stated user group.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p>",
+            "course_indicator": "<p><strong>CI3:</strong> Case analyses cite the applicable standard or ethical provision and justify the recommended professional action.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p>",
+            "course_indicator": "<p><strong>CI4:</strong> Hardware, software, and operating system recommendations are matched to documented user needs with stated justification.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p>",
+            "course_indicator": "<p><strong>CI5:</strong> Laboratory outputs are completed within the prescribed procedure and meet the stated formatting and accuracy criteria.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p>",
+            "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and used by a sample user with documented setup steps.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p>",
+            "course_indicator": "<p><strong>CI7:</strong> Delivered artifact meets the agreed requirements checklist and passes the peer and instructor usability review.</p>"
+          },
+          {
+            "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p>",
+            "course_indicator": "<p><strong>CI8:</strong> Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency.</p>"
+          }
+        ],
+        "metadata": {
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          }
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "8e35a87aa16e6852",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "e40f429dc1f435e2",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "895af4e916a2ddcb",
+            "course_outline": "5faf2e3972f5eef8",
+            "course_requirements": "30a8d55b08ca3535",
+            "grading_system": "3113e9e5b266df61",
+            "learning_plan": "7ae8719cd280d22f",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      },
+      {
+        "id": "group_2",
+        "operation": "REFINE",
+        "targetSection": "course_assessment_measures",
+        "changes": "<p style=\"text-align:center\"><strong>MIDTERM PROJECT RUBRIC: COMPUTING SYSTEM SPECIFICATION REPORT</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>User Needs Documentation</strong></td><td>Team documents the small organization's needs completely, separating functional from non-functional requirements and tracing each to a user group. (20pts)</td><td>Team documents most needs and separates requirement types, with minor gaps in user-group tracing. (15pts)</td><td>Team documents only half of the needs and mixes functional with non-functional requirements. (10pts)</td><td>Team submits incomplete or untraced needs with no clear requirement types. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Specification</strong></td><td>Every hardware and software item is specified with capacity, cost, and justification linked to a documented need. (20pts)</td><td>Most items are specified with justification; a few selections lack a stated need. (15pts)</td><td>Only half of the items are specified and justification is generic. (10pts)</td><td>Specification lists items without capacity or justification. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System Configuration Plan</strong></td><td>Configuration plan states installation, account, storage, and backup steps that a technician could follow without assistance. (20pts)</td><td>Plan states most configuration steps with minor omissions in storage or backup. (15pts)</td><td>Plan states only half of the required configuration steps. (10pts)</td><td>Plan lists configuration goals without executable steps. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards and Professional Practice</strong></td><td>Report cites applicable computing standards and ethical provisions and applies them to each specification decision. (20pts)</td><td>Report cites standards and applies them to most decisions. (15pts)</td><td>Report cites standards but applies them to only half of the decisions. (10pts)</td><td>Report mentions standards without applying them to decisions. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Report Presentation and Walkthrough</strong></td><td>Report follows the prescribed template and the walkthrough explains each section clearly within the allotted time. (20pts)</td><td>Report follows the template with minor formatting lapses; walkthrough is clear but uneven. (15pts)</td><td>Report partially follows the template; walkthrough covers only half of the sections. (10pts)</td><td>Report departs from the template and the walkthrough is disorganized. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL PROJECT RUBRIC: INTEGRATED COMPUTING SOLUTION DEMONSTRATION</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Web-Based Information Output</strong></td><td>Output presents database-backed information with correct structure, styling, and accessibility practices throughout. (20pts)</td><td>Output presents information correctly with minor structure or accessibility lapses. (15pts)</td><td>Output presents only half of the required information and styling is inconsistent. (10pts)</td><td>Output is incomplete and does not display stored information correctly. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Integration in Simulated Office Environment</strong></td><td>Solution is installed, configured, and reachable by the sample user with every setup step documented. (20pts)</td><td>Solution is installed and reachable; documentation omits a few setup steps. (15pts)</td><td>Solution is installed but only partially configured for the sample user. (10pts)</td><td>Solution is not installed in the simulated environment. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Security Practices Applied</strong></td><td>Authentication, backup, and data protection practices are applied and evidenced in the demonstration. (20pts)</td><td>Most safeguards are applied with minor gaps in backup or access control. (15pts)</td><td>Only half of the required safeguards are applied. (10pts)</td><td>Safeguards are described but not applied to the solution. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirements Checklist Compliance</strong></td><td>Every item on the agreed requirements checklist is met and verified during the demonstration. (20pts)</td><td>At least 75% of checklist items are met and verified. (15pts)</td><td>Only 50% of checklist items are met. (10pts)</td><td>Less than 50% of checklist items are met. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Peer Usability Review and Societal Impact</strong></td><td>Peer review findings are consolidated and the societal impact of the solution is explained with evidence. (20pts)</td><td>Peer findings are consolidated and impact is explained with minor gaps. (15pts)</td><td>Peer findings are listed without consolidation; impact is mentioned briefly. (10pts)</td><td>No peer review evidence or impact discussion is presented. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MIDTERM EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Computing Fundamentals and Data Representation</strong></td><td>All number system conversions and character coding items are answered correctly with shown procedures. (20pts)</td><td>At least 75% of conversion and coding items are correct with shown procedures. (15pts)</td><td>Only 50% of conversion and coding items are correct. (10pts)</td><td>Less than 50% of conversion and coding items are correct. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Hardware and Software Concepts</strong></td><td>Answers correctly explain processor, memory, input/output, and software categories with accurate terminology. (20pts)</td><td>Answers explain most subsystems and software categories accurately. (15pts)</td><td>Answers explain only half of the subsystems and categories. (10pts)</td><td>Answers contain major conceptual errors in hardware and software. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Operating System and Productivity Tasks</strong></td><td>Answers describe file management, directory organization, and productivity procedures in correct sequence. (20pts)</td><td>Answers describe most procedures with minor sequencing errors. (15pts)</td><td>Answers describe only half of the procedures correctly. (10pts)</td><td>Answers show no clear grasp of operating system procedures. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Standards, Ethics, and Professional Practice</strong></td><td>Answers cite the applicable code or standard and justify the professional action for each case. (20pts)</td><td>Answers cite the applicable code for most cases with adequate justification. (15pts)</td><td>Answers cite codes for only half of the cases. (10pts)</td><td>Answers give opinions without citing any standard or code. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Requirement Analysis</strong></td><td>Answers separate functional from non-functional requirements and trace each to a stated user group. (20pts)</td><td>Answers separate requirement types with minor tracing gaps. (15pts)</td><td>Answers identify requirements but do not classify them. (10pts)</td><td>Answers restate the scenario without identifying requirements. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL EXAMINATION RUBRIC</strong></p><table><thead><tr><th style=\"text-align:center\">Criteria</th><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th><th style=\"text-align:center\">Score</th></tr></thead><tbody><tr><td><strong>Network Communications</strong></td><td>Answers correctly describe topologies, media, devices, protocol layers, and addressing for given scenarios. (20pts)</td><td>Answers describe most network concepts accurately with minor errors. (15pts)</td><td>Answers describe only half of the network concepts correctly. (10pts)</td><td>Answers show major misconceptions about networks. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Internet Technologies and Web Standards</strong></td><td>Answers explain web services, page structure, and accessibility standards with correct terminology. (20pts)</td><td>Answers explain most web concepts with minor terminology lapses. (15pts)</td><td>Answers explain only half of the web concepts. (10pts)</td><td>Answers confuse web services and page structure. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Database Concepts</strong></td><td>Answers correctly identify tables, records, fields, relationships, and query outputs for the given data set. (20pts)</td><td>Answers identify most database elements correctly. (15pts)</td><td>Answers identify only half of the database elements. (10pts)</td><td>Answers cannot distinguish records from fields or relationships. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Information Security</strong></td><td>Answers classify threats and prescribe authentication, backup, and data protection safeguards for each case. (20pts)</td><td>Answers classify most threats and prescribe appropriate safeguards. (15pts)</td><td>Answers classify only half of the threats correctly. (10pts)</td><td>Answers list threats without prescribing safeguards. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr><tr><td><strong>Societal Impact and Professional Responsibility</strong></td><td>Answers examine the societal impact of computing and justify professional responsibilities with cited provisions. (20pts)</td><td>Answers examine impact and responsibilities with minor gaps in citation. (15pts)</td><td>Answers discuss impact briefly without citing provisions. (10pts)</td><td>Answers give unsupported opinions on impact. (5pts)</td><td style=\"text-align:center\"><p style=\"text-align:center\">20</p></td></tr></tbody></table><p></p>",
+        "metadata": {
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          }
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "33c30cbe120d05a5",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "e40f429dc1f435e2",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "895af4e916a2ddcb",
+            "course_outcomes": "8e35a87aa16e6852",
+            "course_outline": "5faf2e3972f5eef8",
+            "course_requirements": "30a8d55b08ca3535",
+            "grading_system": "3113e9e5b266df61",
+            "learning_plan": "7ae8719cd280d22f",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      }
+    ],
+    "expiresAt": "2026-11-20T22:31:07.226Z",
+    "createdAt": "2026-11-20T22:01:07.226Z",
+    "status": "PROPOSED",
+    "validationErrors": [
+      "REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+    ]
+  },
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [
+      "section"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-20T22:00:22.671Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-20T22:01:07.251Z",
+      "type": "validation_warning",
+      "message": "Fresh-generation output deviated: REFINE of \"course_assessment_measures\" carries no authorized text range; content must not change."
+    },
+    {
+      "at": "2026-11-20T22:01:07.302Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

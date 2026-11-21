@@ -1,0 +1,9 @@
+{
+  "caseId": "W1",
+  "draftId": "weekgap_instr_it101_20261121",
+  "mode": "full",
+  "instruction": "",
+  "withBookLookup": true,
+  "selectedBookIds": [],
+  "maxWaitMs": 480000
+}

@@ -1,0 +1,26 @@
+{
+  "id": "eb34e49c735336e7af90a740",
+  "status": "failed",
+  "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-20T17:11:55.736Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-20T17:11:55.812Z",
+      "type": "failed",
+      "message": "Section target is required for section generation."
+    }
+  ],
+  "error": "Section target is required for section generation.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}

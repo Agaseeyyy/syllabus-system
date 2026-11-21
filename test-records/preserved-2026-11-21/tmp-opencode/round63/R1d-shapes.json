@@ -1,0 +1,19 @@
+{
+  "tag": "R1d",
+  "jobId": "457cc532417c6e18ba23e422",
+  "status": "failed",
+  "reasonCode": "INVALID_GENERATION",
+  "clarificationKind": "",
+  "proposalId": "",
+  "groups": 0,
+  "fields": {},
+  "aggregate": {
+    "books_fields": 0,
+    "canonical_books_fields": 0,
+    "plain_books_fields": 0,
+    "rubric_fields": 0,
+    "rubric_tables": 0,
+    "rubric_center_ok": 0,
+    "centered_titles_total": 0
+  }
+}

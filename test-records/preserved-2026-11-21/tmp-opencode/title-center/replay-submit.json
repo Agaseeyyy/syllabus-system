@@ -1,0 +1,4 @@
+{
+  "http": 400,
+  "body": "{\"success\":false,\"message\":\"AI generation is available only for editable drafts.\"}"
+}

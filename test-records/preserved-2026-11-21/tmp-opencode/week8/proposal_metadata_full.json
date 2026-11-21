@@ -1,0 +1,1579 @@
+{
+  "citationRequest": {
+    "countMode": null,
+    "yearFloor": null,
+    "excludedTitles": [],
+    "requestedCount": null,
+    "excludedBookIds": [],
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "generalReadingTitles": []
+  },
+  "contextReadKeys": [
+    "course_title",
+    "semester_academic_year",
+    "degree_program",
+    "course_code",
+    "course_title_2",
+    "credit_units",
+    "contact_hours_lec",
+    "contact_hours_lab",
+    "prerequisites",
+    "course_description",
+    "grading_computation",
+    "program_chair_name",
+    "dean_name",
+    "program_outcomes",
+    "course_outcomes",
+    "course_outline",
+    "course_requirements",
+    "grading_system",
+    "learning_plan",
+    "_courseSdgIds",
+    "alignment_assessment_tasks"
+  ],
+  "freshGeneration": true,
+  "referenceReview": [
+    {
+      "status": "needs_review",
+      "rowIndex": 0,
+      "rowStatus": "unsupported",
+      "repairRound": 1,
+      "evidenceStatus": "unavailable",
+      "advisoryVerdict": "unsupported",
+      "suitableReadings": [
+        {
+          "title": "Introduction to computing",
+          "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "reason": "reviewed as different instructional meaning: Catalog contents list programming/data-structure chapters; back-cover text defines computing and notes social aspects. No course orientation, flexible learning, IT profession/career paths, or learning log setup.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        },
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "reason": "reviewed as different instructional meaning: The catalog describes computer fundamentals (hardware, OS, networks, graphics); it does not teach course orientation, flexible learning, IT profession/career paths, or learning-log setup.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of compute",
+            "basis": "catalog_description",
+            "locator": "description:0+chunk:f45b414b-4e2b-4cfa-a86e-19e3f3021a16",
+            "contentHash": "e5d901f84be7997c8647fcfd"
+          },
+          "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+          "componentId": "t1:c1",
+          "identityFingerprint": "77a378d21e55f13e74111f5c"
+        }
+      ],
+      "uncoveredSubtopics": [
+        "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills"
+      ],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 1,
+      "bookTitle": "Computer systems and networking technology",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access device",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 2,
+      "bookTitle": "Computer systems & architecture",
+      "rowStatus": "complete",
+      "chunkExcerpt": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer ne",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 3,
+      "bookTitle": "Computer applications.",
+      "rowStatus": "complete",
+      "chunkExcerpt": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer ne",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 4,
+      "rowStatus": "unsupported",
+      "repairRound": 1,
+      "evidenceStatus": "unavailable",
+      "advisoryVerdict": "unsupported",
+      "suitableReadings": [
+        {
+          "title": "Introduction to computing",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: Back-cover text notes computing's social aspects and societal change, but no professional codes of conduct, standards, IP/privacy, responsible data use, or digital inclusion/accessibility are taught.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        },
+        {
+          "title": "Principles of computer science",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: Catalog contents list only computer science fundamentals, number systems, architecture, data storage, algorithms, and databases. No professional codes, ethics, intellectual property, privacy, accessibility, or societal impact topics are named.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Subjects: Computer science., Electronic digital computers., Computer so",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "f250d306f06c120902e086b7"
+          },
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "componentId": "t1:c1",
+          "identityFingerprint": "4cbbc91afc4c85d4885e1754"
+        },
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: The excerpt covers computer components, networks, security and graphics. It does not address professional codes, IP/privacy, digital inclusion, or societal/economic impact of computing.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of compute",
+            "basis": "catalog_description",
+            "locator": "description:0+description:1600",
+            "contentHash": "3f1b362e2d15ea2feeef57c5"
+          },
+          "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+          "componentId": "t1:c1",
+          "identityFingerprint": "77a378d21e55f13e74111f5c"
+        }
+      ],
+      "uncoveredSubtopics": [
+        "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing"
+      ],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 5,
+      "bookTitle": "Principles of computer science",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and compu",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "suitableReadings": [
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "reason": "reviewed as different instructional meaning: Contents cover hardware/software interactions and OS tasks, but no consolidated number-system review, specification for documented user needs, OS configuration planning, or professional standards applied to specifications.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network ",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "a3ed15c264960a60f806657b"
+          },
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+        },
+        {
+          "title": "The architecture of computer hardware, systems software, & networking",
+          "phrase": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "reason": "review could not be completed (invalid decision)",
+          "verdict": "unavailable",
+          "sourceId": "cmu1n9c9007dof18kerh8ef83",
+          "componentId": "t1:c1",
+          "identityFingerprint": "faf27487dd2fa1b93db770ef"
+        }
+      ],
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 7,
+      "bookTitle": "Data communication and computer networks",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access device",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 8,
+      "bookTitle": "Principles of internet technologies",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction -- TCP/IP and Internet -- Development of web application -- Internet of things -- The start of webpage and web design -- WWW protocol : internet technologies.\nTable of Contents: Introduction -- TCP/IP and Internet -- Development of web application -- Internet of things -- The start of webpage and web design -- WWW protocol : internet technologies. Includes bibliographical references a",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 9,
+      "bookTitle": "Computer applications.",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system.\nTable of Contents: Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Ele",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 10,
+      "bookTitle": "Computer networking",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security.\nTable of Contents: Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link contro",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "suitableReadings": [
+        {
+          "title": "Computer systems and networking technology",
+          "phrase": "Information Security and Solution Integration; Security threats, vulnerabilities, and safeguards; Authentication, backup, and data protection practices; Installing and configuring a solution in a simulated office environment; Documenting setup steps for a sample user",
+          "reason": "reviewed as different instructional meaning: Contents cover networking and 'Wireless network security,' an adjacent security topic. No security threats/vulnerabilities/safeguards treatment, authentication/backup practices, solution installation/configuration, or setup documentation.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Dat",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "0c4332708d9bf199cb8055c1"
+          },
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "componentId": "t1:c1",
+          "identityFingerprint": "bf8100f71c4006266f90b2a1"
+        }
+      ],
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    },
+    {
+      "status": "needs_review",
+      "rowIndex": 11,
+      "bookTitle": "Computer applications.",
+      "rowStatus": "complete",
+      "chunkExcerpt": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system.\nTable of Contents: Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Ele",
+      "evidenceStatus": "candidate",
+      "advisoryVerdict": "supported",
+      "suitableReadings": [
+        {
+          "title": "Computer networking",
+          "phrase": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+          "reason": "reviewed as different instructional meaning: Catalog contents list networking and internet/network security chapters, but no database-backed output, applied security practices on a deployed solution, societal impact, or integrated solution review. Only adjacent networking/security topics are named.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security.\nTable of Contents: Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security. Subjects: Computer networks, Network computers, Electronic data processing, Cyberinfrastructure Includes bibliographical references and index",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "41c41b447d6eced8958f5dec"
+          },
+          "sourceId": "cmtsgcr000002cz8kdrty5blt",
+          "componentId": "t1:c1",
+          "identityFingerprint": "3f4d995259c3fe4ef2684f19"
+        },
+        {
+          "title": "Introduction to computing",
+          "phrase": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+          "reason": "reviewed as different instructional meaning: Catalog contents cover data structures, programming, memory, I/O, and languages; the description is a general computing overview. No network/internet review, database-backed output, security practices, or societal impact of an integrated solution is established.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        }
+      ],
+      "uncoveredSubtopics": [],
+      "citationMappingVersion": 5
+    }
+  ],
+  "referenceMapping": [
+    {
+      "gaps": [
+        {
+          "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "reason": "no_supported_evidence",
+          "status": "unsupported",
+          "componentId": "t1:c1"
+        }
+      ],
+      "rowId": "0455cbb2-0148-4dfa-9b81-492d41e72360",
+      "status": "unsupported",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "a441ce91461bf4ac71610728",
+          "text": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [],
+      "evidence": [],
+      "rowIndex": 0,
+      "topicHash": "a441ce91461bf4ac71610728",
+      "topicText": "<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul>",
+      "topicField": "content_area",
+      "assignments": [],
+      "repairRound": 1,
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+      "sourceMembership": "weekly",
+      "suitableReadings": [
+        {
+          "title": "Introduction to computing",
+          "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "reason": "reviewed as different instructional meaning: Catalog contents list programming/data-structure chapters; back-cover text defines computing and notes social aspects. No course orientation, flexible learning, IT profession/career paths, or learning log setup.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        },
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Course Orientation and the Computing Discipline; flexible learning arrangement; Computing industry overview and the Information Technology profession; Computing disciplines and career paths in business and industry; Personal learning log setup and self-assessment of entry skills",
+          "reason": "reviewed as different instructional meaning: The catalog describes computer fundamentals (hardware, OS, networks, graphics); it does not teach course orientation, flexible learning, IT profession/career paths, or learning-log setup.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of compute",
+            "basis": "catalog_description",
+            "locator": "description:0+chunk:f45b414b-4e2b-4cfa-a86e-19e3f3021a16",
+            "contentHash": "e5d901f84be7997c8647fcfd"
+          },
+          "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+          "componentId": "t1:c1",
+          "identityFingerprint": "77a378d21e55f13e74111f5c"
+        }
+      ],
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": []
+    },
+    {
+      "gaps": [],
+      "rowId": "44685024-ea9d-4e5b-a9e0-8648e123d512",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "0f9a655d3ebfd27d8b33fd4d",
+          "text": "Computer Systems and Data Representation; History and generations of computers; Functional organization of a computer system; Number systems and conversion procedures; Character coding and multimedia data formats",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Computer Systems and Data Representation; History and generations of computers; Functional organization of a computer system; Number systems and conversion procedures; Character coding and multimedia data formats",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer systems and networking technology",
+          "bookId": "cmu1noivn08a5f18k26nkho3l",
+          "campus": true,
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "citationId": "b:28069",
+          "inBibliography": false,
+          "identityFingerprint": "bf8100f71c4006266f90b2a1"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Data transmission modes -- Distributed network systems -- The client-server model in a distributed computing system -- Characteristics of a distributed system -- Network management and SNMP -- Importance of network management -- Simple network management protocol -- Wireless network security -- Wireless technology -- Wireless LAN.\nTable of Contents: Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Data transmission modes -- Distributed network systems -- The client-server model in a distributed computing system -- Characteristics of a distributed system -- Network management and SNMP -- Importance of network management -- Simple network management protocol -- Wireless network security -- Wireless technology -- Wireless LAN. Subjects: Computer networks, Computers, Electronic digital computers Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "evidenceId": "m_c_cmu1noivn08a5f18k26nkho3l_0_d_cmu1noivn08a5f18k26nkho3l_0",
+          "contentHash": "0c4332708d9bf199cb8055c1"
+        }
+      ],
+      "rowIndex": 1,
+      "topicHash": "0f9a655d3ebfd27d8b33fd4d",
+      "topicText": "<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "evidenceId": "m_c_cmu1noivn08a5f18k26nkho3l_0_d_cmu1noivn08a5f18k26nkho3l_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": true,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "2a337fc77824a24f44ed4e7a",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "562b47f4-b31a-4cef-bede-7cb942c1541e",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "d5794dbbcf6c25815740a3be",
+          "text": "Hardware Architecture and Software Systems; Processor, memory, and input/output subsystems; System software and application software; Software and hardware interaction; Matching hardware and software choices to user needs",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Hardware Architecture and Software Systems; Processor, memory, and input/output subsystems; System software and application software; Software and hardware interaction; Matching hardware and software choices to user needs",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer systems & architecture",
+          "bookId": "cmtsgcs8e008bcz8kreagjch0",
+          "campus": true,
+          "sourceId": "cmtsgcs8e008bcz8kreagjch0",
+          "citationId": "b:28074",
+          "inBibliography": false,
+          "identityFingerprint": "aec64cd78f7f29e21eece9aa"
+        },
+        {
+          "role": "credited",
+          "title": "Principles of computer science",
+          "bookId": "cmu1negr207nlf18kzpcfk0ua",
+          "campus": true,
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "citationId": "b:28246",
+          "inBibliography": false,
+          "identityFingerprint": "4cbbc91afc4c85d4885e1754"
+        },
+        {
+          "role": "credited",
+          "title": "Computer fundamentals",
+          "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "campus": true,
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "citationId": "b:30835",
+          "inBibliography": false,
+          "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.\n\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "evidenceId": "m_c_cmw8g5w5z00wjjmseoq01l0tu_0_d_cmw8g5w5z00wjjmseoq01l0tu_0",
+          "contentHash": "a3ed15c264960a60f806657b"
+        },
+        {
+          "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Subjects: Computer science., Electronic digital computers., Computer software., Computer engineering., Computers. Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "contentHash": "f250d306f06c120902e086b7"
+        },
+        {
+          "text": "Concept of computer -- Central processing unit (CPU) -- Control unit -- Focus on memory -- Input and output device -- Combinational logic circuits -- Modes of data transfer and serial communication -- Software architecture and design -- Microprocessor architecture -- Parallel processing.\nTable of Contents: Concept of computer -- Central processing unit (CPU) -- Control unit -- Focus on memory -- Input and output device -- Combinational logic circuits -- Modes of data transfer and serial communication -- Software architecture and design -- Microprocessor architecture -- Parallel processing. Subjects: Computer architecture Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcs8e008bcz8kreagjch0",
+          "evidenceId": "m_c_cmtsgcs8e008bcz8kreagjch0_0_d_cmtsgcs8e008bcz8kreagjch0_0",
+          "contentHash": "d0f365b64a5ffe21b28c18e2"
+        }
+      ],
+      "rowIndex": 2,
+      "topicHash": "d5794dbbcf6c25815740a3be",
+      "topicText": "<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+          "method": "semantic_judgment",
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "evidenceId": "m_c_cmw8g5w5z00wjjmseoq01l0tu_0_d_cmw8g5w5z00wjjmseoq01l0tu_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Operating system and computer architecture",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Concept of computer -- Central processing unit (CPU) -- Control unit -- Focus on memory -- Input and output device",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcs8e008bcz8kreagjch0",
+          "evidenceId": "m_c_cmtsgcs8e008bcz8kreagjch0_0_d_cmtsgcs8e008bcz8kreagjch0_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "769d7ff2a0b9eee89fb04d2e",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "3G E.-Learning. 2022. Computer systems & architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074.",
+        "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.",
+        "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "11d6fe46-9988-4f7e-87be-ba10dd16754b",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "d6a1949e3d6ab838b306fb95",
+          "text": "Operating System Environments and Productivity Tools; Operating system tasks and user interfaces; File management and directory organization; Word processing and spreadsheet production; Presentation and collaboration tools",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Operating System Environments and Productivity Tools; Operating system tasks and user interfaces; File management and directory organization; Word processing and spreadsheet production; Presentation and collaboration tools",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer applications.",
+          "bookId": "cmtsgcslm00bccz8k7enr43mm",
+          "campus": true,
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "citationId": "b:27942",
+          "inBibliography": false,
+          "identityFingerprint": "97dff6e71ba7c117f7d8aa5e"
+        },
+        {
+          "role": "credited",
+          "title": "Computer fundamentals",
+          "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "campus": true,
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "citationId": "b:30835",
+          "inBibliography": false,
+          "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.\n\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "evidenceId": "m_c_cmw8g5w5z00wjjmseoq01l0tu_0_d_cmw8g5w5z00wjjmseoq01l0tu_0",
+          "contentHash": "a3ed15c264960a60f806657b"
+        },
+        {
+          "text": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system.\nTable of Contents: Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system. Subjects: Applications software, Apps (Computer software) Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "contentHash": "f03fba1f604b46670fe67392"
+        }
+      ],
+      "rowIndex": 3,
+      "topicHash": "d6a1949e3d6ab838b306fb95",
+      "topicText": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+          "method": "semantic_judgment",
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "evidenceId": "m_c_cmw8g5w5z00wjjmseoq01l0tu_0_d_cmw8g5w5z00wjjmseoq01l0tu_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "83608eef1db5ff33251e4d39",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942.",
+        "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+      ]
+    },
+    {
+      "gaps": [
+        {
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "no_supported_evidence",
+          "status": "unsupported",
+          "componentId": "t1:c1"
+        }
+      ],
+      "rowId": "62d34800-d141-49a3-ae51-564ea6b5c992",
+      "status": "unsupported",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "c3116729a2f0f832b8b9b059",
+          "text": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [],
+      "evidence": [],
+      "rowIndex": 4,
+      "topicHash": "c3116729a2f0f832b8b9b059",
+      "topicText": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul>",
+      "topicField": "content_area",
+      "assignments": [],
+      "repairRound": 1,
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+      "sourceMembership": "weekly",
+      "suitableReadings": [
+        {
+          "title": "Introduction to computing",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: Back-cover text notes computing's social aspects and societal change, but no professional codes of conduct, standards, IP/privacy, responsible data use, or digital inclusion/accessibility are taught.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        },
+        {
+          "title": "Principles of computer science",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: Catalog contents list only computer science fundamentals, number systems, architecture, data storage, algorithms, and databases. No professional codes, ethics, intellectual property, privacy, accessibility, or societal impact topics are named.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Subjects: Computer science., Electronic digital computers., Computer so",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "f250d306f06c120902e086b7"
+          },
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "componentId": "t1:c1",
+          "identityFingerprint": "4cbbc91afc4c85d4885e1754"
+        },
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+          "reason": "reviewed as different instructional meaning: The excerpt covers computer components, networks, security and graphics. It does not address professional codes, IP/privacy, digital inclusion, or societal/economic impact of computing.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of compute",
+            "basis": "catalog_description",
+            "locator": "description:0+description:1600",
+            "contentHash": "3f1b362e2d15ea2feeef57c5"
+          },
+          "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+          "componentId": "t1:c1",
+          "identityFingerprint": "77a378d21e55f13e74111f5c"
+        }
+      ],
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": []
+    },
+    {
+      "gaps": [],
+      "rowId": "d314dad0-d32c-4067-9448-8a0b505bc2ac",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "6e28d43814e39d86a8d0b1b4",
+          "text": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Principles of computer science",
+          "bookId": "cmu1negr207nlf18kzpcfk0ua",
+          "campus": true,
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "citationId": "b:28246",
+          "inBibliography": false,
+          "identityFingerprint": "4cbbc91afc4c85d4885e1754"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Subjects: Computer science., Electronic digital computers., Computer software., Computer engineering., Computers. Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "contentHash": "f250d306f06c120902e086b7"
+        }
+      ],
+      "rowIndex": 5,
+      "topicHash": "6e28d43814e39d86a8d0b1b4",
+      "topicText": "<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": true,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "f25e5e9c36ac7e06fdd1180c",
+      "sourceMembership": "weekly",
+      "suitableReadings": [
+        {
+          "title": "Computer fundamentals",
+          "phrase": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "reason": "reviewed as different instructional meaning: Contents cover hardware/software interactions and OS tasks, but no consolidated number-system review, specification for documented user needs, OS configuration planning, or professional standards applied to specifications.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network ",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "a3ed15c264960a60f806657b"
+          },
+          "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+        },
+        {
+          "title": "The architecture of computer hardware, systems software, & networking",
+          "phrase": "Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems; Consolidated review of number systems and data representation; Hardware and software specification for documented user needs; Operating system configuration planning; Professional standards applied to specification decisions",
+          "reason": "review could not be completed (invalid decision)",
+          "verdict": "unavailable",
+          "sourceId": "cmu1n9c9007dof18kerh8ef83",
+          "componentId": "t1:c1",
+          "identityFingerprint": "faf27487dd2fa1b93db770ef"
+        }
+      ],
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "f42c8c43-a3ff-4170-b061-2774fd5a4c93",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "13be195df5ce6b755a9db718",
+          "text": "Network Communications; Network types and topologies; Transmission media and network devices; Protocol layers and addressing; Local and wide area network applications",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Network Communications; Network types and topologies; Transmission media and network devices; Protocol layers and addressing; Local and wide area network applications",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Data communication and computer networks",
+          "bookId": "cmtsgcs7f0083cz8k0mhwoc64",
+          "campus": true,
+          "sourceId": "cmtsgcs7f0083cz8k0mhwoc64",
+          "citationId": "b:27963",
+          "inBibliography": false,
+          "identityFingerprint": "9a12a031d389995f2c093780"
+        },
+        {
+          "role": "credited",
+          "title": "Computer systems and networking technology",
+          "bookId": "cmu1noivn08a5f18k26nkho3l",
+          "campus": true,
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "citationId": "b:28069",
+          "inBibliography": false,
+          "identityFingerprint": "bf8100f71c4006266f90b2a1"
+        },
+        {
+          "role": "credited",
+          "title": "Data communications & networking",
+          "bookId": "cmu1r56v00d45f18k9a9ncwif",
+          "campus": true,
+          "sourceId": "cmu1r56v00d45f18k9a9ncwif",
+          "citationId": "b:13216",
+          "inBibliography": false,
+          "identityFingerprint": "b623c92e58c526daf1827013"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Data transmission modes -- Distributed network systems -- The client-server model in a distributed computing system -- Characteristics of a distributed system -- Network management and SNMP -- Importance of network management -- Simple network management protocol -- Wireless network security -- Wireless technology -- Wireless LAN.\nTable of Contents: Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Data transmission modes -- Distributed network systems -- The client-server model in a distributed computing system -- Characteristics of a distributed system -- Network management and SNMP -- Importance of network management -- Simple network management protocol -- Wireless network security -- Wireless technology -- Wireless LAN. Subjects: Computer networks, Computers, Electronic digital computers Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "evidenceId": "m_c_cmu1noivn08a5f18k26nkho3l_0_d_cmu1noivn08a5f18k26nkho3l_0",
+          "contentHash": "0c4332708d9bf199cb8055c1"
+        },
+        {
+          "text": "Subjects: Computer communication networks, Computer networks, Data transmission systems, TCP/IP (Computer network protocol) Includes index. Includes bibliographical references.\nSubjects: Computer communication networks, Computer networks, Data transmission systems, TCP/IP (Computer network protocol)",
+          "basis": "catalog_description",
+          "locator": "description:0+chunk:8593fd30-a5ad-4557-bbe3-b60bf81c4578",
+          "sourceId": "cmu1r56v00d45f18k9a9ncwif",
+          "evidenceId": "m_d_cmu1r56v00d45f18k9a9ncwif_0_p_8593fd30-a5ad-4557-bbe3-b60bf81c4578",
+          "contentHash": "ec939fca72cd6c661ed36af4"
+        },
+        {
+          "text": "Data communication -- Communications model and networking -- Types of computer networks -- Network lane technology -- Media communication and transmission system -- TCP/IP protocol architecture -- Network and layer protocols -- Network routers -- Modems and analogue signalling -- Basics of wireless networking -- Communication networks and switching.\n\"Data Communication and Computer Networks deals with various aspects of the subject vis-a-vis the emerging trends in network-centric information technology. It provides the reader with an in-depth framework of the fundamental concepts. Networking involves different kinds of personal computers, the operating system, the network adapter, the adapter drivers, cabling, and the protocols connecting these items. Likewise, there are many techniques of data communication such as modulation, multiplexing and analog to digital conversion. A Personal Area Network (PAN) is smallest network which is very personal to a user. This may include Bluetooth enabled devices or infra-red enabled devices. PAN has connectivity range up to 10 meters. PAN may include wireless computer keyboard and mouse, Bluetooth enabled headphones, wireless printers, and TV remotes. A computer network spanned inside a building and operated under single administrative system is generally termed as Local Area Network (LAN). Usually, LAN covers an organization offices, schools, colleges or universities. Number of systems connected in LAN may vary from as least as two to as much as 16 million. Data communication and computer networks are extremely exciting fields and therefore a good amount of emphasis has been put to prepare objective questions so that the student may enjoy the exercises in a most effective way to test his/her understanding of the concepts.\" -- Back cover",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcs7f0083cz8k0mhwoc64",
+          "evidenceId": "m_c_cmtsgcs7f0083cz8k0mhwoc64_0_d_cmtsgcs7f0083cz8k0mhwoc64_0",
+          "contentHash": "fa9ed59c02534c98c816f855"
+        }
+      ],
+      "rowIndex": 7,
+      "topicHash": "13be195df5ce6b755a9db718",
+      "topicText": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "evidenceId": "m_c_cmu1noivn08a5f18k26nkho3l_0_d_cmu1noivn08a5f18k26nkho3l_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_description",
+          "quote": "Subjects: Computer communication networks, Computer networks, Data transmission systems, TCP/IP (Computer network protocol)",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1r56v00d45f18k9a9ncwif",
+          "evidenceId": "m_d_cmu1r56v00d45f18k9a9ncwif_0_p_8593fd30-a5ad-4557-bbe3-b60bf81c4578",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Types of computer networks -- Network lane technology -- Media communication and transmission system -- TCP/IP protocol architecture -- Network and layer protocols -- Network routers",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcs7f0083cz8k0mhwoc64",
+          "evidenceId": "m_c_cmtsgcs7f0083cz8k0mhwoc64_0_d_cmtsgcs7f0083cz8k0mhwoc64_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "a20f7a81180aad4bb93400c2",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "Advin, Kingsley. 2022. Data communication and computer networks. Ed-Tech Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27963.",
+        "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+        "Forouzan, Behrouz A. 2022. Data communications & networking. McGraw-Hill. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13216."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "443913db-0437-4e2e-b2d2-945df6abd5db",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "84a6cea6bad7f8236cf76824",
+          "text": "Internet Technologies and Basic Web Development; World Wide Web and internet services; Web page structure and styling fundamentals; Web standards and accessibility practices; Publishing and testing a simple web output",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Internet Technologies and Basic Web Development; World Wide Web and internet services; Web page structure and styling fundamentals; Web standards and accessibility practices; Publishing and testing a simple web output",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Principles of internet technologies",
+          "bookId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "campus": true,
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "citationId": "b:32432",
+          "inBibliography": false,
+          "identityFingerprint": "e055adee1b842d72115f0fab"
+        },
+        {
+          "role": "credited",
+          "title": "Internet and web technologies",
+          "bookId": "cmu1kmcn401vnf18k1ea9fkp0",
+          "campus": true,
+          "sourceId": "cmu1kmcn401vnf18k1ea9fkp0",
+          "citationId": "b:31032",
+          "inBibliography": false,
+          "identityFingerprint": "c3aa927f8e421c297497fd93"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction -- TCP/IP and Internet -- Development of web application -- Internet of things -- The start of webpage and web design -- WWW protocol : internet technologies.\nTable of Contents: Introduction -- TCP/IP and Internet -- Development of web application -- Internet of things -- The start of webpage and web design -- WWW protocol : internet technologies. Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1kmcn401vnf18k1ea9fkp0",
+          "evidenceId": "m_c_cmu1kmcn401vnf18k1ea9fkp0_0_d_cmu1kmcn401vnf18k1ea9fkp0_0",
+          "contentHash": "c8606b88c32b2c0293193a5a"
+        },
+        {
+          "text": "Basics of internet technologies -- Networking protocols and standards of internet technologies -- Hardware and software in internet technologies -- World Wide Web and website development -- Performance methodologies of internet technologies -- Cyber security threats and challenges -- Variety of internet and its applications -- Opportunities and future of internet technologies.\n\"Internet technologies are the set of tools, protocols, and standards that enable the exchange of information over the Internet. These technologies have revolutionized the way we communicate, work, shop, and play. The principles of Internet technologies include distributed networks, open standards, open-source software, privacy, security, network neutrality, and the end-to-end principle. Distributed networks involve the linking of a large number of computers, which creates a powerful and resilient infrastructure for the Internet. Open standards refer to the fact that any device or software should be able to interact with any other device or software. Open-source software is software that is freely available for anyone to use. Privacy is a key principle of the Internet and requires that personal information is secured and kept private. Security is a key component of the Internet and requires that data is encrypted and protected from malicious attacks. Network neutrality refers to the idea that all data should be treated equally, regardless of its source or destination. Finally, the end-to-end principle states that the intelligence of a network should reside at the edges rather than in the core, allowing users to control their experience. The discussion of the book starts with the basics of internet technologies, followed by the networking protocols and standards used in internet technologies. Also, the hardware and software requirements of internet technologies are discussed in detail. Moreover, concepts of the world wide web (WWW) and website developments are also described",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "evidenceId": "m_c_cmu1i6xtb00jb9g8kk1t4qlm2_0_d_cmu1i6xtb00jb9g8kk1t4qlm2_0",
+          "contentHash": "b5968a9aef52e9e1285677e9"
+        }
+      ],
+      "rowIndex": 8,
+      "topicHash": "84a6cea6bad7f8236cf76824",
+      "topicText": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "The start of webpage and web design -- WWW protocol : internet technologies.",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1kmcn401vnf18k1ea9fkp0",
+          "evidenceId": "m_c_cmu1kmcn401vnf18k1ea9fkp0_0_d_cmu1kmcn401vnf18k1ea9fkp0_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "World Wide Web and website development",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "evidenceId": "m_c_cmu1i6xtb00jb9g8kk1t4qlm2_0_d_cmu1i6xtb00jb9g8kk1t4qlm2_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "e1ff44e57de9609674619efb",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "Zubair, Hamza. 2024. Principles of internet technologies. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32432.",
+        "Sharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "622ad1ab-26e6-4700-9682-442ee1307c00",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "f2793e87b19c19ace4fd7db8",
+          "text": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report generation; Deriving data requirements from user needs",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Basic Database Concepts; Data, information, and database organization; Tables, records, fields, and relationships; Basic querying and report generation; Deriving data requirements from user needs",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer applications.",
+          "bookId": "cmtsgcslm00bccz8k7enr43mm",
+          "campus": true,
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "citationId": "b:27942",
+          "inBibliography": false,
+          "identityFingerprint": "97dff6e71ba7c117f7d8aa5e"
+        },
+        {
+          "role": "credited",
+          "title": "Principles of computer science",
+          "bookId": "cmu1negr207nlf18kzpcfk0ua",
+          "campus": true,
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "citationId": "b:28246",
+          "inBibliography": false,
+          "identityFingerprint": "4cbbc91afc4c85d4885e1754"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system.\nTable of Contents: Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system. Subjects: Applications software, Apps (Computer software) Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "contentHash": "f03fba1f604b46670fe67392"
+        },
+        {
+          "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases.\nTable of Contents: Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Subjects: Computer science., Electronic digital computers., Computer software., Computer engineering., Computers. Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "contentHash": "f250d306f06c120902e086b7"
+        }
+      ],
+      "rowIndex": 9,
+      "topicHash": "f2793e87b19c19ace4fd7db8",
+      "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "Database management system.",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Data structures and databases",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1negr207nlf18kzpcfk0ua",
+          "evidenceId": "m_c_cmu1negr207nlf18kzpcfk0ua_0_d_cmu1negr207nlf18kzpcfk0ua_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "8290777a97ef1df7a861f283",
+      "sourceMembership": "weekly",
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942.",
+        "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "0fa22132-c60e-4d80-9304-22e2c70302b9",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "f42e597dfe562e9a07a3192c",
+          "text": "Information Security and Solution Integration; Security threats, vulnerabilities, and safeguards; Authentication, backup, and data protection practices; Installing and configuring a solution in a simulated office environment; Documenting setup steps for a sample user",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Information Security and Solution Integration; Security threats, vulnerabilities, and safeguards; Authentication, backup, and data protection practices; Installing and configuring a solution in a simulated office environment; Documenting setup steps for a sample user",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer networking",
+          "bookId": "cmtsgcr000002cz8kdrty5blt",
+          "campus": true,
+          "sourceId": "cmtsgcr000002cz8kdrty5blt",
+          "citationId": "b:13217",
+          "inBibliography": false,
+          "identityFingerprint": "3f4d995259c3fe4ef2684f19"
+        },
+        {
+          "role": "credited",
+          "title": "Principles of internet technologies",
+          "bookId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "campus": true,
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "citationId": "b:32432",
+          "inBibliography": false,
+          "identityFingerprint": "e055adee1b842d72115f0fab"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security.\nTable of Contents: Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security. Subjects: Computer networks, Network computers, Electronic data processing, Cyberinfrastructure Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcr000002cz8kdrty5blt",
+          "evidenceId": "m_c_cmtsgcr000002cz8kdrty5blt_0_d_cmtsgcr000002cz8kdrty5blt_0",
+          "contentHash": "41c41b447d6eced8958f5dec"
+        },
+        {
+          "text": "Basics of internet technologies -- Networking protocols and standards of internet technologies -- Hardware and software in internet technologies -- World Wide Web and website development -- Performance methodologies of internet technologies -- Cyber security threats and challenges -- Variety of internet and its applications -- Opportunities and future of internet technologies.\n\"Internet technologies are the set of tools, protocols, and standards that enable the exchange of information over the Internet. These technologies have revolutionized the way we communicate, work, shop, and play. The principles of Internet technologies include distributed networks, open standards, open-source software, privacy, security, network neutrality, and the end-to-end principle. Distributed networks involve the linking of a large number of computers, which creates a powerful and resilient infrastructure for the Internet. Open standards refer to the fact that any device or software should be able to interact with any other device or software. Open-source software is software that is freely available for anyone to use. Privacy is a key principle of the Internet and requires that personal information is secured and kept private. Security is a key component of the Internet and requires that data is encrypted and protected from malicious attacks. Network neutrality refers to the idea that all data should be treated equally, regardless of its source or destination. Finally, the end-to-end principle states that the intelligence of a network should reside at the edges rather than in the core, allowing users to control their experience. The discussion of the book starts with the basics of internet technologies, followed by the networking protocols and standards used in internet technologies. Also, the hardware and software requirements of internet technologies are discussed in detail. Moreover, concepts of the world wide web (WWW) and website developments are also described",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "evidenceId": "m_c_cmu1i6xtb00jb9g8kk1t4qlm2_0_d_cmu1i6xtb00jb9g8kk1t4qlm2_0",
+          "contentHash": "b5968a9aef52e9e1285677e9"
+        }
+      ],
+      "rowIndex": 10,
+      "topicHash": "f42e597dfe562e9a07a3192c",
+      "topicText": "<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "Understanding Internet security and network security",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcr000002cz8kdrty5blt",
+          "evidenceId": "m_c_cmtsgcr000002cz8kdrty5blt_0_d_cmtsgcr000002cz8kdrty5blt_0",
+          "componentId": "t1:c1"
+        },
+        {
+          "basis": "catalog_contents",
+          "quote": "Security is a key component of the Internet and requires that data is encrypted and protected from malicious attacks.",
+          "method": "semantic_judgment",
+          "sourceId": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "evidenceId": "m_c_cmu1i6xtb00jb9g8kk1t4qlm2_0_d_cmu1i6xtb00jb9g8kk1t4qlm2_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "2bc0fe22040965e7bb938d40",
+      "sourceMembership": "weekly",
+      "suitableReadings": [
+        {
+          "title": "Computer systems and networking technology",
+          "phrase": "Information Security and Solution Integration; Security threats, vulnerabilities, and safeguards; Authentication, backup, and data protection practices; Installing and configuring a solution in a simulated office environment; Documenting setup steps for a sample user",
+          "reason": "reviewed as different instructional meaning: Contents cover networking and 'Wireless network security,' an adjacent security topic. No security threats/vulnerabilities/safeguards treatment, authentication/backup practices, solution installation/configuration, or setup documentation.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking system -- Basics of computer network -- Types of computer network -- Local area networks and wide area networks -- Network remote access devices -- LAN (local area networks) -- Concept of local area networks -- LAN Protocols -- Fiber Distributed Data Interface (FDDI) -- Data link protocols -- Data-link protocol: concepts and functions -- Dat",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "0c4332708d9bf199cb8055c1"
+          },
+          "sourceId": "cmu1noivn08a5f18k26nkho3l",
+          "componentId": "t1:c1",
+          "identityFingerprint": "bf8100f71c4006266f90b2a1"
+        }
+      ],
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "Murray, Benjamin. 2021. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13217.",
+        "Zubair, Hamza. 2024. Principles of internet technologies. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32432."
+      ]
+    },
+    {
+      "gaps": [],
+      "rowId": "04f40c4f-5000-4bb9-9f52-c2500eb68289",
+      "status": "complete",
+      "topics": [
+        {
+          "id": "t1",
+          "hash": "1ae07179052eca59e06bd554",
+          "text": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+          "components": [
+            {
+              "id": "t1:c1",
+              "phrase": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+              "inherited": false
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "role": "credited",
+          "title": "Computer applications.",
+          "bookId": "cmtsgcslm00bccz8k7enr43mm",
+          "campus": true,
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "citationId": "b:27942",
+          "inBibliography": false,
+          "identityFingerprint": "97dff6e71ba7c117f7d8aa5e"
+        }
+      ],
+      "evidence": [
+        {
+          "text": "Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system.\nTable of Contents: Introduction to computers -- Number system and conversion -- Operating system -- Electronic payment system -- Electronic data interchange -- Desktop publishing software -- Computer in business commerce -- Computer networking -- Internet -- Database management system. Subjects: Applications software, Apps (Computer software) Includes bibliographical references and index.",
+          "basis": "catalog_contents",
+          "locator": "tableOfContents[0]+description:0",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "contentHash": "f03fba1f604b46670fe67392"
+        }
+      ],
+      "rowIndex": 11,
+      "topicHash": "1ae07179052eca59e06bd554",
+      "topicText": "<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul>",
+      "topicField": "content_area",
+      "assignments": [
+        {
+          "basis": "catalog_contents",
+          "quote": "Computer networking -- Internet -- Database management system",
+          "method": "semantic_judgment",
+          "sourceId": "cmtsgcslm00bccz8k7enr43mm",
+          "evidenceId": "m_c_cmtsgcslm00bccz8k7enr43mm_0_d_cmtsgcslm00bccz8k7enr43mm_0",
+          "componentId": "t1:c1"
+        }
+      ],
+      "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+      "citationPolicy": {
+        "countMode": null,
+        "yearFloor": null,
+        "excludedTitles": [],
+        "requestedCount": null,
+        "excludedBookIds": [],
+        "allowedSourceTags": [
+          "CSPC_LIBRARY",
+          "OPEN_ALEX",
+          "OAPEN"
+        ],
+        "generalReadingTitles": [],
+        "writableBibliographyKeys": [
+          "suggested_additional_references"
+        ]
+      },
+      "classification": "instructional",
+      "contractVersion": 5,
+      "retrievalStatus": {
+        "truncated": false,
+        "unavailable": false,
+        "pathsCompleted": 0
+      },
+      "citationCellHash": "07b565b506f9ad3e576e45f3",
+      "sourceMembership": "weekly",
+      "suitableReadings": [
+        {
+          "title": "Computer networking",
+          "phrase": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+          "reason": "reviewed as different instructional meaning: Catalog contents list networking and internet/network security chapters, but no database-backed output, applied security practices on a deployed solution, societal impact, or integrated solution review. Only adjacent networking/security topics are named.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security.\nTable of Contents: Introduction to computer network -- Network and Internet protocol -- Routing and its protocol -- Network topology: basics -- Transmission of data and link control -- Understanding Internet security and network security. Subjects: Computer networks, Network computers, Electronic data processing, Cyberinfrastructure Includes bibliographical references and index",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "41c41b447d6eced8958f5dec"
+          },
+          "sourceId": "cmtsgcr000002cz8kdrty5blt",
+          "componentId": "t1:c1",
+          "identityFingerprint": "3f4d995259c3fe4ef2684f19"
+        },
+        {
+          "title": "Introduction to computing",
+          "phrase": "Integration of Network Communications, Internet Technologies, Databases, and Information Security; Consolidated review of network and internet technologies; Database-backed information output; Security practices applied to the deployed solution; Societal impact of the integrated solution",
+          "reason": "reviewed as different instructional meaning: Catalog contents cover data structures, programming, memory, I/O, and languages; the description is a general computing overview. No network/internet review, database-backed output, security practices, or societal impact of an integrated solution is established.",
+          "verdict": "not_suitable",
+          "evidence": {
+            "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the development of computer software. It includes the study and experimentation of algorithmic processes, and development of the hardware and software. Computing has scientifi",
+            "basis": "catalog_contents",
+            "locator": "tableOfContents[0]+description:0",
+            "contentHash": "d4d81387b2cb72aca4c4c567"
+          },
+          "sourceId": "cmu1j2t6d01al9g8kdbhbzzku",
+          "componentId": "t1:c1",
+          "identityFingerprint": "5f22de7fcbee29c8ae38f5a8"
+        }
+      ],
+      "courseContextHash": "c96a968a80146d551ffea77d",
+      "renderedCitations": [
+        "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942."
+      ]
+    }
+  ]
+}

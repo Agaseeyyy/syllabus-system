@@ -1,0 +1,13 @@
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures URL http://localhost:3000/instructors/syllabi-list?mode=edit
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures review wait failed: locator.waitFor: Timeout 20000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name:
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures reviewButtons=0
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures reviewSections wait failed: locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name:
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures reviewSectionsCount=0
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures URL_AFTER=http://localhost:3000/instructors/syllabi-list?mode=edit
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures sectionButtons=1
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures URL_SECTION=http://localhost:3000/instructors/syllabi-list?mode=edit
+F3 cmwnl711f00054wses1ui6xc1 Course.Assessment.Measures screenshot saved; NO accept/reject/apply/dismiss clicks performed

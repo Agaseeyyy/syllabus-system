@@ -1,0 +1,4 @@
+BEFORE {"len":9417,"table":4,"thead":4,"th":24,"center":24,"titleCenter":0}
+AFTER  {"len":9521,"table":4,"thead":4,"th":24,"center":28,"titleCenter":4}
+tables byte-identical: true
+idempotent: true

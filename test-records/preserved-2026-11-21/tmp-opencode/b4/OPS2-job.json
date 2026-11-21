@@ -1,0 +1,49 @@
+{
+  "tag": "OPS2",
+  "jobId": "c78f2429aefd45f3abf43499",
+  "polls": 15,
+  "submit": {
+    "jobId": "c78f2429aefd45f3abf43499",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "final": {
+    "id": "c78f2429aefd45f3abf43499",
+    "status": "failed",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "contractVersion": 2,
+    "progress": {
+      "steps": [
+        "update"
+      ],
+      "done": [],
+      "current": "update",
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-20T14:01:01.146Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-20T14:01:03.687Z",
+        "type": "authorized",
+        "message": "Authorized target fixed before generation: Apply only the changes this request asks for within course_assessment_measures; the instructor forbade changing existing content, so keep every populated cell, row count and row order verbatim and only complete what is empty. Preserve unrelated content and "
+      },
+      {
+        "at": "2026-11-20T14:01:46.751Z",
+        "type": "failed",
+        "message": "The authorized edits could not be validated. No content changed. The proposed operations did not change the selected content."
+      }
+    ],
+    "error": "The authorized edits could not be validated. No content changed. The proposed operations did not change the selected content.",
+    "reasonCode": "INVALID_GENERATION",
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null
+  }
+}

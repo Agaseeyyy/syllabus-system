@@ -1,0 +1,19 @@
+
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/generate-chunked.js
+  899:860   error  Unnecessary escape character: \"                                  no-useless-escape
+  899:948   error  Unnecessary escape character: \"                                  no-useless-escape
+  899:1199  error  Unnecessary escape character: \"                                  no-useless-escape
+  899:1208  error  Unnecessary escape character: \"                                  no-useless-escape
+  899:1522  error  Unnecessary escape character: \"                                  no-useless-escape
+  899:1579  error  Unnecessary escape character: \"                                  no-useless-escape
+  923:7     error  'citationProposalDiagnostics' is assigned a value but never used  no-unused-vars
+
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/reference-postprocess.js
+    93:43  error  'exampleContent' is not defined                           no-undef
+    94:45  error  'exampleContent' is not defined                           no-undef
+    94:91  error  'exampleContent' is not defined                           no-undef
+    99:48  error  'exampleContent' is not defined                           no-undef
+  1613:13  error  This assigned value is not used in subsequent statements  no-useless-assignment
+
+✖ 12 problems (12 errors, 0 warnings)
+

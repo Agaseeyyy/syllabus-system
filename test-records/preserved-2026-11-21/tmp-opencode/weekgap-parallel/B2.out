@@ -1,0 +1,39 @@
+{
+  "caseId": "B2",
+  "jobId": "7ff5e78b670961852c4e7a9e",
+  "terminal": "done",
+  "durationMs": 64382,
+  "mode": "full",
+  "selectedBookIds": [],
+  "groupCount": 2,
+  "groupsWithDiagnostics": [
+    {
+      "section": "learning_plan",
+      "enabled": true,
+      "weeksAttempted": 0,
+      "candidatesAdded": 0,
+      "elapsedMs": 0,
+      "timeouts": 0,
+      "skippedReason": "no_eligible_weeks",
+      "weeks": []
+    }
+  ],
+  "jobWeekGapDiagnostics": {
+    "enabled": true,
+    "weeksAttempted": 0,
+    "candidatesAdded": 0,
+    "elapsedMs": 0,
+    "timeouts": 0,
+    "skippedReason": "no_eligible_weeks",
+    "weeks": []
+  },
+  "weekGapEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 0 still-empty week(s) searched, 0 top-ranked candidate(s) replayed through the existing reviewer in 0ms; 0 timeout(s); stopped: no_eligible_weeks. No prompt, policy or grading rule changed."
+    }
+  ],
+  "error": null,
+  "reasonCode": null,
+  "eventCount": 13
+}

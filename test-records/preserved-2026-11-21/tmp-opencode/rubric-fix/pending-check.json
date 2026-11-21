@@ -1,0 +1,25 @@
+{
+  "BSCS (stale PROPOSED)": {
+    "endpoint": "GET http://localhost:5000/api/v1/syllabus/cmwkp160n0008qwse55hqkmna/ai-updates/pending",
+    "returned": 0,
+    "rows": []
+  },
+  "ITA315 (3 stale PROPOSED)": {
+    "endpoint": "GET http://localhost:5000/api/v1/syllabus/cmwh9364l0000emsevbuas6vs/ai-updates/pending",
+    "returned": 0,
+    "rows": []
+  },
+  "IT101 (fresh replay proposal)": {
+    "endpoint": "GET http://localhost:5000/api/v1/syllabus/cmweqphg30001u9seyysrzc3i/ai-updates/pending",
+    "returned": 1,
+    "rows": [
+      {
+        "id": "prop_33de129b26dd6532325a6695",
+        "status": "PROPOSED",
+        "createdAt": "2026-11-19T05:11:26.626Z",
+        "expiresAt": "2026-11-19T05:41:26.608Z",
+        "baseUpdatedAt": "2026-11-18T20:31:44.550Z"
+      }
+    ]
+  }
+}

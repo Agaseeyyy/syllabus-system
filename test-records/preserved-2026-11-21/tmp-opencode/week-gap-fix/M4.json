@@ -1,0 +1,12 @@
+{
+  "caseId": "M4",
+  "draftId": "weekgap_test_it101_20261121",
+  "mode": "segment",
+  "instruction": "Complete the Learning Plan references and the suggested additional references section.",
+  "withBookLookup": true,
+  "maxWaitMs": 480000,
+  "includeKeys": [
+    "learning_plan",
+    "suggested_additional_references"
+  ]
+}

@@ -1,0 +1,22 @@
+DB_GUARD [{"db":"syllabus_catalog_prod_clone_20261103"}]
+
+=== IT101 (generated, wrapper-less) cmweqphg30001u9seyysrzc3i updatedAt=Thu Nov 19 2026 04:31:44 GMT+0800 (Singapore Standard Time) ===
+RAW_STORED {"len":10424,"table":0,"thead":4,"tbody":4,"th":24,"td":95,"center":24}
+AFTER_WRAP {"len":10484,"table":4,"thead":4,"tbody":4,"th":24,"td":95,"center":24}
+EXPORT_BLOCKS total=11 table_blocks=4
+EXPORT_TABLE_SHAPES [{"rows":7,"cells":0},{"rows":6,"cells":0},{"rows":7,"cells":0},{"rows":7,"cells":0}]
+IDEMPOTENT true
+CRITERIA_TEXT_PRESENT true
+
+=== ITA315 (imported baseline) cmwh9364l0000emsevbuas6vs updatedAt=Thu Nov 19 2026 04:39:06 GMT+0800 (Singapore Standard Time) ===
+RAW_STORED {"len":29488,"table":4,"thead":0,"tbody":4,"th":0,"td":160,"center":33}
+AFTER_WRAP {"len":29488,"table":4,"thead":0,"tbody":4,"th":0,"td":160,"center":33}
+EXPORT_BLOCKS total=11 table_blocks=4
+EXPORT_TABLE_SHAPES [{"rows":8,"cells":0},{"rows":7,"cells":0},{"rows":8,"cells":0},{"rows":7,"cells":0}]
+IDEMPOTENT true
+CRITERIA_TEXT_PRESENT false
+
+=== PENDING LIST FILTER (IT 101) ===
+PROPOSED rows fetched=0 kept_after_filter=0
+FETCHED []
+KEPT []

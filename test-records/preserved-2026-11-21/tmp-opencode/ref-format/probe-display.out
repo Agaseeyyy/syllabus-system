@@ -1,0 +1,6 @@
+### single \n
+  plainTextToHtml: "<p>Benitez, Ian P. (unknown year). Workbook in network core competencies.</p><p>Noor Suhana Sulaiman et al. 2024. FUNDAMENTAL OF NETWORKING.</p>"
+  cleanHtmlForDisplay: "<p>Benitez, Ian P. (unknown year). Workbook in network core competencies.</p><p>Noor Suhana Sulaiman et al. 2024. FUNDAMENTAL OF NETWORKING.</p>"
+### double \n\n
+  plainTextToHtml: "<p>Benitez, Ian P. (unknown year). Workbook in network core competencies.</p><p></p><p>Noor Suhana Sulaiman et al. 2024. FUNDAMENTAL OF NETWORKING.</p>"
+  cleanHtmlForDisplay: "<p>Benitez, Ian P. (unknown year). Workbook in network core competencies.</p><p></p><p>Noor Suhana Sulaiman et al. 2024. FUNDAMENTAL OF NETWORKING.</p>"

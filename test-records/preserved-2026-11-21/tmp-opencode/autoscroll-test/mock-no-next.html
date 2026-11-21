@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    app-root { display: block; }
+  </style>
+</head>
+<body>
+  <app-root id="appRoot"></app-root>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("case") || "checked";
+
+    const appRoot = document.getElementById("appRoot");
+    const appShadow = appRoot.attachShadow({ mode: "open" });
+    appShadow.innerHTML = `
+      <style>
+        .layout { display: flex; gap: 20px; padding: 20px; }
+        page-view { display: block; width: 640px; height: 600px; overflow-y: auto; border: 1px solid #ccc; }
+        .course-sidebar { width: 240px; height: 600px; overflow: auto; border: 1px solid #ccc; padding: 10px; box-sizing: border-box; }
+        .course-sidebar ul { list-style: none; margin: 0; padding: 0; }
+        .course-sidebar li { padding: 8px; border-bottom: 1px solid #eee; }
+        .course-sidebar a { color: #222; text-decoration: none; }
+      </style>
+      <div class="layout">
+        <page-view id="pageView"></page-view>
+        <nav class="course-sidebar">
+          <ul>
+            <li class="completed"><a href="#">1.1 Introduction</a></li>
+            <li class="completed"><a href="#">1.2 Basics</a></li>
+            <li id="currentItem" class="active completed"><a href="#">1.3 Current Lesson</a></li>
+            <li><a href="#">1.4 Next Lesson</a></li>
+          </ul>
+        </nav>
+      </div>
+    `;
+
+    const currentItem = appShadow.getElementById("currentItem");
+    if (mode === "unchecked") {
+      currentItem.className = "active incomplete";
+    } else if (mode === "questions") {
+      currentItem.className = "completed";
+    } else if (mode === "unknown-active") {
+      currentItem.className = "active";
+    }
+
+    const pageView = appShadow.getElementById("pageView");
+    const pvShadow = pageView.attachShadow({ mode: "open" });
+    pvShadow.innerHTML = `
+      <style>
+        .content { padding: 24px; }
+        .tall { height: 1500px; background: linear-gradient(#fff, #eef); }
+        mcq-view { display: block; padding: 12px; border: 1px solid #ddd; margin: 12px 0; }
+      </style>
+      <div class="content">
+        <h2 id="heading">Lesson 1</h2>
+        <p>Lesson body text for the mock NetAcad page.</p>
+        ${mode === "questions" ? "<mcq-view>Which answer is correct?</mcq-view>" : ""}
+        <div class="tall"></div>
+        ${mode === "no-next" ? "" : '<button id="next" type="button">Next</button>'}
+      </div>
+    `;
+
+    let nextClicks = 0;
+    const nextButton = pvShadow.getElementById("next");
+    if (nextButton && mode !== "no-change") {
+      nextButton.addEventListener("click", () => {
+        nextClicks += 1;
+        window.__nextClicks = nextClicks;
+        pvShadow.getElementById("heading").textContent = "Lesson " + (nextClicks + 1);
+        pvShadow.querySelector(".content p").textContent =
+          "Lesson body text for the mock NetAcad page, page " + (nextClicks + 1) + ".";
+        pageView.scrollTop = 0;
+      });
+    }
+
+    window.__nextClicks = 0;
+  </script>
+  <script>window.__messages = [];
+
+const messageListeners = [];
+const storageListeners = [];
+
+window.chrome = {
+  runtime: {
+    lastError: null,
+    getURL: (resource) => resource,
+    sendMessage: (message, callback) => {
+      window.__messages.push(message);
+      if (typeof callback === "function") callback({ ok: true, shouldRun: false });
+    },
+    onMessage: {
+      addListener: (listener) => messageListeners.push(listener),
+    },
+  },
+  storage: {
+    sync: {
+      get: (keys, callback) => {
+        callback({ autoScrollEnabled: true, autoScrollSpeed: 200 });
+      },
+      set: (values, callback) => {
+        if (typeof callback === "function") callback();
+      },
+    },
+    onChanged: {
+      addListener: (listener) => storageListeners.push(listener),
+    },
+  },
+};
+</script>
+</body>
+</html>

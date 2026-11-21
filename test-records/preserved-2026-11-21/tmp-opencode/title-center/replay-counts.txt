@@ -1,0 +1,10 @@
+{
+  "len": 8424,
+  "table": 4,
+  "thead": 4,
+  "tbody": 4,
+  "th": 24,
+  "td": 90,
+  "center": 28,
+  "titleCenter": 4
+}

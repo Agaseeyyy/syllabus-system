@@ -1,0 +1,35 @@
+{
+  "url": "http://localhost:3000/instructors/syllabi-list/cmwndkqd80001x5sed52z5jsp?mode=edit&section=sec-vars-vi-suggested-additional-references",
+  "buttons": [
+    "QIqa-instructor@cspc.edu.phQA Instructor",
+    "SAM",
+    "Selections",
+    "Save Draft",
+    "Submit for Review",
+    "Clear",
+    "Previous",
+    "Next",
+    "Save Draft",
+    "Submit for Review"
+  ],
+  "uls": [
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 1,
+      "text": "Welcome, QAInstructor"
+    },
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 5,
+      "text": "DashboardMy SyllabiTemplatesAcademicsRepository"
+    },
+    {
+      "attrs": "data-slot=sidebar-menu|data-sidebar=menu|class=flex w-full min-w-0 flex-col gap-0",
+      "li": 1,
+      "text": "QIqa-instructor@cspc.edu.phQA Instructor"
+    }
+  ],
+  "booksTextNodes": [],
+  "hasBooksStrong": 0,
+  "suggestionWords": true
+}

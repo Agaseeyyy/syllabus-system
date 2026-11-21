@@ -1,0 +1,39 @@
+{
+  "source": "R6b-job.json",
+  "groups_found": 1,
+  "analysis": {
+    "groups": 1,
+    "fields": {
+      "suggested_additional_references": {
+        "len": 858,
+        "ul": 0,
+        "ol": 0,
+        "li": 0,
+        "data_list_style": 0,
+        "books_strong": 0,
+        "newlines": 0,
+        "table": 0,
+        "thead": 0,
+        "tbody": 0,
+        "th": 0,
+        "td": 0,
+        "center": 0,
+        "canon_books_heading": 0,
+        "canon_list_open": 0,
+        "canon_item_open": 0,
+        "centered_bold_titles_before_table": 0,
+        "centered_prose_not_title": 0
+      }
+    },
+    "aggregate": {
+      "books_fields": 0,
+      "canonical_books_fields": 0,
+      "plain_books_fields": 0,
+      "rubric_fields": 0,
+      "rubric_tables": 0,
+      "rubric_center_ok": 0,
+      "centered_titles_total": 0,
+      "centered_prose_total": 0
+    }
+  }
+}

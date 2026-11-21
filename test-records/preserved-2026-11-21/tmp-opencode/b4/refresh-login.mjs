@@ -1,0 +1,18 @@
+// B4: refresh login cookies before every live run. Pattern from /tmp/opencode/breadth/refresh-login.mjs.
+import { chromium } from "playwright";
+import fs from "fs";
+
+const OUT = "/tmp/opencode/b4";
+fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+const page = await context.newPage();
+await page.goto("http://localhost:3000/login", { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(1500);
+await page.getByRole("button", { name: /Instructor/i }).first().click();
+await page.waitForURL(/dashboard/, { timeout: 30000 });
+const cookies = await context.cookies(["http://localhost:3000", "http://localhost:5000"]);
+const jar = cookies.map(c => `${c.name}=${c.value}`).join("; ");
+fs.writeFileSync(`${OUT}/cookies.txt`, jar);
+console.log("B4 cookies refreshed:", cookies.map(c => c.name).join(", "));
+await browser.close();

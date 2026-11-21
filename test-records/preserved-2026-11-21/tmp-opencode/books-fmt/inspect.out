@@ -1,0 +1,74 @@
+=== VERBATIM changes (JSON-escaped, full) ===
+"Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.\nSharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032.\n3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+=== COUNTS ===
+len: 442
+<ul: 0
+data-list-style: 0
+<li>: 0
+Books heading (<strong>Books</strong>): 0
+Books (any word): 0
+biblionumber=: 3
+newlines: 2
+=== VERBATIM metadata ===
+{
+  "citationRequest": {
+    "countMode": null,
+    "yearFloor": null,
+    "excludedTitles": [],
+    "requestedCount": null,
+    "excludedBookIds": [],
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "generalReadingTitles": []
+  },
+  "contextReadKeys": [
+    "suggested_additional_references",
+    "learning_plan",
+    "course_title",
+    "semester_academic_year",
+    "degree_program",
+    "course_code",
+    "course_title_2",
+    "credit_units",
+    "contact_hours_lec",
+    "contact_hours_lab",
+    "prerequisites",
+    "course_description",
+    "grading_computation",
+    "program_chair_name",
+    "dean_name",
+    "program_outcomes",
+    "course_outcomes",
+    "course_outline",
+    "course_requirements",
+    "grading_system",
+    "_courseSdgIds",
+    "alignment_assessment_tasks"
+  ],
+  "freshGeneration": true,
+  "referenceEvidence": [
+    {
+      "bookId": "cmtj8llq300bc5v8kvzsut52z",
+      "renderedCitation": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+    },
+    {
+      "bookId": "cmu1kmcn401vnf18k1ea9fkp0",
+      "renderedCitation": "Sharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032."
+    },
+    {
+      "bookId": "cmu1noivn08a5f18k26nkho3l",
+      "renderedCitation": "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+    }
+  ]
+}
+=== authorization summary ===
+{
+  "keys": [
+    "mode",
+    "targetSection"
+  ],
+  "mode": "section_text"
+}

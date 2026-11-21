@@ -1,0 +1,14 @@
+-[ RECORD 1 ]-----+-----------------------------------------------------------------
+id                | prop_a4de4a70b0070763529d45e4
+requestId         | 76d3cfa6-86ab-44b5-b4a9-f8be0e8df99d
+status            | APPLIED
+promptVersion     | 2.0
+model             | 
+baseUpdatedAt     | 2026-11-20 19:52:40.23
+standardsRevision | 5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34
+templateHash      | bd32f79fe823cac4
+courseHash        | a6927d496b63a8cf
+contextHash       | 16a80e7f11bfc239
+createdAt         | 2026-11-20 19:57:56.912
+updatedAt         | 2026-11-20 20:07:45.075
+

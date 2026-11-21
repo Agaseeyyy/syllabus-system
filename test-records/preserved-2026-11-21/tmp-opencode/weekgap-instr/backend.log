@@ -1,0 +1,88 @@
+◇ injected env (19) from .env // tip: ⌘ enable debugging { debug: true }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m13.288 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m170.876 ms - 537[0m
+[0mGET /api/v1/dashboard [32m200 [0m44.414 ms - 537[0m
+[0mGET /api/v1/syllabus/weekgap_instr_it101_20261121 [32m200 [0m226.683 ms - 151114[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m161.621 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m27.555 ms - 316[0m
+[ai.service] plan scope {}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p>CARE WEEK</p>
+[ai/generate-chunked] grade formula: no unlocked host key in scope for any chunk — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m15.973 ms - 450[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m23.911 ms - 450[0m
+[llm-client] ttfb=1774ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m24.072 ms - 450[0m
+[ai/generate-chunked] chunk outcomes (3 keys, cap 10000tok) done in 4.6s, book lookups used: 0, tokens in/out: 49028→1565
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m11.913 ms - 8527[0m
+[llm-client] ttfb=1444ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m23.424 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m2672.519 ms - 8527[0m
+[llm-client] ttfb=859ms
+[ai/references] course relevance excluded 27/34 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m20.044 ms - 8527[0m
+[llm-client] ttfb=1066ms
+[ai/references] course relevance excluded 28/41 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m17.938 ms - 8527[0m
+[llm-client] ttfb=585ms
+[ai/references] course relevance excluded 21/37 catalog candidates
+[llm-client] ttfb=533ms
+[ai/references] course relevance excluded 21/39 catalog candidates
+[llm-client] ttfb=590ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m35.042 ms - 8527[0m
+[ai/references] course relevance excluded 17/31 catalog candidates
+[llm-client] ttfb=1234ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m23.343 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m20.711 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m6.462 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m21.369 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m9.608 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m20.449 ms - 8527[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m8.604 ms - 8527[0m
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 23.0s, book lookups used: 8, tokens in/out: 106710→7043
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m29.741 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m19.520 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m16.819 ms - 9027[0m
+[llm-client] ttfb=1836ms
+[llm-client] ttfb=2201ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m21.594 ms - 9027[0m
+[llm-client] ttfb=1001ms
+[ai/references] 5 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 5 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m308.333 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m16.128 ms - 9027[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m6.351 ms - 9027[0m
+[llm-client] ttfb=755ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m11.895 ms - 9027[0m
+[llm-client] ttfb=747ms
+[llm-client] ttfb=728ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m17.178 ms - 15167[0m
+[llm-client] ttfb=434ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m15.375 ms - 15628[0m
+[llm-client] ttfb=1517ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m17.693 ms - 15628[0m
+[ai/parse-validate] LLM bad payload: len=3997 status=unknown head={\"learning_plan\":[{\"resources_materials\":\"<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management Sys
+[ai/llm-call] chunk attempt 0 failed in 3.6s (busy=false): AI output failed validation: learning_plan.4 — Unrecognized key: "block_5"
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m17.514 ms - 15628[0m
+[llm-client] ttfb=977ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m19.590 ms - 15628[0m
+[ai/llm-call] chunk attempt 1 succeeded in 3.0s
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 7.1s, book lookups used: 0, tokens in/out: 51049→1168+51098→1155
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m27.048 ms - 15945[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m21.684 ms - 15945[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m16.744 ms - 15945[0m
+[llm-client] ttfb=4251ms
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m13.521 ms - 15945[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m13.198 ms - 15945[0m
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m21.341 ms - 15945[0m
+[ai/generate-chunked] chunk assessment (3 keys, cap 10000tok) done in 9.2s, book lookups used: 0, tokens in/out: 57286→2558
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m202 [0m38.724 ms - 16048[0m
+[llm-client] ttfb=735ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 4 candidate section(s))
+[llm-client] ttfb=485ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/be8449e3e6a12e6bf6d72cfd [32m200 [0m24.401 ms - 279798[0m
+[0mGET /healthz [33m401 [0m45.316 ms - 24[0m

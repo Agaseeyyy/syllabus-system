@@ -1,0 +1,13 @@
+{
+  "caseId": "SEG",
+  "draftId": "weekgap_topk_it101_20261121",
+  "mode": "segment",
+  "instruction": "",
+  "withBookLookup": true,
+  "selectedBookIds": [],
+  "maxWaitMs": 480000,
+  "includeKeys": [
+    "course_outcomes",
+    "course_assessment_measures"
+  ]
+}
