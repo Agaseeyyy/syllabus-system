@@ -1,0 +1,38 @@
+createDraft accepts the placement of the active semester
+createDraft accepts a legacy short semester form that matches the active term
+createDraft skips the gate until an academic year is configured
+createDraft skips the gate for a semester outside the term order
+createDraft permits the same course placement in a different semester
+createDraft lets a Program Chair draft a colleague's course in their own program
+createDraft lets a dean staff draft a course they do not teach, in any program
+createDraft lets an instructor draft a placement that names them
+createDraft lets an admin draft a placement nobody is assigned to
+replay: a coordinated full generation runs the assisted path end to end
+same-fixture before/after: sizes, evidence shown and omitted
+full outline and assessment drafting consume the same completed scheduled blocks
+full generation starts references after plan without waiting for assessment; exhausted errors are not repeated
+Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+engine: IT-316 email row compile drops the hyperlinks and the overflow paragraph
+engine: filled fixture gains explicit non-bold in conditional-bold tables, authored bold survives
+source list metadata becomes editable list nodes with no literal marker
+tests/imported-lists.test.js
+combined migration resolves required dean using the reviewed signatory and new shared revision
+dry-run resolves the reviewed policy then rolls back settings, catalogs, programs and drafts
+a draft write conflict rolls back the reviewed shared policy and preceding catalog writes
+strict resolution failure rolls back preceding program and catalog writes
+reapplying the same review preserves snapshots and does not increment shared revision
+bibliography-only repair drops tool groups while preserving grounded HTML citations
+sample builder keeps the seeded HTML for locked loop columns
+an unset deadline leaves the window open for every entry point
+a future deadline leaves the window open for every entry point
+owner admins bypass a passed deadline
+creation emphasizes only the cover title, independent of variable names
+requirement autofill preserves template layout and excludes uploaded sample tasks
+updated schedules override forged managed cells and preserve instructor tasks
+requirement roles use semantic bindings rather than shared heading words
+missing schedules and ambiguous period rows require review without copying dates
+merged period cells inherit their source period while unrelated empty cells need review
+table list markers align to the cell edge and nested levels stay compact
+prerequisites binding renders combined Pre/Co with a slash, or None
+template previews hide managed samples while preserving fixed template content

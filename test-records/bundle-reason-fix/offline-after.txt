@@ -1,0 +1,18 @@
+[ai/references] repaired_reason {"batchId":"d2314150-7977-428b-b7ee-895ad70ceac7","decisionIndex":0,"caseId":0,"originalLength":361,"repairedLength":349,"verdict":"unsupported","coverageRelation":"related_only"}
+[ai/references] repaired_reason {"batchId":"787531e9-0519-480f-9741-d07effd3a159","decisionIndex":0,"caseId":0,"originalLength":361,"repairedLength":349,"verdict":"unsupported","coverageRelation":"related_only"}
+[ai/references] repaired_reason {"batchId":"359abd24-3c57-4f27-bb72-7659663681de","decisionIndex":0,"caseId":0,"originalLength":361,"repairedLength":349,"verdict":"unsupported","coverageRelation":"related_only"}
+INSTRUCTION: add reference citation for week 6-7 in the learning plan
+JUDGE CASE COUNT: 2
+JUDGE CASES: [
+  {
+    "basis": "catalog_title",
+    "evidence": "Evaluating research: methodology for people who need to read research"
+  },
+  {
+    "basis": "catalog_contents",
+    "evidence": "Introduction -- The scientific approach -- Reading and research report -- Accessing resear"
+  }
+]
+MAPPING: {"status":"unsupported","sources":[],"gaps":[{"componentId":"t1:c1","phrase":"Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance","status":"unsupported","reason":"no_supported_evidence"}]}
+SHOULD HAVE BOTH BASES: ["catalog_title","catalog_contents"]
+REASON PROOF: {"verdict":"unsupported","reason":"related_only","coverageRelation":"related_only","repairedReasonLength":349,"isUnavailable":false}

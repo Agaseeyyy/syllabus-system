@@ -1,0 +1,15 @@
+{
+  "originalReason": "The excerpt teaches adjacent research evaluation and sampling but omits the required critical appraisal of scholarly works and the stakeholder needs assessment instrumentation in computing. The excerpt teaches adjacent research evaluation and sampling but omits the required critical appraisal of scholarly works and the stakeholder needs assessment instrumenta",
+  "originalReasonLength": 361,
+  "evaluated": [
+    {
+      "verdict": "unavailable",
+      "reason": "invalid_decision"
+    }
+  ],
+  "repairedReasonIsPrefix": true,
+  "repairedReasonLength": 0,
+  "verdict": "unavailable",
+  "reason": "invalid_decision",
+  "isUnavailable": true
+}

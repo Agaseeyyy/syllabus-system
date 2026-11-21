@@ -4266,3 +4266,83 @@ main = remote main = VPS HEAD, then automatic CI/CD + pm2 `syllabus-system` ONLI
 
 One fixture/subject; L2/L3 controls are offline-only within the 4-run cap; live L1 acceptance was
 blocked by a variable provider verdict despite a correct judge input; six pre-existing lint errors.
+
+## §75 — TITLE+EVIDENCE BUNDLE AND REASON REPAIR (2026-11-21)
+
+Code/tests commit `925cef623c719880ba4ee26f5913090c346f481b`. Base `36983689`. Records
+`test-records/bundle-reason-fix/`. DB `syllabus_catalog_prod_clone_20261103` (guarded by
+`SELECT current_database()` on every connection). This section closes the two defects observed in §74's
+live run 2 without changing admission tightness, verdict rules, the 350-char cap, the judge prompt/schema,
+UI copy, discovery, scoring, quotas, `ai_config`, or migrations.
+
+### Defect 1 — admitted title displaced ToC/description (fixed)
+
+`excerptRecords()` (`topic-citation-planner.js`) returned `[title]` for an admitted week-scope
+`catalog_title`, so the judge saw only the title where pre-§74 it saw `catalog_contents` +
+`catalog_description`. The pure exported `selectExcerptRecords(bundle, limit, item, weekScope)` now
+returns the title FIRST plus the best admissible non-title record (ToC when present, else description)
+within the unchanged `SELECTED_BOOK_EXCERPT_LIMIT = 2`; limit 1 stays title-only. Order, record identity,
+dedup and fingerprints are untouched; the title's own-span gate in `decide()` is unchanged. All three
+call sites (`:647`, `:866`, `:1273`) use the selector unchanged, so there is no extra model call.
+
+### Defect 2 — valid refusal misreported as provider unavailable (fixed)
+
+`evaluate-topic-evidence.js` fed a 361-char `reason` straight into `decisionSchema.reason.max(350)`;
+Zod `too_big` → `invalid_decision` → the planner marked the case `unavailable` and the card read
+"provider unavailable", hiding a real `unsupported`/`related_only` refusal. Before strict validation the
+raw decision now has ONLY an over-long string reason replaced by a ≤350 word-boundary prefix
+(`truncateReason`); verdict, both booleans and `coverageRelation` are copied through verbatim. A distinct
+`[ai/references] repaired_reason {batchId,caseId,originalLength,repairedLength,verdict,coverageRelation}`
+log records the repair (lengths/codes only, no reason text), so a repair can never be confused with a
+transport failure. Genuinely malformed/absent decisions still fail closed to `unavailable`, and
+`callModel` exceptions still propagate.
+
+### Proof (offline, real draft READ-ONLY)
+
+Same driver shape as §74, real Week 6–7 row of `cmwpebpk50002llsenicbemes`, real book
+`cmu1m3l4n05akf18klfmhrm7n`, exact instruction `add reference citation for week 6-7 in the learning plan`.
+`offline-before.txt` → `offline-after.txt`: judge cases 1 → 2, bases `["catalog_title"]` →
+`["catalog_title","catalog_contents"]`, `invalid_decision`×2 → `repaired_reason`×2 (361→349), mapping
+`unavailable`/`provider_unavailable` → `unsupported`/`no_supported_evidence`, sources `[]` → `[]`.
+`reason-handling-proof.json`: verdict `unsupported`, `reason`/`coverageRelation` `related_only`, both
+booleans false, `explanation` a verbatim 349-char prefix, `isUnavailable: false`. Draft `updatedAt`
+stayed `2026-11-21 05:35:45.967`; nothing was applied.
+
+### Tests / gates
+
+Focused 9 suites: **254 tests / 254 pass / 0 fail**. FULL backend: **1795 / 1750 pass / 38 fail /
+7 skip**; failure-name diff vs `test-records/retest-r12/final2-failures.txt` **zero new / zero missing**
+(`diff` IDENTICAL). Backend eslint on the four changed files: **1 pre-existing `no-unsafe-finally` error,
+zero new** (same error on the `HEAD:` copies).
+
+### Live proof (TEST fixture only, 2/2 runs)
+
+Fixture `title_gate_fix_ita315_week67`, exact prompt, "Evaluating research" selected. L1 job
+`68c72033ac4e81195f82cf4d` / proposal `prop_99cc2f60c17baa13b547ab3c`; L2 job
+`8f79c9304de86bbe4aeb5c82` / proposal `prop_58797130a82d03b9c6ad24d8`. Both `done`,
+`unsupported_selection` / `requested_addition_count_unmet` (a valid refusal — NOT `unavailable`, NOT
+"provider unavailable"), **2 evidence pairs / 2 assessment calls** (1 before fix), zero
+`invalid_decision`/`provider unavailable` in the backend logs, empty row diff, unchanged fixture
+`updatedAt`. No proposal applied; user drafts untouched. Full detail: `LIVE-PROOF.md`.
+
+### Expected unchanged outcome for this book
+
+The configured provider still refuses the compound Week 6–7 scope as `related_only` for "Evaluating
+research". The fix makes that refusal honest and auditable; it does not manufacture support. Instructor
+should use `include_anyway` or pick a book whose ToC actually covers stakeholder needs assessment and
+scholarly-work appraisal. No verdict rule was relaxed.
+
+### Git workflow invariant (user requirement)
+
+Before pushing: fast-forward the parent local `main` (`/home/agaseeyyy/Documents/projects/personal/syllabus-system`)
+to the records/docs commit, then push local `main` to `Agaseeyyy`. Verify feature HEAD = parent main =
+remote main = VPS HEAD; automatic CI/CD must leave pm2 `syllabus-system` ONLINE, backend healthz 200
+(`/api/v1/book-lookup/healthz`; `/api/v1/healthz` is auth-gated → 401 without a session) and frontend
+200. The parent was already fast-forwarded to the code commit before the live runs (the dev servers live
+in that worktree). Final hashes and verification are recorded in `test-records/bundle-reason-fix/DEPLOY-VERIFY.md`.
+
+### Caveats
+
+One fixture/subject; the 361-char reason was reproduced offline and from captured §74 live evidence rather
+than forced in a new live run (provider output is variable); six pre-existing lint errors were reported at
+§74, of which one appears on this changed-file set; no history rewrite.

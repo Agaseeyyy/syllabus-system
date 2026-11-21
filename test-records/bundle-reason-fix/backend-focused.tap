@@ -1,0 +1,1611 @@
+TAP version 13
+# Subtest: without a target, a week the draft never searched stays uncited
+ok 1 - without a target, a week the draft never searched stays uncited
+  ---
+  duration_ms: 269.398723
+  type: 'test'
+  ...
+# Subtest: a target book is assessed for a week the draft never searched
+ok 2 - a target book is assessed for a week the draft never searched
+  ---
+  duration_ms: 86.49193
+  type: 'test'
+  ...
+# Subtest: a target the evidence does not support is still refused
+ok 3 - a target the evidence does not support is still refused
+  ---
+  duration_ms: 24.31267
+  type: 'test'
+  ...
+# Subtest: a second targeted book is tried when the first is refused
+ok 4 - a second targeted book is tried when the first is refused
+  ---
+  duration_ms: 72.250312
+  type: 'test'
+  ...
+# Subtest: a second judgeable target is assessed after an actual refusal
+ok 5 - a second judgeable target is assessed after an actual refusal
+  ---
+  duration_ms: 58.094802
+  type: 'test'
+  ...
+# Subtest: a refused target does not disable the fallback sweep for open weeks
+ok 6 - a refused target does not disable the fallback sweep for open weeks
+  ---
+  duration_ms: 35.698194
+  type: 'test'
+  ...
+# Subtest: target books are judged before the draft's own proposals
+ok 7 - target books are judged before the draft's own proposals
+  ---
+  duration_ms: 88.87668
+  type: 'test'
+  ...
+# Subtest: the per-week source cap still bounds priority books
+ok 8 - the per-week source cap still bounds priority books
+  ---
+  duration_ms: 73.538471
+  type: 'test'
+  ...
+# Subtest: priority waves give each week a turn before revisiting it
+ok 9 - priority waves give each week a turn before revisiting it
+  ---
+  duration_ms: 58.467058
+  type: 'test'
+  ...
+# Subtest: a selected book in two catalog pools is assessed only once per week
+ok 10 - a selected book in two catalog pools is assessed only once per week
+  ---
+  duration_ms: 35.479776
+  type: 'test'
+  ...
+# Subtest: priority work spends the shared allowance, never a new one
+ok 11 - priority work spends the shared allowance, never a new one
+  ---
+  duration_ms: 43.42949
+  type: 'test'
+  ...
+# Subtest: no target ids means the pass behaves exactly as before
+ok 12 - no target ids means the pass behaves exactly as before
+  ---
+  duration_ms: 20.434544
+  type: 'test'
+  ...
+# Subtest: a broken annotation transport does not disable the priority round
+ok 13 - a broken annotation transport does not disable the priority round
+  ---
+  duration_ms: 61.844523
+  type: 'test'
+  ...
+# Subtest: a broken annotation transport still closes the proposal-driven rounds
+ok 14 - a broken annotation transport still closes the proposal-driven rounds
+  ---
+  duration_ms: 51.244437
+  type: 'test'
+  ...
+# Subtest: a source that earns coverage is never also listed as merely suitable
+ok 15 - a source that earns coverage is never also listed as merely suitable
+  ---
+  duration_ms: 49.428608
+  type: 'test'
+  ...
+# Subtest: exclusive mode cites only the instructor-selected books
+ok 16 - exclusive mode cites only the instructor-selected books
+  ---
+  duration_ms: 18.745253
+  type: 'test'
+  ...
+# Subtest: exclusive mode with no eligible IDs never falls back to other books
+ok 17 - exclusive mode with no eligible IDs never falls back to other books
+  ---
+  duration_ms: 70.984497
+  type: 'test'
+  ...
+# Subtest: without exclusive mode other catalog books remain eligible
+ok 18 - without exclusive mode other catalog books remain eligible
+  ---
+  duration_ms: 29.752591
+  type: 'test'
+  ...
+# [ai/references] component batch unavailable: reviewer unavailable
+# [ai/references] component batch unavailable: reviewer unavailable
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk metadata (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk outcomes (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/references] invalid_decision {"batchId":"9caaf698-5e28-471f-9b2b-342432554a54","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","coverageRelation"],"issues":[{"code":"invalid_type","path":["sameInstructionalMeaning"],"expected":"boolean"},{"code":"invalid_type","path":["substantiveCoverage"],"expected":"boolean"},{"code":"invalid_type","path":["reason"],"expected":"string"}],"issueCount":3,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":11,"preview":"unsupported"},"coverageRelation":{"type":"string","length":17,"preview":"partial_component"}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=9caaf698-5e28-471f-9b2b-342432554a54; diagnostics=1
+# Subtest: catalog-assisted review judges the draft's own records without a second catalog search
+ok 19 - catalog-assisted review judges the draft's own records without a second catalog search
+  ---
+  duration_ms: 301.582496
+  type: 'test'
+  ...
+# two components from one retained record: searches=0, reviewed pairs=2, assessment calls=1
+# Subtest: a suitable reading names the component it fell short on and carries the reviewer's explanation
+ok 20 - a suitable reading names the component it fell short on and carries the reviewer's explanation
+  ---
+  duration_ms: 72.657316
+  type: 'test'
+  ...
+# Subtest: an unsuitable review is recorded as neither coverage nor a cited source
+ok 21 - an unsuitable review is recorded as neither coverage nor a cited source
+  ---
+  duration_ms: 74.846681
+  type: 'test'
+  ...
+# Subtest: one targeted repair round supplements a failed binding from the same retained pool and stops
+ok 22 - one targeted repair round supplements a failed binding from the same retained pool and stops
+  ---
+  duration_ms: 59.111091
+  type: 'test'
+  ...
+# failed binding repaired from the retained pool: searches=0, proposed=1, repair=1, assessment calls=2
+# Subtest: complementary sources jointly serve a block and one passing source cannot erase the other requirement
+ok 23 - complementary sources jointly serve a block and one passing source cannot erase the other requirement
+  ---
+  duration_ms: 179.48334
+  type: 'test'
+  ...
+# Subtest: week scope reviews a proposal from any content line against the block as one unit
+ok 24 - week scope reviews a proposal from any content line against the block as one unit
+  ---
+  duration_ms: 70.802179
+  type: 'test'
+  ...
+# Subtest: a retained source supports several rows without a fresh search per component
+ok 25 - a retained source supports several rows without a fresh search per component
+  ---
+  duration_ms: 47.767725
+  type: 'test'
+  ...
+# Subtest: the classified canonical requirements carry the draft's purpose and provenance
+ok 26 - the classified canonical requirements carry the draft's purpose and provenance
+  ---
+  duration_ms: 19.794965
+  type: 'test'
+  ...
+# Subtest: an item relabelled non-academic stays required content and is reported as a conflict
+ok 27 - an item relabelled non-academic stays required content and is reported as a conflict
+  ---
+  duration_ms: 17.266371
+  type: 'test'
+  ...
+# Subtest: administrative items in a mixed block stay out of academic search when labelled correctly
+ok 28 - administrative items in a mixed block stay out of academic search when labelled correctly
+  ---
+  duration_ms: 12.299173
+  type: 'test'
+  ...
+# Subtest: identical content in two weeks keeps two bindings, two labels and intentional reuse
+ok 29 - identical content in two weeks keeps two bindings, two labels and intentional reuse
+  ---
+  duration_ms: 38.655902
+  type: 'test'
+  ...
+# Subtest: annotation identity is the server row id plus the content item
+ok 30 - annotation identity is the server row id plus the content item
+  ---
+  duration_ms: 1.623723
+  type: 'test'
+  ...
+# Subtest: an incomplete or unknown annotation never changes the curriculum of record
+ok 31 - an incomplete or unknown annotation never changes the curriculum of record
+  ---
+  duration_ms: 19.733461
+  type: 'test'
+  ...
+# Subtest: supplied institutional policy text cannot be laundered into book credit
+ok 32 - supplied institutional policy text cannot be laundered into book credit
+  ---
+  duration_ms: 19.148414
+  type: 'test'
+  ...
+# Subtest: a citation alias shared by two records is refused, in either retrieval order
+ok 33 - a citation alias shared by two records is refused, in either retrieval order
+  ---
+  duration_ms: 32.644701
+  type: 'test'
+  ...
+# Subtest: an unknown or ambiguous handle fails closed and earns one scoped repair
+ok 34 - an unknown or ambiguous handle fails closed and earns one scoped repair
+  ---
+  duration_ms: 80.10438
+  type: 'test'
+  ...
+# Subtest: an empty retained pool reports unresolved references instead of searching again
+ok 35 - an empty retained pool reports unresolved references instead of searching again
+  ---
+  duration_ms: 32.781727
+  type: 'test'
+  ...
+# Subtest: the assisted review queue always terminates, and each named scenario does the work it names
+ok 36 - the assisted review queue always terminates, and each named scenario does the work it names
+  ---
+  duration_ms: 2734.422311
+  type: 'test'
+  ...
+# Subtest: an unavailable reviewer is reported as unassessed, never as a refusal
+ok 37 - an unavailable reviewer is reported as unassessed, never as a refusal
+  ---
+  duration_ms: 121.529899
+  type: 'test'
+  ...
+# Subtest: the block draft may search, and its annotations never reach the visible plan
+ok 38 - the block draft may search, and its annotations never reach the visible plan
+  ---
+  duration_ms: 172.893785
+  type: 'test'
+  ...
+# Subtest: the draft's lookups are retained under the identity the planner reads back with
+ok 39 - the draft's lookups are retained under the identity the planner reads back with
+  ---
+  duration_ms: 61.841769
+  type: 'test'
+  ...
+# Subtest: the block draft's Time Frame mandate carries the term's computed contact hours
+ok 40 - the block draft's Time Frame mandate carries the term's computed contact hours
+  ---
+  duration_ms: 53.783891
+  type: 'test'
+  ...
+# Subtest: the scheduled_blocks lookup authority carries the generated outcome lines
+ok 41 - the scheduled_blocks lookup authority carries the generated outcome lines
+  ---
+  duration_ms: 61.485424
+  type: 'test'
+  ...
+# Subtest: without generated outcomes the lookup subject gains no topic lines
+ok 42 - without generated outcomes the lookup subject gains no topic lines
+  ---
+  duration_ms: 34.337951
+  type: 'test'
+  ...
+# Subtest: a pair is judged on the union of its top two evidence windows, so a TOC-anchored quote can pass
+ok 43 - a pair is judged on the union of its top two evidence windows, so a TOC-anchored quote can pass
+  ---
+  duration_ms: 37.443208
+  type: 'test'
+  ...
+# Subtest: milestone assessment rows are mandated at the computed weeks in the scheduled-blocks user prompt
+ok 44 - milestone assessment rows are mandated at the computed weeks in the scheduled-blocks user prompt
+  ---
+  duration_ms: 21.955136
+  type: 'test'
+  ...
+# Subtest: a block without a catalog tool keeps the original single-pass behaviour
+ok 45 - a block without a catalog tool keeps the original single-pass behaviour
+  ---
+  duration_ms: 25.706006
+  type: 'test'
+  ...
+# Subtest: the draft's proposal transport is reported as the four states it can be
+ok 46 - the draft's proposal transport is reported as the four states it can be
+  ---
+  duration_ms: 103.614705
+  type: 'test'
+  ...
+# Subtest: the generated schedule, not a stub, hands classified items to the planner
+ok 47 - the generated schedule, not a stub, hands classified items to the planner
+  ---
+  duration_ms: 60.048659
+  type: 'test'
+  ...
+# Subtest: a partial relation alone never recommends a source; both treatment checks must be positive
+    # Subtest: both checks positive
+    ok 1 - both checks positive
+      ---
+      duration_ms: 33.911464
+      type: 'test'
+      ...
+    # Subtest: instructional meaning false
+    ok 2 - instructional meaning false
+      ---
+      duration_ms: 31.178856
+      type: 'test'
+      ...
+    # Subtest: substantive coverage false
+    ok 3 - substantive coverage false
+      ---
+      duration_ms: 29.799093
+      type: 'test'
+      ...
+    # Subtest: both checks false
+    ok 4 - both checks false
+      ---
+      duration_ms: 32.962514
+      type: 'test'
+      ...
+    1..4
+ok 48 - a partial relation alone never recommends a source; both treatment checks must be positive
+  ---
+  duration_ms: 132.060307
+  type: 'test'
+  ...
+# Subtest: missing reviewer checks and an unmade judgment stay distinct from irrelevance
+ok 49 - missing reviewer checks and an unmade judgment stay distinct from irrelevance
+  ---
+  duration_ms: 73.047187
+  type: 'test'
+  ...
+# Subtest: the real lookup tool enforces its existing search allowance
+ok 50 - the real lookup tool enforces its existing search allowance
+  ---
+  duration_ms: 16.95092
+  type: 'test'
+  ...
+# Subtest: review and repair consume no catalog search and never reset the draft's allowance
+ok 51 - review and repair consume no catalog search and never reset the draft's allowance
+  ---
+  duration_ms: 34.358273
+  type: 'test'
+  ...
+# Subtest: the same template and administrative inputs get the same default treatment for any program
+ok 52 - the same template and administrative inputs get the same default treatment for any program
+  ---
+  duration_ms: 15.699953
+  type: 'test'
+  ...
+# Subtest: week scope keeps multiple verified sources for one week, like the real syllabus References cell
+ok 53 - week scope keeps multiple verified sources for one week, like the real syllabus References cell
+  ---
+  duration_ms: 57.428383
+  type: 'test'
+  ...
+# Subtest: zero-proposal fallback sweeps unproposed weeks and reports no_supported_evidence when replacement is assessed and refused
+ok 54 - zero-proposal fallback sweeps unproposed weeks and reports no_supported_evidence when replacement is assessed and refused
+  ---
+  duration_ms: 55.226918
+  type: 'test'
+  ...
+# Subtest: assessor tolerates subjectiveCoverage typo and evaluates support successfully
+ok 55 - assessor tolerates subjectiveCoverage typo and evaluates support successfully
+  ---
+  duration_ms: 27.029333
+  type: 'test'
+  ...
+# Subtest: two independent batches run concurrently, refill on completion, and preserve context out of order
+ok 56 - two independent batches run concurrently, refill on completion, and preserve context out of order
+  ---
+  duration_ms: 232.357422
+  type: 'test'
+  ...
+# Subtest: one request call allowance is shared by batches and other citation judgments
+ok 57 - one request call allowance is shared by batches and other citation judgments
+  ---
+  duration_ms: 62.162447
+  type: 'test'
+  ...
+# Subtest: direct judgments share both concurrent slots and atomic call reservations with queued batches
+ok 58 - direct judgments share both concurrent slots and atomic call reservations with queued batches
+  ---
+  duration_ms: 59.714734
+  type: 'test'
+  ...
+# [ai/references] component batch unavailable: provider failure
+# [ai/references] invalid_decision {"batchId":"d3c5468b-0acb-432f-8010-63046078ac87","decisionIndex":1,"caseId":1,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","reason_short"],"issues":[{"code":"unrecognized_keys","path":[],"unexpectedKeys":["reason_short"]}],"issueCount":1,"received":{"id":{"type":"number","value":1},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=d3c5468b-0acb-432f-8010-63046078ac87; diagnostics=1
+# Subtest: a failed batch does not contaminate a concurrent successful batch or prevent refill
+ok 59 - a failed batch does not contaminate a concurrent successful batch or prevent refill
+  ---
+  duration_ms: 74.861599
+  type: 'test'
+  ...
+# Subtest: malformed decisions do not discard valid batch siblings or consume retry calls
+ok 60 - malformed decisions do not discard valid batch siblings or consume retry calls
+  ---
+  duration_ms: 2971.337596
+  type: 'test'
+  ...
+# Subtest: arrivals while both batches are active are not lost
+ok 61 - arrivals while both batches are active are not lost
+  ---
+  duration_ms: 55.044682
+  type: 'test'
+  ...
+# [ai/references] component batch unavailable: provider failure
+# Subtest: call-limit exhaustion in a later batch does not misclassify an earlier provider failure
+ok 62 - call-limit exhaustion in a later batch does not misclassify an earlier provider failure
+  ---
+  duration_ms: 44.262403
+  type: 'test'
+  ...
+# Subtest: a queued direct judgment with an expired signal does not consume a call
+ok 63 - a queued direct judgment with an expired signal does not consume a call
+  ---
+  duration_ms: 9.407962
+  type: 'test'
+  ...
+# Subtest: elapsed request budget prevents further calls independently of the call count
+ok 64 - elapsed request budget prevents further calls independently of the call count
+  ---
+  duration_ms: 9.693159
+  type: 'test'
+  ...
+# Subtest: the wall-clock budget bounds an in-flight adapter that never settles
+ok 65 - the wall-clock budget bounds an in-flight adapter that never settles
+  ---
+  duration_ms: 21.250836
+  type: 'test'
+  ...
+# Subtest: the shared deadline bounds both active calls and drains queued assessments
+ok 66 - the shared deadline bounds both active calls and drains queued assessments
+  ---
+  duration_ms: 274.619306
+  type: 'test'
+  ...
+# [ai/references] re-quote pass unavailable: Cannot read properties of undefined (reading 'map')
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] re-quote pass unavailable: Cannot read properties of undefined (reading 'map')
+# [ai/references] 10 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# Subtest: request cancellation rejects queued and both active batches even when adapters ignore abort
+ok 67 - request cancellation rejects queued and both active batches even when adapters ignore abort
+  ---
+  duration_ms: 48.505168
+  type: 'test'
+  ...
+# Subtest: batched quote validation remains fail-closed and evidence cannot cross case IDs
+ok 68 - batched quote validation remains fail-closed and evidence cannot cross case IDs
+  ---
+  duration_ms: 24.353733
+  type: 'test'
+  ...
+# Subtest: concurrent batch IDs cannot authorize a quote from another batch
+ok 69 - concurrent batch IDs cannot authorize a quote from another batch
+  ---
+  duration_ms: 63.983308
+  type: 'test'
+  ...
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Invented, A. 2021. A book nobody verified. Nowhere Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 0 unresolved, 1 distinct identities; per-line: dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260." | dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Other, Author. 2023. A Completely Unrelated Subject. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Shared, Author. 2020. Shared Title Prefix. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 2 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press." | UNRESOLVED ← "Invented, A. 2021. A book nobody verified for this particular week. Nowhere Press."; prior cell lines: ["Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press."]
+# Subtest: a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+ok 70 - a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+  ---
+  duration_ms: 52.084423
+  type: 'test'
+  ...
+# Subtest: a supported book at a full protected bibliography is refused as at_limit_no_exchange
+ok 71 - a supported book at a full protected bibliography is refused as at_limit_no_exchange
+  ---
+  duration_ms: 3.166445
+  type: 'test'
+  ...
+# Subtest: a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+ok 72 - a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+  ---
+  duration_ms: 15.079547
+  type: 'test'
+  ...
+# Subtest: a supported book after the addition quota is spent is refused as additions_disallowed
+ok 73 - a supported book after the addition quota is spent is refused as additions_disallowed
+  ---
+  duration_ms: 1.777247
+  type: 'test'
+  ...
+# Subtest: refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+ok 74 - refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+  ---
+  duration_ms: 2.108687
+  type: 'test'
+  ...
+# Subtest: gain-zero candidates are skipped without refusal entries
+ok 75 - gain-zero candidates are skipped without refusal entries
+  ---
+  duration_ms: 1.249359
+  type: 'test'
+  ...
+# Subtest: week scope accepts an addition into a combined registry below the 30-entry allowance
+ok 76 - week scope accepts an addition into a combined registry below the 30-entry allowance
+  ---
+  duration_ms: 18.288721
+  type: 'test'
+  ...
+# Subtest: bibliography scope still refuses an addition above the 15-entry cap
+ok 77 - bibliography scope still refuses an addition above the 15-entry cap
+  ---
+  duration_ms: 27.681308
+  type: 'test'
+  ...
+# Subtest: a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+ok 78 - a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+  ---
+  duration_ms: 834.675327
+  type: 'test'
+  ...
+# Subtest: a partial weekly match removes the unsupported line from a document-operation payload
+ok 79 - a partial weekly match removes the unsupported line from a document-operation payload
+  ---
+  duration_ms: 3.089166
+  type: 'test'
+  ...
+# Subtest: a partial operation payload appends to exactly the supported cell the mapping records
+ok 80 - a partial operation payload appends to exactly the supported cell the mapping records
+  ---
+  duration_ms: 7.204094
+  type: 'test'
+  ...
+# Subtest: a partial operation instruction is rebuilt from the supported citations only
+ok 81 - a partial operation instruction is rebuilt from the supported citations only
+  ---
+  duration_ms: 108.484082
+  type: 'test'
+  ...
+# Subtest: a partial operation whose only line was refused is removed from both persisted lists
+ok 82 - a partial operation whose only line was refused is removed from both persisted lists
+  ---
+  duration_ms: 31.061849
+  type: 'test'
+  ...
+# Subtest: a partial operation that inserts nothing gets an instruction naming no citation
+ok 83 - a partial operation that inserts nothing gets an instruction naming no citation
+  ---
+  duration_ms: 1.216821
+  type: 'test'
+  ...
+# Subtest: a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+ok 84 - a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+  ---
+  duration_ms: 17.08922
+  type: 'test'
+  ...
+# Subtest: the job view rebuilds the persisted operations from the rewritten authorization
+ok 85 - the job view rebuilds the persisted operations from the rewritten authorization
+  ---
+  duration_ms: 20.447154
+  type: 'test'
+  ...
+# Subtest: a hydrated proposal exposes the persisted clarification without a new column
+ok 86 - a hydrated proposal exposes the persisted clarification without a new column
+  ---
+  duration_ms: 30.14271
+  type: 'test'
+  ...
+# Subtest: a resolved clarification is hidden from the hydrated proposal
+ok 87 - a resolved clarification is hidden from the hydrated proposal
+  ---
+  duration_ms: 3.953039
+  type: 'test'
+  ...
+# Subtest: the clarification options come from the shared schema, not a local copy
+ok 88 - the clarification options come from the shared schema, not a local copy
+  ---
+  duration_ms: 3.096281
+  type: 'test'
+  ...
+# Subtest: resolving a clarification persists the answer on the proposal groups
+ok 89 - resolving a clarification persists the answer on the proposal groups
+  ---
+  duration_ms: 14.577576
+  type: 'test'
+  ...
+# Subtest: a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+ok 90 - a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+  ---
+  duration_ms: 13.597294
+  type: 'test'
+  ...
+# Subtest: an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+ok 91 - an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+  ---
+  duration_ms: 24.239343
+  type: 'test'
+  ...
+# Subtest: an override does NOT lift the gate for an unflagged unsupported book
+ok 92 - an override does NOT lift the gate for an unflagged unsupported book
+  ---
+  duration_ms: 13.214609
+  type: 'test'
+  ...
+# Subtest: a full weekly match succeeds with no question attached
+ok 93 - a full weekly match succeeds with no question attached
+  ---
+  duration_ms: 19.48887
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+ok 94 - an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+  ---
+  duration_ms: 14.04327
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal says when the rejected line's identity could not be resolved
+ok 95 - an exclusive weekly refusal says when the rejected line's identity could not be resolved
+  ---
+  duration_ms: 19.061063
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names the unresolved line and the row
+ok 96 - a weekly exactness refusal names the unresolved line and the row
+  ---
+  duration_ms: 16.487577
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names a duplicated identity
+ok 97 - a weekly exactness refusal names a duplicated identity
+  ---
+  duration_ms: 11.182103
+  type: 'test'
+  ...
+# Subtest: BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+ok 98 - BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+  ---
+  duration_ms: 48.590042
+  type: 'test'
+  ...
+# Subtest: BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+ok 99 - BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+  ---
+  duration_ms: 17.745991
+  type: 'test'
+  ...
+# Subtest: D2: a refusal week label is plain text, never raw draft HTML
+ok 100 - D2: a refusal week label is plain text, never raw draft HTML
+  ---
+  duration_ms: 1.808478
+  type: 'test'
+  ...
+# Subtest: D3: quoted citation lines and selected titles decode HTML entities before interpolation
+ok 101 - D3: quoted citation lines and selected titles decode HTML entities before interpolation
+  ---
+  duration_ms: 1.621391
+  type: 'test'
+  ...
+# Subtest: D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+ok 102 - D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+  ---
+  duration_ms: 1.070915
+  type: 'test'
+  ...
+# Subtest: a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+ok 103 - a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+  ---
+  duration_ms: 12.730568
+  type: 'test'
+  ...
+# Subtest: a genuinely different book with the same year is not bound and keeps the exactness refusal
+ok 104 - a genuinely different book with the same year is not bound and keeps the exactness refusal
+  ---
+  duration_ms: 14.217551
+  type: 'test'
+  ...
+# Subtest: two selected books matching one emitted line leave it unbound and refused
+ok 105 - two selected books matching one emitted line leave it unbound and refused
+  ---
+  duration_ms: 12.006483
+  type: 'test'
+  ...
+# Subtest: an imperfect retained line stays exempt and preserved while a selected book is added
+ok 106 - an imperfect retained line stays exempt and preserved while a selected book is added
+  ---
+  duration_ms: 12.325026
+  type: 'test'
+  ...
+# Subtest: F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+ok 107 - F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+  ---
+  duration_ms: 13.369814
+  type: 'test'
+  ...
+# Subtest: a retained line positioned first stays first in the rendered cell
+ok 108 - a retained line positioned first stays first in the rendered cell
+  ---
+  duration_ms: 11.573216
+  type: 'test'
+  ...
+# Subtest: a new invented line among retained lines still faces the full exactness gate
+ok 109 - a new invented line among retained lines still faces the full exactness gate
+  ---
+  duration_ms: 14.128872
+  type: 'test'
+  ...
+# Subtest: a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+ok 110 - a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+  ---
+  duration_ms: 9.704755
+  type: 'test'
+  ...
+# [ai/references] topic coverage check failed for "Search failure": catalog unavailable
+# Subtest: bibliography coverage searches each academic subtopic and passes missing topics to repair
+ok 111 - bibliography coverage searches each academic subtopic and passes missing topics to repair
+  ---
+  duration_ms: 1507.414191
+  type: 'test'
+  ...
+# [ai/references] component batch unavailable: provider down
+# [ai/references] planner discovery failed for "CPU": campus discovery down
+# [ai/references] planner discovery failed for "CPU": campus discovery down
+# [ai/references] re-quote pass unavailable: Cannot read properties of undefined (reading 'map')
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: ["Research ethics guide. (n.d.). https://research.example.org/ethics"]
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: ["Research ethics guide. (n.d.). https://research.example.org/ethics"]
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Research ethics guide. (n.d.). https://docs.example.org/research-ethics?version=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; prior cell lines: []
+# Subtest: 1b. Week scope assesses the scheduled block as one unit and accepts a substantive part
+ok 112 - 1b. Week scope assesses the scheduled block as one unit and accepts a substantive part
+  ---
+  duration_ms: 316.265089
+  type: 'test'
+  ...
+# Subtest: 1. CPU-only evidence cannot fully cover CPU + motherboard; two sources can jointly do so
+ok 113 - 1. CPU-only evidence cannot fully cover CPU + motherboard; two sources can jointly do so
+  ---
+  duration_ms: 192.181835
+  type: 'test'
+  ...
+# Subtest: 2. Protocol-only evidence leaves Internet services uncovered; a services source closes that exact component
+ok 114 - 2. Protocol-only evidence leaves Internet services uncovered; a services source closes that exact component
+  ---
+  duration_ms: 41.068579
+  type: 'test'
+  ...
+# Subtest: 3. A chunkless campus title explicitly naming the topic is eligible; a broad title is not hidden-detail support
+ok 115 - 3. A chunkless campus title explicitly naming the topic is eligible; a broad title is not hidden-detail support
+  ---
+  duration_ms: 45.52973
+  type: 'test'
+  ...
+# Subtest: 4. An out-of-discipline source with a shared keyword is not accepted solely for matching the word
+ok 116 - 4. An out-of-discipline source with a shared keyword is not accepted solely for matching the word
+  ---
+  duration_ms: 32.682889
+  type: 'test'
+  ...
+# Subtest: 5. A valid provenance variant survives an invalid duplicate in the same retrieval unit
+ok 117 - 5. A valid provenance variant survives an invalid duplicate in the same retrieval unit
+  ---
+  duration_ms: 12.790437
+  type: 'test'
+  ...
+# Subtest: 6. Provider failure, relationship requirements, and budget states stay distinct from supported or complete
+ok 118 - 6. Provider failure, relationship requirements, and budget states stay distinct from supported or complete
+  ---
+  duration_ms: 52.249012
+  type: 'test'
+  ...
+# Subtest: 7. Repeated citations across weeks create only one bibliography entry and every weekly citation resolves to the registry
+ok 119 - 7. Repeated citations across weeks create only one bibliography entry and every weekly citation resolves to the registry
+  ---
+  duration_ms: 71.232447
+  type: 'test'
+  ...
+# Subtest: 8. Manual saves invalidate stale bindings without erasing user text; client-minted bindings are stripped
+ok 120 - 8. Manual saves invalidate stale bindings without erasing user text; client-minted bindings are stripped
+  ---
+  duration_ms: 7.92237
+  type: 'test'
+  ...
+# Subtest: 9. Full, single-call and scoped adapters derive the same review contract from one mapping
+ok 121 - 9. Full, single-call and scoped adapters derive the same review contract from one mapping
+  ---
+  duration_ms: 10.837808
+  type: 'test'
+  ...
+# Subtest: apply rejects mismatched topics, cells, missing bibliography membership and legacy bindings
+ok 122 - apply rejects mismatched topics, cells, missing bibliography membership and legacy bindings
+  ---
+  duration_ms: 34.605496
+  type: 'test'
+  ...
+# Subtest: additional references permit a versioned weekly registry without changing legacy membership
+ok 123 - additional references permit a versioned weekly registry without changing legacy membership
+  ---
+  duration_ms: 35.59031
+  type: 'test'
+  ...
+# Subtest: additional-reference scoped edits assess exact selected books without discovery or Section VI writes
+ok 124 - additional-reference scoped edits assess exact selected books without discovery or Section VI writes
+  ---
+  duration_ms: 56.281226
+  type: 'test'
+  ...
+# Subtest: additional-reference finalization preserves categories and validates without repeating source planning
+ok 125 - additional-reference finalization preserves categories and validates without repeating source planning
+  ---
+  duration_ms: 101.473269
+  type: 'test'
+  ...
+# Subtest: structured requirements keep spans and classifications
+ok 126 - structured requirements keep spans and classifications
+  ---
+  duration_ms: 26.511411
+  type: 'test'
+  ...
+# Subtest: mixed orientation keeps academic content without searching standalone institutional policy labels
+ok 127 - mixed orientation keeps academic content without searching standalone institutional policy labels
+  ---
+  duration_ms: 26.488328
+  type: 'test'
+  ...
+# Subtest: CARE labels are administrative without discarding explicitly academic mixed rows
+ok 128 - CARE labels are administrative without discarding explicitly academic mixed rows
+  ---
+  duration_ms: 20.897313
+  type: 'test'
+  ...
+# Subtest: dependent fragments retain the parent requirement instead of standalone keyword coverage
+ok 129 - dependent fragments retain the parent requirement instead of standalone keyword coverage
+  ---
+  duration_ms: 3.436969
+  type: 'test'
+  ...
+# Subtest: multiple topics retain distinct component IDs, block boundaries and noncolliding row IDs
+ok 130 - multiple topics retain distinct component IDs, block boundaries and noncolliding row IDs
+  ---
+  duration_ms: 91.425977
+  type: 'test'
+  ...
+# Subtest: direct phrase matches require disciplinary scope and distinct request-context cache keys
+ok 131 - direct phrase matches require disciplinary scope and distinct request-context cache keys
+  ---
+  duration_ms: 61.16596
+  type: 'test'
+  ...
+# Subtest: planner batches independent components and leaves explicit gaps when the shared request budget ends
+ok 132 - planner batches independent components and leaves explicit gaps when the shared request budget ends
+  ---
+  duration_ms: 164.816153
+  type: 'test'
+  ...
+# Subtest: a sibling's retrieval outage never relabels a cleanly searched component's gap
+ok 133 - a sibling's retrieval outage never relabels a cleanly searched component's gap
+  ---
+  duration_ms: 31.726862
+  type: 'test'
+  ...
+# Subtest: budget exhaustion names whether the call count or the elapsed time ran out
+ok 134 - budget exhaustion names whether the call count or the elapsed time ran out
+  ---
+  duration_ms: 38.038013
+  type: 'test'
+  ...
+# Subtest: shortlist overflow reports shortlist_truncated instead of overloading search_truncated
+ok 135 - shortlist overflow reports shortlist_truncated instead of overloading search_truncated
+  ---
+  duration_ms: 66.578183
+  type: 'test'
+  ...
+# Subtest: budget and shortlist gap reasons validate as free-form contract strings
+ok 136 - budget and shortlist gap reasons validate as free-form contract strings
+  ---
+  duration_ms: 5.294484
+  type: 'test'
+  ...
+# Subtest: planner cancels an in-flight assessment without mutating weekly citation cells
+ok 137 - planner cancels an in-flight assessment without mutating weekly citation cells
+  ---
+  duration_ms: 35.209462
+  type: 'test'
+  ...
+# Subtest: batched planning freezes duplicate decisions and keeps campus-before-backup assessment order
+ok 138 - batched planning freezes duplicate decisions and keeps campus-before-backup assessment order
+  ---
+  duration_ms: 89.602916
+  type: 'test'
+  ...
+# Subtest: ordinary planning stops after campus support and discovers backups only for the remaining gaps
+ok 139 - ordinary planning stops after campus support and discovers backups only for the remaining gaps
+  ---
+  duration_ms: 91.302937
+  type: 'test'
+  ...
+# Subtest: full first-round batches overlap later discovery without assessing second candidates early
+ok 140 - full first-round batches overlap later discovery without assessing second candidates early
+  ---
+  duration_ms: 113.129179
+  type: 'test'
+  ...
+# Subtest: cancellation drains overlapping discovery and assessment before returning
+ok 141 - cancellation drains overlapping discovery and assessment before returning
+  ---
+  duration_ms: 54.620488
+  type: 'test'
+  ...
+# Subtest: shared block evidence keeps search order when discovery completion order changes
+ok 142 - shared block evidence keeps search order when discovery completion order changes
+  ---
+  duration_ms: 48.865519
+  type: 'test'
+  ...
+# Subtest: retained campus evidence closes fixed components before any component or backup discovery
+ok 143 - retained campus evidence closes fixed components before any component or backup discovery
+  ---
+  duration_ms: 67.755325
+  type: 'test'
+  ...
+# Subtest: one teaching-block discovery serves its components; only unresolved gaps get targeted discovery
+ok 144 - one teaching-block discovery serves its components; only unresolved gaps get targeted discovery
+  ---
+  duration_ms: 101.719186
+  type: 'test'
+  ...
+# Subtest: block discoveries are shared across rows before targeted fallback, with contextual judgments
+ok 145 - block discoveries are shared across rows before targeted fallback, with contextual judgments
+  ---
+  duration_ms: 74.218763
+  type: 'test'
+  ...
+# Subtest: shared reuse reserves targeted exact-title fallback after retained and block refusals
+ok 146 - shared reuse reserves targeted exact-title fallback after retained and block refusals
+  ---
+  duration_ms: 78.935944
+  type: 'test'
+  ...
+# Subtest: retained lexical overlap is reassessed in each row context, not inherited as support
+ok 147 - retained lexical overlap is reassessed in each row context, not inherited as support
+  ---
+  duration_ms: 43.999449
+  type: 'test'
+  ...
+# Subtest: retained backup evidence waits for campus discovery and cannot grant support from unidentified chunks
+ok 148 - retained backup evidence waits for campus discovery and cannot grant support from unidentified chunks
+  ---
+  duration_ms: 39.025965
+  type: 'test'
+  ...
+# Subtest: selected-source planning reuses retained chunks without discovering or crediting unselected records
+ok 149 - selected-source planning reuses retained chunks without discovering or crediting unselected records
+  ---
+  duration_ms: 57.154748
+  type: 'test'
+  ...
+# Subtest: full and section finalization hand retained structured evidence to the planner without rediscovery
+ok 150 - full and section finalization hand retained structured evidence to the planner without rediscovery
+  ---
+  duration_ms: 37.013102
+  type: 'test'
+  ...
+# Subtest: scheduled requirements and assignments survive final rendering without repeated discovery or judgment
+ok 151 - scheduled requirements and assignments survive final rendering without repeated discovery or judgment
+  ---
+  duration_ms: 153.887256
+  type: 'test'
+  ...
+# Subtest: stale shared requirements reject citation work before discovery or assessment
+ok 152 - stale shared requirements reject citation work before discovery or assessment
+  ---
+  duration_ms: 8.498939
+  type: 'test'
+  ...
+# Subtest: citation planning does not turn preserved read context into writable sections and fills only empty readings
+ok 153 - citation planning does not turn preserved read context into writable sections and fills only empty readings
+  ---
+  duration_ms: 71.971142
+  type: 'test'
+  ...
+# Subtest: validation-only finalization protects citation cells even when administrative rows have no assignments
+ok 154 - validation-only finalization protects citation cells even when administrative rows have no assignments
+  ---
+  duration_ms: 8.931383
+  type: 'test'
+  ...
+# Subtest: the full engine renders dependent views from the real planner's unchanged week assignments
+ok 155 - the full engine renders dependent views from the real planner's unchanged week assignments
+  ---
+  duration_ms: 155.065026
+  type: 'test'
+  ...
+# Subtest: retained and targeted phases share three judgments while reserving gap-specific candidate discovery
+ok 156 - retained and targeted phases share three judgments while reserving gap-specific candidate discovery
+  ---
+  duration_ms: 64.137748
+  type: 'test'
+  ...
+# Subtest: the same literal component in different headings keeps separate contextual discovery and judgments
+ok 157 - the same literal component in different headings keeps separate contextual discovery and judgments
+  ---
+  duration_ms: 59.00013
+  type: 'test'
+  ...
+# Subtest: ranked shortlists prefer explicit contextual evidence, cap rejected candidates and report bounded search honestly
+ok 158 - ranked shortlists prefer explicit contextual evidence, cap rejected candidates and report bounded search honestly
+  ---
+  duration_ms: 56.053066
+  type: 'test'
+  ...
+# Subtest: each uncovered component receives its first candidate before any component's second candidate
+ok 159 - each uncovered component receives its first candidate before any component's second candidate
+  ---
+  duration_ms: 136.296146
+  type: 'test'
+  ...
+# Subtest: forty unsupported components stay within the request budget with three campus and three backup candidates each
+ok 160 - forty unsupported components stay within the request budget with three campus and three backup candidates each
+  ---
+  duration_ms: 469.970245
+  type: 'test'
+  ...
+# Subtest: five distinct supported sources stay in both the weekly cell and mapping; linkless records render full citations
+ok 161 - five distinct supported sources stay in both the weekly cell and mapping; linkless records render full citations
+  ---
+  duration_ms: 30.722317
+  type: 'test'
+  ...
+# Subtest: planner does not grow a full or unauthorized bibliography and searches every requirement
+ok 162 - planner does not grow a full or unauthorized bibliography and searches every requirement
+  ---
+  duration_ms: 118.980466
+  type: 'test'
+  ...
+# Subtest: binding rejects ID collisions, unknown component edges, inconsistent gaps and forged rendering hashes
+ok 163 - binding rejects ID collisions, unknown component edges, inconsistent gaps and forged rendering hashes
+  ---
+  duration_ms: 22.67338
+  type: 'test'
+  ...
+# Subtest: real section adapter updates named bibliography keys across loops and respects saved-only scope
+ok 164 - real section adapter updates named bibliography keys across loops and respects saved-only scope
+  ---
+  duration_ms: 17.927021
+  type: 'test'
+  ...
+# Subtest: apply detects changed catalog metadata and preserves unchanged snapshots
+ok 165 - apply detects changed catalog metadata and preserves unchanged snapshots
+  ---
+  duration_ms: 1.937862
+  type: 'test'
+  ...
+# Subtest: a full bibliography can exchange an uncredited source without dropping already credited coverage
+ok 166 - a full bibliography can exchange an uncredited source without dropping already credited coverage
+  ---
+  duration_ms: 58.608927
+  type: 'test'
+  ...
+# Subtest: real scoped finalizer preserves authorized text, binds its sources and never rewrites a topic-only edit
+ok 167 - real scoped finalizer preserves authorized text, binds its sources and never rewrites a topic-only edit
+  ---
+  duration_ms: 91.849309
+  type: 'test'
+  ...
+# Subtest: exclusive mode retains an existing weekly citation even with no selected books
+ok 168 - exclusive mode retains an existing weekly citation even with no selected books
+  ---
+  duration_ms: 10.797232
+  type: 'test'
+  ...
+# Subtest: exclusive mode rejects an unselected book added by a whole-bibliography replacement
+ok 169 - exclusive mode rejects an unselected book added by a whole-bibliography replacement
+  ---
+  duration_ms: 19.475092
+  type: 'test'
+  ...
+# Subtest: exclusive reference-section guard keeps a restyled prior citation and rejects only new unselected identities
+ok 170 - exclusive reference-section guard keeps a restyled prior citation and rejects only new unselected identities
+  ---
+  duration_ms: 16.152101
+  type: 'test'
+  ...
+# Subtest: exclusive weekly guard treats split fragments of a kept line as prior but still rejects a new unselected identity
+ok 171 - exclusive weekly guard treats split fragments of a kept line as prior but still rejects a new unselected identity
+  ---
+  duration_ms: 38.971011
+  type: 'test'
+  ...
+# Subtest: explicit general readings survive scoped finalization without becoming week coverage
+ok 172 - explicit general readings survive scoped finalization without becoming week coverage
+  ---
+  duration_ms: 53.088244
+  type: 'test'
+  ...
+# Subtest: separate authorized citation cells share one final candidate plan without repeated row assignment
+ok 173 - separate authorized citation cells share one final candidate plan without repeated row assignment
+  ---
+  duration_ms: 42.233393
+  type: 'test'
+  ...
+# Subtest: general-only readings leave every component uncovered and require explicit suitability evidence
+ok 174 - general-only readings leave every component uncovered and require explicit suitability evidence
+  ---
+  duration_ms: 96.071335
+  type: 'test'
+  ...
+# Subtest: SDG rendering does not invalidate topic snapshots and manual context edits invalidate stored coverage
+ok 175 - SDG rendering does not invalidate topic snapshots and manual context edits invalidate stored coverage
+  ---
+  duration_ms: 2.259612
+  type: 'test'
+  ...
+# Subtest: relevant contents entries and description windows are considered beyond their old prefixes
+ok 176 - relevant contents entries and description windows are considered beyond their old prefixes
+  ---
+  duration_ms: 38.718588
+  type: 'test'
+  ...
+# Subtest: bibliography registry combines HTML and plain sections without merging citations or including Tools
+ok 177 - bibliography registry combines HTML and plain sections without merging citations or including Tools
+  ---
+  duration_ms: 38.629747
+  type: 'test'
+  ...
+# Subtest: multiple groups in one learning-plan section validate their combined mappings
+ok 178 - multiple groups in one learning-plan section validate their combined mappings
+  ---
+  duration_ms: 18.980081
+  type: 'test'
+  ...
+# Subtest: apply rechecks the provenance of cited chunks through the transaction client
+ok 179 - apply rechecks the provenance of cited chunks through the transaction client
+  ---
+  duration_ms: 4.756105
+  type: 'test'
+  ...
+# Subtest: scoped document operations preserve citation formatting and bind against the final selected course description
+ok 180 - scoped document operations preserve citation formatting and bind against the final selected course description
+  ---
+  duration_ms: 75.717598
+  type: 'test'
+  ...
+# Subtest: scoped selection keeps multiple linkless corroborating sources without replacement discovery
+ok 181 - scoped selection keeps multiple linkless corroborating sources without replacement discovery
+  ---
+  duration_ms: 20.399049
+  type: 'test'
+  ...
+# Subtest: full finalization and durable proposal preserve the selected record behind a shared Koha link
+ok 182 - full finalization and durable proposal preserve the selected record behind a shared Koha link
+  ---
+  duration_ms: 38.581218
+  type: 'test'
+  ...
+# Subtest: full citation finalization creates UUID bindings accepted by the real document gate and proposal
+ok 183 - full citation finalization creates UUID bindings accepted by the real document gate and proposal
+  ---
+  duration_ms: 27.419745
+  type: 'test'
+  ...
+# Subtest: the section finalizer shares its assessment allowance across all learning-plan loops
+ok 184 - the section finalizer shares its assessment allowance across all learning-plan loops
+  ---
+  duration_ms: 30.644355
+  type: 'test'
+  ...
+# Subtest: unresolved grouped syntax stays an explicit gap instead of receiving whole-topic credit
+ok 185 - unresolved grouped syntax stays an explicit gap instead of receiving whole-topic credit
+  ---
+  duration_ms: 13.320778
+  type: 'test'
+  ...
+# Subtest: assessment mappings inherit explicit weeks and become stale when an earlier topic changes
+ok 186 - assessment mappings inherit explicit weeks and become stale when an earlier topic changes
+  ---
+  duration_ms: 35.221706
+  type: 'test'
+  ...
+# Subtest: several learning-plan loops preserve earlier selected source membership
+ok 187 - several learning-plan loops preserve earlier selected source membership
+  ---
+  duration_ms: 45.17462
+  type: 'test'
+  ...
+# Subtest: weekly registries retain exact repeated records across plan loops and scoped edits
+ok 188 - weekly registries retain exact repeated records across plan loops and scoped edits
+  ---
+  duration_ms: 263.461686
+  type: 'test'
+  ...
+# Subtest: subsequent scoped mixed-source edits reuse only the same row's validated web snapshot and reassess support
+ok 189 - subsequent scoped mixed-source edits reuse only the same row's validated web snapshot and reassess support
+  ---
+  duration_ms: 177.283702
+  type: 'test'
+  ...
+# Subtest: explicitly selected readable web evidence is non-book support without catalog discovery or book quota credit
+ok 190 - explicitly selected readable web evidence is non-book support without catalog discovery or book quota credit
+  ---
+  duration_ms: 56.372328
+  type: 'test'
+  ...
+# Subtest: week scope checks total_limit_exceeded against the combined-registry allowance, not a bibliography-only base
+ok 191 - week scope checks total_limit_exceeded against the combined-registry allowance, not a bibliography-only base
+  ---
+  duration_ms: 33.672543
+  type: 'test'
+  ...
+# Subtest: exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation
+ok 192 - exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation
+  ---
+  duration_ms: 16.831574
+  type: 'test'
+  ...
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] evidence does not mention topic term(s) motherboard; refused without a model call
+# [ai/references] invalid_decision {"batchId":"bd34ea2e-8932-40b6-9ab4-1aa0fb818b1c","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","quote"],"issues":[{"code":"invalid_value","path":["verdict"],"allowedValues":["supported","unsupported"]}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":7,"preview":"partial"},"quote":{"type":"string","length":34,"preview":"Operating systems: an introduction"}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=bd34ea2e-8932-40b6-9ab4-1aa0fb818b1c; diagnostics=1
+# [ai/references] advisory evidence assessment unavailable: provider down
+# [ai/references] invalid_decision {"batchId":"8ca1b9bc-3dbf-4826-8354-e234d3b111fd","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict"],"issues":[{"code":"invalid_value","path":["verdict"],"allowedValues":["supported","unsupported"]}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":7,"preview":"certain"}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=8ca1b9bc-3dbf-4826-8354-e234d3b111fd; diagnostics=1
+# [ai/references] evidence does not mention topic term(s) ram; refused without a model call
+# [ai/references] invalid_decision {"batchId":"4a1688e9-f364-4044-a64f-2d9bad81157c","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","quote"],"issues":[{"code":"invalid_type","path":["sameInstructionalMeaning"],"expected":"boolean"},{"code":"invalid_type","path":["substantiveCoverage"],"expected":"boolean"},{"code":"invalid_value","path":["coverageRelation"],"allowedValues":["full_component","partial_component","related_only","none"]},{"code":"invalid_type","path":["reason"],"expected":"string"}],"issueCount":4,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":55,"preview":"Binary number systems represent numbers using base two."}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=4a1688e9-f364-4044-a64f-2d9bad81157c; diagnostics=1
+# [ai/references] invalid_decision {"batchId":"501ed2bd-d770-4ccc-85b8-bfdf88e89697","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","reason"],"issues":[{"code":"invalid_value","path":["coverageRelation"],"allowedValues":["full_component","partial_component","related_only","none"]}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":77,"preview":"Network configuration covers setting IP addresses, subnets, gateways and DNS."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"reason":{"type":"string","length":55,"preview":"Missing coverage relation must invalidate the decision."}}}
+# [ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=501ed2bd-d770-4ccc-85b8-bfdf88e89697; diagnostics=1
+# [ai/references] invalid_decision {"batchId":"535b872b-6f7f-41ee-a98a-25a3cd367e4c","decisionIndex":1,"caseId":1,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","reason_short"],"issues":[{"code":"unrecognized_keys","path":[],"unexpectedKeys":["reason_short"]}],"issueCount":1,"received":{"id":{"type":"number","value":1},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] repaired_reason {"batchId":"535b872b-6f7f-41ee-a98a-25a3cd367e4c","decisionIndex":2,"caseId":2,"originalLength":351,"repairedLength":350,"verdict":"supported","coverageRelation":"full_component"}
+# [ai/references] invalid_decision {"batchId":"535b872b-6f7f-41ee-a98a-25a3cd367e4c","decisionIndex":3,"caseId":3,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason"],"issues":[{"code":"invalid_type","path":["sameInstructionalMeaning"],"expected":"boolean"}],"issueCount":1,"received":{"id":{"type":"number","value":3},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"string","length":4,"preview":"true"},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] re-quote pass unavailable: Cannot read properties of undefined (reading 'items')
+# [ai/references] 2 malformed decision(s) left unavailable; other decisions were validated independently; batch=535b872b-6f7f-41ee-a98a-25a3cd367e4c; diagnostics=2
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] invalid_decision {"batchId":"d36eda1f-3197-48b5-b331-cd171a46dcd4","decisionIndex":1,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","reason_short"],"issues":[{"code":"unrecognized_keys","path":[],"unexpectedKeys":["reason_short"]}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] invalid_decision {"batchId":"d36eda1f-3197-48b5-b331-cd171a46dcd4","decisionIndex":3,"caseId":99,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason"],"issues":[{"code":"too_big","path":["id"],"maximum":3}],"issueCount":1,"received":{"id":{"type":"number","value":99},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] 2 malformed decision(s) left unavailable; other decisions were validated independently; batch=d36eda1f-3197-48b5-b331-cd171a46dcd4; diagnostics=2
+# [ai/references] invalid_decision {"batchId":"e83a9541-004c-4c2f-9f1c-f68ae8baf144","decisionIndex":0,"caseId":0,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","reason_short"],"issues":[{"code":"unrecognized_keys","path":[],"unexpectedKeys":["reason_short"]}],"issueCount":1,"received":{"id":{"type":"number","value":0},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] invalid_decision {"batchId":"e83a9541-004c-4c2f-9f1c-f68ae8baf144","decisionIndex":1,"caseId":1,"receivedType":"object","receivedKeys":["id","verdict","quote","sameInstructionalMeaning","substantiveCoverage","coverageRelation","reason","reason_short"],"issues":[{"code":"unrecognized_keys","path":[],"unexpectedKeys":["reason_short"]}],"issueCount":1,"received":{"id":{"type":"number","value":1},"verdict":{"type":"string","length":9,"preview":"supported"},"quote":{"type":"string","length":47,"preview":"CPU instruction execution and memory transfers."},"sameInstructionalMeaning":{"type":"boolean","value":true},"substantiveCoverage":{"type":"boolean","value":true},"coverageRelation":{"type":"string","length":14,"preview":"full_component"},"reason":{"type":"string","length":19,"preview":"Explicit treatment."}}}
+# [ai/references] 2 malformed decision(s) left unavailable; other decisions were validated independently; batch=e83a9541-004c-4c2f-9f1c-f68ae8baf144; diagnostics=2
+# [ai/references] repaired_reason {"batchId":"227e360c-8168-4a43-9c8e-3b7ef9a29bb8","decisionIndex":1,"caseId":1,"originalLength":406,"repairedLength":350,"verdict":"supported","coverageRelation":"full_component"}
+# [ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# Subtest: supported requires a verbatim quote contained in the excerpt
+ok 193 - supported requires a verbatim quote contained in the excerpt
+  ---
+  duration_ms: 71.671987
+  type: 'test'
+  ...
+# Subtest: a paraphrased or missing quote fails closed to unsupported
+ok 194 - a paraphrased or missing quote fails closed to unsupported
+  ---
+  duration_ms: 27.90411
+  type: 'test'
+  ...
+# Subtest: trivial or off-topic quotes do not anchor an acceptance
+ok 195 - trivial or off-topic quotes do not anchor an acceptance
+  ---
+  duration_ms: 36.648753
+  type: 'test'
+  ...
+# Subtest: evidence missing a topic term is refused without a model call
+ok 196 - evidence missing a topic term is refused without a model call
+  ---
+  duration_ms: 1.562044
+  type: 'test'
+  ...
+# Subtest: topic-term matching stems plurals and ignores stopwords
+ok 197 - topic-term matching stems plurals and ignores stopwords
+  ---
+  duration_ms: 0.899627
+  type: 'test'
+  ...
+# Subtest: normalization tolerates case, curly quotes and whitespace, not rewording
+ok 198 - normalization tolerates case, curly quotes and whitespace, not rewording
+  ---
+  duration_ms: 0.705797
+  type: 'test'
+  ...
+# Subtest: binary verdicts: unsupported needs no quote and partial is rejected
+ok 199 - binary verdicts: unsupported needs no quote and partial is rejected
+  ---
+  duration_ms: 24.835822
+  type: 'test'
+  ...
+# Subtest: evaluator abstains on missing or duplicate decisions
+ok 200 - evaluator abstains on missing or duplicate decisions
+  ---
+  duration_ms: 7.22955
+  type: 'test'
+  ...
+# Subtest: advisory assessment preserves citations and records verdicts separately
+ok 201 - advisory assessment preserves citations and records verdicts separately
+  ---
+  duration_ms: 14.1892
+  type: 'test'
+  ...
+# Subtest: provider failure leaves candidate explicitly unavailable
+ok 202 - provider failure leaves candidate explicitly unavailable
+  ---
+  duration_ms: 10.753888
+  type: 'test'
+  ...
+# Subtest: evaluator leaves malformed decisions unavailable and propagates provider errors
+ok 203 - evaluator leaves malformed decisions unavailable and propagates provider errors
+  ---
+  duration_ms: 18.519098
+  type: 'test'
+  ...
+# Subtest: short content words gate the verdict (CPU and RAM hole)
+ok 204 - short content words gate the verdict (CPU and RAM hole)
+  ---
+  duration_ms: 1.217371
+  type: 'test'
+  ...
+# Subtest: component acceptance requires same-meaning and substantive-treatment checks, not a valid quote alone
+ok 205 - component acceptance requires same-meaning and substantive-treatment checks, not a valid quote alone
+  ---
+  duration_ms: 27.652732
+  type: 'test'
+  ...
+# Subtest: partial or related treatment cannot authorize an entire component even with true meaning/treatment checks
+ok 206 - partial or related treatment cannot authorize an entire component even with true meaning/treatment checks
+  ---
+  duration_ms: 33.750223
+  type: 'test'
+  ...
+# Subtest: week scope accepts a substantive part of the scheduled block and still refuses adjacent or incidental treatment
+ok 207 - week scope accepts a substantive part of the scheduled block and still refuses adjacent or incidental treatment
+  ---
+  duration_ms: 41.448473
+  type: 'test'
+  ...
+# Subtest: a 361-char related_only refusal is truncated and stays unsupported/related_only (not unavailable)
+ok 208 - a 361-char related_only refusal is truncated and stays unsupported/related_only (not unavailable)
+  ---
+  duration_ms: 25.506078
+  type: 'test'
+  ...
+# Subtest: only genuinely malformed week decisions stay unavailable; a transport error is not masked
+ok 209 - only genuinely malformed week decisions stay unavailable; a transport error is not masked
+  ---
+  duration_ms: 56.162441
+  type: 'test'
+  ...
+# Subtest: transport retains malformed decisions for strict validation; only over-long reasons are repaired at the boundary
+ok 210 - transport retains malformed decisions for strict validation; only over-long reasons are repaired at the boundary
+  ---
+  duration_ms: 2773.611575
+  type: 'test'
+  ...
+# Subtest: malformed duplicates cannot authorize a valid sibling with the same ID
+ok 211 - malformed duplicates cannot authorize a valid sibling with the same ID
+  ---
+  duration_ms: 49.435857
+  type: 'test'
+  ...
+# Subtest: syllabus text normalization cannot rewrite quotes; over-long reasons are repaired at the word boundary
+ok 212 - syllabus text normalization cannot rewrite quotes; over-long reasons are repaired at the word boundary
+  ---
+  duration_ms: 27.457045
+  type: 'test'
+  ...
+# Subtest: invalid decision diagnostics and the reason-repair log identify fields/limits without leaking context
+ok 213 - invalid decision diagnostics and the reason-repair log identify fields/limits without leaking context
+  ---
+  duration_ms: 14.143268
+  type: 'test'
+  ...
+# Subtest: diagnostics stay bounded for hostile field names and handle primitive decisions and concurrent batches
+ok 214 - diagnostics stay bounded for hostile field names and handle primitive decisions and concurrent batches
+  ---
+  duration_ms: 25.43711
+  type: 'test'
+  ...
+# Subtest: a supported verdict with a broken quote is re-anchored once and re-validated with the same guard
+ok 215 - a supported verdict with a broken quote is re-anchored once and re-validated with the same guard
+  ---
+  duration_ms: 10.445873
+  type: 'test'
+  ...
+# Subtest: a re-quote that still fails stays quote_unverified; clean quotes never trigger the extra call
+ok 216 - a re-quote that still fails stays quote_unverified; clean quotes never trigger the extra call
+  ---
+  duration_ms: 15.178118
+  type: 'test'
+  ...
+# Subtest: flag off / caps zero: zero discovery calls and byte-identical legacy output
+ok 217 - flag off / caps zero: zero discovery calls and byte-identical legacy output
+  ---
+  duration_ms: 676.039102
+  type: 'test'
+  ...
+# Subtest: flag on: one week-scoped discovery fills the ethics week through the existing assessor
+ok 218 - flag on: one week-scoped discovery fills the ethics week through the existing assessor
+  ---
+  duration_ms: 110.367106
+  type: 'test'
+  ...
+# Subtest: assessor rejection leaves the same honest empty reason
+ok 219 - assessor rejection leaves the same honest empty reason
+  ---
+  duration_ms: 79.285943
+  type: 'test'
+  ...
+# Subtest: unique/unmentioned topic: no false fill, honest empty
+ok 220 - unique/unmentioned topic: no false fill, honest empty
+  ---
+  duration_ms: 93.641842
+  type: 'test'
+  ...
+# Subtest: maxWeeks cap limits the number of discovery calls
+ok 221 - maxWeeks cap limits the number of discovery calls
+  ---
+  duration_ms: 84.666492
+  type: 'test'
+  ...
+# Subtest: discovery failure never throws and keeps the honest empty
+ok 222 - discovery failure never throws and keeps the honest empty
+  ---
+  duration_ms: 51.22843
+  type: 'test'
+  ...
+# Subtest: per-call timeout is honored and counted
+ok 223 - per-call timeout is honored and counted
+  ---
+  duration_ms: 83.095916
+  type: 'test'
+  ...
+# Subtest: diagnostics are lifted into group metadata but stripped from saved content
+ok 224 - diagnostics are lifted into group metadata but stripped from saved content
+  ---
+  duration_ms: 6.493168
+  type: 'test'
+  ...
+# Subtest: total budget stops further weeks
+ok 225 - total budget stops further weeks
+  ---
+  duration_ms: 104.643642
+  type: 'test'
+  ...
+# Subtest: §68/§69: staged vs judged detail (3 staged / 3 judged) with ids, titles and reasons
+ok 226 - §68/§69: staged vs judged detail (3 staged / 3 judged) with ids, titles and reasons
+  ---
+  duration_ms: 87.505248
+  type: 'test'
+  ...
+# Subtest: §68: metadata size caps (max 5 staged/not-judged entries, max 3 weeks)
+ok 227 - §68: metadata size caps (max 5 staged/not-judged entries, max 3 weeks)
+  ---
+  duration_ms: 369.526754
+  type: 'test'
+  ...
+# Subtest: §68: flag off / caps zero emit no new payload and no terminal event
+ok 228 - §68: flag off / caps zero emit no new payload and no terminal event
+  ---
+  duration_ms: 157.252122
+  type: 'test'
+  ...
+# Subtest: §68: the richer diagnostics object is fully stripped from the stable output
+ok 229 - §68: the richer diagnostics object is fully stripped from the stable output
+  ---
+  duration_ms: 97.013843
+  type: 'test'
+  ...
+# Subtest: §68: failed-run terminal poll JSON still carries the structured week payload (stub)
+ok 230 - §68: failed-run terminal poll JSON still carries the structured week payload (stub)
+  ---
+  duration_ms: 36.301956
+  type: 'test'
+  ...
+# Subtest: §69: refused top-1 does not hide a supported top-2; all K are judged
+ok 231 - §69: refused top-1 does not hide a supported top-2; all K are judged
+  ---
+  duration_ms: 88.081432
+  type: 'test'
+  ...
+# Subtest: §69: dedup/cache skips an already-judged candidate but still assesses the rest
+ok 232 - §69: dedup/cache skips an already-judged candidate but still assesses the rest
+  ---
+  duration_ms: 59.51445
+  type: 'test'
+  ...
+# Subtest: §69: budget exhaustion mid-week yields partial judged + accurate notJudgedReason
+ok 233 - §69: budget exhaustion mid-week yields partial judged + accurate notJudgedReason
+  ---
+  duration_ms: 51.955912
+  type: 'test'
+  ...
+# Subtest: §69: a fully skipped later week lists all staged books as notJudged
+ok 234 - §69: a fully skipped later week lists all staged books as notJudged
+  ---
+  duration_ms: 172.186125
+  type: 'test'
+  ...
+# Subtest: §69: replacement round still issues exactly one judgment per claim
+ok 235 - §69: replacement round still issues exactly one judgment per claim
+  ---
+  duration_ms: 78.150562
+  type: 'test'
+  ...
+# Subtest: §70: three week-gap candidates overlap in bounded waves (faster than serial, never >2 in flight)
+ok 236 - §70: three week-gap candidates overlap in bounded waves (faster than serial, never >2 in flight)
+  ---
+  duration_ms: 386.491325
+  type: 'test'
+  ...
+# Subtest: §70: concurrent waves keep per-week isolation (no cross-week candidate judged)
+ok 237 - §70: concurrent waves keep per-week isolation (no cross-week candidate judged)
+  ---
+  duration_ms: 110.128554
+  type: 'test'
+  ...
+# Subtest: §70: proposed round is unchanged by the week-gap parallelism (flag on/off identical without a gap)
+ok 238 - §70: proposed round is unchanged by the week-gap parallelism (flag on/off identical without a gap)
+  ---
+  duration_ms: 131.649729
+  type: 'test'
+  ...
+# Subtest: selected books judge the admitted title ALONGSIDE the ToC, not instead of it
+ok 239 - selected books judge the admitted title ALONGSIDE the ToC, not instead of it
+  ---
+  duration_ms: 15.993738
+  type: 'test'
+  ...
+# Subtest: with no admissible ToC the title is paired with the description window
+ok 240 - with no admissible ToC the title is paired with the description window
+  ---
+  duration_ms: 1.92742
+  type: 'test'
+  ...
+# Subtest: limit 1 (discovery/default) stays title-only
+ok 241 - limit 1 (discovery/default) stays title-only
+  ---
+  duration_ms: 1.051222
+  type: 'test'
+  ...
+# Subtest: excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+ok 242 - excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+  ---
+  duration_ms: 1.196278
+  type: 'test'
+  ...
+# Subtest: a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+ok 243 - a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+  ---
+  duration_ms: 228.996871
+  type: 'test'
+  ...
+# Subtest: compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+ok 244 - compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+  ---
+  duration_ms: 85.130252
+  type: 'test'
+  ...
+# Subtest: an unrelated title is still refused with title_not_explicit before the judge
+ok 245 - an unrelated title is still refused with title_not_explicit before the judge
+  ---
+  duration_ms: 50.048455
+  type: 'test'
+  ...
+# Subtest: a single substantive token in the title is not an admission
+ok 246 - a single substantive token in the title is not an admission
+  ---
+  duration_ms: 97.030482
+  type: 'test'
+  ...
+# Subtest: a single-component week keeps the exact-phrase rule (no subtopic admission)
+ok 247 - a single-component week keeps the exact-phrase rule (no subtopic admission)
+  ---
+  duration_ms: 83.734556
+  type: 'test'
+  ...
+# Subtest: component scope still refuses partial_component, even for an exact title
+ok 248 - component scope still refuses partial_component, even for an exact title
+  ---
+  duration_ms: 58.11527
+  type: 'test'
+  ...
+# Subtest: deterministic topic_term_absent is also persisted as a gate diagnostic
+ok 249 - deterministic topic_term_absent is also persisted as a gate diagnostic
+  ---
+  duration_ms: 33.749163
+  type: 'test'
+  ...
+# Subtest: gate diagnostics survive the zero-match question, its merge, and reload
+ok 250 - gate diagnostics survive the zero-match question, its merge, and reload
+  ---
+  duration_ms: 6.567176
+  type: 'test'
+  ...
+1..250
+# tests 254
+# suites 0
+# pass 254
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10645.758681

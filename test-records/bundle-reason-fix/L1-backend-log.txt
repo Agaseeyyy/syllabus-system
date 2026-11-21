@@ -1,0 +1,23 @@
+[0mGET /api/v1/syllabus/title_gate_fix_ita315_week67 [32m200 [0m195.360 ms - 155185[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m279.164 ms - 142[0m
+[llm-client] ttfb=881ms
+[ai.service] plan scope {"strategy":"operations","coverage":"targets","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m1333.882 ms - 316[0m
+[llm-client] ttfb=909ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m35.565 ms - 595[0m
+[llm-client] ttfb=1337ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m41.123 ms - 595[0m
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m18.226 ms - 595[0m
+[llm-client] ttfb=2099ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m31.158 ms - 595[0m
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m26.146 ms - 595[0m
+[llm-client] ttfb=2176ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m28.297 ms - 709[0m
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m8.034 ms - 709[0m
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m15.782 ms - 709[0m
+[llm-client] ttfb=516ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m202 [0m27.277 ms - 709[0m
+[llm-client] ttfb=776ms
+[0mGET /api/v1/ai/generate-syllabus/68c72033ac4e81195f82cf4d [32m200 [0m17.905 ms - 55057[0m

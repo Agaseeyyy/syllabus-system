@@ -1,0 +1,74 @@
+{
+  "draft": "cmwpebpk50002llsenicbemes",
+  "book": "cmu1m3l4n05akf18klfmhrm7n",
+  "instruction": "add reference citation for week 6-7 in the learning plan",
+  "longReasonLength": 361,
+  "judgeCases": [
+    {
+      "id": 0,
+      "basis": "catalog_title",
+      "evidence": "Evaluating research: methodology for people who need to read research"
+    }
+  ],
+  "judgeCaseCount": 1,
+  "mapping": {
+    "contractVersion": 5,
+    "sourceMembership": "bibliography",
+    "rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+    "rowIndex": 0,
+    "topicField": "content_area",
+    "topicHash": "c9f0a60fae8f8fbbf5432542",
+    "topicText": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+    "classification": "instructional",
+    "topics": [
+      {
+        "id": "t1",
+        "text": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+        "hash": "c9f0a60fae8f8fbbf5432542",
+        "components": [
+          {
+            "id": "t1:c1",
+            "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+            "inherited": false
+          }
+        ]
+      }
+    ],
+    "sources": [],
+    "evidence": [],
+    "assignments": [],
+    "gaps": [
+      {
+        "componentId": "t1:c1",
+        "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+        "status": "unavailable",
+        "reason": "provider_unavailable"
+      }
+    ],
+    "status": "unavailable",
+    "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+    "renderedCitations": [],
+    "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+    "courseContextHash": "f6f2b0baff8bece77e6e472a",
+    "retrievalStatus": {
+      "pathsCompleted": 1,
+      "truncated": false,
+      "unavailable": true
+    }
+  },
+  "proof": {
+    "originalReason": "The excerpt teaches adjacent research evaluation and sampling but omits the required critical appraisal of scholarly works and the stakeholder needs assessment instrumentation in computing. The excerpt teaches adjacent research evaluation and sampling but omits the required critical appraisal of scholarly works and the stakeholder needs assessment instrumenta",
+    "originalReasonLength": 361,
+    "evaluated": [
+      {
+        "verdict": "unavailable",
+        "reason": "invalid_decision"
+      }
+    ],
+    "repairedReasonIsPrefix": true,
+    "repairedReasonLength": 0,
+    "verdict": "unavailable",
+    "reason": "invalid_decision",
+    "isUnavailable": true
+  }
+}
