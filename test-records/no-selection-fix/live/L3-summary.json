@@ -1,0 +1,97 @@
+{
+  "caseId": "L3",
+  "jobId": "d1b28d52cbc48557b6fff1ea",
+  "requestId": "L3-noselect-77-1795288507563",
+  "terminal": "done",
+  "reasonCode": null,
+  "durationMs": 17087,
+  "polls": 12,
+  "mode": "full",
+  "instruction": "add reference citation for week 10 in the learning plan",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "baseUpdatedAt": "2026-11-21T22:49:43.385Z",
+  "standardsRevision": "97d988d2784be4f093c6f35c222f8c486b183fb37fa5ab381bdb3c0e412272fb",
+  "proposalId": "prop_92573f1c814a7cda8d1fec1e",
+  "proposalStatus": "PROPOSED",
+  "clarification": null,
+  "clarificationKind": null,
+  "clarificationPrompt": null,
+  "groupCount": 1,
+  "group": {
+    "id": "group_1",
+    "targetSection": "learning_plan",
+    "operation": "REFINE",
+    "operations": [
+      {
+        "id": "op_3124ba4b-e5e0-4c3b-930f-c06d26e067db",
+        "kind": "insert_text",
+        "targetId": "target_0c26dee3bc467df3975c9f13702d09af",
+        "instruction": "Add one verified book citation to the Week 10 references cell, rendered in the course's existing citation style. Select one available verified record from CSPC_LIBRARY, OPEN_ALEX or OAPEN; do not invent bibliographic facts. Leave the rest of the Week 10 row (CARE WEEK content, N/A fields, time frame) unchanged.",
+        "dependsOn": [],
+        "location": {
+          "id": "op_3124ba4b-e5e0-4c3b-930f-c06d26e067db",
+          "before": {
+            "rowId": "bd1d61a6-0809-49f3-a39f-bbf3ccad7db8",
+            "field": "references",
+            "path": []
+          },
+          "after": {
+            "rowId": "bd1d61a6-0809-49f3-a39f-bbf3ccad7db8",
+            "field": "references",
+            "path": []
+          }
+        }
+      }
+    ],
+    "referenceEvidence": [
+      {
+        "title": "Researching Information Systems and Computing",
+        "refId": "B55d0f9f9154b44be70233e61f3e37c9aaadd72236c1c5346ea1ab95cd40fb7fb",
+        "bookId": "cmtugrwuw003n3w8klwj2tflo",
+        "sourceTags": [
+          "OPEN_ALEX"
+        ],
+        "citation": "Briony J. Oates, Dr Marie Griffiths, Rachel McLean. 2022. Researching Information Systems and Computing. SAGE Publications Ltd eBooks. https://doi.org/10.4135/9781036231330.",
+        "link": "https://doi.org/10.4135/9781036231330",
+        "isKoha": false,
+        "year": 2022,
+        "operationId": "op_3124ba4b-e5e0-4c3b-930f-c06d26e067db",
+        "sourceType": "catalog",
+        "renderedCitation": "Briony J. Oates, Dr Marie Griffiths, Rachel McLean. 2022. Researching Information Systems and Computing. SAGE Publications Ltd eBooks. https://doi.org/10.4135/9781036231330."
+      }
+    ],
+    "referenceMapping": [],
+    "weekGapDiscovery": null,
+    "citationDiagnostics": null
+  },
+  "targetWeek": {
+    "time_frame": "Week 10",
+    "references_before": "",
+    "references_after": "Briony J. Oates, Dr Marie Griffiths, Rachel McLean. 2022. <em>Researching Information Systems and Computing</em>. SAGE Publications Ltd eBooks. https://doi.org/10.4135/9781036231330.",
+    "changed": true
+  },
+  "events": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "catalog_search",
+      "message": "Searched all stored sources for \"research methods in computing, research design and methodology\"; 13 verified candidate(s). CATALOG SEARCH — CSPC_LIBRARY: 15 matching records; OPEN_ALEX: 26 matching records; OAPEN: 14 matching records; search truncated. 13 course-relevant candidates. Prioritize CSPC"
+    },
+    {
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "error": null
+}

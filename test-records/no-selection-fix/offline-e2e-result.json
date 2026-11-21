@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-11-21T19:12:15.995Z",
+  "head": "2db398137056e31d56e05c59438ffc2a10a2b772",
+  "instruction": "add reference citation for week 6-7 in the learning plan",
+  "selectedBookIds": [],
+  "week": "Weeks 6-7",
+  "weekGapDiscovery": {
+    "enabled": true,
+    "weeksAttempted": 1,
+    "candidatesAdded": 3,
+    "elapsedMs": 4069,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Weeks 6-7",
+        "topicSnippet": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into req",
+        "query": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+        "staged": [
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.48312839865684853
+          },
+          {
+            "bookId": "cmw8vnfjq04niiwseohvqy802",
+            "title": "Realworld evaluation",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.4738134726174763
+          },
+          {
+            "bookId": "cmu1poagp0c6lf18kcsys135p",
+            "title": "Case studies in needs assessment",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.517362506232412
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "verdict": "unsupported",
+            "reason": "quote_unverified"
+          },
+          {
+            "bookId": "cmw8vnfjq04niiwseohvqy802",
+            "title": "Realworld evaluation",
+            "verdict": "unsupported",
+            "reason": "The excerpt teaches program/project evaluation under budget, time, data and political constraints, not stakeholder needs assessment instruments, translating user needs into requirements, or critical appraisal of computing scholarly works."
+          },
+          {
+            "bookId": "cmu1poagp0c6lf18kcsys135p",
+            "title": "Case studies in needs assessment",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          }
+        ],
+        "notJudged": []
+      }
+    ]
+  },
+  "supportedBookIds": [
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "citations": [
+    "Russ-Eft et al. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+  ],
+  "status": "complete",
+  "gaps": [],
+  "selectedTitles": [
+    "Case studies in needs assessment"
+  ],
+  "control": {
+    "status": "unavailable",
+    "citations": [],
+    "supportedBookIds": []
+  }
+}

@@ -271,3 +271,91 @@ Fixture `updatedAt` and DB row were not modified by generation (no apply). The U
 ### Deploy + git invariant
 
 Code/tests commit `71775daa`, records/handoff commit recorded by the deploy verification artifact. Parent local `main` fast-forwarded to each commit before push; no history rewrite, no force push, no `ai_config`, no migrations. CI/CD deploys on `Agaseeyyy/main`; `test-records/evidence-slot-fix/DEPLOY-VERIFY.md` records feature = parent main = remote main = VPS HEAD and the pm2/health checks.
+
+## §77 — no-selection discovery fix (2026-11-22)
+
+Repo `syllabus-system-book-selection` (worktree of `syllabus-system`), base `2db39813`.
+DB `syllabus_catalog_prod_clone_20261103` (read-only offline; live calls created proposal
+records only on the TEST fixture `title_gate_fix_ita315_week67`). No apply, no user-draft
+write, no `ai_config`, no migrations. Full evidence: `test-records/no-selection-fix/`.
+
+### Root cause (verified, not re-derived)
+
+With no books selected the model's on-topic queries were rejected by the discovery
+subject gate (`catalog-search-tool.js:302-313`, floor 0.35) because the gate's vector set
+held only title+code+description and no anchored week topic line.
+`needs assessment user requirements evaluation criteria` scored **0.3429** (rejected at
+34%) and **0.5987** with the Week 6–7 topic line; *Case studies in needs assessment*
+(`cmu1poagp0c6lf18kcsys135p`) would have been discovery rank #2 at sim 0.7380. The model
+degraded to generic research-methods queries, chose Harris
+(`cmvy7u6ve0105hk8k2lispqdq`), and the evidence gate refused it (`catalog_title` /
+`title_not_explicit`) → 0 operations, `unsupported_selection`. `weekGapDiscovery` did not
+fire (no §66 event). Evidence: `test-records/no-selection-discovery/REPORT.md`,
+`test-records/no-selection-audit/REPORT.md`.
+
+### D — anchored week topics in the discovery gate
+
+`reference-gate-topics.js` (new) resolves the exact learning-plan row lines the evidence
+planner reads, anchors them to the course, and feeds them to every catalog `lookupBook`
+tool on the add path: `operation-run.js:242` (production v3 — the tool that actually ran),
+`update-run.js` (v2 pre-compute + model-facing), and `ai.service.js:1415-1432` (delegates
+to the shared helper). **The 0.35 subject floor, the 0.20 anchor floor and the compound
+floor are unchanged; no unanchored text is added.** The model still chooses from the
+returned candidates and the server still verifies. Live queries now pass; unrelated
+queries still score 0.21 and are rejected.
+
+### B — deterministic week-gap discovery for no-selection week adds
+
+The §66 `weekGapDiscovery` gate (`topic-citation-planner.js:1015`) now also fires for a
+no-selection, week-scoped add (`noSelectionWeekAdd`), guarded by `!exclusiveBooks`, empty
+`priorityBookIds`, empty selected web sources and named/scoped rows. It reuses the same
+`discoverCandidates`, §76 selector and judge: the first supported candidate for the
+requested week is installed only when the evidence gate passes. For this path only the
+ordering-dependent `sawCandidate` filter is relaxed (it runs before the normal phases
+loop); the final required-target set includes supported discoveries while preserving
+general readings. Kill switch, `WEEK_GAP_*` caps, `selectCitationSources` quotas/diversity
+and the `catalog_title` rule are untouched. An unsupported week stays honestly uncited.
+
+### Tests / gates
+
+- D unit (real captured embeddings): 6/6 — description-only 0.3429 rejected, anchored
+  line 0.6478 accepted with Case Studies at discovery rank #2, unrelated query rejected,
+  constants unchanged. Offline replay asserts 0.7380 sim at rank #2.
+- B unit: 5/5 new + 22 existing — supported candidate installed, unsupported week empty,
+  kill switch off, exclusive/selected books unaffected, no-flag byte-identical.
+- Offline E2E (`offline-e2e.cjs`, real planner + real production judge, catalog boundary
+  stubbed with the captured real pool): `supportedBookIds: [cmu1poagp…]`, one rendered
+  Case Studies citation in the Week 6–7 cell, no `unsupported_selection`; control week
+  uncited.
+- Focused 12 suites: 313 tests, 311 pass, **2 fail** — both in `final2-failures.txt`
+  → zero new. FULL backend: 1810 tests, 1765 pass, 38 fail, 7 skipped; failure-name diff
+  vs `test-records/retest-r12/final2-failures.txt`: zero new / zero missing. Eslint on
+  changed files: 6 errors, all pre-existing on HEAD → zero new.
+
+### Live no-selection proof (3/3 runs, fixture only)
+
+Exact prompt `add reference citation for week 6-7 in the learning plan`, no books selected.
+
+| Run | Job / Proposal | Result |
+|---|---|---|
+| L1 | `b069045d788051e96a8b0808` / `prop_88b1709eb14164ad58139a40` | `done`, 1 verified operation, Week 6–7 `"" → Russ-Eft/Sleezer 2020, <em>Case studies in needs assessment</em>, SAGE`; no `unsupported_selection`; §66 week-gap fired (1 week, 3 candidates replayed). |
+| L2 | `ae65d26ebb1d5f9b57f328e8` / `prop_140827108a7e656f72afe7dc` | `done`, 1 verified operation, Week 6–7 `"" → Dane 2023, <em>Evaluating research</em>, SAGE`; no `unsupported_selection`; §66 fired. |
+| L3 | `d1b28d52cbc48557b6fff1ea` / `prop_92573f1c814a7cda8d1fec1e` | control `week 10`: no §66 event / no deterministic forced citation; model itself attached a real Oates et al. 2022 book accepted by the gate. No fabrication. |
+
+### Remaining gap
+
+*Case studies* covers only subtopic 1 (needs assessment). Full-week treatment of
+requirements/evaluation criteria, computing scholarly-work appraisal and critical
+appraisal still needs catalog records with genuine chapter-level evidence. Judge variance
+is real: L1 selected Case Studies, L2 selected Evaluating research (accepted live by the
+production judge in that session); both are verified, evidence-gated catalog citations,
+never an instructor override. L3 produced a model-chosen citation for a CARE week rather
+than an empty cell — no deterministic force and no fabrication, but not an empty-cell
+control. Do not present any of these as full-week coverage.
+
+### Deploy + git invariant
+
+Code/tests commit and records/handoff commit are recorded in
+`test-records/no-selection-fix/DEPLOY-VERIFY.md`. Parent local `main` fast-forwarded to
+each commit before push; no history rewrite, no force push, feature = parent main = remote
+`Agaseeyyy/main` = VPS HEAD; pm2 `syllabus-system` ONLINE, healthz 200, frontend 200.

@@ -1,0 +1,2 @@
+full generation starts references after plan without waiting for assessment; exhausted errors are not repeated
+full outline and assessment drafting consume the same completed scheduled blocks

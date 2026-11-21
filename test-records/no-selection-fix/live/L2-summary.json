@@ -1,0 +1,230 @@
+{
+  "caseId": "L2",
+  "jobId": "ae65d26ebb1d5f9b57f328e8",
+  "requestId": "L2-noselect-77-1795288472985",
+  "terminal": "done",
+  "reasonCode": null,
+  "durationMs": 25196,
+  "polls": 17,
+  "mode": "full",
+  "instruction": "add reference citation for week 6-7 in the learning plan",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "baseUpdatedAt": "2026-11-21T22:49:43.385Z",
+  "standardsRevision": "97d988d2784be4f093c6f35c222f8c486b183fb37fa5ab381bdb3c0e412272fb",
+  "proposalId": "prop_140827108a7e656f72afe7dc",
+  "proposalStatus": "PROPOSED",
+  "clarification": null,
+  "clarificationKind": null,
+  "clarificationPrompt": null,
+  "groupCount": 1,
+  "group": {
+    "id": "group_1",
+    "targetSection": "learning_plan",
+    "operation": "REFINE",
+    "operations": [
+      {
+        "id": "op_ee83b1e6-02e3-4f10-abe2-66ec7096ef1b",
+        "kind": "insert_text",
+        "targetId": "target_edd14dcce2f632e5c4fc9578e1afea6f",
+        "instruction": "Add one verified reference citation relevant to stakeholder needs assessment and the evaluation/critical appraisal of published scholarly works in computing to the References cell for Weeks 6–7. Select one available verified catalog record; do not invent bibliographic details. Preserve the existing empty state of other cells and all other rows.",
+        "dependsOn": [],
+        "location": {
+          "id": "op_ee83b1e6-02e3-4f10-abe2-66ec7096ef1b",
+          "before": {
+            "rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+            "field": "references",
+            "path": []
+          },
+          "after": {
+            "rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+            "field": "references",
+            "path": []
+          }
+        }
+      }
+    ],
+    "referenceEvidence": [
+      {
+        "title": "Evaluating research",
+        "refId": "Bc1859568b29cf4cb1540c297c955a4831f86ce6fd108c00552cefb18cad92344",
+        "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+        "sourceTags": [
+          "CSPC_LIBRARY"
+        ],
+        "citation": "Dane, Francis C. 2023. Evaluating research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283.",
+        "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283",
+        "isKoha": true,
+        "year": 2023,
+        "operationId": "op_ee83b1e6-02e3-4f10-abe2-66ec7096ef1b",
+        "sourceType": "catalog",
+        "renderedCitation": "Dane, Francis C. 2023. Evaluating research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283."
+      }
+    ],
+    "referenceMapping": [
+      {
+        "contractVersion": 5,
+        "sourceMembership": "weekly",
+        "rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+        "rowIndex": 3,
+        "topicField": "content_area",
+        "topicHash": "c9f0a60fae8f8fbbf5432542",
+        "topicText": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "classification": "instructional",
+        "topics": [
+          {
+            "id": "t1",
+            "text": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+            "hash": "c9f0a60fae8f8fbbf5432542",
+            "components": [
+              {
+                "id": "t1:c1",
+                "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+                "inherited": false
+              }
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "cmu1m3l4n05akf18klfmhrm7n",
+            "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+            "citationId": "b:29283",
+            "title": "Evaluating research",
+            "identityFingerprint": "b618341740d1d827f75b62a7",
+            "role": "credited",
+            "campus": true,
+            "inBibliography": false
+          }
+        ],
+        "evidence": [
+          {
+            "evidenceId": "t_cmu1m3l4n05akf18klfmhrm7n",
+            "sourceId": "cmu1m3l4n05akf18klfmhrm7n",
+            "basis": "catalog_title",
+            "contentHash": "03f41d78238d4f6e1bf814b2",
+            "text": "Evaluating research: methodology for people who need to read research",
+            "locator": "title"
+          }
+        ],
+        "assignments": [
+          {
+            "componentId": "t1:c1",
+            "sourceId": "cmu1m3l4n05akf18klfmhrm7n",
+            "evidenceId": "t_cmu1m3l4n05akf18klfmhrm7n",
+            "basis": "catalog_title",
+            "method": "semantic_judgment",
+            "quote": "Evaluating research: methodology for people who need to read research"
+          }
+        ],
+        "gaps": [],
+        "status": "complete",
+        "citationCellHash": "928e55dcd8ebbd0c77557adb",
+        "renderedCitations": [
+          "Dane, Francis C. 2023. Evaluating research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283."
+        ],
+        "renderedCell": "Dane, Francis C. 2023. <em>Evaluating research</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283.",
+        "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+        "courseContextHash": "dc19481c810b4878137be017",
+        "citationPolicy": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": [],
+          "writableBibliographyKeys": []
+        },
+        "retrievalStatus": {
+          "pathsCompleted": 1,
+          "truncated": false,
+          "unavailable": false
+        },
+        "suitableReadings": [
+          {
+            "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "identityFingerprint": "c9f5aa38139cf7fded794aeb",
+            "componentId": "t1:c1",
+            "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+            "verdict": "not_suitable",
+            "evidence": {
+              "basis": "catalog_title",
+              "text": "Researching information systems and computing\nIntroduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- Philosophical paradigms - positivism -- Alternative philosophical paradigms -- Presentations of the research.",
+              "locator": "title+tableOfContents[0]",
+              "contentHash": "9e2a7b7aef93ddcb5f57b950"
+            },
+            "reason": "reviewed as different instructional meaning: Catalog title/contents list research methods chapters (literature review, surveys, etc.) but no needs assessment techniques, translating user needs into requirements, or critical appraisal of computing works. Adjacent research-process topics only; no substantive treatment of the scheduled scope."
+          },
+          {
+            "sourceId": "cmu1p9hez0bhkf18kwi7opz92",
+            "title": "Introduction to research in the health sciences",
+            "identityFingerprint": "d1797014ba4a3e96b2dcd105",
+            "componentId": "t1:c1",
+            "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+            "verdict": "not_suitable",
+            "evidence": {
+              "basis": "catalog_contents",
+              "text": "I: Methodological foundations of health research -- Foundations of health research -- Quantitative and qualitative methods -- The research process -- II: Research planning -- The formulation of research questions -- Sampling methods and external validity -- Ethics -- III: Research designs -- Experimental designs and randomized controlled trials -- Surveys and quasi-experimental designs -- Qualitative research -- IV: Data collection -- Questionnaires and survey design -- Mixed methods -- Interviewing techniques -- Measurement and observation -- V: Descriptive statistics -- Organization and pres",
+              "locator": "tableOfContents[0]+description:0",
+              "contentHash": "24fe0e9b4b69268046d48d45"
+            },
+            "reason": "reviewed as different instructional meaning: Health-sciences catalog lists 'Critical evaluation of published research,' an adjacent appraisal topic, but no needs assessment techniques, user-needs-to-requirements translation, or computing-specific scholarly evaluation. Only related appraisal coverage, not the scheduled scope."
+          }
+        ]
+      }
+    ],
+    "weekGapDiscovery": null,
+    "citationDiagnostics": null
+  },
+  "targetWeek": {
+    "time_frame": "Weeks 6-7",
+    "references_before": "",
+    "references_after": "Dane, Francis C. 2023. <em>Evaluating research</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283.",
+    "changed": true
+  },
+  "events": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "catalog_search",
+      "message": "Searched all stored sources for \"stakeholder needs assessment and critical appraisal of published scholarly works in computing research\"; 10 verified candidate(s). CATALOG SEARCH — CSPC_LIBRARY: 15 matching records; OPEN_ALEX: 17 matching records; OAPEN: 12 matching records; search truncated. 10 cou"
+    },
+    {
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 3 top-ranked candidate(s) replayed through the existing reviewer in 3523ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 3771ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 4 evidence pair(s). Assessment calls: 3/32; elapsed 4s/240s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "error": null
+}

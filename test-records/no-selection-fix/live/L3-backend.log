@@ -1,0 +1,28 @@
+[0mGET /api/v1/syllabus/title_gate_fix_ita315_week67 [32m200 [0m70.287 ms - 155185[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m99.859 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m16.244 ms - 316[0m
+[llm-client] ttfb=690ms
+[ai.service] plan scope {"strategy":"operations","coverage":"targets","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m7.373 ms - 316[0m
+[llm-client] ttfb=1288ms
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m12.884 ms - 595[0m
+[llm-client] ttfb=1438ms
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m6.084 ms - 595[0m
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m9.813 ms - 595[0m
+[llm-client] ttfb=1392ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m6.497 ms - 595[0m
+[llm-client] ttfb=980ms
+[ai/catalog-tool] subject gate dropped 1 draft topic line(s) that do not match the course subject
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m45.682 ms - 595[0m
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m8.958 ms - 595[0m
+[llm-client] ttfb=1051ms
+[llm-client] ttfb=795ms
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m12.929 ms - 595[0m
+[ai/references] course relevance excluded 33/46 catalog candidates
+[llm-client] ttfb=1231ms
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m10.606 ms - 1084[0m
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m202 [0m6.806 ms - 1084[0m
+[0mGET /api/v1/ai/generate-syllabus/d1b28d52cbc48557b6fff1ea [32m200 [0m4.383 ms - 54564[0m

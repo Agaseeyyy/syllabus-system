@@ -1,0 +1,542 @@
+{
+  "query": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+  "caseStudiesIndex": 0,
+  "candidates": [
+    {
+      "rank": 1,
+      "id": "cmu1poagp0c6lf18kcsys135p",
+      "similarity": 0.517362506232412,
+      "title": "Case studies in needs assessment",
+      "subtitle": null,
+      "description": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities. This book invites both novice and seasoned analysts to look over the shoulders of practitioners, to examine needs assessment practice in action, to grasp the real-world issues that arise, and to understand a variety of needs assessment strategies and challenges. Each case in this book examines the implementation of needs assessment in a specific situation, bridging needs assessment theories and actual practice. The book is organized around five major approaches: knowledge and skill assessment, job and task analysis, competency assessment, strategic needs assessment, and complex needs assessment. The last chapter summarizes lessons learned from all the case studies: it describes the insights and tricks of the trade that Darlene Russ-Eft and Catherine Sleezer gained from commissioning and reviewing these cases.\n\nTable of Contents:\nIntroduction -- Transitioning from traditional to digital: a knowledge and skills needs assessment for a community orchestra context -- A needs assessment of online core courses for student learning in higher education -- A needs assessment for a Professional Association's Certificate Program -- A public legal education and information strategy: advancing cybersecurity and counterterrorism processes -- Paws-A-Tive Pals: Assessing the needs of a therapy dog organization -- Small business enrichment training needs assessment -- Enterprise-wide job task analysis in a large organization -- Assessing needs for a PhD study program in Human Resource Development and Organization Development: a case study focused on quality development in an outcome-based education approach -- Comprehensive needs assessment and asset/capacity building: the case of the Westington Schools -- A strategic multiyear needs assessment: leadership development for a global firm -- Needs assessment in rural communities -- Assessing needs of a community college: a mixed methods case study -- Needs assessment for employee empowerment in a large multinational: a case study -- Diverse students'needs assessment case study -- Spending other people's money responsibly and strategically: using needs assessment in philanthropy -- Case study of a Total Rewards Association's Needs Assessment -- Needs assessment at FMP consulting -- Readiness for integrating behavioral health and primary care: application of the R=MC² framework -- Faculty and student perceptions of university course evaluations -- Orchid candy company.\n\nSubjects: Needs assessment\n\nIncludes bibliographical references.",
+      "publishYear": 2020,
+      "publisher": "SAGE",
+      "isbn10": null,
+      "isbn13": "9781544342337",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734"
+      ],
+      "rawData": {
+        "itemId": 36016,
+        "barcode": "025938",
+        "edition": null,
+        "library": "Main Library",
+        "biblioId": "11734",
+        "location": "Circulation Section",
+        "subjects": [
+          "Needs assessment"
+        ],
+        "callnumber": "CIR 658.4012 C266 2020",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Introduction -- Transitioning from traditional to digital: a knowledge and skills needs assessment for a community orchestra context -- A needs assessment of online core courses for student learning in higher education -- A needs assessment for a Professional Association's Certificate Program -- A public legal education and information strategy: advancing cybersecurity and counterterrorism processes -- Paws-A-Tive Pals: Assessing the needs of a therapy dog organization -- Small business enrichment training needs assessment -- Enterprise-wide job task analysis in a large organization -- Assessing needs for a PhD study program in Human Resource Development and Organization Development: a case study focused on quality development in an outcome-based education approach -- Comprehensive needs assessment and asset/capacity building: the case of the Westington Schools -- A strategic multiyear needs assessment: leadership development for a global firm -- Needs assessment in rural communities -- Assessing needs of a community college: a mixed methods case study -- Needs assessment for employee empowerment in a large multinational: a case study -- Diverse students'needs assessment case study -- Spending other people's money responsibly and strategically: using needs assessment in philanthropy -- Case study of a Total Rewards Association's Needs Assessment -- Needs assessment at FMP consulting -- Readiness for integrating behavioral health and primary care: application of the R=MC² framework -- Faculty and student perceptions of university course evaluations -- Orchid candy company."
+        ],
+        "publicationPlace": "Los Angeles, Califorrnia",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Russ-Eft, Darlene F"
+        },
+        {
+          "name": "Sleezer, Catherine M"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "id": "cmu1m3l4n05akf18klfmhrm7n",
+      "similarity": 0.5081745244420642,
+      "title": "Evaluating research",
+      "subtitle": "methodology for people who need to read research",
+      "description": "Previous edition: published as by Francis C. Dane, 2011.",
+      "publishYear": 2023,
+      "publisher": "SAGE",
+      "isbn10": null,
+      "isbn13": "9781544396439",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283"
+      ],
+      "rawData": {
+        "itemId": 42009,
+        "barcode": "029332",
+        "edition": "Third edition",
+        "library": "Main Library",
+        "biblioId": "29283",
+        "location": "Circulation Section",
+        "subjects": [
+          "Research",
+          "Recherche"
+        ],
+        "callnumber": "CIR 001.4 D198e 2023",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Introduction -- The scientific approach -- Reading and research report -- Accessing research -- Sampling -- Measurement -- Experimental research -- Nonexperimental research -- Survey research -- Qualitative research -- Conceptual overview of statistical analyses."
+        ],
+        "publicationPlace": "Los Angeles",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Dane, Francis C"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "id": "cmu1j2g6301ad9g8kken2wrib",
+      "similarity": 0.5061618104366841,
+      "title": "How to write and publish a scientific paper",
+      "subtitle": null,
+      "description": "\"Thoroughly updated throughout, this classic, practical text on how to write and publish a scientific paper takes its own advice to be \"as clear and simple as possible\"--\n\n\"\"The purpose of scientific writing,\" according to Barbara Gastel and Robert A. Day, \"is to communicate new scientific findings. Science is simply too important to be communicated in anything other than words of certain meaning.\"\nThis clear, beautifully written, and often funny text is a must-have for anyone who needs to communicate scientific information, whether they're writing for a professor, other scientists, or the general public. The thoughtfully revised 9th edition retains the most important material-including preparing text and graphics, publishing papers and other types of writing, and plenty of information on writing style-while adding up-to-date advice on copyright, presenting online, identifying authors, creating visual abstracts, and writing in English as a non-native language.\nA set of valuable appendixes provide ready reference, including words and expressions to avoid, SI prefixes, a list of helpful websites, and a glossary. Students and working scientists will want to keep How to Write and Publish a Scientific Paper at their desks and refer to it at every stage of writing and publication\"--\n\nTable of Contents:\nPart I: Some preliminaries -- What is scientific writing? -- Historical perspectives -- Approaching a writing project -- What is a scientific paper? -- Ethics in scientific publishing -- Where to submit your manuscript -- Part II: Preparing the text -- How to prepare the title -- How to list the authors and addresses -- How to prepare the abstract -- How to write the introduction -- How to write the materials and methods section -- How to write the results -- How to write the discussion -- How to state the acknowledgements -- How to cite the references -- Part III: Preparing the tables and figures -- How to design effective tables -- How to prepare effective graphs -- How to prepare effective photographs -- Part IV: Publishing the paper -- Rights and permissions -- How to submit the manuscript -- The review process (how to deal with editors) -- The publishing process (how to deal with proofs)-and after publication -- Part V: Doing other writing for publication -- How to write a review paper -- How to write opinion (letters to the editor, editorials, book reviews, and essays) -- How to write a book chapter or a book -- How to write for the public -- Part VI: Conferences communications -- How to present a paper orally -- How to prepare a poster -- How to write a conference report -- Part VII: Scientific style -- Use and misuse of English -- Avoiding jargon -- How and when to use abbreviations -- Writing clearly across cultures and media -- How to write science in English as a foreign language -- Part VIII: Other topics in scientific communication -- How to write a thesis -- How to prepare a curriculum vitae, cover letter, and personal statement -- How to prepare grant proposals and progress reports -- How to write a recommendation letter-and how to ask for one -- How to work with the media -- How to provide peer review -- How to edit your own work -- How to seek a scientific-communication career.\n\nSubjects: Technical writing, LANGUAGE ARTS & DISCIPLINES / Publishers & Publishing Industry, SCIENCE / Research & Methodology\n\nIncludes bibliographical references and index.",
+      "publishYear": 2022,
+      "publisher": "Greenwood",
+      "isbn10": null,
+      "isbn13": "9781440878848",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31952"
+      ],
+      "rawData": {
+        "itemId": 46074,
+        "barcode": "031405",
+        "edition": "Ninth edition",
+        "library": "Main Library",
+        "biblioId": "31952",
+        "location": "Circulation Section",
+        "subjects": [
+          "Technical writing",
+          "LANGUAGE ARTS & DISCIPLINES / Publishers & Publishing Industry",
+          "SCIENCE / Research & Methodology"
+        ],
+        "callnumber": "CIR 808.0666 G218h 2022",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Part I: Some preliminaries -- What is scientific writing? -- Historical perspectives -- Approaching a writing project -- What is a scientific paper? -- Ethics in scientific publishing -- Where to submit your manuscript -- Part II: Preparing the text -- How to prepare the title -- How to list the authors and addresses -- How to prepare the abstract -- How to write the introduction -- How to write the materials and methods section -- How to write the results -- How to write the discussion -- How to state the acknowledgements -- How to cite the references -- Part III: Preparing the tables and figures -- How to design effective tables -- How to prepare effective graphs -- How to prepare effective photographs -- Part IV: Publishing the paper -- Rights and permissions -- How to submit the manuscript -- The review process (how to deal with editors) -- The publishing process (how to deal with proofs)-and after publication -- Part V: Doing other writing for publication -- How to write a review paper -- How to write opinion (letters to the editor, editorials, book reviews, and essays) -- How to write a book chapter or a book -- How to write for the public -- Part VI: Conferences communications -- How to present a paper orally -- How to prepare a poster -- How to write a conference report -- Part VII: Scientific style -- Use and misuse of English -- Avoiding jargon -- How and when to use abbreviations -- Writing clearly across cultures and media -- How to write science in English as a foreign language -- Part VIII: Other topics in scientific communication -- How to write a thesis -- How to prepare a curriculum vitae, cover letter, and personal statement -- How to prepare grant proposals and progress reports -- How to write a recommendation letter-and how to ask for one -- How to work with the media -- How to provide peer review -- How to edit your own work -- How to seek a scientific-communication career."
+        ],
+        "publicationPlace": "Santa Barbara, California",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Gastel, Barbara"
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "id": "cmu1lmb9l03rif18kb1yxb4v1",
+      "similarity": 0.4849654138088261,
+      "title": "Designing and evaluation of research in library",
+      "subtitle": null,
+      "description": "Table of Contents:\nNetworking of libraries and resource sharing -- Data used in library systems -- Trends in library research -- Selection and evaluation of digital research -- Commitment of the researcher.\n\nSubjects: Libraries, Library science, Information science\n\nIncludes bibliographical references and index.",
+      "publishYear": 2022,
+      "publisher": "ABD Publishers",
+      "isbn10": null,
+      "isbn13": "9788183768887",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29832"
+      ],
+      "rawData": {
+        "itemId": 43094,
+        "barcode": "029815",
+        "edition": null,
+        "library": "Main Library",
+        "biblioId": "29832",
+        "location": "Circulation Section",
+        "subjects": [
+          "Libraries",
+          "Library science",
+          "Information science"
+        ],
+        "callnumber": "CIR 020.721 Si649d 2022",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Networking of libraries and resource sharing -- Data used in library systems -- Trends in library research -- Selection and evaluation of digital research -- Commitment of the researcher."
+        ],
+        "publicationPlace": "Jaipur, India",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Sinha, M. M"
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "id": "cmtj8mrqa00d65v8kts6wqudx",
+      "similarity": 0.4837047179097411,
+      "title": "How to write a research paper",
+      "subtitle": "a handbook for international students",
+      "description": "\"In the last two decades, we have seen growing emphasis on research at the postgraduate level. Through years of teaching research at the master and PhD level, we found students have trouble writing an academic paper. The books published on research methods do not put students inside the research processes as research reporters. In fact, they help classroom teachers to become better consumers of research studies (Brown, 1988).Students read different books on research methods that provide them information at the theoretical level. Yet, most of the students need to write for different purposes. What it comes at the practical phase, writing turns out to be a demanding task for students. This book aims to provide to learn a sense of research by involving them in the practical test. To this end, the book was designed in two parts. Part one provides key concepts in writing an academic paper, to that general end, part one has been organized at six specific objectives: To familiarize students with different science citation indexes (SCls), journal impacts, citation databases scholar metrics, and predatory publishers; To illustrate a feel of what writing an academic paper is like by providing information about journals submitting a paper, types of journals, and typical workflow of manuscript from submission to publication; To provide the most notable changes in APA manual seventh edition; To offer how to write a research report by providing details of how to write title, abstract, introduction, method, result, discussion, and references; To give samples of different qualitative data analysis by providing a various classification of parametric and non-parametric statistics; and, To show the process of data analysis in qualitative research by familiarizing students with common qualitative research approaches, designs, sampling techniques, data collection, and types of data analysis.\nThe second part provides the main research methodology research questions. We wrote this section in question and answer (Q and A) format. This section aims to provide our intended readership, including postgraduate students, and researchers with a source read which they can acquire immediate experience. The key feature of Q and A items is that they have been posted by ResearchGate members, who are established university professors, postgraduate students, or PhD candidates studying one of the majors in applied linguistics of different universities all over the world. Notably, the ResearchGate is a social networking site for researchers and scholars, which provides intellectual areas for scientific interaction. Thus, Q and A items provided in Part 2 seem to shed light on our readership with various topics posed by the members. This section will strengthen the critical thinking skills of postgraduate students about how to answer the question. We hope that reading this book helps our intended readership to maximize their academic potential. We also hope all readers find this book a practical and easy-to-use guide for writing an academic paper\"-- Back cover.\n\nTable of Contents:\nBasic issues in writing a research paper -- Science citation index -- Key concepts in writing academic papers -- APA manual 7th edition: the most notable changes -- How to write a research report -- Quantitative data analysis -- Qualitative data analysis -- Research methodology questions in applied linguistics -- Research methodology question.\n\nSubjects: Academic writing, Report writing, Dissertations, Academic\n\nIncludes bibliographical references and index.",
+      "publishYear": 2022,
+      "publisher": "Society Publishing,",
+      "isbn10": null,
+      "isbn13": "9781774690789",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32843"
+      ],
+      "rawData": {
+        "itemId": 47291,
+        "barcode": "032080",
+        "edition": null,
+        "library": "Main Library",
+        "biblioId": "32843",
+        "location": "Circulation Section",
+        "subjects": [
+          "Academic writing",
+          "Report writing",
+          "Dissertations, Academic"
+        ],
+        "callnumber": "CIR 808.066378 B239h 2022",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Basic issues in writing a research paper -- Science citation index -- Key concepts in writing academic papers -- APA manual 7th edition: the most notable changes -- How to write a research report -- Quantitative data analysis -- Qualitative data analysis -- Research methodology questions in applied linguistics -- Research methodology question."
+        ],
+        "publicationPlace": "Burlington, Ontario :",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Barjesteh, Hamed"
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "id": "cmu1l8hb902zuf18kkqey5d7g",
+      "similarity": 0.48312839865684853,
+      "title": "Researching information systems and computing",
+      "subtitle": null,
+      "description": "\"Written specifically for information systems (IS) and computing students and providing everything they need to know about executing a research project, this textbook introduces key quantitative and qualitative research methods, makes sense of underlying philosophies, and helps readers navigate and assess existing academic papers. Packed with examples from the IS and computing disciplines, definitions, evaluation guides and further reading suggestions, this fully updated second edition supports students of all levels in bridging the gap between theory and practice.\" -- Back cover\n\nTable of Contents:\nIntroduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- Philosophical paradigms - positivism -- Alternative philosophical paradigms -- Presentations of the research.\n\nSubjects: Management information systems, Information technology, Computer science, Research\n\nIncludes bibliographical references and index.",
+      "publishYear": 2022,
+      "publisher": "SAGE",
+      "isbn10": null,
+      "isbn13": "9781529732696",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748"
+      ],
+      "rawData": {
+        "itemId": 42960,
+        "barcode": "029686",
+        "edition": "Second edition",
+        "library": "Main Library",
+        "biblioId": "29748",
+        "location": "Circulation Section",
+        "subjects": [
+          "Management information systems",
+          "Information technology",
+          "Computer science",
+          "Research"
+        ],
+        "callnumber": "CIR 004.072 Oa8r 2022",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- Philosophical paradigms - positivism -- Alternative philosophical paradigms -- Presentations of the research."
+        ],
+        "publicationPlace": "Los Angeles",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Oates, Briony J"
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "id": "cmtj8eg1o000t5v8khgvkzt56",
+      "similarity": 0.47867542251055517,
+      "title": "Successful grant writing",
+      "subtitle": "strategies for health and human service professionals",
+      "description": "\"This edition presents the fundamental principles for effectively securing funds. The book describes an approach to thinking about and engaging in grant writing and the necessary vocabulary and knowledge to effectively read a funding opportunity, determine its appropriateness to pursue vis-à-vis your ideas and level of professional development, and the processes for applying for funding. This edition also includes expanded coverage of key areas such as how to write an effective aims page, considerations for specific types of study designs, how to write a compelling literature review\"--\n\nTable of Contents:\nWhy Write a Grant? -- Becoming Familiar with Funding Sources -- Developing Your Ideas for Funding -- Infrastructure to Support Grantsmanship -- Everyone Needs a Mentor -- Strategies for Effective Writing -- Overview of Common Sections of Proposals -- Heart of the Matter : The AIMS -- Background and Significance -- The Approach -- Concept Papers, Pilot Studies, and Supporting Documentation -- Common Pitfalls in Proposals -- Budget Basics -- Putting It All Together to Create a Budget -- Technical Considerations in Budget Development -- Four Project Structures -- Understanding the Process of Collaboration -- Collaborating for Team Science -- Learning about your Institution -- Electronic Considerations -- Understanding the Review Process -- Responding to the Proposal Review -- Welcome to the World of Post-Award -- Building a Program of Research -- A Case Study : Putting it All Together.\n\nSubjects: Research Support as Topic, Writing, Biomedical Research\n\nIncludes bibliographical references and index.",
+      "publishYear": 2021,
+      "publisher": "Springer Publishing Company",
+      "isbn10": null,
+      "isbn13": "9780826148032",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33054"
+      ],
+      "rawData": {
+        "itemId": 47526,
+        "barcode": "032319",
+        "edition": "Fifth edition",
+        "library": "Main Library",
+        "biblioId": "33054",
+        "location": "Graduate School Library",
+        "subjects": [
+          "Research Support as Topic",
+          "Writing",
+          "Biomedical Research"
+        ],
+        "callnumber": "GRD 361.00681 G447s 2021",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Part I: Getting started -- Why write a grant? -- Becoming familiar with funding sources -- Developing your ideas for funding -- Infrastructure to support grantsmanship -- Everyone needs a mentor -- Part II: Writing a competitive grant application -- Strategies for effective writing -- Overview of common sections of proposals -- Heart of the matter: the AIMS -- Background and significance -- The approach -- Concept papers, pilot studies, and supporting documentation -- Common pitfalls in proposals -- Part III: Preparing a budget -- Budget basics -- Putting it all together to create a budget -- Technical considerations in budget development -- Part IV: Models for proposal development -- Four project structures -- Understanding the process of collaboration -- Collaborating for team science -- Part V: Submitting the proposal -- Learning about your Institution -- Electronic considerations -- Part VI: Life after a grant submission -- Understanding the review process -- Responding to the proposal review -- Part VII: Strategies for managing a grant award -- Welcome to the world of post-award -- Building a program of research -- A case Study: putting it all together."
+        ],
+        "publicationPlace": "New York, NY",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Gitlin, Laura N"
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "id": "cmw8vnfjq04niiwseohvqy802",
+      "similarity": 0.4738134726174763,
+      "title": "Realworld evaluation",
+      "subtitle": "working under budget, time, data, and political constraints",
+      "description": "Table of Contents:\nOverview: realworld evaluation and the contexts in which it is used -- First clarify the purpose: Not enough money: addressing budget constraints  -- Critical information is missing or difficult to collect: addressing data constraints -- Political constraints -- Strengthening the evaluation design and the validity of the conclusions -- Making it usefull: helping clients and other stakeholders utilize the evaluation -- Standards and ethics -- Theory-based evaluation and theory change -- Evaluation designs: the rwe strategy for selecting the appropriate evaluation design to respond to the purpose and the context of each evaluation -- Quantitative evaluation methods -- Qualitative evaluation methods -- Mixed-method evaluation -- Sampling strategies for realworld evaluation -- Evaluating complex projects, programs, and policies -- Gender evaluation: integrating gender analysis into evaluations -- Evaluation in the age of big data -- Managing evaluations -- The road ahead.\n\nSubjects: Evaluation research (Social action programs), Economic development projects\n\nIncludes bibliographical references and index.",
+      "publishYear": 2020,
+      "publisher": "SAGE",
+      "isbn10": null,
+      "isbn13": "9781544318783",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26538"
+      ],
+      "rawData": {
+        "itemId": 36550,
+        "barcode": "026352",
+        "edition": "Third edition",
+        "library": "Main Library",
+        "biblioId": "26538",
+        "location": "Graduate School Library",
+        "subjects": [
+          "Evaluation research (Social action programs)",
+          "Economic development projects"
+        ],
+        "callnumber": "GRD 001.4 B219r 2020",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Overview: realworld evaluation and the contexts in which it is used -- First clarify the purpose: Not enough money: addressing budget constraints  -- Critical information is missing or difficult to collect: addressing data constraints -- Political constraints -- Strengthening the evaluation design and the validity of the conclusions -- Making it usefull: helping clients and other stakeholders utilize the evaluation -- Standards and ethics -- Theory-based evaluation and theory change -- Evaluation designs: the rwe strategy for selecting the appropriate evaluation design to respond to the purpose and the context of each evaluation -- Quantitative evaluation methods -- Qualitative evaluation methods -- Mixed-method evaluation -- Sampling strategies for realworld evaluation -- Evaluating complex projects, programs, and policies -- Gender evaluation: integrating gender analysis into evaluations -- Evaluation in the age of big data -- Managing evaluations -- The road ahead."
+        ],
+        "publicationPlace": "Thousand Oaks, California",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Bamberger, Michael"
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "id": "cmw8g5inz00k4jmse42rccmco",
+      "similarity": 0.472899286323744,
+      "title": "Research design and methods",
+      "subtitle": "an applied guide for the scholar-practitioner",
+      "description": "Table of Contents:\nIntroduction to research -- Philosophical foundations and the role of theory in research -- Conceptual and theoretical frameworks in research -- Quantitative research design -- Quantitative analysis -- Qualitative research design -- Qualitative analysis -- Mixed methods designs and approaches -- Mixed methods analysis -- Interviewing essentials for new researchers -- Survey research -- Quality considerations -- Ethical considerations -- Phenomenology -- Grounded theory -- Case study research -- Program evaluation -- Action research -- Critiquing and synthesizing the literature -- Writing the research proposal -- Disseminating research: cultivating a healthy dissemination attitude among new scholars.\n\nSubjects: Research, Social sciences\n\nIncludes bibliographical references and index.",
+      "publishYear": 2020,
+      "publisher": "SAGE Publications",
+      "isbn10": null,
+      "isbn13": "9781544342382",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26686"
+      ],
+      "rawData": {
+        "itemId": 36806,
+        "barcode": "026524",
+        "library": "Main Library",
+        "biblioId": "26686",
+        "location": "Circulation Section",
+        "subjects": [
+          "Research",
+          "Social sciences"
+        ],
+        "callnumber": "CIR 001.42 R311 2020",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Introduction to research -- Philosophical foundations and the role of theory in research -- Conceptual and theoretical frameworks in research -- Quantitative research design -- Quantitative analysis -- Qualitative research design -- Qualitative analysis -- Mixed methods designs and approaches -- Mixed methods analysis -- Interviewing essentials for new researchers -- Survey research -- Quality considerations -- Ethical considerations -- Phenomenology -- Grounded theory -- Case study research -- Program evaluation -- Action research -- Critiquing and synthesizing the literature -- Writing the research proposal -- Disseminating research: cultivating a healthy dissemination attitude among new scholars."
+        ],
+        "publicationPlace": "Thousand Oaks, California :",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Burkholder, Gary J.,"
+        },
+        {
+          "name": "Cox, Kimberley A.,"
+        },
+        {
+          "name": "Crawford, Linda M"
+        },
+        {
+          "name": "Hitchcock, John H"
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "id": "cmu1n09mr06xmf18kqjwycumi",
+      "similarity": 0.46201310014569885,
+      "title": "Project management essentials",
+      "subtitle": null,
+      "description": "Table of Contents:\nIntroduction to project management -- Selecting and initiating a project -- Engaging your team and other stakeholders -- Determining what your project will deliver -- Project scheduling -- Budgeting and baselining your project -- Directing project performance.\n\nSubjects: Project management\n\nIncludes bibliographical references and index.",
+      "publishYear": 2019,
+      "publisher": "Business Expert Press",
+      "isbn10": null,
+      "isbn13": "9781948976398",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25788"
+      ],
+      "rawData": {
+        "itemId": 40234,
+        "barcode": "028662",
+        "edition": "Second edition",
+        "library": "Main Library",
+        "biblioId": "25788",
+        "location": "Engineering Section",
+        "subjects": [
+          "Project management"
+        ],
+        "callnumber": "ENG 658.4 W462p 2019",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Introduction to project management -- Selecting and initiating a project -- Engaging your team and other stakeholders -- Determining what your project will deliver -- Project scheduling -- Budgeting and baselining your project -- Directing project performance."
+        ],
+        "publicationPlace": "New York, NY",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Wells, Kathryn N"
+        },
+        {
+          "name": "Kloppenborg, Timothy J"
+        }
+      ]
+    },
+    {
+      "rank": 11,
+      "id": "cmvo8xrye00rir38ksm6ugaa4",
+      "similarity": 0.460773917390478,
+      "title": "How to design studies and write research proposals",
+      "subtitle": null,
+      "description": "\"If you’re writing a research proposal for the first time, this is the book for you. It’s the only text on the market that guides you through the entire process, from designing a research study to submitting a successful proposal. It covers everything from formulating the research question to selecting the research methodology, collecting data, and navigating ethics, all supported with plenty of practical tips, real life examples and checklists for honing your proposal. How to Design Studies and Write Research Proposals is written by nursing research expert Professor Kader Parahoo, whose work is loved by students for its accessible writing style and practical approach\"-- Publisher's description.\n\nTable of Contents:\nHow to develop research questions for proposals -- Background and literature review in research proposals -- Conceptual frameworks in research proposals -- Selecting research designs for descriptive and correlational studies -- Selecting experimental designs -- Selecting qualitative designs -- Selecting mixed methods designs -- Quantitative data collection and analysis -- Qualitative data collection and analysis -- Quantitative and qualitative observation in proposals -- Samples and sampling in quantitative studies and proposals -- Samples and sampling in qualitative studies and proposals -- Ethical issues in study design and proposals -- Research impact in proposals -- Involving users, patients and the public in research -- Timeline, costings, and research team -- Tips for successful research proposals.\n\nSubjects: Nursing, Allied health personnel, Social service, Proposal writing in medicine\n\nIncludes bibliographical references and index.",
+      "publishYear": 2024,
+      "publisher": "Elsevier",
+      "isbn10": null,
+      "isbn13": "9780443261633",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33808"
+      ],
+      "rawData": {
+        "itemId": 48376,
+        "barcode": "032697",
+        "edition": null,
+        "library": "Main Library",
+        "biblioId": "33808",
+        "location": "Nursing Section",
+        "subjects": [
+          "Nursing",
+          "Allied health personnel",
+          "Social service",
+          "Proposal writing in medicine"
+        ],
+        "callnumber": "NUR 610.73072 P212h 2024",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "How to develop research questions for proposals -- Background and literature review in research proposals -- Conceptual frameworks in research proposals -- Selecting research designs for descriptive and correlational studies -- Selecting experimental designs -- Selecting qualitative designs -- Selecting mixed methods designs -- Quantitative data collection and analysis -- Qualitative data collection and analysis -- Quantitative and qualitative observation in proposals -- Samples and sampling in quantitative studies and proposals -- Samples and sampling in qualitative studies and proposals -- Ethical issues in study design and proposals -- Research impact in proposals -- Involving users, patients and the public in research -- Timeline, costings, and research team -- Tips for successful research proposals."
+        ],
+        "publicationPlace": "[Amsterdam]",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Parahoo, Kader"
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "id": "cmtj8oaky00fv5v8kxu4hc9on",
+      "similarity": 0.4586958239908008,
+      "title": "Understanding research design and methods",
+      "subtitle": "basic business approach for undergraduate level",
+      "description": "Table of Contents:\nChapter 1: Introduction to research --Chapter 2: The research process -- Chapter 3: Developing survey instruments -- Chapter 4: Sampling technique and procedure -- Chapter 5: Gathering and collection of data -- Chapter 6: Measuring and scaling -- Chapter 7: Presentation and guidelines in writing research.\n\nSubjects: Reseach, Research\n\nIncludes bibliographical references.",
+      "publishYear": 2023,
+      "publisher": "Unlimited Books Library Services and Publishing Inc",
+      "isbn10": null,
+      "isbn13": null,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceUrls": [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29029"
+      ],
+      "rawData": {
+        "itemId": 41499,
+        "barcode": "001454-BUH",
+        "edition": null,
+        "library": "CAMPUS CSPC",
+        "biblioId": "29029",
+        "location": "Filipiniana Section",
+        "subjects": [
+          "Reseach",
+          "Research"
+        ],
+        "callnumber": "FIL 001.42 Si64u 2023",
+        "itemTypeId": "BK",
+        "itemTypeName": "Books",
+        "tableOfContents": [
+          "Chapter 1: Introduction to research --Chapter 2: The research process -- Chapter 3: Developing survey instruments -- Chapter 4: Sampling technique and procedure -- Chapter 5: Gathering and collection of data -- Chapter 6: Measuring and scaling -- Chapter 7: Presentation and guidelines in writing research."
+        ],
+        "publicationPlace": "Intramuros, Manila",
+        "kohaPublishYearSource": "publication"
+      },
+      "authors": [
+        {
+          "name": "Siniguian, Madonna S. Molinas-"
+        }
+      ]
+    }
+  ]
+}
