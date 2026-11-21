@@ -3761,4 +3761,113 @@ Automatic via GitHub CI/CD on push to `Agaseeyyy main` (user-established pattern
 
 - Do not change the replay, K cap, assessor, prompts or ranking under this section — that is a separate behavior change with its own golden/failure-name diff.
 - Do not expose the payload in saved content (keep it in group metadata / job state only).
-- **Next analysis step:** complete the top-K replay (judge all staged candidates, not just `round.books[0]`) now that the staged-vs-judged evidence quantifies the missed set; gate it as its own behavior round.
+- **Next analysis step:** complete the top-K replay (judge all staged candidates, not just `round.books[0]`) now that the staged-vs-judged evidence quantifies the missed set; gate it as its own behavior round. → Done as §69 (HELD; see below).
+
+---
+
+## 69. Week-gap top-K replay completion — 2026-11-21 (HELD: time/cost gate failed, NOT deployed)
+
+Full evidence: `test-records/weekgap-topk/REPORT.md` (raw `/tmp/opencode/weekgap-topk/`). Base `be5825f7`, DB `syllabus_catalog_prod_clone_20261103`, TEST fixtures only; user drafts `cmwpebpk5…` / `cmwox7n08…` byte-identical. Backend only.
+
+### Root cause
+
+§66 stages K=3 per week but the replay passed only `book: round.books[0]` into `reviewRetainedRound`, whose `candidates = [fixed.book]` made `roundLimit = fixed?.limit ?? 1` inert beyond 1. That is the older **replacement-round** contract ("one judgment per claim, never a shortlist") reused unchanged by §66 — an integration oversight, not a week-gap policy. §68 proved the shape: `staged 3 / judged 1 / notJudged 2`, `notJudgedReason: only_first_candidate_replayed`.
+
+### One-line behavior change
+
+The week-gap replay now consumes the **full staged top-K** (`fixed.books`) through the **same** `decide()` assessor, evidence builder, dedup/cache, filters, `roundLimit` and per-week isolation; replacement/proposed rounds and all caps, prompts and ranking are untouched.
+
+### Diagnostics update
+
+`judged[]` lists every assessed candidate (verdict + reason); `notJudged[]` only candidates actually skipped by the shared allowance/cap, with `notJudgedReason: assessment_budget_exhausted` (or `source_cap_reached`) — **never** `only_first_candidate_replayed` when all were judged. Caps stay max 3 weeks / 5 entries; fully skipped weeks list all staged in `notJudged`. Both persistence paths (group metadata, `job.weekGapDiagnostics`) are unchanged.
+
+### Gates (verbatim)
+
+- Unit suite **19/19** (was 14/14; +5 §69 tests; the two §68 old-behavior assertions updated).
+- Golden flag-off/caps-zero byte-identity: unchanged, zero extra calls.
+- Focused 15 suites: **240 / 237 pass / 3 fail**, all 3 in `final2-failures.txt` → zero new.
+- FULL backend: **1766 / 1721 / 38 fail / 7 skip**; failure-name diff vs `final2-failures.txt` and vs recorded clean-HEAD `weekgap-instr/full-head-failures.txt` → **zero new / zero missing**. (A fresh worktree run was invalid — missing hoisted `zod`; discarded.)
+- ESLint changed files: 1 pre-existing `no-unsafe-finally` (HEAD line 1146 → 1182) → zero new.
+
+### Live proof (4 generation runs, TEST fixtures only)
+
+Full/auto/catalog-assisted, no selected books, flag ON, TEST fixture `weekgap_topk_it101_20261121`: job `51ea0f8b8325c06a3c39c3fa`, `done`, **106,544 ms**; all three weeks `staged 3 / judged 3 / notJudged []` with per-candidate verdicts and reviewer reasons (Week 8: two `supported`, one `unsupported`). Week 8 references cell carried both supported citations (bibs 26268 + 29266), no duplicates/off-course books. Group metadata and terminal poll payload JSON-equal. Segment run `8bad3fc3719051c9e2bd871a` (`done`, 45,095 ms) had zero week-gap diagnostics (fallback skipped). Selected-books run `1eafd517cf9e5dd62e69de81` (`done`, 141,566 ms) showed no cross-contamination or duplicates, but without selection intent the fallback still ran — strict "fallback skipped" variant ANALYZED-NOT-RUN at the `≤4` run cap.
+
+Assessment stats: flag OFF 3 calls / 6,584 ms model time / 11 evidence pairs; top-K 11/32 calls / 25,820 ms / 20 evidence pairs; weekgap phase 6,262 ms → 25,670 ms.
+
+### Time/cost gate — FAILED; rollback
+
+106,544 ms vs §68 baseline 60,841 ms = **+45,703 ms / +75%** (limit ≤20% AND ≤15s); +8 assessment calls and +19.2 s model time. Same-fixture flag-off timing is a caveat (poll cookie went stale → invalid duration). Per instruction: **code kept, `REFERENCE_WEEK_GAP_DISCOVERY` default flipped `"true"` → `"false"`** — the feature ships dormant, explicit opt-in only. **No commits, no push, no CI/CD, no VPS verification, no "deployed" claim.** HEAD remains `be5825f7`. Rollback if later enabled: set the flag to `false` and restart, or revert the planner/test changes.
+
+**FINAL OUTCOME (2026-11-21, §70):** the §69 time gate was re-measured with a *clean same-fixture* A/B after adding bounded intra-week parallelism (§70). The old cross-run +75% comparison was superseded: the clean median delta is **−2.5% / −1.6 s → PASS**, and the feature was **DEPLOYED** with the default back to `true`. §69's HELD status is historical; see §70 for the decisive numbers and evidence.
+
+---
+
+## 70. Week-gap bounded intra-week parallelism + clean A/B — 2026-11-21 (DEPLOYED)
+
+Full evidence: `test-records/weekgap-parallel/REPORT.md` (raw `/tmp/opencode/weekgap-parallel/`).
+Base `be5825f7`, DB `syllabus_catalog_prod_clone_20261103`, TEST fixtures only; user drafts
+`cmwpebpk5…` / `cmwox7n08…` byte-identical. Backend only.
+
+### Verified root cause (not re-diagnosed)
+
+§69 judges all K staged candidates correctly but **strictly serially**: one candidate per loop turn,
+one awaited `decide()` (`topic-citation-planner.js:595,603,628-639`), across weeks a serial
+`for...of` (`:979,998`). A 3×300 ms stub gave 923 ms serial with **no overlap, effective
+concurrency 1**. The scheduler allows `MAX_CONCURRENT_CITATION_CALLS=2`
+(`citation-assessment-run.js:8,77`) but the week-gap caller never exercised it.
+
+### Change (file:line)
+
+- `…/citation-assessment-run.js:138` — export `MAX_CONCURRENT_CITATION_CALLS`.
+- `…/topic-citation-planner.js:18` — import it.
+- `…/topic-citation-planner.js:632-655` — `reviewRetainedRound`, week-gap only: drain each item's
+  candidate queue in waves of `Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length)` concurrent
+  `assessNextRound` calls, `await Promise.allSettled(wave)`, then continue. `proposed`/`replacement`
+  keep the original one-candidate-per-item path verbatim. All caching/dedup/filters/per-week stage and
+  the shared allowance are unchanged; exhaustion leaves the rest queued → `notJudged` (no throw).
+- `…/topic-citation-planner.js:882-885` — default `REFERENCE_WEEK_GAP_DISCOVERY` → `"true"` (gate
+  passed). Flag off / caps 0 remains byte-identical with zero extra calls.
+
+### Gates (verbatim)
+
+- Unit suite **22/22** (was 19/19; +3 §70 tests: 3×150 ms overlap/bound/speed probe, per-week
+  isolation under concurrency, proposed-path invariance).
+- Golden flag-off/caps-zero byte identity + §69 dedup/budget/replacement assertions: unchanged.
+- Focused 15 suites: **230 / 227 pass / 3 fail** — all 3 in `final2-failures.txt` → zero new.
+- FULL backend (deployed default `true`): **1769 / 1724 / 38 fail / 7 skip**; failure-name diff vs
+  `final2-failures.txt` and vs recorded clean-HEAD `weekgap-instr/full-head-failures.txt` → **zero
+  new / zero missing**.
+- ESLint changed files: 1 pre-existing `no-unsafe-finally` (HEAD line 1146 → 1206) → zero new.
+
+### Clean A/B (decisive; TEST fixture `weekgap_topk_it101_20261121`)
+
+| run | flag | job | duration | calls / model time | week-gap phase |
+|---|---|---|---|---|---|
+| A1 | OFF | `d642745a6932a6e14b1dc2a2` | 66,380 ms | 3/32 · 4,717 ms | none |
+| A2 | OFF | `a6ed374c8430842714cf08ae` | 63,469 ms | 3/32 · 6,195 ms | none |
+| B1 | ON | `d7c2a75db0eb176fee13c750` | 75,477 ms | 10/32 · 13,268 ms | 12,600 ms |
+| B2 | ON | `7ff5e78b670961852c4e7a9e` | 64,382 ms | 8/32 · 16,307 ms | 0 ms (`no_eligible_weeks`, invalid for cost) |
+| B3 | ON | `f76ad5b2788eb1279794c8ca` | 58,347 ms | 10/32 · 13,309 ms | 12,864 ms |
+| B4 | ON | `1dbeaf3aa34b266729b5912f` | 63,309 ms | 10/32 · 12,574 ms | 11,491 ms |
+
+A median 64,924.5 ms; B valid (B1/B3/B4) median 63,309 ms → **−1,615.5 ms / −2.49% → gate
+PASS** (≤20% AND ≤15s). Including B2: B median 63,845.5 ms → −1.66% (also PASS). Week-gap phase
+~11.5–12.9 s vs §69's 25.67 s serial (roughly halved). Caveat: total duration is dominated by
+nondeterministic provider drafting (B1 vs B3 differ by 17 s on identical fixture state; B2 produced
+no eligible gap week); the paired feature-phase signal is a clear ~50% reduction. Six runs = the
+`≤6` cap.
+
+### Live proof
+
+Weeks 6–7-shaped week `staged 3 / judged 3 / notJudged []` (all three honestly unsupported → empty
+cell); Week 15 `staged 3 / judged 3 / notJudged []` with all three supported and references filled
+from candidates beyond top-1 (bibs 27253, 32543, 32537), no duplicates/off-course/cross-week
+contamination; proposal metadata and terminal poll diagnostics JSON-equal. Identical across B1/B3/B4.
+
+### Deploy / rollback
+
+**DEPLOYED**: default `true`, code + records + docs committed and pushed to `Agaseeyyy main`,
+automatic CI/CD, VPS HEAD/pm2/healthz verified. Rollback: set `REFERENCE_WEEK_GAP_DISCOVERY=false`
+and restart, or revert the single feature commit. ANALYZED-NOT-RUN: exclusive selected-books
+"fallback skipped" variant; apply/PDF probe.

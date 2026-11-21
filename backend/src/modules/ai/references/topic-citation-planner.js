@@ -15,7 +15,7 @@
 const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS } = require("./constants");
 const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
-const { createCitationAssessmentRun } = require("./citation-assessment-run");
+const { createCitationAssessmentRun, MAX_CONCURRENT_CITATION_CALLS } = require("./citation-assessment-run");
 const {
   CITATION_MAPPING_VERSION,
   CITATION_POLICY_VERSION,
@@ -63,6 +63,9 @@ const BASIS_RANK = { identified_page: 3, catalog_contents: 2, catalog_descriptio
 
 // §66 week-gap fallback controls. Read per call (not at module load) so an
 // operator can flip the kill switch with an env change + server restart:
+//   REFERENCE_WEEK_GAP_DISCOVERY=true (DEFAULT since §70) -> enable the bounded
+//   top-K replay. The §70 clean A/B passed the time/cost gate with bounded
+//   intra-week parallelism (12s week-gap phase vs 25.7s serial in §69).
 //   REFERENCE_WEEK_GAP_DISCOVERY=false -> byte-identical legacy behavior.
 //   WEEK_GAP_MAX_WEEKS / WEEK_GAP_TOP_K / WEEK_GAP_TIMEOUT_MS /
 //   WEEK_GAP_TOTAL_BUDGET_MS -> hard bounds; 0 disables, like the flag.
@@ -80,7 +83,10 @@ function weekGapEnv(name, fallback, { integer = false } = {}) {
 // judged differently — they are simply not described in the diagnostics.
 const WEEK_GAP_DIAG_MAX_WEEKS = 3;
 const WEEK_GAP_DIAG_MAX_ENTRIES = 5;
-const WEEK_GAP_NOT_JUDGED_REASON = "only_first_candidate_replayed";
+// §69 — a staged book is only "not judged" when the SHARED allowance/cap
+// actually stopped the replay, never because of the old one-candidate rule.
+const WEEK_GAP_NOT_JUDGED_REASON = "assessment_budget_exhausted";
+const WEEK_GAP_SOURCE_CAP_REASON = "source_cap_reached";
 
 // Week label and topic excerpt for a diagnostic entry. Both are bounded so a
 // long heading or HTML payload cannot blow up proposal/job metadata.
@@ -531,10 +537,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // Remember that a proposal existed for this stage: it is the difference
       // between "reviewed and refused" and "nothing was ever proposed".
       if (round === "proposed" && proposed.length) item.proposalStages.add(stageKey);
-      // One content item contributes at most one fixed record here, whatever
-      // the stage pool or the scheduler batch looks like.
+      // A replacement round contributes at most one fixed record here, whatever
+      // the stage pool or the scheduler batch looks like. A week-gap round is
+      // the deliberate exception: it replays the whole staged top-K through the
+      // SAME assessor, in bounded concurrent waves (see assessNextRound, §70).
       const fixed = round === "proposed" ? null : replacementByItem?.get(item.topic.annotationKey) ?? null;
-      const candidates = round === "proposed" ? proposed : fixed && fixed.stageKey === stageKey ? [fixed.book] : [];
+      const candidates = round === "proposed" ? proposed : !fixed || fixed.stageKey !== stageKey ? [] :
+        round === "weekgap" ? (fixed.books ?? (fixed.book ? [fixed.book] : [])) : [fixed.book];
       const ranked = candidates
         .filter(book => pool.some(candidate => candidate.id === book.id))
         .map(book => bundleFor(book, item)).filter(Boolean)
@@ -572,6 +581,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
     const assessNextRound = async item => {
       if (item.budgetExhausted || supportCapReached(item)) return;
+      // §69 — the top-K replay shares the request's assessment allowance. Stop
+      // BEFORE consuming the next staged candidate once it is spent, so the rest
+      // stay in the queue and are reported as notJudged. This is gated to the
+      // week-gap round; replacement keeps its one-judgment-per-claim contract.
+      if (round === "weekgap" && assessmentExhausted()) {
+        const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+        item.budgetExhausted = true;
+        item.budgetExhaustionReason = reason;
+        item.retrievalStatus.truncated = true;
+        return;
+      }
       const next = item.queue.shift();
       if (!next) return;
       searchStats.evidencePairs++;
@@ -607,9 +627,33 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     };
     let queued = pending.filter(item => item.queue.length);
     while (queued.length) {
-      // One candidate per component per round, so a cached fast judgment cannot
-      // consume the whole allowance before every other short component is seen.
-      const results = await Promise.allSettled(queued.map(assessNextRound));
+      let results;
+      if (round === "weekgap") {
+        // §70 — bounded intra-week parallelism, week-gap only. The week-gap
+        // caller stages ONE item per week (eligibleExtra is a single item), so
+        // the generic per-item loop below drained its K-candidate queue strictly
+        // serially: one decide() in flight at a time, never exercising the
+        // scheduler's 2 slots. Drain the queue in waves of up to
+        // MAX_CONCURRENT_CITATION_CALLS concurrent assessNextRound calls, awaiting
+        // each wave before the next. The assessor, evidence builder, dedup/cache,
+        // policy filters, roundLimit and per-week stage are identical — only the
+        // overlap of model time changes. The shared scheduler still enforces the
+        // 2-call / 32-call / 4-minute allowance atomically; on exhaustion the rest
+        // stay queued and surface as notJudged (no throw). proposed/replacement
+        // keep the one-judgment-per-claim path in the branch below, unchanged.
+        results = [];
+        for (const item of queued) {
+          while (item.queue.length && !item.budgetExhausted && !supportCapReached(item)) {
+            const waveSize = Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
+            const wave = Array.from({ length: waveSize }, () => assessNextRound(item));
+            results.push(...await Promise.allSettled(wave));
+          }
+        }
+      } else {
+        // One candidate per component per round, so a cached fast judgment cannot
+        // consume the whole allowance before every other short component is seen.
+        results = await Promise.allSettled(queued.map(assessNextRound));
+      }
       const failure = results.find(result => result.status === "rejected");
       if (failure) throw failure.reason;
       // A component that became supported or ran out of allowance stops
@@ -835,6 +879,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
   const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
+  // §70 — enabled by default: bounded intra-week parallelism (waves of up to
+  // MAX_CONCURRENT_CITATION_CALLS) brought the clean A/B median delta to -2.5%
+  // (gate ≤20% AND ≤15s). Set =false for byte-identical legacy behavior.
   const weekGapFlag = weekGapEnv("REFERENCE_WEEK_GAP_DISCOVERY", "true");
   if (catalogAssisted && weekScope && !annotationTransportMissing && !options.selectedBooks &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
@@ -930,9 +977,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           const ranked = pool.map(candidate => bundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, topK);
           if (!ranked.length) continue;
           weekGapDiscovery.candidatesAdded += ranked.length;
-          // §68 — describe the staged set. Only the first entry is replayed by
-          // the existing round (see the `fixed` map below); the rest are staged
-          // but not judged. This is pure observation — nothing here is fed back
+          // §68/§69 — describe the staged set here, but fill judged/notJudged
+          // only AFTER the replay: a staged book is "not judged" solely when the
+          // shared allowance/cap actually skipped it. Nothing here is fed back
           // into ranking, eligibility, or the assessor.
           const staged = ranked.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES).map(bundle => ({
             bookId: bundle.book.id,
@@ -941,15 +988,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             source: bundle.book.sourceTags?.[0] ?? null,
             ...(bundle.book.similarity != null ? { similarity: bundle.book.similarity } : {}),
           }));
-          const notJudged = ranked.slice(1, WEEK_GAP_DIAG_MAX_ENTRIES).map(bundle => ({ bookId: bundle.book.id, title: bundle.book.title }));
           const weekEntry = {
             weekRef: weekGapWeekRef(item.requirement),
             topicSnippet: weekGapTopicSnippet(item.topic),
             query: item.component.phrase,
             staged,
             judged: [],
-            notJudged,
-            ...(notJudged.length ? { notJudgedReason: WEEK_GAP_NOT_JUDGED_REASON } : {}),
+            notJudged: [],
           };
           const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
           if (keepWeek) weekGapDiscovery.weeks.push(weekEntry);
@@ -964,19 +1009,35 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             round.item.budgetExhaustionReason = reason;
             round.item.retrievalStatus.truncated = true;
             weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
-            if (round.weekEntry) round.weekEntry.skippedReason = "assessment_budget_exhausted";
+            if (round.weekEntry) {
+              round.weekEntry.skippedReason = "assessment_budget_exhausted";
+              round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
+                .map(entry => ({ bookId: entry.bookId, title: entry.title }));
+              if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
+            }
             break;
           }
-          const fixed = new Map([[round.item.topic.annotationKey, { stageKey: round.stageKey, book: round.books[0], limit: round.limit }]]);
+          // §69 — hand the FULL staged set to the week-gap replay; the round
+          // keeps its own limit/per-week isolation and uses the same assessor.
+          const fixed = new Map([[round.item.topic.annotationKey, { stageKey: round.stageKey, book: round.books[0], books: round.books, limit: round.limit }]]);
           await reviewRetainedRound({ stageTags: [round.stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([round.item]) });
           if (round.weekEntry) {
-            const judged = (weekGapJudgedByStage.get(round.stageKey) ?? []).slice(0, WEEK_GAP_DIAG_MAX_ENTRIES);
-            round.weekEntry.judged = judged.map(entry => ({
+            const assessed = weekGapJudgedByStage.get(round.stageKey) ?? [];
+            const judgedIds = new Set(assessed.map(entry => entry.bookId));
+            round.weekEntry.judged = assessed.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES).map(entry => ({
               bookId: entry.bookId,
               title: round.books.find(book => book.id === entry.bookId)?.title ?? entry.bookId,
               verdict: entry.verdict,
               reason: entry.reason,
             }));
+            const notJudged = round.books.filter(book => !judgedIds.has(book.id)).slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
+              .map(book => ({ bookId: book.id, title: book.title }));
+            round.weekEntry.notJudged = notJudged;
+            if (notJudged.length) {
+              round.weekEntry.notJudgedReason = !round.item.budgetExhausted && round.item.supported.length >= MAX_SOURCES_PER_WEEK
+                ? WEEK_GAP_SOURCE_CAP_REASON : WEEK_GAP_NOT_JUDGED_REASON;
+            }
+            if (round.item.budgetExhausted && !weekGapDiscovery.skippedReason) weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
           }
         }
         weekGapDiscovery.elapsedMs = Date.now() - startedAt;

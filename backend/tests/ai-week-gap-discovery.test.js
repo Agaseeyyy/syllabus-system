@@ -86,7 +86,7 @@ const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GA
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
  * options.env sets flags per call, exactly as production reads them.
  */
-async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null } = {}) {
+async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null } = {}) {
   const saved = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
   for (const key of ENV_KEYS) delete process.env[key];
   Object.assign(process.env, env);
@@ -120,7 +120,7 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
   }
   const callModel = async options => {
     const cases = JSON.parse(options.syllabusPrompt).cases ?? [];
-    return { decisions: modelDecision(cases, mode) };
+    return { decisions: decide ? await decide(cases) : modelDecision(cases, mode) };
   };
   const rows = customRows ?? ROWS();
   // buildTopicRequirements mints `_rowId` in place; the planner asserts the same
@@ -131,10 +131,10 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
   for (const requirement of requirements) {
     for (const topic of requirement.topics) {
       declared.add(topic.annotationKey);
-      proposedBindings.set(topic.annotationKey, storeBooks);
+      proposedBindings.set(topic.annotationKey, proposedBooks ?? storeBooks);
     }
   }
-  const assessmentRun = createCitationAssessmentRun({});
+  const assessmentRun = injectedRun ?? createCitationAssessmentRun({});
   try {
     const outcome = await planner(rows, COLUMNS, {
       requirements, referenceText: "", sourceMembership: "weekly", allowBibliographyAdditions: true,
@@ -320,7 +320,7 @@ const MANY_ETHICS = Array.from({ length: 8 }, (_, index) => book(`b_ethics_many_
   `Ethics and intellectual property in computing ${index}`,
   ["Ethics, professional standards, intellectual property, privacy and responsible data use in computing"]));
 
-test("§68: staged vs judged detail (3 staged / 1 judged) with ids, titles and reasons", async () => {
+test("§68/§69: staged vs judged detail (3 staged / 3 judged) with ids, titles and reasons", async () => {
   const events = [];
   const { outcome } = await runPlanner({
     env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
@@ -332,25 +332,23 @@ test("§68: staged vs judged detail (3 staged / 1 judged) with ids, titles and r
   assert.equal(diag.weeks.length, 1);
   const week = diag.weeks[0];
   assert.equal(week.staged.length, 3, "all three candidates were staged");
-  assert.equal(week.judged.length, 1, "only the first candidate is replayed (unchanged behavior)");
-  assert.equal(week.notJudged.length, 2, "the other two are staged but not judged");
-  assert.equal(week.notJudgedReason, "only_first_candidate_replayed");
+  assert.equal(week.judged.length, 3, "all three staged candidates are replayed through the same assessor");
+  assert.equal(week.notJudged.length, 0, "nothing was skipped by the shared allowance");
+  assert.equal("notJudgedReason" in week, false, "no skip reason when all were judged");
   assert.ok(week.staged.length >= week.judged.length, "staged count >= judged count");
-  // Titles and ids are readable in both sets (rank order is not asserted —
-  // only that the judged book is the first staged one).
+  // Titles and ids are readable in both sets (rank order is not asserted).
   assert.deepEqual(new Set(week.staged.map(entry => entry.bookId)), new Set(["b_ethics1", "b_ethics2", "b_ethics3"]));
   for (const entry of week.staged) {
     assert.ok(typeof entry.title === "string" && entry.title.length > 0);
     assert.ok(typeof entry.bookId === "string" && entry.bookId.length > 0);
     assert.ok("year" in entry && "source" in entry);
   }
-  assert.equal(week.judged[0].bookId, week.staged[0].bookId);
-  assert.equal(week.judged[0].title, week.staged[0].title);
-  assert.equal(week.judged[0].verdict, "unsupported");
-  assert.ok(typeof week.judged[0].reason === "string" && week.judged[0].reason.length > 0);
-  assert.equal(new Set(week.notJudged.map(entry => entry.bookId)).size, 2);
-  assert.ok(week.notJudged.every(entry => entry.bookId !== week.judged[0].bookId),
-    "not-judged never includes the judged book");
+  assert.deepEqual(new Set(week.judged.map(entry => entry.bookId)), new Set(["b_ethics1", "b_ethics2", "b_ethics3"]));
+  for (const entry of week.judged) {
+    assert.equal(entry.title, week.staged.find(staged => staged.bookId === entry.bookId).title);
+    assert.equal(entry.verdict, "unsupported");
+    assert.ok(typeof entry.reason === "string" && entry.reason.length > 0);
+  }
   assert.ok(typeof week.weekRef === "string" && week.weekRef.length > 0);
   assert.ok(typeof week.topicSnippet === "string" && week.topicSnippet.length > 0);
   assert.ok(typeof week.query === "string" && week.query.length > 0);
@@ -369,9 +367,9 @@ test("§68: metadata size caps (max 5 staged/not-judged entries, max 3 weeks)", 
   });
   const week = many.outcome.summary.weekGapDiscovery.weeks[0];
   assert.equal(week.staged.length, 5, "staged capped at 5");
-  assert.equal(week.notJudged.length, 4, "not-judged capped at 5 (first is judged)");
-  assert.equal(week.judged.length, 1);
-  assert.equal(week.staged.length, week.judged.length + week.notJudged.length);
+  assert.equal(week.judged.length, 5, "judged capped at 5 (all eight were actually assessed)");
+  assert.equal(week.notJudged.length, 0, "no metadata truncation is a skip");
+  assert.equal("notJudgedReason" in week, false);
 
   // Five eligible gap weeks with the behavior cap raised to five; diagnostics
   // still describe at most three.
@@ -419,6 +417,7 @@ test("§68: the richer diagnostics object is fully stripped from the stable outp
   assert.ok(outcome.summary.weekGapDiscovery.weeks.length >= 1, "diagnostics present");
   assert.equal(stableText.includes("weekGapDiscovery"), false, "no diagnostics key in stable output");
   assert.equal(stableText.includes("only_first_candidate_replayed"), false);
+  assert.equal(stableText.includes("assessment_budget_exhausted"), false);
   // Byte-identity vs HEAD is verified separately with a clean-HEAD worktree in
   // the §68 evidence record; the only planner outputs are unchanged here.
 });
@@ -429,9 +428,11 @@ test("§68: failed-run terminal poll JSON still carries the structured week payl
       { bookId: "b1", title: "Ethics in IT", year: 2021, source: "CSPC_LIBRARY" },
       { bookId: "b2", title: "Information ethics", year: 2020, source: "CSPC_LIBRARY" },
       { bookId: "b3", title: "Computing ethics", year: 2022, source: "CSPC_LIBRARY" }],
-    judged: [{ bookId: "b1", title: "Ethics in IT", verdict: "unsupported", reason: "The excerpt does not teach the required subject." }],
-    notJudged: [{ bookId: "b2", title: "Information ethics" }, { bookId: "b3", title: "Computing ethics" }],
-    notJudgedReason: "only_first_candidate_replayed" }] };
+    judged: [
+      { bookId: "b1", title: "Ethics in IT", verdict: "unsupported", reason: "The excerpt does not teach the required subject." },
+      { bookId: "b2", title: "Information ethics", verdict: "supported", reason: "semantic_judgment" },
+      { bookId: "b3", title: "Computing ethics", verdict: "unsupported", reason: "The excerpt does not teach the required subject." }],
+    notJudged: [] }] };
   const resolvedService = require.resolve("../src/modules/ai/ai.service");
   const savedService = require.cache[resolvedService];
   require.cache[resolvedService] = { id: resolvedService, filename: resolvedService, loaded: true,
@@ -452,7 +453,8 @@ test("§68: failed-run terminal poll JSON still carries the structured week payl
     await controller.getSyllabusSuggestionJob({ params: { jobId: job.id } }, pollRes, (e) => { throw e; });
     assert.deepEqual(pollRes.body.weekGapDiagnostics, payload, "FAILED run still exposes staged vs judged");
     assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].staged.length, 3);
-    assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].judged.length, 1);
+    assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].judged.length, 3);
+    assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].notJudged.length, 0);
 
     // A failed run that never emitted the event has no new field.
     const plainJob = store.createJob({ mode: "full" });
@@ -462,4 +464,237 @@ test("§68: failed-run terminal poll JSON still carries the structured week payl
     if (savedService === undefined) delete require.cache[resolvedService];
     else require.cache[resolvedService] = savedService;
   }
+});
+
+// ---------------------------------------------------------------------------
+// §69 — top-K replay completion. The staged set is judged through the SAME
+// assessor; the only new "not judged" cases are a spent allowance/cap.
+// ---------------------------------------------------------------------------
+
+// Top-ranked is refused, second is supported: the week must fill from #2 and
+// all three candidates must still be judged (no early short-circuit).
+test("§69: refused top-1 does not hide a supported top-2; all K are judged", async () => {
+  const { outcome, searches } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    decide: cases => cases.map(item => {
+      const isEthics = /ethic/i.test(String(item.bookContext));
+      const refused = /Computing ethics and professional responsibility/i.test(String(item.bookContext));
+      const supported = isEthics && !refused;
+      return { id: item.id, verdict: supported ? "supported" : "unsupported",
+        quote: String(item.evidence ?? "").slice(0, 60),
+        sameInstructionalMeaning: supported, substantiveCoverage: supported,
+        coverageRelation: supported ? "partial_component" : "none",
+        reason: supported ? "Names the required subject and treatment." : "The excerpt does not teach the required subject." };
+    }),
+  });
+  const mapping = week8(outcome);
+  assert.ok(searches.length >= 1, "week-gap discovery issued");
+  assert.ok(["complete", "partial"].includes(mapping.status), "week 8 is no longer empty");
+  assert.ok(mapping.sources.some(source => source.title === "Information and computer ethics"), "citation comes from the supported #2");
+  assert.equal(mapping.sources.some(source => source.title === "Computing ethics and professional responsibility"), false, "refused #1 is not cited");
+  assert.ok(mapping.renderedCitations.length >= 1, "references cell is non-empty");
+  assert.ok(mapping.renderedCitations.some(citation => citation.includes("Information and computer ethics")));
+  assert.equal(gapReason(mapping), null, "honest gap is resolved");
+  const week = outcome.summary.weekGapDiscovery.weeks[0];
+  assert.equal(week.staged.length, 3);
+  assert.equal(week.judged.length, 3, "all three were assessed, including the refused top-1");
+  assert.deepEqual(new Set(week.judged.map(entry => entry.verdict)), new Set(["unsupported", "supported"]));
+  assert.equal(week.notJudged.length, 0);
+  assert.equal("notJudgedReason" in week, false);
+  assert.equal(week.judged.find(entry => entry.title === "Information and computer ethics").verdict, "supported");
+});
+
+// A candidate already judged in an earlier round is deduped out by the shared
+// assessedEvidence fingerprint; that must not stop the remaining top-K.
+test("§69: dedup/cache skips an already-judged candidate but still assesses the rest", async () => {
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
+    storeBooks: [ETHICS[0]],
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    mode: "rejectAll",
+  });
+  const week = outcome.summary.weekGapDiscovery.weeks[0];
+  assert.equal(week.staged.length, 2, "the already-assessed record is not staged again");
+  assert.equal(week.judged.length, 2, "the remaining two candidates are still assessed");
+  assert.equal(week.notJudged.length, 0);
+  assert.deepEqual(new Set(week.judged.map(entry => entry.bookId)), new Set(["b_ethics2", "b_ethics3"]));
+  assert.equal(week.judged.some(entry => entry.bookId === "b_ethics1"), false);
+});
+
+// The shared 32-call / 4-minute allowance is the only thing that may truncate
+// a replay. Mid-week exhaustion leaves the rest in notJudged, never throws.
+test("§69: budget exhaustion mid-week yields partial judged + accurate notJudgedReason", async () => {
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    mode: "rejectAll",
+    assessmentRun: createCitationAssessmentRun({ maxCalls: 2 }),
+  });
+  const diag = outcome.summary.weekGapDiscovery;
+  const week = diag.weeks[0];
+  assert.ok(week.judged.length >= 1 && week.judged.length < 3, "partial judged (one proposal call used the allowance)");
+  assert.equal(week.notJudged.length, 3 - week.judged.length, "the rest were skipped by the allowance");
+  assert.equal(week.notJudgedReason, "assessment_budget_exhausted");
+  assert.equal(diag.skippedReason, "assessment_budget_exhausted");
+  assert.deepEqual(new Set([...week.judged, ...week.notJudged].map(entry => entry.bookId)),
+    new Set(["b_ethics1", "b_ethics2", "b_ethics3"]), "every staged book is accounted for exactly once");
+});
+
+// A week skipped wholly because the allowance was already spent must describe
+// all of its staged books as notJudged (with the skip reason), not silently.
+test("§69: a fully skipped later week lists all staged books as notJudged", async () => {
+  const fiveRows = Array.from({ length: 5 }, (_, index) => ({
+    week: `Week ${index + 1}`,
+    topic: `<p>Ethics and Professional Standards ${index + 1}</p><ul><li>Intellectual property and privacy in computing ${index + 1}</li></ul>`,
+    refs: "",
+  }));
+  const anyQuery = new Map();
+  anyQuery.get = () => ETHICS3;
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_MAX_WEEKS: "5", WEEK_GAP_TOP_K: "3", WEEK_GAP_TOTAL_BUDGET_MS: "20000" },
+    discovered: anyQuery,
+    rows: fiveRows,
+    mode: "rejectAll",
+    assessmentRun: createCitationAssessmentRun({ maxCalls: 3 }),
+  });
+  const diag = outcome.summary.weekGapDiscovery;
+  assert.ok(diag.weeksAttempted >= 2, "at least two weeks were discovered");
+  assert.equal(diag.skippedReason, "assessment_budget_exhausted");
+  const skipped = diag.weeks.find(entry => entry.skippedReason === "assessment_budget_exhausted");
+  assert.ok(skipped, "a later week was skipped before replay");
+  assert.equal(skipped.judged.length, 0);
+  assert.equal(skipped.notJudged.length, skipped.staged.length);
+  assert.equal(skipped.notJudgedReason, "assessment_budget_exhausted");
+});
+
+// The old replacement contract is deliberately untouched: one judgment per
+// claim, even when the pool holds more than one eligible record.
+test("§69: replacement round still issues exactly one judgment per claim", async () => {
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "false" },
+    storeBooks: [ETHICS[0], ETHICS[1]],
+    proposedBooks: [ETHICS[0]],
+    mode: "rejectAll",
+  });
+  const stats = outcome.summary.searchStats;
+  assert.equal(stats.replacementItems, 1, "one fixed replacement selected");
+  assert.equal(stats.repairCandidates, 1, "one judgment for that claim");
+  assert.equal(stats.repairComponents, 0);
+  assert.equal(outcome.summary.weekGapDiscovery, undefined, "flag off keeps the legacy path");
+});
+
+// ---------------------------------------------------------------------------
+// §70 — bounded intra-week parallelism. The week-gap replay drains its staged
+// top-K in waves of at most MAX_CONCURRENT_CITATION_CALLS (2) instead of one
+// awaited decide() per loop turn. One `assess()` call == one internal decide()
+// for one staged candidate, so observing assess() overlap proves the caller
+// (not just the scheduler) now puts more than one judgment in flight.
+// ---------------------------------------------------------------------------
+
+const { MAX_CONCURRENT_CITATION_CALLS } = require("../src/modules/ai/references/citation-assessment-run");
+
+function instrumentedRun() {
+  const run = createCitationAssessmentRun({});
+  const intervals = [];
+  const realAssess = run.assess.bind(run);
+  run.assess = (evidenceCase, ...rest) => {
+    const started = performance.now();
+    const entry = { started, ended: started, book: String(evidenceCase?.bookContext ?? ""), topic: String(evidenceCase?.topic ?? "") };
+    intervals.push(entry);
+    const result = realAssess(evidenceCase, ...rest);
+    const finish = () => { entry.ended = performance.now(); };
+    Promise.resolve(result).then(finish, finish);
+    return result;
+  };
+  return { run, intervals };
+}
+const weekGapAssessIntervals = intervals => intervals.filter(entry => entry.book.toLowerCase().includes("ethic"));
+function hasOverlap(entries) {
+  for (let i = 0; i < entries.length; i++)
+    for (let j = i + 1; j < entries.length; j++)
+      if (entries[i].started < entries[j].ended && entries[j].started < entries[i].ended) return true;
+  return false;
+}
+
+test("§70: three week-gap candidates overlap in bounded waves (faster than serial, never >2 in flight)", async () => {
+  const delay = 150;
+  const { run, intervals } = instrumentedRun();
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    mode: "rejectAll",
+    assessmentRun: run,
+    decide: async cases => {
+      if (cases.some(item => String(item.bookContext ?? "").toLowerCase().includes("ethic"))) {
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+      return modelDecision(cases, "rejectAll");
+    },
+  });
+  const entries = weekGapAssessIntervals(intervals).sort((a, b) => a.started - b.started);
+  assert.equal(entries.length, 3, "all three staged candidates were assessed");
+  assert.equal(MAX_CONCURRENT_CITATION_CALLS, 2, "the scheduler's bound is the wave size");
+  assert.ok(hasOverlap(entries), "at least one overlapping pair of in-flight week-gap judgments");
+  assert.ok(Math.abs(entries[1].started - entries[0].started) < 25, "first two candidates launched in the same wave");
+  assert.ok(entries[2].started > entries[0].started + 25, "third candidate launched in a later wave");
+  for (const point of entries) {
+    const active = entries.filter(entry => entry.started <= point.started && point.started < entry.ended).length;
+    assert.ok(active <= MAX_CONCURRENT_CITATION_CALLS, `never more than ${MAX_CONCURRENT_CITATION_CALLS} in flight (got ${active})`);
+  }
+  const span = Math.max(...entries.map(entry => entry.ended)) - Math.min(...entries.map(entry => entry.started));
+  assert.ok(span < 3 * delay, `wall span ${Math.round(span)}ms below serial 3x${delay}ms`);
+  const week = outcome.summary.weekGapDiscovery.weeks[0];
+  assert.equal(week.judged.length, 3);
+  assert.deepEqual(new Set(week.judged.map(entry => entry.bookId)), new Set(["b_ethics1", "b_ethics2", "b_ethics3"]));
+  assert.equal(week.notJudged.length, 0);
+});
+
+const DB_BOOKS = [
+  book("b_db1", "Database systems: design, implementation, and management", ["Relational databases -- normalization -- SQL query optimization -- transaction management"]),
+  book("b_db2", "Fundamentals of database systems", ["Database design -- normalization -- SQL -- concurrency control"]),
+  book("b_db3", "Database management systems", ["Relational model -- normalization -- query optimization -- transactions"]),
+];
+const DB_TOPIC = "<p>Database Systems and Design</p><ul><li>Relational database normalization and SQL query optimization</li><li>Transaction management and concurrency control</li></ul>";
+const TWO_WEEK_ROWS = () => [
+  { week: "Week 3", topic: WEEK8, refs: "" },
+  { week: "Week 8", topic: DB_TOPIC, refs: "" },
+];
+// One proposal book whose ToC mentions both week scopes, so each week's proposal
+// produces a judgeable bundle and both weeks are eligible for the bounded fallback.
+const GENERIC_DB = book("b_generic_db", "Introduction to computing and database systems",
+  ["Computer components and basic computing concepts -- database systems -- normalization -- SQL query optimization -- transaction management"]);
+
+test("§70: concurrent waves keep per-week isolation (no cross-week candidate judged)", async () => {
+  const discovered = new Map();
+  discovered.get = query => String(query).includes("Professional Standards") ? ETHICS3
+    : String(query).includes("Database Systems") ? DB_BOOKS : [];
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_MAX_WEEKS: "3", WEEK_GAP_TOP_K: "3" },
+    rows: TWO_WEEK_ROWS(), storeBooks: [GENERIC_DB], discovered, mode: "rejectAll",
+  });
+  const weeks = outcome.summary.weekGapDiscovery.weeks;
+  assert.equal(weeks.length, 2, "both week-shaped gaps were discovered");
+  for (const week of weeks) {
+    const stagedIds = new Set(week.staged.map(entry => entry.bookId));
+    assert.ok(week.judged.length >= 1, `${week.weekRef} judged at least one candidate`);
+    for (const entry of week.judged) assert.ok(stagedIds.has(entry.bookId), `${entry.bookId} was not staged for ${week.weekRef}`);
+  }
+  const ethicsWeek = weeks.find(week => week.staged.some(entry => entry.bookId === "b_ethics1"));
+  const dbWeek = weeks.find(week => week.staged.some(entry => entry.bookId === "b_db1"));
+  assert.ok(ethicsWeek && dbWeek, "both weeks staged their own candidates");
+  assert.ok(ethicsWeek.judged.every(entry => !entry.bookId.startsWith("b_db")), "no database candidate judged in the ethics week");
+  assert.ok(dbWeek.judged.every(entry => !entry.bookId.startsWith("b_ethics")), "no ethics candidate judged in the database week");
+});
+
+test("§70: proposed round is unchanged by the week-gap parallelism (flag on/off identical without a gap)", async () => {
+  const off = await runPlanner({ env: { REFERENCE_WEEK_GAP_DISCOVERY: "false" }, mode: "approveAll" });
+  const on = await runPlanner({ env: { REFERENCE_WEEK_GAP_DISCOVERY: "true" }, mode: "approveAll" });
+  assert.equal(stable(on.outcome), stable(off.outcome), "byte-identical when no week-gap round runs");
+  assert.equal(on.outcome.summary.weekGapDiscovery.weeks.length, 0, "no week staged without a gap");
+  assert.equal(on.outcome.summary.weekGapDiscovery.skippedReason, "no_eligible_weeks");
+  const before = off.outcome.summary.searchStats;
+  const after = on.outcome.summary.searchStats;
+  assert.equal(after.proposedCandidates, before.proposedCandidates);
+  assert.equal(after.proposedComponents, before.proposedComponents);
 });

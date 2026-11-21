@@ -1,0 +1,15 @@
+{
+  "caseId": "A2",
+  "jobId": "a6ed374c8430842714cf08ae",
+  "terminal": "done",
+  "durationMs": 63469,
+  "mode": "full",
+  "selectedBookIds": [],
+  "groupCount": 2,
+  "groupsWithDiagnostics": [],
+  "jobWeekGapDiagnostics": null,
+  "weekGapEvents": [],
+  "error": null,
+  "reasonCode": null,
+  "eventCount": 14
+}

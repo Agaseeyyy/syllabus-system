@@ -135,4 +135,4 @@ function createCitationAssessmentRun({ signal, maxCalls = MAX_CITATION_ASSESSMEN
   };
 }
 
-module.exports = { createCitationAssessmentRun, MAX_CITATION_ASSESSMENT_CALLS, CITATION_ASSESSMENT_DURATION_MS };
+module.exports = { createCitationAssessmentRun, MAX_CITATION_ASSESSMENT_CALLS, CITATION_ASSESSMENT_DURATION_MS, MAX_CONCURRENT_CITATION_CALLS };

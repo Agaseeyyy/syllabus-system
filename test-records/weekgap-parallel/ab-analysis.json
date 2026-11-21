@@ -1,0 +1,194 @@
+[
+  {
+    "tag": "A1",
+    "jobId": "d642745a6932a6e14b1dc2a2",
+    "terminal": "done",
+    "durationMs": 66380,
+    "calls": "3",
+    "maxCalls": 32,
+    "modelMs": "4717",
+    "peak": "2",
+    "elapsed": "4",
+    "wgMs": "?",
+    "wgPhase": null,
+    "weeks": [],
+    "wgEvent": null,
+    "plan": "Component-level citation planning: 6 complete, 0 partial, 5 without support, 5 uncovered component(s). Searches: 0 campus, 0 backup; 11 evidence pair(s). Assessment calls: 3/32; elapsed 4s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 4717ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+  },
+  {
+    "tag": "A2",
+    "jobId": "a6ed374c8430842714cf08ae",
+    "terminal": "done",
+    "durationMs": 63469,
+    "calls": "3",
+    "maxCalls": 32,
+    "modelMs": "6195",
+    "peak": "2",
+    "elapsed": "5",
+    "wgMs": "?",
+    "wgPhase": null,
+    "weeks": [],
+    "wgEvent": null,
+    "plan": "Component-level citation planning: 6 complete, 0 partial, 5 without support, 5 uncovered component(s). Searches: 0 campus, 0 backup; 11 evidence pair(s). Assessment calls: 3/32; elapsed 5s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 6195ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+  },
+  {
+    "tag": "B1",
+    "jobId": "d7c2a75db0eb176fee13c750",
+    "terminal": "done",
+    "durationMs": 75477,
+    "calls": "10",
+    "maxCalls": 32,
+    "modelMs": "13268",
+    "peak": "2",
+    "elapsed": "16",
+    "wgMs": "12600",
+    "wgPhase": {
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 9,
+      "elapsedMs": 12600,
+      "skippedReason": null
+    },
+    "weeks": [
+      {
+        "ref": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      }
+    ],
+    "wgEvent": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 12600ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "plan": "Component-level citation planning: 8 complete, 0 partial, 3 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 20 evidence pair(s). Assessment calls: 10/32; elapsed 16s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 13268ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "tag": "B2",
+    "jobId": "7ff5e78b670961852c4e7a9e",
+    "terminal": "done",
+    "durationMs": 64382,
+    "calls": "8",
+    "maxCalls": 32,
+    "modelMs": "16307",
+    "peak": "2",
+    "elapsed": "15",
+    "wgMs": "0",
+    "wgPhase": {
+      "enabled": true,
+      "weeksAttempted": 0,
+      "candidatesAdded": 0,
+      "elapsedMs": 0,
+      "skippedReason": "no_eligible_weeks"
+    },
+    "weeks": [],
+    "wgEvent": "Week-gap targeted discovery (§66, bounded): 0 still-empty week(s) searched, 0 top-ranked candidate(s) replayed through the existing reviewer in 0ms; 0 timeout(s); stopped: no_eligible_weeks. No prompt, policy or grading rule changed.",
+    "plan": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 33 evidence pair(s). Assessment calls: 8/32; elapsed 15s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 16307ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "tag": "B3",
+    "jobId": "f76ad5b2788eb1279794c8ca",
+    "terminal": "done",
+    "durationMs": 58347,
+    "calls": "10",
+    "maxCalls": 32,
+    "modelMs": "13309",
+    "peak": "2",
+    "elapsed": "17",
+    "wgMs": "12864",
+    "wgPhase": {
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 9,
+      "elapsedMs": 12864,
+      "skippedReason": null
+    },
+    "weeks": [
+      {
+        "ref": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      }
+    ],
+    "wgEvent": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 12864ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "plan": "Component-level citation planning: 8 complete, 0 partial, 3 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 20 evidence pair(s). Assessment calls: 10/32; elapsed 17s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 13309ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "tag": "B4",
+    "jobId": "1dbeaf3aa34b266729b5912f",
+    "terminal": "done",
+    "durationMs": 63309,
+    "calls": "10",
+    "maxCalls": 32,
+    "modelMs": "12574",
+    "peak": "2",
+    "elapsed": "16",
+    "wgMs": "11491",
+    "wgPhase": {
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 9,
+      "elapsedMs": 11491,
+      "skippedReason": null
+    },
+    "weeks": [
+      {
+        "ref": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      },
+      {
+        "ref": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "staged": 3,
+        "judged": 3,
+        "notJudged": 0,
+        "reason": null
+      }
+    ],
+    "wgEvent": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 9 top-ranked candidate(s) replayed through the existing reviewer in 11491ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "plan": "Component-level citation planning: 8 complete, 0 partial, 3 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 20 evidence pair(s). Assessment calls: 10/32; elapsed 16s/240s.",
+    "timing": "Discovery batches: 0ms wall time; assessment model calls: 12574ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  }
+]
