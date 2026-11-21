@@ -16,8 +16,12 @@ const { resolveRequestStrategy } = require("../src/modules/ai/generation/request
 // Both a Course Outline and a Learning Plan carry mapped week columns, so a
 // bare "week 3" resolves to rows in BOTH unless binding chooses one.
 const structure = {
-  sectionOrder: ["course_outline", "learning_plan"],
-  variables: [],
+  sectionOrder: ["course_outline", "learning_plan", "course_outcomes"],
+  variables: [{
+    name: "course_outcomes", label: "IV. COURSE OUTCOMES", aiConfig: { enabled: true },
+    semantic: { confirmed: true, role: "course_outcomes" },
+    fields: [{ name: "outcome", binding: "course_outcome", semantic: { role: "course_outcome" } }],
+  }],
   loops: [
     {
       name: "course_outline", label: "IV. COURSE OUTLINE", aiConfig: { enabled: true },
@@ -49,6 +53,7 @@ const currentContents = {
     { week: "Week 3", topic: "Plan topic three" },
     { week: "Week 5", topic: "Plan topic five" },
   ],
+  course_outcomes: [{ outcome: "CO1. Explain networking fundamentals." }],
 };
 
 function classification(overrides = {}) {
@@ -137,6 +142,22 @@ test("explicit course outline while learning_plan is selected stays a genuine sc
   assert.deepEqual(result.clarificationAction.requestedKeys, ["course_outline"]);
   assert.deepEqual(result.clarificationAction.currentSelection, ["learning_plan"]);
   assert.match(result.clarificationPrompt, /course_outline/);
+});
+
+test("a named section plus a content-type phrase is not a false second target (live L5b)", async () => {
+  // "course outcomes topics in the learning plan" — the dedicated pattern
+  // already named the plan. Generic label matching must not also name the
+  // outcomes section just because "course outcomes" appears as content.
+  const result = await resolve({
+    instruction: "Improve the wording of the course outcomes topics in the learning plan.",
+    includeKeys: ["learning_plan"],
+    strategyResponse: classification({
+      targets: [{ phrase: "course outcomes", keys: ["course_outcomes"], fieldKeys: [] }],
+    }),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.deepEqual(result.effectiveBinding.keys, ["learning_plan"]);
+  assert.deepEqual(result.scopeKeys, ["learning_plan"]);
 });
 
 test("an explicit whole-document instruction in full mode still routes to regenerate_full", async () => {

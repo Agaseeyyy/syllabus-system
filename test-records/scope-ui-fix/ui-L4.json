@@ -1,0 +1,68 @@
+{
+  "label": "L4",
+  "instruction": "Restyle the references in proper format.",
+  "fixture": "scope_ui_fix_it101_20261121",
+  "scopeKey": null,
+  "frames": [
+    {
+      "at": "2026-11-21T06:05:23.180Z",
+      "clarification": false,
+      "fixButtons": [],
+      "generating": true,
+      "elapsed": "1s elapsed",
+      "destructive": false,
+      "alerts": [],
+      "statuses": [
+        "",
+        "The system reads course details and program outcomes…",
+        ""
+      ]
+    },
+    {
+      "at": "2026-11-21T06:05:24.397Z",
+      "clarification": false,
+      "fixButtons": [],
+      "generating": true,
+      "elapsed": "2s elapsed",
+      "destructive": false,
+      "alerts": [],
+      "statuses": [
+        "",
+        "The system reads course details and program outcomes…",
+        ""
+      ]
+    },
+    {
+      "at": "2026-11-21T06:05:25.527Z",
+      "clarification": true,
+      "fixButtons": [
+        "Continue as suggested_additional_references change",
+        "Continue as full regeneration"
+      ],
+      "generating": false,
+      "elapsed": null,
+      "destructive": false,
+      "alerts": [
+        "Clarification needed: The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.Continue as suggested_additional_refe"
+      ],
+      "statuses": []
+    },
+    {
+      "at": "2026-11-21T06:05:27.676Z",
+      "settled": true,
+      "clarification": true,
+      "fixButtons": [
+        "Continue as suggested_additional_references change",
+        "Continue as full regeneration"
+      ],
+      "generating": false,
+      "elapsed": null,
+      "destructive": false,
+      "alerts": [
+        "Clarification needed: The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.Continue as suggested_additional_refe"
+      ],
+      "statuses": []
+    }
+  ],
+  "consoleErrors": []
+}

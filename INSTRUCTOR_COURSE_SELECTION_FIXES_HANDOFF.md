@@ -3985,3 +3985,96 @@ absorbed. **No code changed this round** — records and this handoff only; no V
 `designed-refusals-verbatim.txt`, per-run `job-*.json` / `contract-*.json` / `proposal-*.json`,
 screenshots, and `applied-syllabus.pdf` (18 pages). Live session token in `phase2/cookies.txt`
 was redacted before commit; helper scripts read cookies from a local `/tmp` scratch path.
+
+---
+
+## 72. Week-target binding + clarification-only terminal UI — 2026-11-21 (code commit `bcc03e1f`)
+
+### User reports
+
+1. Selecting **learning_plan** and instructing *"reword the topic for week 3"* produced a scope_conflict
+   (`targets course_outline, current selection is learning_plan`). Adding the words "learning plan" to the
+   text targeted correctly; the bare topic phrase did not.
+2. A true full_mode_conflict surfaced as a red failure card + Scope Auto + "Generating syllabus update …s
+   elapsed" progress panel BEFORE the clarification card with its two choice buttons appeared.
+
+### Root cause (Issue 1)
+
+`backend/src/modules/ai/generation/request-strategy.js` (old W4 guard, former lines 493-520) built
+`namedSections` from `facts.namedSections` **plus every `facts.targetWeeks[].key`**. A bare week resolves to
+rows in both week-bearing tables (learning_plan and course_outline), so both were treated as instructor-named;
+cross-referencing that set with the classifier's `topic → course_outline` guess made `course_outline` an
+"effective target" outside the learning_plan selection. The W4 `effectiveTargets` idea existed but was never
+used for full-mode routing. The `ai.service.js:993-1022` full_mode_conflict guard (added e41a1d23) is
+intentional and was NOT removed.
+
+### Root cause (Issue 2)
+
+`getSyllabusGenerationJob` returns `ok:false` for a terminal **failed** job just as it does for a transport
+error. `use-draft-syllabus-ai.ts` retried every `ok:false` up to five times (~10s), keeping `isGenerating=true`
+and stale `generationProgress`; meanwhile `generationEvents` already contained the backend `failed` event, so
+`GenerationStatus` rendered the red destructive alert. Only on the fifth poll were `clarificationPrompt` /
+`terminalClarification` captured, at which point the clarification branch finally won. The hook also never
+cleared clarification state at generation start.
+
+### Deterministic scope binding rule (§72)
+
+`resolveInstructionBinding()` (request-strategy.js, exported) computes the effective target ONCE from facts:
+
+1. **Explicit section name wins.** The feature's own prose patterns (`facts.namedSections`: learning plan /
+   references) are authoritative. If they are empty, a contiguous, multi-word declared section name in the
+   instruction ("course outline", "course requirements") is used; single-word content roles ("references",
+   "notes") never name a section this way.
+2. **Week only → selected week-bearing section.** With optional "topic"/"content"/"entry" and no named
+   section, bind to the one selected week-bearing section; the classifier's "topic"-driven guess cannot
+   switch sections. The named week also pins the write to its resolved rows (`scopedRowIndices`).
+3. **No selection → learning_plan** (where weeks live); one week-bearing table → that table; a genuine tie
+   (two selected week-bearing sections, or two with no learning plan and no selection) is ambiguous and asks,
+   with the existing two fix-it buttons.
+4. **Full/auto mode:** a deterministic binding opens a bounded scope. `ai.service.js` suppresses
+   `full_mode_conflict` only when `effectiveBinding.basis ∈ {named_section, week_selected, week_default}` and
+   the instruction has no whole-document wording. Vague/no-target instructions and genuine whole-document
+   regenerations keep the guard unchanged. No silent widening or narrowing.
+
+Examples: `reword the topic for week 3` + learning_plan selected → learning_plan Week 3; `reword the course
+outline topic for week 3` + learning_plan selected → scope_conflict with "change selection" / "add to
+selection"; `reword the topic for week 3` in Auto → bounded learning_plan result; `regenerate the complete
+syllabus` in Auto → full proposal.
+
+### One UI state rule (§72)
+
+- `getSyllabusGenerationJob` marks a failed JOB `terminal:true`; the poll hook stops on it (transport errors
+  still retry), captures the descriptor, clears `isGenerating`/`generationProgress`/`failureMessage`, drops
+  the raw `failed` event and skips the error toast; clarification state is cleared at generation start.
+- `GenerationStatus` renders the clarification card as the only terminal surface when a known descriptor is
+  present; plain failures are unchanged.
+- Files: `generate-ai-suggestion.action.ts`, `use-draft-syllabus-ai.ts`, `generation-status.tsx`.
+
+### Tests / gates (verbatim)
+
+- Focused backend: `node --test tests/request-strategy.test.js tests/ai-request-facts.test.js tests/scope-week-binding.test.js` → **71/71 pass**; `PIPE-CLARIFY-01f` isolated → **1/1 pass**.
+- Full backend: `node --test "tests/*.test.js"` → **1777 tests / 1732 pass / 38 fail / 7 skip**; failure-name `comm` vs `test-records/retest-r12/final2-failures.txt` → **zero new, zero missing** (final re-run after the last offline fix).
+- Frontend: `tsc --noEmit` clean; focused `vitest run` (5 files) **41/41 pass**; `eslint` on touched files **0 errors** (2 pre-existing exhaustive-deps warnings on untouched lines).
+- Backend `eslint` on changed files: **0 problems**.
+- New tests: `backend/tests/scope-week-binding.test.js` (7 cases: week-only+LP, week-only+outline, week-only+no selection, explicit outline conflict, L5b over-match, whole-document full, ambiguous no-target), `frontend/test/generation-status-terminal-order.test.tsx` (4 cases: clarification-only, plain failure, progress suppression, busy control), plus `PIPE-CLARIFY-01f` guard-suppression test.
+
+### Live proof (TEST fixture only; 6/6 runs)
+
+Full evidence: `test-records/scope-ui-fix/LIVE-PROOF.md`, `job-*.json`, `ui-L4.json`, `L4-*.png`.
+
+- **L1** PASS — segment learning_plan + bare week-3 instruction → `done`, one REFINE op on the Week 3 row, group `["learning_plan"]`, zero outline conflict.
+- **L2** PASS — Auto/full + same instruction → `done` 10.4s, no full_mode_conflict, bounded learning_plan group.
+- **L3** PASS — explicit course outline + learning_plan selected → failed + `scope_conflict` with requestedKeys `course_outline` / currentSelection `learning_plan`.
+- **L4** PASS — UI frames: generating 1s/2s with NO red card, then clarification + both buttons with generating=false in the SAME frame; final `L4-settled.png` shows only the clarification card.
+- **L5a** PASS — "Regenerate the complete syllabus." in Auto → `done`, 9-section full proposal.
+- **L5b** — live false conflict exposed a generic-label over-match ("course outcomes" as content phrase); fixed offline by making `facts.namedSections` authoritative and pinned by a new unit test. No 7th run (budget 6/6). L1/L2 already prove normal bounded section instructions live.
+
+### Git workflow invariant (user requirement)
+
+Before pushing: **fast-forward the parent local `main` (`/home/agaseeyyy/Documents/projects/personal/syllabus-system`) to the feature HEAD, then push local `main` to `Agaseeyyy`.** Verify parent main = feature HEAD = remote main = VPS HEAD. This session did an intermediate fast-forward to `bcc03e1f` before the live runs (the dev servers live in the parent worktree); the final fast-forward/push happens after the records/docs commit.
+
+### Caveats
+
+- One fixture/subject (IT 101, Week 3); no breadth round.
+- L5b's last fix is offline-pinned, not live-replayed (6-run cap).
+- Archived fixtures are refused by the API, so a new DRAFT TEST fixture `scope_ui_fix_it101_20261121` was created in the clone DB; no user draft was modified or applied.

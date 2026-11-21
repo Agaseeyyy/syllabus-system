@@ -1,0 +1,76 @@
+{
+  "label": "L3",
+  "jobId": "430e95f053cd64c8aa3d12b3",
+  "fixture": "scope_ui_fix_it101_20261121",
+  "mode": "segment",
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "instruction": "reword the course outline topic for week 3",
+  "submittedAt": "2026-11-21T06:06:05.945Z",
+  "terminalAt": "2026-11-21T06:06:08.113Z",
+  "durationMs": 2168,
+  "polls": 1,
+  "status": "failed",
+  "error": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": true,
+  "clarificationPrompt": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "clarificationKind": "scope_conflict",
+  "clarificationAction": {
+    "type": "scope_conflict",
+    "requestedKeys": [
+      "course_outline"
+    ],
+    "currentSelection": [
+      "learning_plan"
+    ]
+  },
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "clarification: The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+    "failed: The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+  ],
+  "planScope": [],
+  "groupSections": [],
+  "changedRowKeys": [],
+  "fullBody": {
+    "id": "430e95f053cd64c8aa3d12b3",
+    "status": "failed",
+    "standardsRevision": "1f162c1dc5ed6262f1a2f88c9a68e8e237258cec3d6ee1336463314fa826798f",
+    "contractVersion": 2,
+    "events": [
+      {
+        "at": "2026-11-21T06:06:06.073Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-21T06:06:07.152Z",
+        "type": "clarification",
+        "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+      },
+      {
+        "at": "2026-11-21T06:06:07.154Z",
+        "type": "failed",
+        "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+      }
+    ],
+    "error": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": true,
+    "clarificationPrompt": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+    "clarificationKind": "scope_conflict",
+    "clarificationAction": {
+      "type": "scope_conflict",
+      "requestedKeys": [
+        "course_outline"
+      ],
+      "currentSelection": [
+        "learning_plan"
+      ]
+    },
+    "retryable": false,
+    "resetAt": null
+  }
+}

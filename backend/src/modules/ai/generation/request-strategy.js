@@ -244,9 +244,16 @@ function instructionNamesSection(instruction, section) {
  */
 function resolveInstructionBinding({ instruction, facts, targetKeys = [], explicitSections = [], sections = [] }) {
   const available = new Set(sections.map(section => section.key));
+  // The feature's own section patterns (learning plan / references) are the
+  // authoritative prose names. Only fall back to generic multi-word label
+  // matching when they found none: otherwise a content phrase like "course
+  // outcomes topics in the learning plan" would falsely name a second section
+  // and turn a normal section edit into a scope conflict (live L5b).
   const named = unique([
     ...facts.namedSections,
-    ...sections.filter(section => instructionNamesSection(instruction, section)).map(section => section.key),
+    ...(facts.namedSections.length === 0
+      ? sections.filter(section => instructionNamesSection(instruction, section)).map(section => section.key)
+      : []),
   ]).filter(key => available.has(key));
   if (named.length > 0) return { basis: "named_section", keys: named, ambiguous: false };
 
