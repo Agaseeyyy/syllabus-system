@@ -71,13 +71,16 @@ async function plan({ row, books, scope = "week", relation = "partial_component"
 
 const gateReasons = out => (out?.gateDiagnostics ?? []).map(entry => `${entry.basis}:${entry.reason}`);
 
-// §75 — the judge basis selector is pure, so both caps are pinned here. Records
-// mirror the real relevance ranking: non-title basis-rank 2 first, title rank 1
-// last. The title explicitly names two substantive units of the compound week.
+// §75/§76 — the judge basis selector is pure, so both caps are pinned here.
+// Records mirror the real relevance ranking: non-title basis-rank 2 first,
+// title rank 1 last. The title explicitly names two substantive units of the
+// compound week. The ToC names an authored subtopic verbatim; the description
+// window does not (the §76 rule must still prefer the ToC on this bundle).
 const wkRecord = (id, basis, text) => ({ evidenceId: id, sourceId: "b1", basis, contentHash: `h_${id}`, text, locator: id });
 const wkTitle = wkRecord("t_b1", "catalog_title", "Evaluating research: methodology for people who need to read research");
-const wkToc = wkRecord("c_b1_0", "catalog_contents", "Reading and research report -- Sampling -- Measurement");
+const wkToc = wkRecord("c_b1_0", "catalog_contents", "Needs assessment techniques and instruments -- Reading and research report -- Sampling -- Measurement");
 const wkDesc = wkRecord("d_b1_0", "catalog_description", "A study of research practices and their evaluation.");
+const SUMMARY_QUOTE = "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities.";
 const wkItem = () => ({
   component: { phrase: "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance" },
   topic: { text: "Stakeholder Needs Assessment and Evaluation of Scholarly Works", subtopicPhrases: [
@@ -88,16 +91,48 @@ const wkItem = () => ({
   ] },
 });
 
-test("selected books judge the admitted title ALONGSIDE the ToC, not instead of it", () => {
+test("selected books judge the admitted title ALONGSIDE the ToC when the ToC names a subtopic", () => {
   const bundle = { evidence: [wkToc, wkDesc, wkTitle] };
   const picked = selectExcerptRecords(bundle, 2, wkItem(), true);
   assert.deepEqual(picked.map(record => record.basis), ["catalog_title", "catalog_contents"]);
   assert.equal(picked[0], wkTitle, "title is the same record object, placed first");
-  assert.equal(picked[1], wkToc, "the ToC entry wins over the description window");
+  assert.equal(picked[1], wkToc, "the ToC entry explicitly names an authored subtopic");
   assert.equal(picked[0].text, wkTitle.text, "title still judged on its own verbatim span");
   assert.equal(picked[1].text, wkToc.text, "ToC still judged on its own verbatim span");
   assert.equal(new Set(picked.map(record => record.evidenceId)).size, 2, "no duplicate title");
   assert.deepEqual(bundle.evidence.map(record => record.evidenceId), ["c_b1_0", "d_b1_0", "t_b1"], "bundle order/fingerprints untouched");
+});
+
+test("§76: a description naming a subtopic wins over a ToC that does not, even when the ToC basis ranks first", () => {
+  // The real §76 gap: a bare MARC 505 chapter list versus the MARC 520 summary.
+  const bareToc = wkRecord("c_b1_1", "catalog_contents", "Introduction -- Case studies of community orchestras -- Online core courses");
+  const summary = wkRecord("d_b1_1", "catalog_description", `${SUMMARY_QUOTE} Each case examines the implementation of needs assessment in a specific situation.`);
+  const bundle = { evidence: [bareToc, summary, wkTitle] };
+  const picked = selectExcerptRecords(bundle, 2, wkItem(), true);
+  assert.deepEqual(picked.map(record => record.basis), ["catalog_title", "catalog_description"]);
+  assert.equal(picked[1], summary, "the prose window that names the authored subtopic reaches the judge");
+  assert.ok(picked[1].text.includes(SUMMARY_QUOTE), "the verbatim 520 summary is actually selected");
+  assert.equal(picked[1].text, summary.text, "summary still judged on its own verbatim span");
+  assert.deepEqual(bundle.evidence.map(record => record.evidenceId), ["c_b1_1", "d_b1_1", "t_b1"], "bundle untouched");
+});
+
+test("§76: a verbatim subtopic phrase in the description also wins over a non-naming ToC", () => {
+  const bareToc = wkRecord("c_b1_2", "catalog_contents", "Introduction -- Sampling -- Measurement");
+  const named = wkRecord("d_b1_2", "catalog_description", "This book covers needs assessment techniques and instruments.");
+  const picked = selectExcerptRecords({ evidence: [bareToc, named, wkTitle] }, 2, wkItem(), true);
+  assert.deepEqual(picked.map(record => record.basis), ["catalog_title", "catalog_description"]);
+  assert.equal(picked[1], named);
+});
+
+test("§76: when both or neither qualify, the catalog_contents preference and BASIS_RANK tie-break are preserved", () => {
+  const bothName = wkRecord("c_b1_3", "catalog_contents", "Coverage: needs assessment techniques and instruments.");
+  const bothNameDesc = wkRecord("d_b1_3", "catalog_description", "Coverage: needs assessment techniques and instruments.");
+  assert.equal(selectExcerptRecords({ evidence: [bothNameDesc, bothName, wkTitle] }, 2, wkItem(), true)[1], bothName,
+    "both qualify -> ToC preference");
+  const neitherToc = wkRecord("c_b1_4", "catalog_contents", "Introduction -- Sampling -- Measurement");
+  const neitherDesc = wkRecord("d_b1_4", "catalog_description", "A study of research practices and their evaluation.");
+  assert.equal(selectExcerptRecords({ evidence: [neitherDesc, neitherToc, wkTitle] }, 2, wkItem(), true)[1], neitherToc,
+    "neither qualifies -> ToC preference");
 });
 
 test("with no admissible ToC the title is paired with the description window", () => {
@@ -150,6 +185,30 @@ test("compound week + title naming one substantive subtopic reaches the judge an
   assert.deepEqual(mapping.assignments.map(edge => edge.basis), ["catalog_title"]);
   assert.equal(mapping.status, "complete", "week scope accepts a substantive partial_component verdict");
   assert.deepEqual(mapping.gaps, []);
+});
+
+test("§76: the real planner sends the 520 summary to the judge, not the bare ToC", async () => {
+  const target = book("cmu1poagp0c6lf18kcsys135p", "Case studies in needs assessment", {
+    description: `${SUMMARY_QUOTE} Each case examines the implementation of needs assessment in a specific situation.`,
+    tableOfContents: ["Introduction -- Needs assessment case studies -- Online core courses"],
+  });
+  const seen = [];
+  const callModel = async ({ syllabusPrompt }) => {
+    const payload = JSON.parse(syllabusPrompt);
+    for (const entry of payload.cases ?? []) seen.push({ basis: entry.evidenceBasis, evidence: entry.evidence });
+    return { decisions: (payload.cases ?? []).map(entry => entry.evidence.includes(SUMMARY_QUOTE)
+      ? { id: entry.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+        coverageRelation: "partial_component", reason: "Names needs assessment practice.", quote: SUMMARY_QUOTE }
+      : { id: entry.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+        coverageRelation: "none", reason: "No substantive treatment." }) };
+  };
+  const out = await planWeeklyCitations([compoundRow()], COLUMNS, { citationScope: "week", selectedBooks: [target],
+    priorityBookIds: [target.id], exclusiveBooks: true, referenceText: "", courseSubject: COURSE, callModel });
+  assert.ok(seen.some(entry => entry.basis === "catalog_description" && entry.evidence.includes(SUMMARY_QUOTE)),
+    `the verbatim 520 summary never reached the judge: ${JSON.stringify(seen.map(entry => entry.basis))}`);
+  assert.ok(!seen.some(entry => /Needs assessment case studies/.test(entry.evidence)),
+    "the bare ToC list is not the selected second slot");
+  assert.deepEqual(out.mappings[0].sources.map(source => source.bookId), [target.id]);
 });
 
 test("an unrelated title is still refused with title_not_explicit before the judge", async () => {

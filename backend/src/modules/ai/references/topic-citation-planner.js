@@ -292,10 +292,42 @@ function explicitlyNamesPhrase(record, phrase, subtopicPhrases = []) {
   return matched.size >= 2;
 }
 
-// §74/§75 — judge-basis selection for one selected bundle. Pure and exported so
-// both caps can be pinned by unit tests (2 for selected books, 1 for discovery/
+// §74/§75/§76 — judge-basis selection for one selected bundle. Pure and exported
+// so both caps can be pinned by unit tests (2 for selected books, 1 for discovery/
 // default). `bundle.evidence` order and record identity are never mutated; the
 // title's own-span gate lives in decide() and is unchanged.
+//
+// §76 — the second slot is chosen by a DETERMINISTIC subtopic match, never by
+// the record's basis name. A non-title record qualifies when it names an
+// authored subtopic: either verbatim (the full authored unit, tier 2) or as a
+// verbatim content-token phrase inside narrative prose — a complete sentence,
+// not a bare dash-separated table-of-contents listing (tier 1). Both tiers use
+// only the existing normalizeText/contentTokens/containsPhrase vocabulary; no
+// new topic parser and no model call. When both or neither record qualifies,
+// the legacy catalog_contents -> catalog_description preference is preserved,
+// with BASIS_RANK as the final deterministic tie-break.
+function namesSubtopicTier(record, item) {
+  const phrases = item?.topic?.subtopicPhrases ?? [];
+  if (!phrases.length) return 0;
+  if (phrases.some(phrase => containsPhrase(record.text, phrase))) return 2;
+  // Narrative prose is the only place a short verbatim subtopic phrase carries
+  // instructional meaning. A MARC 505 chapter list is a dash-separated series
+  // of headings, so only the prose BEFORE the first chapter separator is
+  // eligible (a catalog description may append its own ToC after the summary).
+  const prose = record.text.split(" -- ")[0];
+  if (!/[.!?](?:\s|$)/.test(prose)) return 0;
+  const words = ` ${normalizeText(prose).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  for (const phrase of phrases) {
+    const tokens = contentTokens(phrase);
+    for (let index = 0; index + 1 < tokens.length; index++) {
+      if (words.includes(` ${tokens[index]} ${tokens[index + 1]} `)) return 1;
+    }
+  }
+  return 0;
+}
+
+const EXCERPT_BASIS_PREFERENCE = { catalog_contents: 0, catalog_description: 1 };
+
 function selectExcerptRecords(bundle, limit, item, weekScope) {
   const records = bundle.evidence.slice(0, limit);
   if (!weekScope || !item?.topic?.subtopicPhrases?.length) return records;
@@ -303,10 +335,17 @@ function selectExcerptRecords(bundle, limit, item, weekScope) {
     explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases));
   if (!title || limit <= 1) return title ? [title] : records;
   const nonTitle = bundle.evidence.filter(record => record !== title);
-  const best = nonTitle.find(record => record.basis === "catalog_contents")
-    ?? nonTitle.find(record => record.basis === "catalog_description")
-    ?? nonTitle[0];
-  return best ? [title, best].slice(0, limit) : [title];
+  if (!nonTitle.length) return [title];
+  const ranked = nonTitle.map((record, index) => ({ record, index,
+    tier: namesSubtopicTier(record, item), preference: EXCERPT_BASIS_PREFERENCE[record.basis] ?? 2 }));
+  const bestTier = Math.max(...ranked.map(entry => entry.tier));
+  const finalists = ranked.filter(entry => entry.tier === bestTier);
+  // bestTier 0 means neither record qualifies: the legacy basis preference
+  // (then BASIS_RANK, then bundle order) decides exactly as before.
+  finalists.sort((left, right) => (left.preference - right.preference) ||
+    ((BASIS_RANK[right.record.basis] ?? 0) - (BASIS_RANK[left.record.basis] ?? 0)) ||
+    (left.index - right.index));
+  return [title, finalists[0].record].slice(0, limit);
 }
 
 function annotationTopicKeys(topic) {

@@ -1,0 +1,313 @@
+{
+  "generatedAt": "2026-11-21T17:54:10.310Z",
+  "head": "110cabfe9ff692366cb40c66d224a0cbc8e7e5d6",
+  "database": "syllabus_catalog_prod_clone_20261103",
+  "bookId": "cmu1poagp0c6lf18kcsys135p",
+  "subtopicPhrases": [
+    "Stakeholder Needs Assessment and Evaluation of Scholarly Works",
+    "Needs assessment techniques and instruments",
+    "Translating user needs into requirements and evaluation criteria",
+    "Evaluating and assessing published scholarly works in computing",
+    "Critical appraisal of research quality and relevance"
+  ],
+  "evidence": [
+    {
+      "id": "t_cmu1poagp0c6lf18kcsys135p",
+      "basis": "catalog_title",
+      "length": 32,
+      "hasSummary": false,
+      "text": "Case studies in needs assessment"
+    },
+    {
+      "id": "c_cmu1poagp0c6lf18kcsys135p_0",
+      "basis": "catalog_contents",
+      "length": 1598,
+      "hasSummary": false,
+      "text": "Introduction -- Transitioning from traditional to digital: a knowledge and skills needs assessment for a community orchestra context -- A needs assessment of online core courses for student learning in higher education -- A needs assessment for a Professional Association's Certificate Program -- A p"
+    },
+    {
+      "id": "d_cmu1poagp0c6lf18kcsys135p_0",
+      "basis": "catalog_description",
+      "length": 1599,
+      "hasSummary": true,
+      "text": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities. This book invites both novice and seasoned analysts to look over the shoulders of practitioners, to examine needs assessment practice in action, to grasp the "
+    },
+    {
+      "id": "d_cmu1poagp0c6lf18kcsys135p_1600",
+      "basis": "catalog_description",
+      "length": 1045,
+      "hasSummary": false,
+      "text": "D study program in Human Resource Development and Organization Development: a case study focused on quality development in an outcome-based education approach -- Comprehensive needs assessment and asset/capacity building: the case of the Westington Schools -- A strategic multiyear needs assessment: "
+    },
+    {
+      "id": "p_a2137d83-f731-43f0-82a8-adbbeaa72dc7",
+      "basis": "catalog_description",
+      "length": 962,
+      "hasSummary": true,
+      "text": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities. This book invites both novice and seasoned analysts to look over the shoulders of practitioners, to examine needs assessment practice in action, to grasp the "
+    },
+    {
+      "id": "p_952162dd-4746-45e7-9963-6b5ba764af4a",
+      "basis": "catalog_description",
+      "length": 151,
+      "hasSummary": false,
+      "text": "Table of Contents: Introduction -- Transitioning from traditional to digital: a knowledge and skills needs assessment for a community orchestra context"
+    },
+    {
+      "id": "p_34f0b243-c480-4d99-a59c-8c3e66e8b6b6",
+      "basis": "catalog_description",
+      "length": 26,
+      "hasSummary": false,
+      "text": "Subjects: Needs assessment"
+    }
+  ],
+  "selected": [
+    {
+      "id": "t_cmu1poagp0c6lf18kcsys135p",
+      "basis": "catalog_title",
+      "hasSummary": false,
+      "text": "Case studies in needs assessment"
+    },
+    {
+      "id": "d_cmu1poagp0c6lf18kcsys135p_0",
+      "basis": "catalog_description",
+      "hasSummary": true,
+      "text": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities. This book invites both novice and seasoned analysts to look over the shoulders of practitioners, to examine needs assessment practice in action, to grasp the real-world issues that arise, and to understand a variety of needs assessment strategies and challenges. Each case in this book examines the implementation of needs assessment in a specific situation, bridging needs assessment theories and actual practice. The book is organized around five major app"
+    }
+  ],
+  "selectedSecondIsDescription520": true,
+  "judge": {
+    "selectedTitle": {
+      "name": "title (selected slot 1)",
+      "evidenceBasis": "catalog_title",
+      "evidence": "Case studies in needs assessment",
+      "supported": 2,
+      "verdicts": [
+        "unsupported/related_only",
+        "supported/partial_component",
+        "supported/partial_component"
+      ],
+      "runs": [
+        {
+          "verdict": "unsupported",
+          "reasonCode": "related_only",
+          "coverageRelation": "related_only",
+          "sameInstructionalMeaning": false,
+          "substantiveCoverage": false,
+          "quote": null,
+          "modelReason": "The catalog title 'Case studies in needs assessment' names needs assessment practice, an adjacent part of the scope, but does not establish techniques/instruments, translating needs into requirements, or evaluating/critiquing published computing scholarship.",
+          "rawVerdict": "unsupported",
+          "explanation": "The catalog title 'Case studies in needs assessment' names needs assessment practice, an adjacent part of the scope, but does not establish techniques/instruments, translating needs into requirements, or evaluating/critiquing published computing scholarship."
+        },
+        {
+          "verdict": "supported",
+          "reasonCode": null,
+          "coverageRelation": "partial_component",
+          "sameInstructionalMeaning": true,
+          "substantiveCoverage": true,
+          "quote": "Case studies in needs assessment",
+          "modelReason": "Catalog title 'Case studies in needs assessment' explicitly names needs assessment techniques/instruments, a substantive part of the week scope. It does not establish translating needs into requirements, evaluating computing scholarly works, or critical appraisal of research quality.",
+          "rawVerdict": "supported",
+          "explanation": null
+        },
+        {
+          "verdict": "supported",
+          "reasonCode": null,
+          "coverageRelation": "partial_component",
+          "sameInstructionalMeaning": true,
+          "substantiveCoverage": true,
+          "quote": "Case studies in needs assessment",
+          "modelReason": "Catalog title 'Case studies in needs assessment' explicitly names needs assessment techniques/instruments, a substantive part of the week scope. It does not establish translating needs into requirements or evaluating/critiquing scholarly computing works.",
+          "rawVerdict": "supported",
+          "explanation": null
+        }
+      ]
+    },
+    "selectedSummary": {
+      "name": "520 summary (selected slot 2)",
+      "evidenceBasis": "catalog_description",
+      "evidence": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities. This book invites both novice and seasoned analysts to look over the shoulders of practitioners, to examine needs assessment practice in action, to grasp the real-world issues that arise, and to understand a variety of needs assessment strategies and challenges. Each case in this book examines the implementation of needs assessment in a specific situation, bridging needs assessment theories and actual practice. The book is organized around five major app",
+      "supported": 3,
+      "verdicts": [
+        "supported/partial_component",
+        "supported/partial_component",
+        "supported/partial_component"
+      ],
+      "runs": [
+        {
+          "verdict": "supported",
+          "reasonCode": null,
+          "coverageRelation": "partial_component",
+          "sameInstructionalMeaning": true,
+          "substantiveCoverage": true,
+          "quote": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities.",
+          "modelReason": "Catalog description substantively covers needs assessment techniques and instruments (knowledge/skill, job task, competency, strategic, complex approaches) and translating needs into practice, a substantive part of the week scope. It does not establish evaluating/critiquing published computing scholarly works or critical appraisal of research quality.",
+          "rawVerdict": "supported",
+          "explanation": null
+        },
+        {
+          "verdict": "supported",
+          "reasonCode": null,
+          "coverageRelation": "partial_component",
+          "sameInstructionalMeaning": true,
+          "substantiveCoverage": true,
+          "quote": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities.",
+          "modelReason": "Catalog description substantively covers needs assessment techniques, instruments, and approaches (knowledge/skill, job task, competency, strategic, complex), establishing a substantive part of the week scope. It omits translating needs into requirements/evaluation criteria and evaluating/critiquing published computing scholarship.",
+          "rawVerdict": "supported",
+          "explanation": null
+        },
+        {
+          "verdict": "supported",
+          "reasonCode": null,
+          "coverageRelation": "partial_component",
+          "sameInstructionalMeaning": true,
+          "substantiveCoverage": true,
+          "quote": "Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities.",
+          "modelReason": "Catalog description substantively covers needs assessment techniques/instruments and approaches (knowledge/skill, job task, competency, strategic, complex), a core part of the week scope. It does not establish translating needs into requirements/evaluation criteria or evaluating/critiquing published computing scholarship.",
+          "rawVerdict": "supported",
+          "explanation": null
+        }
+      ]
+    },
+    "controls": [
+      {
+        "name": "control: unrelated",
+        "evidenceBasis": "catalog_title",
+        "evidence": "Introduction to Quantum Field Theory: Advanced Particle Physics",
+        "supported": 0,
+        "verdicts": [
+          "unsupported/none",
+          "unsupported/none",
+          "unsupported/none"
+        ],
+        "runs": [
+          {
+            "verdict": "unsupported",
+            "reasonCode": "none",
+            "coverageRelation": "none",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship.",
+            "rawVerdict": "unsupported",
+            "explanation": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship."
+          },
+          {
+            "verdict": "unsupported",
+            "reasonCode": "none",
+            "coverageRelation": "none",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship.",
+            "rawVerdict": "unsupported",
+            "explanation": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship."
+          },
+          {
+            "verdict": "unsupported",
+            "reasonCode": "none",
+            "coverageRelation": "none",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship.",
+            "rawVerdict": "unsupported",
+            "explanation": "The evidence is only the catalog title 'Introduction to Quantum Field Theory: Advanced Particle Physics,' which teaches physics, not stakeholder needs assessment, requirements translation, or critical appraisal of computing scholarship."
+          }
+        ]
+      },
+      {
+        "name": "control: Evaluating research",
+        "evidenceBasis": "catalog_title",
+        "evidence": "Evaluating research: methodology for people who need to read research",
+        "supported": 0,
+        "verdicts": [
+          "unsupported/related_only",
+          "unsupported/related_only",
+          "unsupported/related_only"
+        ],
+        "runs": [
+          {
+            "verdict": "unsupported",
+            "reasonCode": "related_only",
+            "coverageRelation": "related_only",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, but does not establish needs assessment techniques, translating user needs into requirements, or critical appraisal of computing research quality. Only adjacent evaluation topic.",
+            "rawVerdict": "unsupported",
+            "explanation": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, but does not establish needs assessment techniques, translating user needs into requirements, or critical appraisal of computing research quality. Only adjacent evaluation topic."
+          },
+          {
+            "verdict": "unsupported",
+            "reasonCode": "related_only",
+            "coverageRelation": "related_only",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, adjacent to critical appraisal, but does not establish needs assessment techniques, translating user needs into requirements, or evaluating computing scholarly works.",
+            "rawVerdict": "unsupported",
+            "explanation": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, adjacent to critical appraisal, but does not establish needs assessment techniques, translating user needs into requirements, or evaluating computing scholarly works."
+          },
+          {
+            "verdict": "unsupported",
+            "reasonCode": "related_only",
+            "coverageRelation": "related_only",
+            "sameInstructionalMeaning": false,
+            "substantiveCoverage": false,
+            "quote": null,
+            "modelReason": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, but does not establish needs assessment techniques, translating user needs into requirements, or critical appraisal of computing research quality. Only adjacent evaluation topic.",
+            "rawVerdict": "unsupported",
+            "explanation": "The catalog title 'Evaluating research: methodology for people who need to read research' indicates general research-evaluation methodology, but does not establish needs assessment techniques, translating user needs into requirements, or critical appraisal of computing research quality. Only adjacent evaluation topic."
+          }
+        ]
+      },
+      {
+        "name": "control: genuine partial",
+        "evidenceBasis": "catalog_title",
+        "evidence": "Critical appraisal of research quality and relevance: evaluating published computing studies",
+        "supported": 3,
+        "verdicts": [
+          "supported/partial_component",
+          "supported/partial_component",
+          "supported/partial_component"
+        ],
+        "runs": [
+          {
+            "verdict": "supported",
+            "reasonCode": null,
+            "coverageRelation": "partial_component",
+            "sameInstructionalMeaning": true,
+            "substantiveCoverage": true,
+            "quote": "Critical appraisal of research quality and relevance: evaluating published computing studies",
+            "modelReason": "The catalog title explicitly names critical appraisal of research quality and relevance and evaluating published computing studies, establishing a substantive part of the week's scope; needs assessment techniques and translating needs into requirements are not covered.",
+            "rawVerdict": "supported",
+            "explanation": null
+          },
+          {
+            "verdict": "supported",
+            "reasonCode": null,
+            "coverageRelation": "partial_component",
+            "sameInstructionalMeaning": true,
+            "substantiveCoverage": true,
+            "quote": "Critical appraisal of research quality and relevance: evaluating published computing studies",
+            "modelReason": "Catalog title explicitly names critical appraisal of research quality and relevance, covering the scholarly-works evaluation component; needs assessment techniques and translating needs into requirements are not established by this title.",
+            "rawVerdict": "supported",
+            "explanation": null
+          },
+          {
+            "verdict": "supported",
+            "reasonCode": null,
+            "coverageRelation": "partial_component",
+            "sameInstructionalMeaning": true,
+            "substantiveCoverage": true,
+            "quote": "Critical appraisal of research quality and relevance: evaluating published computing studies",
+            "modelReason": "The catalog title explicitly names critical appraisal of research quality and relevance and evaluating published computing studies, substantively covering the scholarly-evaluation portion of the week scope; needs assessment techniques and translating needs into requirements are not established by this title.",
+            "rawVerdict": "supported",
+            "explanation": null
+          }
+        ]
+      }
+    ]
+  }
+}
