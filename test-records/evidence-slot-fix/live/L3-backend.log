@@ -1,0 +1,32 @@
+[0mGET /api/v1/syllabus/title_gate_fix_ita315_week67 [32m200 [0m94.019 ms - 155185[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m144.499 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m24.571 ms - 316[0m
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m20.200 ms - 316[0m
+[llm-client] ttfb=1505ms
+[ai.service] plan scope {"strategy":"operations","coverage":"targets","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m27.466 ms - 316[0m
+[llm-client] ttfb=907ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m17.803 ms - 595[0m
+[llm-client] ttfb=1206ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m22.011 ms - 595[0m
+[llm-client] ttfb=1463ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m31.079 ms - 595[0m
+[llm-client] ttfb=745ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m30.644 ms - 595[0m
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m17.078 ms - 709[0m
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m15.139 ms - 709[0m
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m19.085 ms - 709[0m
+[llm-client] ttfb=1792ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m27.631 ms - 709[0m
+[llm-client] ttfb=683ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m17.768 ms - 709[0m
+[llm-client] ttfb=464ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m21.234 ms - 709[0m
+[llm-client] ttfb=1372ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m202 [0m18.925 ms - 709[0m
+[llm-client] ttfb=1215ms
+[0mGET /api/v1/ai/generate-syllabus/69ef62e8ca34916658166e3b [32m200 [0m12.275 ms - 66493[0m

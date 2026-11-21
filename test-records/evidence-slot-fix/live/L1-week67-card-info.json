@@ -1,0 +1,12 @@
+{
+  "nav": "clicked",
+  "clicks": [
+    "Row 4 of 13"
+  ],
+  "state": {
+    "rowIndicator": "Row 1 of 13",
+    "bodyHasW67": false,
+    "bodyHasCaseStudies": false,
+    "bodyHasRefusal": false
+  }
+}

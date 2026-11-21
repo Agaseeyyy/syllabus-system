@@ -1,0 +1,273 @@
+# Handoff - AI request planning, execution, and references
+
+> Future AI architecture work follows [SAM_TOOL_DRIVEN_AI_PLAN.md](SAM_TOOL_DRIVEN_AI_PLAN.md). It supersedes the roadmap and next-step lists below. Start with its Phase 0; no rollback has been performed by saving the new plan. The checkpoints below describe the previous implementation and remain historical evidence.
+
+Updated: 2026-10-23
+Branch: `main`
+Implementation checkpoint: `b4c38bde`
+Detailed chronological evidence: `handoff-history.md`
+
+## Status
+
+- Latest capability: reviewed `taskRange` numeric rewrites for embedded requirement-task week windows. Both old- and new-format schedule pilots pass their four expected outcomes in preview, and the old-format browser joint review now passes. Normal execution remains off. Request-plan version is 5; existing full-document field and reviewed schedule policies remain available.
+- Deliverable 1 has background shadow planning and an opt-in field executor.
+- `AI_REQUEST_PLANNER_MODE` and `AI_REQUEST_PLANNER_EXECUTION` are **off** by default. Production execution is disabled.
+- The reference path now has live contract, generation, review, apply, and reload evidence on a disposable new template in both HTTP and the browser UI.
+- Latest separate commits: `451b2740` mixed completion/calendar planning, `4f14dd8b` authoritative standards snapshots, and `b4c38bde` linked schedule review. Earlier checkpoints remain in history. The export proxy timeout and harness option in `run-reference-dependencies.cjs` (`input.instruction`) remain separate, unstaged work; do not stage unrelated files.
+
+## Task-range contract checkpoint (2026-10-23)
+
+- Added optional `taskRange: { fieldId, policy: "rewrite" }` to schedule dependencies (version 1 additive; old contracts remain valid). It authorizes rewriting only the numeric week range inside an existing requirement-task cell; all other task text/formatting must remain unchanged.
+- Compiler resolves a confirmed, user-owned, unlocked `requirement_tasks` field in the same requirement section, marks it schedule-owned, and requires the section's selection. Missing, locked, calendar-owned, or unavailable task fields fail closed with `schedule_task_range_unavailable`.
+- Generator accepts exactly one week range per linked task cell, rewrites only its numeric start/end, validates ordered/non-overlapping ranges, and fails closed when the range is missing, ambiguous, spans markup, or the output is invalid. The independent verifier now receives requirement period/timeframe labels and server-verified facts; the 0.85 threshold is unchanged.
+- Old-format live: **4/4 expected outcomes passed**. The three generation cases pass at confidence **0.9**; the final task window rewrites 10-18 to 10-19; calendar bytes, source, and template hashes remain unchanged; no proposal is persisted. Calendar overwrite still clarifies.
+- New-format regression: **4/4 pass at 0.9** after the verifier-input change.
+- Old-format browser joint review passed on disposable clone `cmvkovwet000108sex5dbirga` / template `cmvkovwb8000008sekoleohia` with the reviewed contract. A 17-week request produced joint **Teaching-Learning Matrix + Course Requirements** suggestions. "Reject linked sections" left the draft byte-identical. Regeneration + "Accept linked sections" applied both groups (`prop_097b6e6343f9111d3f8a19be`): eight schedule rows ending Week 17, task windows 2-9 unchanged and 10-18 -> 10-17, calendar months/topics/other sections unchanged, no pending controls. Original source/template hashes still match the live report.
+- Fixed a linked-bundle inclusion bug: taskRange rewrites beside a calendar-owned timeframe were not added to `scheduled.sections`, so the requirements group was omitted. A regression now covers this path.
+- Validation: 37 schedule tests, 212 focused planner/reference tests, 28 PLANNED/SHADOW service tests, shared package build, and whitespace checks passed. Evidence: ignored `test-results/routing-eval/mixed-calendar/live-task-range-final-20261023/` (old), `live-task-range-newformat-20261023/` (new), and `old-browser-taskrange-20261023/` (browser). The old-format contract exists only in a disposable clone; no stored source-template migration.
+
+## Cross-template pilot and linked review checkpoint (2026-10-23)
+
+- Completed the reviewed-contract pilot on both actual template families without migrating their stored templates. Confirmed semantic IDs identify the old-format `teaching_learning_matrix.duration` and new-format `learning_plan.time_frame_contact_hours`, plus their requirement timeframe dependencies. Original period/timeframe fields remain calendar-owned. Contracts were added only in memory for previews or on a disposable browser template. The new-format 19-week source was shortened to 18 weeks in the test snapshot; the old-format draft already has 18 weeks.
+- The GPT-6 Luna max testing agent ran eight configured-provider cases. New format: original mixed completion, explicit topic/outcome preservation and calendar preservation passed; calendar overwrite clarified. Old format: calendar overwrite clarified, but all three generation cases stopped with `SCHEDULE_VALIDATION_REJECTED`. Do not describe this as a passing cross-template rollout gate.
+- Old-format diagnostic: source order/coverage and continuous Weeks 1–19 passed. Both independent schedule verdicts approved the allocation at confidence 0.82, below the unchanged 0.85 requirement. The reasons accepted unchanged calendar values and rejected invented month-to-week caps; one noted populated user task text with Weeks 2–9 and 10–18. The current contract models timeframe fields, not ranges embedded in `requirement_tasks`. This is a dependency/preservation-policy gap to resolve explicitly, not evidence for lowering thresholds or adding regex routing. No source/calendar rewrite defect was confirmed. The old baseline also has a backward range at source index 5; the candidate allocation corrected numeric continuity without changing topic order.
+- Linked review now names the schedule and requirement sections, disables partial field decisions for schedule-owned tables, and labels joint accept/reject buttons with their actual section counts. Acceptance also discloses and includes pending planner groups coupled through context reads; rejection discards only the explicit schedule bundle. Rejected/unavailable pending sections are excluded. Unchanged bundle members no longer create phantom proposals or block rejection.
+- Real auth/HTTP/browser on a disposable new-format draft: generation produced six sections. Reject linked sections removed the schedule/requirements pair and left four pending, with no proposal groups applied. Regeneration followed by the disclosed `Accept linked sections (6)` action returned HTTP 200 and applied all six. Save Draft/reload passed: ten blanks filled, 10 -> 11 rows, final Week 19, eleven unique row IDs, populated content/order and calendar bytes preserved, no pending controls. Desktop light (1440px) and mobile dark (390px) had no horizontal overflow. One spacing issue in the explanatory note was corrected and rechecked. Initial browser attempts pointed at the default backend due to incorrect test env variable names; those legacy results are excluded from planner evidence. The corrected run used `NEXT_PUBLIC_API_URL` and `INTERNAL_API_URL` on isolated ports 3001/5001.
+- Standards reconciliation: grading fixtures now declare actual column/row bindings; label assertions use current rich PO/PI and SDG formats. Unlocked authored autofill values remain editable. A real snapshot ownership bug was fixed: catalog PO/PI and explicitly locked managed fields restore authoritative values. Added lock/indicator regression coverage. The former six failures are reconciled: the expanded standards set passes 15/15.
+- Validation this checkpoint: 119 scoped backend tests (46 standards/schedule, 45 proposal/execution/reference, 28 PLANNED/SHADOW service), 20 frontend tests, TypeScript, whitespace checks and scoped lint passed. Lint retains two pre-existing unnecessary-dependency warnings in the AI hook; Impeccable mechanical detection returned no findings. The browser route compiled under Next dev. No full application build/full-suite claim; historical reference-repair fixture failures were not rerun.
+- Evidence: ignored `test-results/routing-eval/mixed-calendar/live-contracts-20261023/` and `live-contracts-old-reason2-20261023/` contain content-free preview summaries and original hashes; `test-results/routing-eval/linked-schedule-review/` contains browser checks/screenshots. All original source/template hashes remain unchanged. Disposable draft/template/proposals removed; owned isolated servers stopped. Normal execution/shadow flags remain off.
+
+## Mixed completion and calendar checkpoint (2026-10-23)
+
+- Fixed the original mixed request through declared defaults: completing an existing draft fills blanks; changing weeks uses `reschedule`; aligning unspecified necessary content activates declared dependencies and preserves other populated content. No regex targeting, confidence-threshold reduction, verifier bypass, global flag change or deadline increase.
+- Extraction and independent verification now receive explicit calendar ownership. Calendar-owned requirement periods/timeframes are read-only grounding, not generic write targets; allocation aligns to them without rewriting institutional defaults or inventing month/date-to-week conversions. Writable timeframe dependencies still update jointly. Newly completed user task text in a calendar-owned table is kept in the schedule's frozen joint review bundle, so rejecting those tasks cannot leave a schedule verified against different task text.
+- The verifier receives deterministic per-field counts of existing values, blanks, preserved existing values, blank fills and schedule-owned values. This fixes the reproduced false missing-preservation objection on an empty outcome row. Low-confidence-only extraction gets at most one fresh reassessment without its prior answer/score; all authorization decisions must agree exactly, the new result must independently meet the unchanged 0.85 threshold, and normal independent verification still runs, including selected blank fills that would ordinarily take the low-risk shortcut (zero-write plans remain no-ops). Genuine ambiguity, conflicting/changed decisions, rejected verification or outages stop safely.
+- Browser testing exposed a repeated invalid source order after the final row. Bounded schedule repair now receives the rejected allocation plus exact row position, permitted source indices, expected week start and final coverage. It still revalidates source order, CARE flags, identities, ranges and meaning; it never sorts or silently fixes model output.
+- Validation: **210 planner/reference/template/policy tests + 28 PLANNED/SHADOW service tests passed (238 total)**; scoped ESLint and whitespace checks passed. No application build/full suite. The user-requested **GPT-6 Luna, max effort** testing agent independently passed 117 focused tests (a subset of the 238) plus adversarial reassessment, calendar-write, repair/order/CARE/coverage/proposal checks. It found no confirmed source/proposal integrity defect and flagged a contradictory prompt sentence, which was corrected before final tests.
+- Fresh final configured-provider matrix passed all four expected outcomes: original completion/19-week/necessary-alignment prompt; explicit existing-content preservation variant; calendar-preservation variant; explicit institutional-calendar overwrite refusal. Positive runs preserved all populated content and calendar bytes, used 11 ordered rows, and persisted no proposal/draft. Earlier original-prompt low-confidence and browser allocation failures are retained; success does not imply universal wording coverage.
+- Actual browser/auth/HTTP with original calendar ownership/bindings retained: the original prompt generated six review sections. Attempting schedule-only acceptance while rejecting its newly completed requirements failed with 422. Accept all, Save Draft and reload passed: ten blanks filled, 10 -> 11 Learning Plan rows, 11 unique IDs, final Week 19, existing topics/outcomes/citations/task text preserved, calendar periods/month ranges unchanged, APPLIED proposal, no pending acceptance controls. The only template addition was a reviewed schedule contract; the disposable baseline was shortened to 18 weeks for the test. No original template migration.
+- Additional standards checks: `standards-save-ai.test.js` + `program-standard-fields.test.js` report 8/14 passing, six failures concerning grading defaults, rendered labels and manual autofill overrides. The same six failures reproduce while loading HEAD versions of modified backend sources with the same installed dependencies (`head-loader.cjs`); related standards modules/tests were unchanged. These are not a green full-suite result. Historical reference-repair fixture failures remain separate and were not rerun.
+- Evidence: ignored `test-results/routing-eval/mixed-calendar/` (final `run-5-final/report.json`, retained earlier runs, `ui-checks.json`, screenshots and baseline probe); the agent made no file changes in that checkpoint. Original source draft/template hashes unchanged. Disposable clone/template/proposals removed and isolated servers stopped. These planning changes are now committed as `451b2740`; execution/shadow stay off in normal config.
+- Remaining limits: explicit calendar overrides require Settings changes; semantic coverage still depends on extraction and independent verification (if both misclassify a request, preservation prevents calendar writes but cannot guarantee the requested meaning was implemented). Missing/unreviewed contracts, arbitrary row removal/topic creation, outcome restructuring and concurrent reference refresh/rescheduling remain unsupported. Next: reviewed-template pilot/cross-template checks and joint-review UX before enabling production execution; reconcile existing standards/reference test expectations separately.
+
+## Previous schedule contract checkpoint (2026-10-23)
+
+- Added learning-plan `scheduleContract`: `{ version: 1, weekFieldId, maxWeeks, maxRows, dependencies: [{ sectionId, timeframeFieldId }] }`. IDs resolve confirmed semantic mappings. Shared structure/analysis schemas and compile output retain it; analysis strips newly inferred permissions and retains only a previous reviewed contract with the same stable owner. No source template migration.
+- `generation/request-plan-schedule.js` compiles evidenced `reschedule` + `termWeeks` within UI boundaries. Missing/unknown contracts, locked/managed fields, unavailable dependencies, preservation/exclusion conflicts, ambiguous scopes, duplicate dependencies and row limits fail closed. Fields tagged `scheduleOf` are protected during generic generation; `plan.schedules` owns their later range writes. Independent authorization verification checks both. Explicitly naming the week and declared timeframe fields is valid; a live-discovered scope bug is fixed and regression tested.
+- Generation receives an explicit zero-based indexed source catalog and returns integer indices/ranges only. It must retain every source row in order and cover weeks 1 through the requested end exactly once. Splits copy content exactly, retain the original first `_rowId` and assign deterministic UUIDs to additional rows; missing legacy IDs are assigned only in the proposal. CARE flags prevent splitting special rows. Combined week/contact-hour or date text clarifies instead of losing details. Requirement ranges must be valid and a separate judge verifies allocation/task alignment. Repair is bounded; authorization never widens.
+- Proposals freeze whole affected sections and require schedule/timeframe acceptance together. Partial/hybrid/tampered acceptance fails; template identity includes the contract. Empty tables, arbitrary add/remove/topic authoring, dependent outcome replacement and simultaneous reference refresh/rescheduling remain unsupported. No deadline or frontend changes in this slice.
+- Validation: **185 focused planner/reference/template tests, 28 PLANNED/SHADOW service tests, 11 template policy tests (224 total)**; scoped ESLint, shared package build/declarations and whitespace checks passed. No full suite/application build. Historical reference-repair fixture failures below remain unresolved and were not rerun.
+- Configured-provider schedule-only preview passed on a derived 18-week fixture: 10 -> 11 rows covering 1–19, protected cells/IDs retained, no persisted proposal, source/template unchanged. The derived fixture declares a reviewed contract and user-owned requirement ranges; this is not evidence of support for calendar-owned production requirements.
+- Real browser/auth/HTTP: two suggestions; accepting Learning Plan alone rejected (HTTP 400); joint acceptance, Save Draft and reload passed. Verified 11 unique row IDs, final Week 19, requirement ranges Weeks 1–10/11–19, unchanged topics/outcomes/citations/task text and unrelated sections, APPLIED status and no pending acceptance controls. The first browser allocation failed coverage safely; the indexed catalog fixed the input ambiguity before the passing rerun.
+- Retained mixed-prompt failures: initial scope bug; independent-verifier rejection (including a false missing-preserve objection on blank outcomes); low confidence. Broad completion + rescheduling has deterministic service coverage but is **not proven reliable live**. Do not bypass verification or lower confidence to force success. Browser evidence is schedule-only plus linked timeframes.
+- Evidence: ignored `test-results/routing-eval/schedule/` (preview/failure records, parsed schedule responses, `ui-checks.json`, screenshots). Source hashes unchanged. Disposable clone/derived template/proposals removed; isolated 5001/3001 stopped; original source fixture retained. Normal flags remain off; no commit/rollout.
+- Next gate: stabilize mixed completion/reschedule interpretation/verifier decisions; define calendar-owned requirement policy and additional schedule/outcome dependencies before actual-template migration or rollout. Improve joint-review guidance: the current UI offers individual section acceptance, which the backend rejects for coupled sections.
+
+## Full-document policy checkpoint (2026-10-23)
+
+- Broad completion defaults to filling blanks while preserving populated fields. Refinement applies to populated prose; a separate fill intent owns blanks. Explicit replacement remains subject to existing authorization/dependency gates. No-instruction generation still uses legacy.
+- Compiler scope specificity lets named fields/sections remain exact under a broader refinement. Explicit field preservation still conflicts with an explicit write to that field. Equally specific contradictory writes clarify. Refining an empty table is a no-op; filling it still requires a structural contract.
+- Extraction receives semantic `learning_content` topic targets, including outline and Learning Plan content. Broad refinement preserves bibliography/mixed reference groups and citation columns unless references are explicitly requested. Inactive reference contracts do not require citation changes. Existing references are not refreshed or brought to the ten-Koha minimum by a generic completion request; explicit reference generation retains its quota gates.
+- Meaning-preserving generation receives protected facts and must retain literal numeric labels. Refinement/reformat no longer passes through the legacy keyword scrub that removed inherited vocabulary; fill/replace topic scrubbing remains. Safe HTML accepts the editor's two list-indent variables, without permitting arbitrary CSS. Failed deterministic field checks get one repair attempt targeting only mapped failed generic values; the complete candidate still passes preservation and independent meaning verification. Batch/global failures repair the whole batch.
+- Fixed validation: 154 planner/reference-dependency tests, 27 PLANNED/SHADOW service tests, and 26 strategy/review/template tests passed (207 total); scoped ESLint and whitespace checks passed. No full suite/build. The two historical reference-repair fixture failures below remain unresolved and were not rerun in this slice.
+- Fresh configured-model previews: completion filled 10 blanks with zero populated changes; exact-preservation completion did the same; refinement plus fill changed 45 values (10 blanks, 35 populated), preserving protected topics/references and row identities. No proposals/draft writes; source/template hashes unchanged. A final version-3 completion rerun also passed. Earlier low-confidence, verifier, scope, numbering and HTML-style failures remain in the ignored evidence, not counted as passing attempts. The targeted repair cache has deterministic tests; the successful live run did not exercise its repair branch.
+- Real browser/auth/HTTP generation on isolated 5001/3001 produced five section suggestions for a full-document completion prompt. Rejected assessment and applied four groups; save/reload verified nine fills, zero populated changes, unchanged rows and the rejected blank assessment. A structural replacement/19-week request clarified without content changes or another proposal; its generic clarification does not prove a specific structural-contract diagnostic. This browser run used the final behavior before the version constant changed from 2 to 3.
+- Evidence: `test-results/routing-eval/full-draft/`, including `final-execution.json`, `v3-completion.json`, and `ui/checks.json`. The new UI clone/proposals were removed; original disposable source/template retained unchanged. Isolated servers stopped; shared flags/config were not enabled. No rollout or universal prompt-coverage claim.
+- Next capability: structural row/week contracts and dependent alignment authorization. Broad outcome replacement, new rows/empty tables, contractless references, per-field meaning verdicts, progressive streaming, and rapid-save concurrency remain separate gates. Keep legacy for unsupported classes and require per-class shadow/pilot evidence before cutover.
+
+## Current implementation
+
+Planner:
+
+- `generation/request-interpretation.js`: typed multi-intent extraction and verifier.
+- `generation/request-plan.js`: envelope, field/row compiler, reference target classification.
+- `generation/request-plan-preservation.js`: canonical HTML, safe-HTML allowlist, stale baseline, protected facts, meaning judge hook.
+- `generation/request-plan-shadow.js`: verified-plan resolution and shadow comparison.
+- `generation/request-plan-background.js`: sampled, bounded shadow scheduling and redacted `AuditLog` records.
+- `generation/request-plan-execution.js`: gated executor, field generation, checks, proposal creation.
+- `generation/request-plan-proposal.js`: planned groups and frozen approval hashes.
+
+References:
+
+- `generation/request-plan-references.js`: verified catalog pool, Koha/recency/source/quota checks, selection repair, existing-count preservation, reference-group adapter.
+- `generation/reference-dependencies.js`: reviewed bibliography-to-citation contract.
+- `generation/reference-citation-selection.js`: topic-matched citations from the verified pool.
+- `generation/reference-resource-group.js`: exact mixed-field book-group range.
+- `backend/src/modules/ai/references/*`: catalog search/relevance/repair changes.
+
+Frontend:
+
+- No-change status and toast; stale suggestion/proposal cleanup.
+- Whole-field Accept/Reject for planner-backed scalar text; paragraph controls omitted.
+- `frontend/test/planned-scalar-review.test.tsx` and updated `use-draft-syllabus-ai-coordination.test.tsx`.
+
+Evaluators/tests:
+
+- `backend/scripts/routing-eval/run-field-execution.cjs`, `run-cross-template.cjs`, `run-reference-groups.cjs`, `run-reference-dependencies.cjs`.
+- `backend/tests/request-plan*.test.js`, `reference-dependencies.test.js`, `cross-template-eval.test.js`, `template-reference-contracts.test.js`.
+
+## Review mitigations applied (2026-10-23)
+
+- Direct citation-column writes without `dependencyOf` are blocked; they no longer fall through to `generatePlannedReferences`.
+- Mixed `resourceContent: "mixed"` writes without an explicit reference action clarify; reference actions use the book-group adapter.
+- Placeholder cells are guarded on every reference write, not only inside `compileReferenceDependencies`.
+- Proposal template identity now includes `resourceContent`, `referenceGroup`, and `referenceDependencies`; `validateProposal` rejects proposals whose template identity changed.
+- Previous-mapping reanalysis now carries the reference contracts forward.
+- Variable/group reference refresh preserves a larger existing citation count instead of collapsing to the Koha minimum.
+- Anchor-topic embedding failure fails closed with lexical anchors only; warnings no longer log topic text.
+- Catalog relevance assessment receives the request signal; legacy repair wiring passes it where available.
+- Cross-template/reference-group evaluators now require citation dependency authorization and count distinct Koha IDs.
+
+## Authoritative validation
+
+```bash
+node --test backend/tests/request-plan*.test.js \
+  backend/tests/request-strategy.test.js \
+  backend/tests/ai-generated-content-review.test.js \
+  backend/tests/reference-dependencies.test.js \
+  backend/tests/cross-template-eval.test.js \
+  backend/tests/template-reference-contracts.test.js \
+  backend/tests/ai-references-repair.test.js
+# Prior checkpoint: 174/174 passed.
+# Latest rerun: 180 total, 178 passed, 2 reference-repair fixture failures (below).
+
+node --test --test-name-pattern 'PLANNED|SHADOW' \
+  backend/tests/ai-update-generation-pipeline.test.js
+# 23/23 passed
+```
+
+Also passing: frontend regression suites (14/14), frontend TypeScript, scoped ESLint, whitespace checks. The reference-repair tests are provider-free; relevance filtering is stubbed there and covered separately.
+
+Live checks after the checkpoint:
+
+- Generic field matrix: **7/8 passed**. Fill, refine, scalar fill/refine/paraphrase, no-op, and table-cell refine each changed only the authorized value with no proposal writes. `table_variable_refine` clarified with `preservation_conflict`; no unauthorized change.
+- The previous `REFERENCE_GROUP_REQUIRES_MIXED_OWNER` gate is cleared for the new template. Legacy migration is not required for this rollout per user confirmation.
+
+### Preservation scope and remaining browser gate (2026-10-23)
+
+- Reproduced rubric interpretation failures: three of four paraphrases incorrectly combined `refine` with exact preservation of the same selected field. The evidence referred to meaning/facts/table layout or to other sections. The compiler correctly rejected that interpretation; it was not a table-rendering problem.
+- Extraction now distinguishes those guarantees from exact field preservation. A pure `preservation_conflict` gets at most one semantic reinterpretation under the existing planning deadline. Non-preserve write kinds/scopes/targets/constraints and exclusions must match the original interpretation; confidence cannot increase. The corrected plan is compiled and independently verified. Genuine contradictions, changed authorization, verifier rejection/outage and unresolved conflicts still fail closed. No regex targeting, compiler preservation bypass, deadline increase, or automatic legacy fallback.
+- Live four-paraphrase previews passed twice after the change, including once against the final guarded implementation. Each changed only the rubric wording and preserved table geometry, with no durable proposal/draft writes. The bounded-repair branch itself has deterministic tests; these passing provider runs did not require a repair call.
+- Browser checks used a new clone `cmvk3k6ob0000fbse3wz65vuv` of the existing disposable new-template draft, with one explicitly seeded blank Learning Plan resource cell and a small rubric fixture. Normal auth/routes/model calls ran on isolated 5001/3001; normal 5000 and shared flags were untouched.
+- Selected-cell generation showed controls only for the changed resource cell. Individual rejection preserved all contents. A fresh proposal's individual acceptance changed only `learning_plan[0].resources_materials`; save/reload retained it. A subsequent selected rubric request showed CURRENT/SUGGESTED only in the changed descriptor; whole-field acceptance, save/reload and structural checks passed. Final contents differ from the baseline only in those two authorized fields.
+- Document-wide and selected-rubric no-change requests displayed the no-change message with no acceptance controls. Final no-change generation created no additional durable proposal and changed no contents.
+- Browser PDF preview rendered ten pages. Normal browser DOCX download passed. PDF download initially failed with Next's installed 30-second rewrite-proxy timeout (`ECONNRESET`); `frontend/next.config.ts` now sets `experimental.proxyTimeout: 120_000`. Retest through the same browser route downloaded the real PDF in 32,707ms. Both files contain the refined descriptor; PDF page 9 was visually inspected. This is a bounded transport setting for all rewritten requests, not a change to AI planning/generation deadlines; external reverse-proxy limits remain separate.
+- Scoped validation: 147 planner/reference-dependency tests, 23 PLANNED/SHADOW service tests, frontend TypeScript, scoped backend/frontend ESLint, and whitespace checks passed. The broader documented command now reports 178/180: the two unchanged `ai-references-repair.test.js` cases provide one Koha record but expect successful restoration despite the ten-book minimum, then attempt a database fallback without test DB credentials. Their source and reference-repair implementation match HEAD; neither uses the modified planner path. Do not report this broader suite as green or weaken the book minimum to satisfy it.
+- One rapid save/reload/regenerate sequence returned a stale-baseline 409; a fresh reload retry passed. This concurrency edge was retained in the report, not fixed or counted as an initial passing request. No full build or progressive section-streaming test was run.
+- Evidence: `test-results/routing-eval/next-gate/` (ignored). Source draft/template hashes remained unchanged. The new clone and its proposals were removed, and isolated servers stopped; the original disposable template/draft above were retained.
+
+### New-template validation (2026-10-23)
+
+Disposable records (safe to delete later):
+
+- Template `cmvk1m67101asq6se54zgyx4d` v3, imported from `IT-4113-Capstone-Project_new-format (1).docx`, with a reviewed mixed book field, `referenceGroup` (`Books`), and one `referenceDependencies` target (Learning Plan citation + Content Area topic); `preservePlaceholders: ["N/A"]`.
+- Draft `cmvk1soh000000sseb43fg6i0`, seeded with the source Books/groups and 10 Learning Plan rows.
+
+Evidence:
+
+- Reference-group metadata preflight: contract matched, template unchanged.
+- Live reference-group preview: 10 Koha books, protected bytes unchanged, source/template unchanged.
+- Live reference-dependency preflight: 10 Koha books, protected groups unchanged, 8 citation cells updated, `N/A` rows preserved, no proposal persisted, source/template unchanged.
+- HTTP generation -> review -> apply -> reload: proposal `prop_17afd6c113549966a713e0c7` had 7 groups. Rejected the assessment group and applied the other 6. Reload from ports 5000 and 5001 returned identical contents/updatedAt. Replay returned "already applied"; the rejected group could not be applied later. Books went 6 -> 10 Koha; 8 citation cells changed; topics, protected `N/A` rows, and non-book reference groups stayed byte-identical.
+- Browser UI generation -> review -> apply -> reload: 7 suggestions; "Review sections" opened the alignment section; rejected that section; "Accept all" applied the other 6 through `/ai-updates/prop_c98ca202548656a98de4fd4d/apply` (applied `group_1,2,4,5,6,7`, rejected `group_3`). Fresh reload showed 10 Koha books, 8 changed citations, `N/A` rows preserved, topics unchanged, rejected course outcomes empty, accepted assessment/outline/requirements filled, no pending banner, and a clean Save Draft. Port 5000 returned identical contents/updatedAt.
+- Isolated 5001/3001 were stopped. Normal 5000/3000 are restored with both planner flags off.
+
+**Import pitfall:** analysis returns sample `lockedFields` for every variable/loop. Only actually locked entries may be passed to compile's `lockedFields`; the rest belong in `defaultFields` (as the configure UI does). Passing the analysis list wholesale makes `createRequestEnvelope` treat every variable as locked and removes all variables from the planner catalog.
+
+### Request-class coverage and deprecation (2026-10-23)
+
+Tested directly through the executor with execution on and no `syllabusId`, so no proposal or draft was written:
+
+| Request class | Result |
+|---|---|
+| Field/scalar fill, refine, paraphrase, table-cell refine | 7/8 passed; `table_variable_refine` clarified with `preservation_conflict` |
+| No-change request | `noChanges: true`, no proposal |
+| Reference refresh with reviewed contracts | Passed HTTP and browser apply/reload |
+| Mixed field without `referenceGroup` | Clarified; no write |
+| Reference field without `referenceDependencies` | Clarified; no write |
+| Structural add-row request | Arbitrary additions clarify; reviewed schedule splits now supported |
+| Broad full-draft instruction | Completion/refinement now passed within existing rows; see latest checkpoint |
+| Full draft with no instruction | Bypasses the planner by design; uses the legacy flow |
+
+Conclusion: do **not** deprecate the old flow wholesale. Keep legacy for no-instruction full drafts and for classes the planner still declines. Deprecate per class only after that class is ported and passes shadow/pilot metrics. Global execution still cannot replace structural and contractless paths.
+
+## Current limits
+
+- Execution remains off. Dependencies require reviewed reference or schedule contracts. Bounded schedule splits are supported; arbitrary row additions/removals and empty tables remain unsupported.
+- `taskRange` requires exactly one contiguous week range per linked task cell. Multiple/ambiguous ranges, ranges split across markup, and arbitrary task-text edits fail closed.
+- Development-stage decision: **no contract backfill**. Dev templates are disposable/recreated through analysis and review when needed. The old-format taskRange contract exists only in a disposable clone/harness; browser joint reject/accept/save/reload passed. No source-template migration or global enablement has been done.
+- The legacy template does not need migration per user confirmation; this validation applies to the new template only. No legacy records were migrated.
+- The new template identity hash includes reference contracts, so pending proposals created before this change will be rejected; regenerate them.
+- Broad wording refinement now preserves citation columns by default. Actual citation writes still require reviewed reference dependency authorization.
+- Requests that name the citation column as a direct write target can still conflict with the bibliography source's typed constraints (`reference_dependency_write_conflict`), and preserve wording applied to the whole column can block the dependency write. The proven request targets the bibliography; the compiler adds the linked citations.
+- Live provider behavior remains variable. Reference retrieval depends on course-description context and catalog coverage; a Capstone course row without a description initially found only 4 eligible books. Do not treat any single preview as deterministic.
+- Both HTTP and browser apply/reload are validated on the new template. The browser pass rejected a whole section; individual field rejection was not re-exercised there.
+- Reference-group body matching requires HTML headings/lists. Plain-text or multi-paragraph legacy content can fail group matching; the request clarifies rather than guessing.
+- Reference-group body edge cases, scalar instruction scrubbing, per-field reasons, and per-field meaning verdicts remain follow-ups.
+- The reproduced table-bearing variable preservation-scope gap is fixed and the four retained paraphrases pass. Genuine exact-preservation contradictions still clarify; universal wording coverage is not claimed.
+- Two unchanged reference-repair fixture tests fail in the latest broader validation; their one-book setup must be reconciled with the existing ten-Koha minimum without depending on a live database.
+- A rapid save/reload/regenerate sequence can still return a safe stale-baseline 409; the successful field-review checks waited for save completion before reloading.
+- The prior chronological log is `handoff-history.md`.
+
+## Immediate next step
+
+1. Retain legacy for no-instruction full generation and classes the planner cannot yet represent. `taskRange` now covers embedded old-format task windows, but do not enable global execution as a substitute for capability-by-capability migration.
+2. Next gate: per-class shadow/pilot metrics. Both format preview matrices pass at 0.9, and the old-format browser joint reject/accept/save/reload passed.
+3. Keep `AI_REQUEST_PLANNER_MODE` and `AI_REQUEST_PLANNER_EXECUTION` off in normal config until intentionally enabling the executor. No stored source-template migration without explicit approval.
+4. Clean up the disposable clone/template and rejected proposal records; keep future artifacts isolated and verify source/template hashes.
+
+## Environment
+
+- The database `ai_config` is the source of truth for the effective model; `server.js` calls `syncEnvFromDb()`.
+- Never print, log, or commit the `ai_config.apiKey`.
+- Reports are local under `test-results/routing-eval/` (gitignored).
+
+## §76 — evidence-slot selection fix (2026-11-22)
+
+Repo `syllabus-system-book-selection`, branch `feature/user-book-selection`, base `110cabfe`.
+DB `syllabus_catalog_prod_clone_20261103` (read-only offline; live calls only write proposal records on the test fixture).
+
+### Selection rule (code: `topic-citation-planner.js`)
+
+`selectExcerptRecords()` no longer hard-prefers `catalog_contents` for the second slot. For a compound week with an admitted title it ranks **non-title** records by a deterministic authored-subtopic match:
+
+1. **tier 2** — the record contains an authored subtopic unit verbatim (`containsPhrase`, the same helper the title gate uses).
+2. **tier 1** — the record contains a verbatim two-token content phrase of one authored subtopic (`contentTokens`) inside **narrative prose** (a sentence terminator, before any `" -- "` MARC 505 chapter separator). This is what distinguishes the MARC 520 summary from a dash-separated chapter list; a catalog description may append its own ToC after the summary, so only the prose prefix is eligible.
+3. **tier 0** — neither.
+
+Highest tier wins. **If both or neither qualify, the legacy `catalog_contents` → `catalog_description` preference is preserved**, with `BASIS_RANK` then original bundle order as final tie-breaks. `SELECTED_BOOK_EXCERPT_LIMIT = 2`, title-first, title judged on its own span, dedup/order/fingerprints, and limit 1 are unchanged. No schema/model/prompt/admission/quota/UI/`ai_config`/DB change.
+
+### Evidence (offline, production single-case judge)
+
+`test-records/evidence-slot-fix/offline-real-book.cjs` rebuilds the real evidence for `cmu1poagp0c6lf18kcsys135p`, calls the real selector, then runs the real `generateOnce` + `evaluateTopicEvidence` (one case per call, `termGate:false`, `scope:"week"`, production `bookContext`) 3×.
+
+- Selected second record: `d_cmu1poagp0c6lf18kcsys135p_0` (`catalog_description`, chars 0–1599), contains the MARC 520 summary verbatim. The bare ToC (`c_…_0`) is no longer selected.
+- 520 summary: **3/3 `supported` / `partial_component`**, both booleans true, anchored quote `Case Studies in Needs Assessment offers insights about the practice of needs assessment in dynamic, real-world organizations and communities.` in all 3 runs.
+- Controls on the same path: unrelated title **0/3**; **Evaluating research still 0/3** (`related_only`); genuine partial control **3/3** (path is neither stuck-open nor stuck-closed). The title slot itself varied 2/3 across sessions; the summary result is the decisive evidence.
+- Judge sessions are non-deterministic at temperature 0 (parent session saw the title 3/3 and an earlier summary session 0/3 with a `bookContext` that omitted the description); the production `bookContext` above is the one that matters.
+
+### Tests / gates (verbatim records in `test-records/evidence-slot-fix/`)
+
+- Focused 9 suites: **240 total, 240 pass, 0 fail**; failure-name file empty → zero new vs `final2-failures.txt`.
+- Full backend `npm test`: **1795 total, 1750 pass, 38 fail, 7 skipped**. Failure-name diff vs `test-records/retest-r12/final2-failures.txt`: **zero new / zero missing** (`comm -23`/`comm -13` empty).
+- Eslint on both changed files: **1 pre-existing `no-unsafe-finally`** (planner), byte-identical to the HEAD baseline after linting `HEAD:` copies → **zero new lint errors**.
+
+### Live verification (test fixture `title_gate_fix_ita315_week67`, 3/3 runs used)
+
+Exact prompt `add reference citation for week 6-7 in the learning plan`, one/first two books selected, exclusive; no apply, no user-draft write.
+
+| Run | Job | Proposal | Result |
+|---|---|---|---|
+| L1 | `baa069d2db08db22278382bd` | `prop_c85a92097d724aa8ab6d24d6` | `done`; **1 verified citation**; Week 6–7 `references` `""` → `Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.`; no `unsupported_selection`; soft event `requested_addition_count_unmet` (bibliography count, not evidence refusal). |
+| L2 | `b1d49e877dd38a84c15ab41d` | `prop_2d4bf289ce04e1baa0708fcb` | identical citation and row diff — stable. |
+| L3 | `69ef62e8ca34916658166e3b` | `prop_eddac3600d5777451e430ac2` | both books: `supportedBookIds: [Case studies]`, `bookIds: [Evaluating research]` → `unsupported_selection` clarification. Honest partial success: the supported book is recognized, the refused one is carried as a question; the proposal ends with 0 operations and the row stays empty (bibliography `total_limit_exceeded` when one of two requested books is refused). |
+
+Fixture `updatedAt` and DB row were not modified by generation (no apply). The UI screenshot captured the Learning Plan section; the row dropdown did not advance to the Week 6–7 card in this session, so the row diff is taken verbatim from the job's suggestion rather than the screenshot.
+
+### Remaining gap
+
+**Evaluating research remains refused under the production single-case judge (0/3) and live.** This fix only routes the summary that already passes to the judge; it does not make an unsupported book supportable. A genuinely full-scope citation still needs catalog records with real chapter text for subtopics 2–4 (requirements/evaluation criteria, computing scholarly-work appraisal, critical appraisal). An instructor override ("Include anyway (no evidence)") would insert an unevidenced citation; do not present it as verified.
+
+### Deploy + git invariant
+
+Code/tests commit `71775daa`, records/handoff commit recorded by the deploy verification artifact. Parent local `main` fast-forwarded to each commit before push; no history rewrite, no force push, no `ai_config`, no migrations. CI/CD deploys on `Agaseeyyy/main`; `test-records/evidence-slot-fix/DEPLOY-VERIFY.md` records feature = parent main = remote main = VPS HEAD and the pm2/health checks.
