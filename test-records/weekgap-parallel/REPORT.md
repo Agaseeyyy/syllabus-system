@@ -165,9 +165,18 @@ Week 15 (5 hrs: 2 Lec, 3 Lab)     staged 3 / judged 3 / notJudged []  verdicts s
 
 ## 5. Deploy status
 
-- **DEPLOYED.** Default `REFERENCE_WEEK_GAP_DISCOVERY=true`; code + records + docs committed and
-  pushed to `Agaseeyyy main`; automatic CI/CD; VPS HEAD / pm2 / healthz verified (see commit log and
-  deploy verification note below).
+- **DEPLOYED.** Default `REFERENCE_WEEK_GAP_DISCOVERY=true`; code + records + docs committed as
+  `baa8758e fix(ai): judge staged week-gap candidates with bounded parallelism` and pushed
+  `be5825f7..baa8758e Agaseeyyy main`; automatic CI/CD ran. VPS verification (xpipe, `my oracle vps`):
+  ```
+  git log --oneline -3  ->  baa8758e fix(ai): judge staged week-gap candidates with bounded parallelism
+                             be5825f7 docs: record week-gap diagnostics instrumentation (§68)
+  branch               ->  main
+  pm2 list             ->  id 3  syllabus-system  online  pid 1985112  uptime 23s  ↺ 40  91.3mb
+  process start        ->  Sat Nov 21 01:53:49 2026 (after planner file mtime 01:53:21 UTC)
+  grep deployed file   ->  weekGapEnv("REFERENCE_WEEK_GAP_DISCOVERY", "true");  (parallelism markers x2)
+  book-lookup healthz  ->  200   (root /healthz 401 — auth-gated, pre-existing)
+  ```
 - Rollback either way: set `REFERENCE_WEEK_GAP_DISCOVERY=false` and restart, or revert the single
   feature commit.
 - Environment restored: TEST fixture re-archived; local backend restarted without env override
