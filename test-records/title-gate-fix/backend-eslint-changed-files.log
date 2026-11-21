@@ -1,0 +1,13 @@
+
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/reference-postprocess.js
+   155:43  error  'exampleContent' is not defined                           no-undef
+   156:45  error  'exampleContent' is not defined                           no-undef
+   156:91  error  'exampleContent' is not defined                           no-undef
+   161:48  error  'exampleContent' is not defined                           no-undef
+  1712:13  error  This assigned value is not used in subsequent statements  no-useless-assignment
+
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/references/topic-citation-planner.js
+  1286:28  error  Unsafe usage of ThrowStatement  no-unsafe-finally
+
+✖ 6 problems (6 errors, 0 warnings)
+

@@ -1,0 +1,2 @@
+HTTP 200
+{"decisions":[{"id":0,"verdict":"supported","sameInstructionalMeaning":true,"substantiveCoverage":true,"coverageRelation":"partial_component","reason":"The catalog title 'Evaluating research: methodology for people who need to read research' explicitly names evaluating research, which substantively covers the critical appraisal of research quality and relevance component of the week's scope, though it does not establish needs assessment techniques or translating user needs into requirements."}]}
