@@ -3871,3 +3871,117 @@ contamination; proposal metadata and terminal poll diagnostics JSON-equal. Ident
 automatic CI/CD, VPS HEAD/pm2/healthz verified. Rollback: set `REFERENCE_WEEK_GAP_DISCOVERY=false`
 and restart, or revert the single feature commit. ANALYZED-NOT-RUN: exclusive selected-books
 "fallback skipped" variant; apply/PDF probe.
+
+## 71. Full generation consistency suite (Phase 1 + Phase 2) — 2026-11-21 (records + docs only; no code change)
+
+Cross-path verification that generated content is byte-consistent across full-bulk, segment-bulk,
+and bounded ops paths, plus explicit scope/guard probes. Live suite against TEST draft
+`cmwpu9vpe0001qsse6ebwghd8` (CCCS 101 — Introduction to Computing) on DB
+`syllabus_catalog_prod_clone_20261103`, frontend :3000 / backend :5000 unchanged.
+
+### Environment / draft / budget
+
+- Draft `cmwpu9vpe0001qsse6ebwghd8`: **empty → populated by one full apply** within this suite.
+  Phase 1 started from empty learning_plan / course_outline / references / rubric (1 blank row each);
+  one FINAL full/Auto blank-instruction proposal was applied ("Accept all (9)") → all 9 AI sections
+  populated. Phase 2 ran against that populated draft.
+- **8 Phase 1 generation runs** (E1–E7 + FINAL apply target) at the ≤8 cap; **12 Phase 2 runs**
+  (P4-a1/a2, P4, P5, P7, P8-a1, P8, P1-a1, P1, P2, P9, P10) at the ≤12 cap. All terminal `done`
+  except designed refusals/guards; no unintended job failure; every run within budget.
+- No config, prompt, policy, migration, or code change; no other draft/user content touched.
+
+### Consistent across paths (PASS)
+
+Content contracts are identical across full bulk, segment bulk, and bounded ops (REFINE/REGENERATE)
+paths — no path-specific drift:
+
+| Contract | Result | Evidence |
+|---|---|---|
+| Canonical Books | **PASS** | `<strong>Books</strong>` + `<ul data-list-style="disc">` + `<li>` on every references group (E1/E4/E5/E7/FINAL, P4 applied draft); zero newline-only reference lines. |
+| Rubric tables | **PASS** | Real `<table>`/`<thead>` with rowspan/colspan grouped headers, centered `<th>`/numeric cells (28 `text-align:center` in Phase 1; 24 `<th>` / 28 centered / 21 bold titles in Phase 2), centered bold rubric titles. |
+| Weekly refs `\n\n` | **PASS** | Multi-citation cells blank-line separated (E1: 5 cells, E3: 7); zero duplicate citations within a cell. |
+| No duplicates | **PASS** | 0 within-cell duplicate biblionumbers in applied draft and all proposals; no cross-week contamination on multi-section runs (E2/E3 isolated groups). |
+| Preview / export | **PASS** | 0 `[object Object]` in any proposal string or rendered DOM; lists + tables render in editor and live preview; 18-page PDF export with unstretched Koha URLs; baseline console 0 errors. |
+| SDG alignment | **PASS** | `SDG Focus: (4) Quality Education; (9) Industry, Innovation and Infrastructure; (10) Reduced Inequalities` retained in learning-plan rows and PDF pp.13/14; tone/ops edits did not disturb managed/SDG values. |
+
+Applied post-apply verification: 8/9 fields byte-exact in Phase 1 (learning_plan exact on all 8 core
+fields across 12 rows; only server-injected metadata differs); Phase 2 P2 10/10 ops-shaped values
+present in applied course_outcomes.
+
+### Real finding — week-level targeting not enforced (P1 / E5)
+
+| Probe | Instruction | Observed | Verdict |
+|---|---|---|---|
+| **E5** (full/Auto) | "Fill in the references for Week 5." | Full **9-group regeneration**; an explicit `Week 5` outline row was materialized, but scope was not limited. | Week-level scope not honored. |
+| **P1** (segment learning_plan) | "Rewrite Week 5 in the Learning Plan to focus on Digital Logic and Boolean Algebra. Do not change any other week." | Week 5 (**row 2, Weeks 4-5**) left **completely unchanged**; references added to **rows 4, 7, 8, 10** (Weeks 8, 11-12, 13-14, 17-18). | Section scope held (learning_plan only); **week-level scoping failed**. |
+
+Generic "fill empty weekly reference cells" week-gap behavior overrode the named-week target.
+Citations were still verified, single-per-cell, duplication-free; **no fabricated citations**
+(`grounding_gap … No unrelated sources were added to fill a quota`). Classify as a real behavioral
+finding (week-target instruction not honored), **not** a content-contract corruption and **not** a
+regression (no week-level guard was ever claimed).
+
+### Guards are wording-dependent (not regression)
+
+Phase 1 natural phrasings did **not** trigger the pre-proposal conflict guards; Phase 2 clearer /
+exact phrasings did, with correct §50 buttons:
+
+| Guard | Did not fire (Phase 1) | Fired (Phase 2) | Classification |
+|---|---|---|---|
+| `scope_conflict` | E6 "Add a book to the suggested references." (learning_plan selected) → absorbed into selected section, 1-group proposal, no §50 buttons. | P9 "Regenerate the Suggested Additional References section." → `scope_conflict` + "Change selection…" / "Add … to my selection". P1-a1 also fired ("Week 5 topic" → course_outline). | **Wording-dependent, NOT a regression.** Guard is live; natural phrasing can be absorbed into the selected section. |
+| `full_mode_conflict` | E7 "Only add one book to the Suggested Additional References section. Do not change any other section." → full 9-group regen, no §50 buttons. | P10 exact earlier phrasing "Restyle the references in proper format." → `full_mode_conflict` + "Continue as suggested_additional_references change" / "Continue as full regeneration". P8-a1 also fired. | **Wording-dependent, NOT a regression.** E7's long preservation clause was classified as whole-document evidence, bypassing the narrowing check. |
+
+Consider natural-phrasing scope recognition as a follow-up; no guard behavior was changed this round.
+
+### Books / duplicate / neutral outcomes
+
+- **Duplicate/exclusive refusals** captured verbatim (P4-a1, P4-a2): `INVALID_GENERATION` —
+  "Reference additions must not duplicate existing or newly selected citations. These sources are
+  already present: Computer Science, algorithms and complexity…"
+- **One selected-book success with canonical Books** (P4): 1 ops REFINE group, Books list grows
+  3 → 4 `<li>`, only the selected/verified book added; no unselected, no duplicates.
+- **ALREADY_SATISFIED neutral outcome** verified (P7): `ALREADY_SATISFIED` — "Already satisfied:
+  1 requested book are already cited … No changes were needed." Neutral, no proposal.
+- P5 (selected book → Week 5) produced an honest `unsupported_selection` partial-fulfillment
+  question (exclude / move_to_additional / include_anyway); ungrounded book not invented.
+
+### P3 / P8
+
+- **P3 revision — ANALYZED-NOT-RUN.** The revision flow (`create-revision-draft.action.ts` →
+  `/v1/syllabus/draft/repository-jobs`) requires an **approved repository syllabus source**
+  (`approval.service.js` gates `REVISION` on approved sources). An applied DRAFT is not in the
+  repository, so no UI affordance existed. Code-path evidence only; no run.
+- **P8 — honest "could not map" clarification** (PASS): "I could not map \"stoichiometry\",
+  \"organic chemistry laboratory techniques\" to a syllabus section…", no fabrication, no proposal.
+  An off-course probe (P8-a1, "Add a microbiology textbook to the Week 5 references") hit
+  `full_mode_conflict` first instead of the lexicon guard — **guard-precedence note**: the
+  request-strategy classifier (routed `learning_plan`) can pre-empt the off-course lexicon guard.
+
+### DB deltas (TEST draft only; user drafts untouched)
+
+| Phase | Metric | Before | After |
+|---|---|---|---|
+| Phase 1 | Global PROPOSED | 26 | 33 |
+| Phase 1 | Global APPLIED | 6 | 7 |
+| Phase 2 cleanup | Global PROPOSED | 33 | 26 |
+| Phase 2 cleanup | Global REJECTED | 3 | 10 |
+| Phase 2 apply | Global APPLIED | 7 | 8 |
+
+- Phase 1: 7 leftover PROPOSED for Phase 2 inspection; one FINAL apply (`prop_2d1be13…`).
+- Phase 2: 7 Phase-1 proposals **rejected on the TEST draft only** (full row backups in
+  `proposal-backups/*.json`), PROPOSED 33→26 / REJECTED 3→10; one ops apply
+  `prop_32eacd…` (P2, course_outcomes, 10 ops), PROPOSED→APPLIED, HTTP 200.
+- Draft `cmwpu9vpe0001qsse6ebwghd8` populated (md5 `ee1a4b32…` → `9322412d…` →
+  `564f384d…`); **no other syllabus, draft, template, or user-created content modified**.
+  (Final global rows: APPLIED 8 / PROPOSED 29 / PARTIAL 1 / REJECTED 10.)
+
+### Next step
+
+Diagnose and fix **week-level targeting** (P1/E5) so a named week is the only week whose content
+changes; consider **natural-phrasing scope recognition** so E6/E7-style instructions are not silently
+absorbed. **No code changed this round** — records and this handoff only; no VPS deploy. Evidence:
+`test-records/full-consistency/phase1/RESULTS-PHASE1.md`,
+`test-records/full-consistency/phase2/RESULTS-PHASE2.md`, `RUN-LOG.md`,
+`designed-refusals-verbatim.txt`, per-run `job-*.json` / `contract-*.json` / `proposal-*.json`,
+screenshots, and `applied-syllabus.pdf` (18 pages). Live session token in `phase2/cookies.txt`
+was redacted before commit; helper scripts read cookies from a local `/tmp` scratch path.
