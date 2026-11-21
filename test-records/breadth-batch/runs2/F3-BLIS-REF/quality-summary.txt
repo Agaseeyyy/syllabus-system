@@ -10,4 +10,4 @@ LP rows: 0 | fill: {"content_area":"0/0","desired_learning_outcomes":"0/0","teac
 LP refs: 0 | suggestedRefs: 0 | APA: 0 | bare: 0 | koha: 0
 year-floor: 2014 existing: 2018,2024,2018,2017,2014,2017,2014 generated:  BELOW: 
 refusal HTML/entity leaks: 0 []
-transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,better-auth.session_data"}]
+transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,<REDACTED>"}]

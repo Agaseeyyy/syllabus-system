@@ -4,7 +4,7 @@
     {
       "at": "2026-11-18T15:36:36.765Z",
       "event": "cookie-refresh-pre",
-      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+      "detail": "refreshed:better-auth.session_token,<REDACTED>"
     }
   ],
   "pollStatuses": [

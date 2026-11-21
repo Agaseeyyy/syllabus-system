@@ -3,7 +3,7 @@
 Target draft: `cmwpu9vpe0001qsse6ebwghd8` (CCCS 101 — Introduction to Computing)
 DB: `syllabus_catalog_prod_clone_20261103` (verified in `backend/.env`)
 Servers: frontend :3000 / backend :5000 — both up, no config changes.
-Auth: live browser session (dev quick-login `qa-instructor@cspc.edu.ph`, inherited from Phase 1). Fresh auth cookie re-exported from the live Playwright context before the suite; byte-stable across all 12 submissions. Job polling used `Cookie: better-auth.session_token=…` directly against `:5000`.
+Auth: live browser session (dev quick-login `qa-instructor@cspc.edu.ph`, inherited from Phase 1). Fresh auth cookie re-exported from the live Playwright context before the suite; byte-stable across all 12 submissions. Job polling used `Cookie: better-auth.session_token=<REDACTED>` directly against `:5000`.
 Artifacts: `/tmp/opencode/full-consistency/phase2/` and `test-records/full-consistency/phase2/`.
 
 ## Step 0 — Preconditions / cleanup (recorded)

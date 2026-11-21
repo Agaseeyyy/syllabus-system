@@ -10,4 +10,4 @@ LP rows: 0 | fill: {"content_area":"0/0","desired_learning_outcomes":"0/0","teac
 LP refs: 0 | suggestedRefs: 0 | APA: 0 | bare: 0 | koha: 0
 year-floor: 2023 existing: 2023,2023,2024,2026,2023,2024,2026 generated:  BELOW: 
 refusal HTML/entity leaks: 0 []
-transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,better-auth.session_data"},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202}]
+transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,<REDACTED>"},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202},{"event":"poll-non200","status":202}]

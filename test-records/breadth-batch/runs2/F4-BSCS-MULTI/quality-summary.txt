@@ -10,4 +10,4 @@ LP rows: 19 | fill: {"content_area":"19/19","desired_learning_outcomes":"19/19",
 LP refs: 15 | suggestedRefs: 0 | APA: 0 | bare: 0 | koha: 0
 year-floor: 2023 existing: 2023,2023,2024,2026,2023,2024,2026 generated:  BELOW: 
 refusal HTML/entity leaks: 1 ["[{\"id\":\"group_1\",\"operation\":\"REGENERATE\",\"targetSection\":\"course_outcomes\",\"authorization\":{\"mode\":\"section_rows\",\"targetSection\":\"course_outcomes\",\"fields\":[\"course_outcome\",\"course_indicator\"]},\"changes\":[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the c
-transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,better-auth.session_data"}]
+transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,<REDACTED>"}]

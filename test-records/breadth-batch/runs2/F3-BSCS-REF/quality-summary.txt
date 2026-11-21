@@ -10,4 +10,4 @@ LP rows: 0 | fill: {"content_area":"0/0","desired_learning_outcomes":"0/0","teac
 LP refs: 0 | suggestedRefs: 1 | APA: 0 | bare: 6 | koha: 0
 year-floor: 2023 existing: 2023,2023,2024,2026,2023,2024,2026 generated: 2023,2023,2024,2026,2023,2024,2026,2021 BELOW: 2021
 refusal HTML/entity leaks: 0 []
-transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,better-auth.session_data"}]
+transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,<REDACTED>"}]
