@@ -129,7 +129,36 @@ suppression.
 
 ## 6. Deploy equality
 
-_To be filled after the deploy steps (§86)._
+```
+code commit     244f9e236ae58f67bac079fcab568f5b0fe9db34  (fix)
+docs commit     2714d48ede5fd9520b5b9a4c04b95ac1e3e3a45a  (records + handoff §86)
+
+$ git merge --ff-only feature/user-book-selection   # parent ../syllabus-system
+Updating d0a30862..2714d48e — Fast-forward
+$ git push Agaseeyyy main:main
+$ git push Agaseeyyy feature/user-book-selection:feature/user-book-selection
+
+$ git rev-parse HEAD main Agaseeyyy/main Agaseeyyy/feature/user-book-selection
+2714d48ede5fd9520b5b9a4c04b95ac1e3e3a45a  (x4)
+$ cd ../syllabus-system-book-selection && git rev-parse HEAD
+2714d48ede5fd9520b5b9a4c04b95ac1e3e3a45a
+```
+
+VPS (`my-oracle-vps`, `/home/ubuntu/projects/syllabus-system`, branch `main`,
+automatic `.github/workflows/deploy.yml`):
+
+```
+HEAD=2714d48ede5fd9520b5b9a4c04b95ac1e3e3a45a   (clean tracked tree)
+pm2: id 3 │ syllabus-system │ fork │ online │ ↺ 75
+/api/v1/book-lookup/healthz -> 200
+frontend -> 200
+```
+
+Five-way equality: worktree HEAD = parent local `main` = `Agaseeyyy/main` =
+`Agaseeyyy/feature/user-book-selection` = VPS HEAD = `2714d48e…`.
+This deploy-verification commit is a strict fast-forward on the same line; its
+automatic deploy leaves all five refs converged on the final HEAD. No
+`ai_config`, migration, history rewrite or force push.
 
 ## 7. Caveats
 
