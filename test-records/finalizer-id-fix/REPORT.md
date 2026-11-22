@@ -103,4 +103,17 @@ the fixed function on live data, not a sixth generation run.
 
 ## 4. Deploy + git invariant
 
-See `DEPLOY-VERIFY.md` (written at deploy time).
+Code/tests commit `37c39173`; records/handoff commit `6c368b13`. Parent local
+`main` was fast-forwarded before push; pushes were
+`8eaa7f6c..6c368b13 main -> main` and
+`8eaa7f6c..6c368b13 feature/user-book-selection -> feature/user-book-selection`.
+At deploy verification, feature worktree = parent local `main` =
+`Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+`6c368b13266d147c58e9ed6c7dcdb925ea71f853`. VPS branch `main`, clean tracked
+tree; pm2 `syllabus-system` id 3 ONLINE (↺ 67),
+`/api/v1/book-lookup/healthz` 200, frontend 200. No `ai_config`, no migrations,
+no apply, no history rewrite, no force push. Automatic CI/CD deployed on push
+to `Agaseeyyy/main`. Verbatim evidence:
+`test-records/finalizer-id-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
+commit is a strict fast-forward on the same line; its automatic deploy leaves all
+five refs converged there.
