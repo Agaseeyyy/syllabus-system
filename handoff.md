@@ -684,4 +684,17 @@ the fix deliberately does not change which books the judge supports.
 
 ### Deploy + git invariant
 
-_PENDING_DEPLOY_
+Code/tests commit `973dc04b`; records/handoff commit `dedcad6d`. Parent local
+`main` was fast-forwarded before push; pushes were
+`477b0f99..dedcad6d main -> main` and
+`477b0f99..dedcad6d feature/user-book-selection -> feature/user-book-selection`.
+At deploy verification, feature worktree = parent local `main` =
+`Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+`dedcad6d245acc69132af581ebd378cda905dde3`. VPS branch `main`, clean tracked
+tree; pm2 `syllabus-system` id 3 ONLINE (41s uptime, ↺ 63),
+`/api/v1/book-lookup/healthz` 200, frontend 200. No `ai_config`, no migrations,
+no apply, no history rewrite, no force push. Automatic CI/CD deployed on push
+to `Agaseeyyy/main`. Verbatim evidence:
+`test-records/multibook-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
+commit is a strict fast-forward on the same line; its automatic deploy leaves
+all five refs converged there.
