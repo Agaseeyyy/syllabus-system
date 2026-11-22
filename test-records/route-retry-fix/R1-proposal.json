@@ -1,0 +1,1180 @@
+{
+  "proposalId": "prop_20bd80c1aa0e2f9d2d623bf6",
+  "syllabusId": "cmwr92abv00017useulr8rafz",
+  "actorId": "usr_qa_instructor",
+  "requestId": "R1-1795326836341-9pwbyy",
+  "baseUpdatedAt": "2026-11-22T03:00:54.859Z",
+  "standardsRevision": "80e61b4ce096df37f62c1aef243be9ea30f8e27e8999b4cba2ce05a64a42fe94",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "a6927d496b63a8cf",
+  "contextHash": "287c3a22222bb08a",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "learning_plan",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "learning_plan",
+        "fields": [
+          "desired_learning_outcomes",
+          "content_area",
+          "resources_materials",
+          "teaching_learning_activities",
+          "assessment_tasks",
+          "references",
+          "time_frame"
+        ]
+      },
+      "changes": [
+        {
+          "desired_learning_outcomes": "<p><strong>Week 1 objectives:</strong></p><ul><li>Recognize the VMG of the institution and the course policies, grading system, and requirements.</li><li>Describe the purpose and products of research in computing.</li><li>Identify the phases of the research process.</li><li>Recognize the ethical responsibilities of a computing researcher.</li></ul>",
+          "content_area": "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Interactive discussion\nCourse orientation briefing\nGoal-setting activity",
+          "assessment_tasks": "Attendance\nDiagnostic quiz\nLearning log entry",
+          "references": "",
+          "time_frame": "Week 1",
+          "_rowId": "40ac4479-c901-4406-87b7-38cd81b687e2",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 2-3 objectives:</strong></p><ul><li>Examine the phases of the research process in computing studies.</li><li>Identify organizational processes that can be investigated through computing research.</li><li>Apply ethical principles to research scenarios involving human participants.</li><li>Describe data privacy and intellectual property obligations of researchers.</li></ul>",
+          "content_area": "<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nTurnitin Software\nEthics case packet",
+          "teaching_learning_activities": "Interactive discussion\nEthics case analysis\nBuzz session\nReal-time consultations",
+          "assessment_tasks": "Quiz on research process\nEthics case analysis\nLearning log entry",
+          "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+          "time_frame": "Weeks 2-3",
+          "_rowId": "456fb25a-424f-4e9a-806f-813958a7efa1",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 4-5 objectives:</strong></p><ul><li>Analyze organizational problems to define researchable computing requirements.</li><li>Formulate a research problem statement with scope and delimitation.</li><li>Apply the SMART criteria in writing research objectives.</li><li>Identify research variables and their operational definitions.</li></ul>",
+          "content_area": "<p><strong>Defining the Research Problem and Formulating Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProblem statement template\nTurnitin Software",
+          "teaching_learning_activities": "Interactive discussion\nBrainstorming\nProblem-tree workshop\nPeer critiquing",
+          "assessment_tasks": "Problem statement draft\nQuiz on objectives\nLearning log entry",
+          "references": "Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239.",
+          "time_frame": "Weeks 4-5",
+          "_rowId": "3035f501-d77d-4ebd-bf1f-82fdcc2bb1bb",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Defining the Research Problem and Formulating Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 6-7 objectives:</strong></p><ul><li>Analyze user and stakeholder needs to define solution requirements.</li><li>Apply needs assessment techniques to an organizational setting.</li><li>Describe how needs assessment results translate into evaluation criteria.</li><li>Examine published computing studies to assess their relevance and quality.</li></ul>",
+          "content_area": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNeeds assessment instrument guide\nArticle critique rubric",
+          "teaching_learning_activities": "Interactive discussion\nGroup dynamics\nNeeds assessment simulation\nArticle critique workshop",
+          "assessment_tasks": "Needs assessment report\nArticle critique\nLearning log entry",
+          "references": "Polgar, Stephen. 2020. Introduction to research in the health sciences. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25402.",
+          "time_frame": "Weeks 6-7",
+          "_rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Week 8 objectives:</strong></p><ul><li>Apply citation standards in documenting scholarly sources.</li><li>Analyze themes and gaps in reviewed computing literature.</li><li>Compose a synthesis of literature with extracted insights.</li><li>Apply institutional manuscript format to the review.</li></ul>",
+          "content_area": "<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "Learning Management System (LeOnS)\nCitation style guide\nTurnitin Software\nPeer review rubric",
+          "teaching_learning_activities": "Interactive discussion\nLiterature search drill\nSynthesis workshop\nPeer review activity",
+          "assessment_tasks": "Literature review draft\nPeer review activity\nLearning log entry",
+          "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+          "time_frame": "Week 8",
+          "_rowId": "62b51af0-b9d6-4af9-a971-e85dc8788155",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Week 9 objectives:</strong></p><ul><li>Integrate research process, ethics, problem formulation, and literature review concepts.</li><li>Demonstrate mastery of research foundations through a written examination.</li><li>Present the concept paper draft before evaluators.</li><li>Respond to panel feedback on the literature review and problem statement.</li></ul>",
+          "content_area": "<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "Midterm Examination Questionnaire\nPre-Oral Defense Rubric\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Written examination\nOral Examination\nConcept paper presentation\nFeedback session",
+          "assessment_tasks": "Midterm Examination\nMidterm Project\nLearning log entry",
+          "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+          "time_frame": "Week 9",
+          "_rowId": "6049ef18-bcca-4c6c-8e75-0c5f185e17b5",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "assessment_tasks": "N/A",
+          "references": "",
+          "time_frame": "Week 10",
+          "_rowId": "bd1d61a6-0809-49f3-a39f-bbf3ccad7db8",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 11-12 objectives:</strong></p><ul><li>Examine research designs and methodologies applicable to computing problems.</li><li>Analyze the fit between research design and stated objectives.</li><li>Justify a selected research design against alternative approaches.</li><li>Describe constraints affecting the choice of methodology.</li></ul>",
+          "content_area": "<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nMethodology matrix template\nTurnitin Software",
+          "teaching_learning_activities": "Interactive discussion\nDesign comparison matrix\nCooperative learning\nReal-time consultations",
+          "assessment_tasks": "Methodology matrix\nQuiz on research designs\nLearning log entry",
+          "references": "Fraenkel, Jack R. 2023. How to design and evaluate research in education. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30656.",
+          "time_frame": "Weeks 11-12",
+          "_rowId": "6c601227-8578-4862-817f-04e0cbef9d55",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 13-14 objectives:</strong></p><ul><li>Apply sampling techniques appropriate to a computing study.</li><li>Examine the construction and validation of data gathering instruments.</li><li>Apply procedures for pilot testing and reliability checking.</li><li>Describe ethical handling of collected participant data.</li></ul>",
+          "content_area": "<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nInstrument validation checklist\nSample consent form",
+          "teaching_learning_activities": "Interactive discussion\nInstrument drafting workshop\nPilot testing simulation\nOffsite module study",
+          "assessment_tasks": "Instrument draft\nValidation checklist\nLearning log entry",
+          "references": "Flores, Marivic Francisco. 2023. Methods of research in business education. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28938.",
+          "time_frame": "Weeks 13-14",
+          "_rowId": "772bc890-86f1-48e6-a6bc-96a712d8f16b",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Weeks 15-16 objectives:</strong></p><ul><li>Apply data management procedures for organizing and documenting research data.</li><li>Apply descriptive statistics to summarize research data.</li><li>Examine inferential statistics appropriate to stated research questions.</li><li>Interpret statistical results in relation to the research problem.</li></ul>",
+          "content_area": "<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nStatistical software demonstration\nData set exercises",
+          "teaching_learning_activities": "Interactive discussion\nGuided data analysis exercise\nInterpretation reporting\nVirtual consultation",
+          "assessment_tasks": "Data analysis exercise\nInterpretation report\nLearning log entry",
+          "references": "Easterby-Smith, Mark. 2021. Management and business research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29608.",
+          "time_frame": "Weeks 15-16",
+          "_rowId": "e80a4155-f4dd-4263-9335-fa51e37bd372",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Week 17 objectives:</strong></p><ul><li>Demonstrate integration of research findings into the intended user environment.</li><li>Compose an implementation and adoption plan for the proposed solution.</li><li>Apply institutional format and ethical standards to the concept paper.</li><li>Demonstrate self-directed learning through consultation records.</li></ul>",
+          "content_area": "<p><strong>Concept Paper Integration and Implementation Planning</strong></p><ul><li>Integrating findings into the user environment</li><li>Implementation and adoption planning</li><li>Manuscript formatting and ethics compliance</li><li>Consultation records and learning log review</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "Learning Management System (LeOnS)\nManuscript format guide\nConsultation log form\nTurnitin Software",
+          "teaching_learning_activities": "Interactive discussion\nImplementation planning workshop\nManuscript clinic\nReal-time consultations",
+          "assessment_tasks": "Concept paper draft\nConsultation log\nLearning log entry",
+          "references": "Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324/9781003790280&type=googlepdf.",
+          "time_frame": "Week 17",
+          "_rowId": "a9df29b0-f71c-47ab-a8e8-4ba09b63183e",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Concept Paper Integration and Implementation Planning</strong></p><ul><li>Integrating findings into the user environment</li><li>Implementation and adoption planning</li><li>Manuscript formatting and ethics compliance</li><li>Consultation records and learning log review</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>Week 18 objectives:</strong></p><ul><li>Integrate research design, data management, analysis, and ethics concepts.</li><li>Demonstrate mastery of applied research methods through a written examination.</li><li>Present and defend the complete concept paper before evaluators.</li><li>Respond to panel questions on ethics, privacy, and inclusion.</li></ul>",
+          "content_area": "<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "Final Examination Questionnaire\nFinal Oral Defense Rubric\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Written examination\nOral Examination\nConcept paper defense\nPanel feedback session",
+          "assessment_tasks": "Final Examination\nFinal Project\nLearning log entry",
+          "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+          "time_frame": "Week 18",
+          "_rowId": "e8d6a367-718c-42cb-b2a7-7326676865d5",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "assessment_tasks": "N/A",
+          "references": "",
+          "time_frame": "Week 19",
+          "_rowId": "8c75c7d1-0277-4670-90a6-0908fb717544",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceReview": [
+          {
+            "rowIndex": 0,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Course Orientation and Foundations of Research in Computing; Course orientation: VMG, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unavailable"
+          },
+          {
+            "rowIndex": 1,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Researching information systems and computing",
+            "chunkExcerpt": "Researching information systems and computing",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 2,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Research methodology and quantitative techniques",
+            "chunkExcerpt": "Research methodology and quantitative methods -- Research process and design -- Evaluation research method -- Research methods of statistics -- Scientific method -- Organizational research and management -- Ethical decision making in research -- Structured analysis and design methodology -- Marketing research process.",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 3,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Introduction to research in the health sciences",
+            "chunkExcerpt": "I: Methodological foundations of health research -- Foundations of health research -- Quantitative and qualitative methods -- The research process -- II: Research planning -- The formulation of research questions -- Sampling methods and external validity -- Ethics -- III: Research designs -- Experimental designs and randomized controlled trials -- Surveys and quasi-experimental designs -- Qualitat",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 4,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Researching information systems and computing",
+            "chunkExcerpt": "Researching information systems and computing",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 5,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Researching information systems and computing",
+            "chunkExcerpt": "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- ",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 7,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "How to design and evaluate research in education",
+            "chunkExcerpt": "How to design and evaluate research in education",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 8,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Methods of research in business education",
+            "chunkExcerpt": "The nature and purpose of business research -- The research proposal -- The research problem and objectives -- Review of related literature studies -- The research design -- Qualities of good research instrument -- Sampling design and measurement -- Data collection and techniques -- Secondary techniques of data collection -- Data preparation and analysis -- Statistical analysis of data -- Preparin",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 9,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Management and business research",
+            "chunkExcerpt": "Finding your feet in management and business research -- Reviewing the literature -- The philosophy of management and business research -- Designing management and business research -- The ethical researcher -- Crafting qualitative data through language and text -- Crafting qualitative data through observation and participatory research -- Framing and interpreting qualitative data -- Crafting quan",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 11,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Researching information systems and computing",
+            "chunkExcerpt": "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- ",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          }
+        ],
+        "referenceMapping": [
+          {
+            "rowIndex": 0,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "40ac4479-c901-4406-87b7-38cd81b687e2",
+            "topicField": "content_area",
+            "topicHash": "bfa8a4a7777810438b982d8a",
+            "topicText": "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice",
+                "hash": "bfa8a4a7777810438b982d8a",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice",
+                "status": "unavailable",
+                "reason": "provider_unavailable"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": true
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 1,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "456fb25a-424f-4e9a-806f-813958a7efa1",
+            "topicField": "content_area",
+            "topicHash": "cf758206bf1af7c3f5b0f192",
+            "topicText": "<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Research Process, Ethics, and Legal Responsibilities; Research process phases and research paradigms; Organizational problems as research opportunities in computing; Ethical principles, informed consent, and confidentiality; Data privacy, intellectual property, and inclusive research practice",
+                "hash": "cf758206bf1af7c3f5b0f192",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Research Process, Ethics, and Legal Responsibilities; Research process phases and research paradigms; Organizational problems as research opportunities in computing; Ethical principles, informed consent, and confidentiality; Data privacy, intellectual property, and inclusive research practice",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+                "citationId": "b:29748",
+                "title": "Researching information systems and computing",
+                "identityFingerprint": "c9f5aa38139cf7fded794aeb",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": true
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "t_cmu1l8hb902zuf18kkqey5d7g",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_title",
+                "contentHash": "44fc9b1c5be2e28278800c48",
+                "text": "Researching information systems and computing",
+                "locator": "title"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "evidenceId": "t_cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_title",
+                "method": "semantic_judgment",
+                "quote": "Researching information systems and computing"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "bb8b4e58fdceb7c4de3ee47c",
+            "renderedCitations": [
+              "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 2,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "3035f501-d77d-4ebd-bf1f-82fdcc2bb1bb",
+            "topicField": "content_area",
+            "topicHash": "82394b032da66332acdda313",
+            "topicText": "<p><strong>Defining the Research Problem and Formulating Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Defining the Research Problem and Formulating Research Objectives; Problem analysis of organizational processes; Statement of the problem, scope, and delimitation; SMART research objectives; Variables, operational definitions, and hypothesis formulation",
+                "hash": "82394b032da66332acdda313",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Defining the Research Problem and Formulating Research Objectives; Problem analysis of organizational processes; Statement of the problem, scope, and delimitation; SMART research objectives; Variables, operational definitions, and hypothesis formulation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtsgcsps00cccz8k91qqk7ie",
+                "bookId": "cmtsgcsps00cccz8k91qqk7ie",
+                "citationId": "b:29239",
+                "title": "Research methodology and quantitative techniques",
+                "identityFingerprint": "3e20b700c57f238dbe43f246",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmtsgcsps00cccz8k91qqk7ie_0",
+                "sourceId": "cmtsgcsps00cccz8k91qqk7ie",
+                "basis": "catalog_contents",
+                "contentHash": "00cdbecb04c4ddbfbae80980",
+                "text": "Research methodology and quantitative methods -- Research process and design -- Evaluation research method -- Research methods of statistics -- Scientific method -- Organizational research and management -- Ethical decision making in research -- Structured analysis and design methodology -- Marketing research process.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtsgcsps00cccz8k91qqk7ie",
+                "evidenceId": "c_cmtsgcsps00cccz8k91qqk7ie_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Research methodology and quantitative methods -- Research process and design -- Evaluation research method -- Research methods of statistics -- Scientific method -- Organizational research and management -- Ethical decision making in research -- Structured analysis and design methodology -- Marketing research process."
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "9aef776fc104d98396fb74d4",
+            "renderedCitations": [
+              "Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 3,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+            "topicField": "content_area",
+            "topicHash": "c9f0a60fae8f8fbbf5432542",
+            "topicText": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+                "hash": "c9f0a60fae8f8fbbf5432542",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1p9hez0bhkf18kwi7opz92",
+                "bookId": "cmu1p9hez0bhkf18kwi7opz92",
+                "citationId": "b:25402",
+                "title": "Introduction to research in the health sciences",
+                "identityFingerprint": "d1797014ba4a3e96b2dcd105",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmu1p9hez0bhkf18kwi7opz92_0",
+                "sourceId": "cmu1p9hez0bhkf18kwi7opz92",
+                "basis": "catalog_contents",
+                "contentHash": "546ff0303a3053877a5fa140",
+                "text": "I: Methodological foundations of health research -- Foundations of health research -- Quantitative and qualitative methods -- The research process -- II: Research planning -- The formulation of research questions -- Sampling methods and external validity -- Ethics -- III: Research designs -- Experimental designs and randomized controlled trials -- Surveys and quasi-experimental designs -- Qualitative research -- IV: Data collection -- Questionnaires and survey design -- Mixed methods -- Interviewing techniques -- Measurement and observation -- V: Descriptive statistics -- Organization and presentation of data -- Measures of central tendency and variability -- Standard scores and normal distributions -- Correlation -- VI: Data analysis and inference -- Probability and confidence intervals -- Hypothesis testing -- Effect size and the interpretation of evidence -- Qualitative data analysis -- Critical evaluation of published research -- VII: Evaluation and dissemination of research results -- Synthesis of research evidence: systematic reviews and meta-analyses -- Translational research.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1p9hez0bhkf18kwi7opz92",
+                "evidenceId": "c_cmu1p9hez0bhkf18kwi7opz92_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Critical evaluation of published research"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "c5ef80cd3d0a99c6bffbbf7b",
+            "renderedCitations": [
+              "Polgar, Stephen. 2020. Introduction to research in the health sciences. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25402."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 4,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 4,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "62b51af0-b9d6-4af9-a971-e85dc8788155",
+            "topicField": "content_area",
+            "topicHash": "f55d5e3c9693900bb05a4f55",
+            "topicText": "<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Literature Review and Synthesis; Searching and selecting scholarly computing sources; Citation standards and reference management; Thematic synthesis and identification of research gaps; Institutional manuscript format and structure",
+                "hash": "f55d5e3c9693900bb05a4f55",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Literature Review and Synthesis; Searching and selecting scholarly computing sources; Citation standards and reference management; Thematic synthesis and identification of research gaps; Institutional manuscript format and structure",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+                "citationId": "b:29748",
+                "title": "Researching information systems and computing",
+                "identityFingerprint": "c9f5aa38139cf7fded794aeb",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": true
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "t_cmu1l8hb902zuf18kkqey5d7g",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_title",
+                "contentHash": "44fc9b1c5be2e28278800c48",
+                "text": "Researching information systems and computing",
+                "locator": "title"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "evidenceId": "t_cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_title",
+                "method": "semantic_judgment",
+                "quote": "Researching information systems and computing"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "bb8b4e58fdceb7c4de3ee47c",
+            "renderedCitations": [
+              "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 5,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "6049ef18-bcca-4c6c-8e75-0c5f185e17b5",
+            "topicField": "content_area",
+            "topicHash": "99f58fa3631a352c674a1d5e",
+            "topicText": "<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Research Foundations and Concept Paper Draft; Research process, ethics, and legal responsibilities; Problem identification, SMART objectives, and variables; Stakeholder needs assessment and evaluation criteria; Literature review synthesis and citation standards",
+                "hash": "99f58fa3631a352c674a1d5e",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Research Foundations and Concept Paper Draft; Research process, ethics, and legal responsibilities; Problem identification, SMART objectives, and variables; Stakeholder needs assessment and evaluation criteria; Literature review synthesis and citation standards",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+                "citationId": "b:29748",
+                "title": "Researching information systems and computing",
+                "identityFingerprint": "c9f5aa38139cf7fded794aeb",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": true
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmu1l8hb902zuf18kkqey5d7g_0",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_contents",
+                "contentHash": "11efed07fcecbdf547f7765c",
+                "text": "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- Philosophical paradigms - positivism -- Alternative philosophical paradigms -- Presentations of the research.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "evidenceId": "c_cmu1l8hb902zuf18kkqey5d7g_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Participants and research ethics -- Reviewing the literature"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "bb8b4e58fdceb7c4de3ee47c",
+            "renderedCitations": [
+              "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 7,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "6c601227-8578-4862-817f-04e0cbef9d55",
+            "topicField": "content_area",
+            "topicHash": "e22bee8ebb3e5222e78812f0",
+            "topicText": "<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Research Designs and Methodologies; Quantitative, qualitative, and mixed methods designs; Design and creation, case study, and action research in computing; Matching research design to objectives and constraints; Justifying methodological choices",
+                "hash": "e22bee8ebb3e5222e78812f0",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Research Designs and Methodologies; Quantitative, qualitative, and mixed methods designs; Design and creation, case study, and action research in computing; Matching research design to objectives and constraints; Justifying methodological choices",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1kh58e01ldf18ks20b5nlx",
+                "bookId": "cmu1kh58e01ldf18ks20b5nlx",
+                "citationId": "b:30656",
+                "title": "How to design and evaluate research in education",
+                "identityFingerprint": "8ee9e98cd056c948721d8c08",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "t_cmu1kh58e01ldf18ks20b5nlx",
+                "sourceId": "cmu1kh58e01ldf18ks20b5nlx",
+                "basis": "catalog_title",
+                "contentHash": "8c708bc4e786be3fc3cb98b7",
+                "text": "How to design and evaluate research in education",
+                "locator": "title"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1kh58e01ldf18ks20b5nlx",
+                "evidenceId": "t_cmu1kh58e01ldf18ks20b5nlx",
+                "basis": "catalog_title",
+                "method": "semantic_judgment",
+                "quote": "How to design and evaluate research in education"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "37e4cf6230265693fae8ff86",
+            "renderedCitations": [
+              "Fraenkel, Jack R. 2023. How to design and evaluate research in education. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30656."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 8,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "772bc890-86f1-48e6-a6bc-96a712d8f16b",
+            "topicField": "content_area",
+            "topicHash": "1cf8cddb5c4ebd35dd3d2c13",
+            "topicText": "<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Data Gathering Instruments and Sampling; Sampling techniques and sample size determination; Questionnaire, interview, and observation instruments; Validity, reliability, and pilot testing; Consent, confidentiality, and secure data handling",
+                "hash": "1cf8cddb5c4ebd35dd3d2c13",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Data Gathering Instruments and Sampling; Sampling techniques and sample size determination; Questionnaire, interview, and observation instruments; Validity, reliability, and pilot testing; Consent, confidentiality, and secure data handling",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtj8o3qf00fh5v8kgnf3u946",
+                "bookId": "cmtj8o3qf00fh5v8kgnf3u946",
+                "citationId": "b:28938",
+                "title": "Methods of research in business education",
+                "identityFingerprint": "430b6e5989eb72316fe21a07",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmtj8o3qf00fh5v8kgnf3u946_0",
+                "sourceId": "cmtj8o3qf00fh5v8kgnf3u946",
+                "basis": "catalog_contents",
+                "contentHash": "d85bd185e49d644ce2228bb2",
+                "text": "The nature and purpose of business research -- The research proposal -- The research problem and objectives -- Review of related literature studies -- The research design -- Qualities of good research instrument -- Sampling design and measurement -- Data collection and techniques -- Secondary techniques of data collection -- Data preparation and analysis -- Statistical analysis of data -- Preparing research report and presentation -- Project feasibility -- Case study preparation and analysis.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtj8o3qf00fh5v8kgnf3u946",
+                "evidenceId": "c_cmtj8o3qf00fh5v8kgnf3u946_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "The nature and purpose of business research -- The research proposal -- The research problem and objectives -- Review of related literature studies -- The research design -- Qualities of good research instrument -- Sampling design and measurement -- Data collection and techniques -- Secondary techniques of data collection -- Data preparation and analysis -- Statistical analysis of data -- Preparing research report and presentation -- Project feasibility -- Case study preparation and analysis."
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "bc051ec4984db7ef2e115b9b",
+            "renderedCitations": [
+              "Flores, Marivic Francisco. 2023. Methods of research in business education. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28938."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 9,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "e80a4155-f4dd-4263-9335-fa51e37bd372",
+            "topicField": "content_area",
+            "topicHash": "4256ca578b1430e8c4bd164f",
+            "topicText": "<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Data Management and Statistical Analysis; Data management planning and documentation; Descriptive statistics and data presentation; Inferential statistics and hypothesis testing; Interpreting and reporting analysis results",
+                "hash": "4256ca578b1430e8c4bd164f",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Data Management and Statistical Analysis; Data management planning and documentation; Descriptive statistics and data presentation; Inferential statistics and hypothesis testing; Interpreting and reporting analysis results",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtsgctlc00k0cz8kh6ea5hh5",
+                "bookId": "cmtsgctlc00k0cz8kh6ea5hh5",
+                "citationId": "b:29608",
+                "title": "Management and business research",
+                "identityFingerprint": "01ad3c91516783da04e291c7",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmtsgctlc00k0cz8kh6ea5hh5_0",
+                "sourceId": "cmtsgctlc00k0cz8kh6ea5hh5",
+                "basis": "catalog_contents",
+                "contentHash": "4277cf64ad2fc78dd09a4c74",
+                "text": "Finding your feet in management and business research -- Reviewing the literature -- The philosophy of management and business research -- Designing management and business research -- The ethical researcher -- Crafting qualitative data through language and text -- Crafting qualitative data through observation and participatory research -- Framing and interpreting qualitative data -- Crafting quantitative data -- Statistical analysis of quantitative research -- Writing management and business research.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtsgctlc00k0cz8kh6ea5hh5",
+                "evidenceId": "c_cmtsgctlc00k0cz8kh6ea5hh5_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Finding your feet in management and business research -- Reviewing the literature -- The philosophy of management and business research -- Designing management and business research -- The ethical researcher -- Crafting qualitative data through language and text -- Crafting qualitative data through observation and participatory research -- Framing and interpreting qualitative data -- Crafting quantitative data -- Statistical analysis of quantitative research -- Writing management and business research."
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "9aa0fb745f377be061858316",
+            "renderedCitations": [
+              "Easterby-Smith, Mark. 2021. Management and business research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29608."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          },
+          {
+            "rowIndex": 11,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "e8d6a367-718c-42cb-b2a7-7326676865d5",
+            "topicField": "content_area",
+            "topicHash": "637bcefc94045a0d51e7b107",
+            "topicText": "<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Applied Research Methods and Concept Paper Defense; Research designs and methodological justification; Instruments, sampling, and data management; Statistical analysis and interpretation; Ethics, privacy, intellectual property, and inclusive practice",
+                "hash": "637bcefc94045a0d51e7b107",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Applied Research Methods and Concept Paper Defense; Research designs and methodological justification; Instruments, sampling, and data management; Statistical analysis and interpretation; Ethics, privacy, intellectual property, and inclusive practice",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+                "citationId": "b:29748",
+                "title": "Researching information systems and computing",
+                "identityFingerprint": "c9f5aa38139cf7fded794aeb",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": true
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmu1l8hb902zuf18kkqey5d7g_0",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "basis": "catalog_contents",
+                "contentHash": "11efed07fcecbdf547f7765c",
+                "text": "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Reviewing the literature -- Surveys --Design and creation -- Experiments -- Case studies -- Action research -- Ethnography -- Interviews -- Observations -- Questionnaires -- Documents -- Quantitative data analysis -- Qualitative data analysis -- Philosophical paradigms - positivism -- Alternative philosophical paradigms -- Presentations of the research.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmu1l8hb902zuf18kkqey5d7g",
+                "evidenceId": "c_cmu1l8hb902zuf18kkqey5d7g_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Quantitative data analysis -- Qualitative data analysis"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "bb8b4e58fdceb7c4de3ee47c",
+            "renderedCitations": [
+              "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "dc19481c810b4878137be017",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        ]
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "5565fecd885b69ad",
+        "dependencyHashes": {
+          "course_title": "257ce8adb0d6f112",
+          "semester_academic_year": "b494bfacff8fd0eb",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "b1585114a9a516cc",
+          "course_title_2": "088f24fa7b0390c7",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "a4aab3f1f08004e9",
+          "contact_hours_lab": "98089e6d36f78e97",
+          "prerequisites": "c39a86c31f6fdc5f",
+          "course_description": "7d4b2d959e579665",
+          "grading_computation": "ea1de38acb2451bf",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "11f9386f4436df10",
+          "course_outcomes": "a5f40d90b399c3f4",
+          "course_outline": "cd9ad9d3b3b7cf43",
+          "course_requirements": "e639de61dbd679de",
+          "grading_system": "579479fa30d937fc",
+          "_courseSdgIds": "d604104ba4007ea1"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-22T06:25:38.036Z",
+  "createdAt": "2026-11-22T05:55:38.036Z",
+  "status": "PROPOSED"
+}

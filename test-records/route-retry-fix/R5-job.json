@@ -1,0 +1,44 @@
+{
+  "id": "3a67afc2a05fa10528ecab05",
+  "status": "failed",
+  "standardsRevision": "80e61b4ce096df37f62c1aef243be9ea30f8e27e8999b4cba2ce05a64a42fe94",
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "update"
+    ],
+    "done": [],
+    "current": "update",
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-22T05:59:21.111Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T05:59:24.496Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within course_outcomes; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T06:00:01.457Z",
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)"
+    },
+    {
+      "at": "2026-11-22T06:00:16.609Z",
+      "type": "failed",
+      "message": "Row 1; Row 2; Row 3; Row 4; Row 5; Row 6; Row 7; Row 8; Row 9: No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)"
+    }
+  ],
+  "error": "Row 1; Row 2; Row 3; Row 4; Row 5; Row 6; Row 7; Row 8; Row 9: No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)",
+  "reasonCode": "INVALID_GENERATION",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}

@@ -489,3 +489,111 @@ VPS pm2 `syllabus-system` id 3 ONLINE, `/api/v1/book-lookup/healthz` 200,
 frontend 200. No `ai_config`, no migrations, no history rewrite, no force push.
 Verbatim evidence: `test-records/clone-followup-fix/DEPLOY-VERIFY.md`. This
 docs-only artifact commit is a strict fast-forward on the same line.
+
+## §80 — deterministic M8 regenerate route and bounded M7 INVALID_PLAN (2026-11-22)
+
+Base HEAD `66e4da2c`. Artifacts: `test-records/route-retry-fix/`. Clone fixture
+`cmwr92abv00017useulr8rafz`, DB `syllabus_catalog_prod_clone_20261103`,
+backend :5000 / frontend :3000. No `ai_config`, template, migration, apply or
+history rewrite was used.
+
+### Root causes
+
+- **M8 route instability.** `resolveRequestStrategy()` in `ai.service.js` turns
+  a `regenerate_sections` strategy into `operation: "REGENERATE"` +
+  `regeneratePopulated: true` (the bulk/fresh-generation path), but a
+  `strategy: "operations"` strategy into `operation: "REFINE"` with a
+  `semantic_update` authorization — the bounded engine. The classifier's
+  `action` field is the only thing that decided between them. The identical
+  instruction `Regenerate the Learning Plan.` was intermittently classified as
+  `action: edit` / `coverage: targets`, so the populated learning_plan went to
+  the 100-operation planner and produced a 44-op REFINE with no `citation_plan`
+  event (W1-r1, W2-r3). The scope/week binding rules (§72/§73) were correct;
+  only the engine choice was nondeterministic.
+- **M7 bounded retry.** `resolveOperationScopes()` looped twice, and each
+  attempt made one planner call plus up to two reviewer calls through an
+  unbounded `callModel`. A malformed/rejected plan therefore burned 6 provider
+  calls with no wall-time ceiling, measured at 167.9 s and 61.6 s before §78's
+  actionable `INVALID_PLAN` prompt was returned. §78 had already fixed the
+  *payload* of the failure; the *latency* and attempt count were untouched.
+
+### Fixes
+
+- **M8 — deterministic section-level rewrite rule** (`request-strategy.js`).
+  A helper inside `applyStrategyPolicy()` forces `strategy =
+  "regenerate_sections"` when ALL of these hold: an affirmative
+  `regenerate|rewrite|redo` verb; a single deterministically named section
+  (`effectiveBinding.basis === "named_section"`, one binding key, one effective
+  key, one prose-named section); and no bounded field edit (no named week,
+  named column/fillFieldKeys, scoped row pin, reference action, fill request,
+  or row/column structural action). It is re-derived from the instruction on
+  every `applyStrategyPolicy()` call, so it survives a low-confidence verifier
+  correction and the no-classification regex fallback. Negated verbs, a
+  multi-section instruction, and a bounded Week 3 edit are explicitly excluded
+  — those keep the classifier's single route and the §72/§73 week pinning.
+  The service's existing scope, selection, full-mode and ownership guards are
+  unchanged: the rule decides HOW one already-bound section is routed, never
+  WHICH sections are opened.
+- **M7 — explicit planning budget** (`operation-planner.js`). Max **2** planner
+  attempts (`PLANNER_MAX_ATTEMPTS = 2`), a hard **45 s** per-model-call deadline
+  (`PLANNER_CALL_TIMEOUT_MS = 45_000`) and one **60 s** wall-clock phase cap
+  (`PLANNER_PHASE_BUDGET_MS = 60_000`) shared by planner and reviewer calls.
+  Every call is wrapped so the child `AbortSignal` aborts a live stream and a
+  `Promise.race` also bounds an injected stub that ignores signals. Budget
+  expiry is a `PLANNER_TIMEOUT` that retries once and then terminates as
+  `INVALID_PLAN` with `requiresClarification: true`, §78's neutral
+  `invalidPlanPrompt()` and a distinct `internalEvent: "planner_timeout"`.
+  A reviewer timeout is no longer mislabelled `plan_review_format` or re-asked
+  with more calls. `AMBIGUOUS_TARGET`, `CONSTRAINT_VIOLATION`,
+  `UNSUPPORTED_OPERATION` and the existing `plan_validation` /
+  `plan_review_format` events are unchanged; raw model prose is never surfaced.
+
+### Tests / gates
+
+- New `backend/tests/ai-route-retry-fix.test.js` (12/12): exact instruction
+  routes `regenerate_sections` → `["learning_plan"]` for confident, low-confidence
+  verified and regex-fallback paths; negated verb, bounded Week 3 edit,
+  `regenerate` + named week, and a two-section instruction are NOT forced to
+  regenerate; valid plan succeeds; invalid JSON → `INVALID_PLAN` in exactly 2
+  calls; hung planner/reviewer → `INVALID_PLAN` / `planner_timeout` within the
+  injected cap; `AMBIGUOUS_TARGET` unchanged; cap constants asserted.
+- Focused 13-suite run: **227 tests, 225 pass, 2 fail**. Both failures
+  (`Real Learning Plan fields append…`, `RF01/RF02: reference generation…`) are
+  verbatim R12 baseline names — **zero new / zero missing**.
+- FULL backend (`npm test`): **1842 tests, 1797 pass, 38 fail, 7 skipped**.
+  Failure-name diff vs `test-records/retest-r12/final2-failures.txt`:
+  **zero new / zero missing (38 = 38)**. Verbatim summaries:
+  `test-records/route-retry-fix/full-backend.log`, `backend-failures.txt`.
+- Backend eslint on the three changed files (`request-strategy.js`,
+  `operation-planner.js`, new test): **clean, exit 0** (`eslint-changed.log`).
+  No frontend file was touched, so no frontend tsc/vitest was required.
+
+### Live proof (8 submissions, clone fixture only; full payloads in `test-records/route-retry-fix/`)
+
+| Run | Job / Proposal | Result |
+|---|---|---|
+| R1 M8 | `ed3bab486a9f78d55344187f` / `prop_20bd80c1aa0e2f9d2d623bf6` | 106.4 s, done, `learning_plan:REGENERATE`, 0 ops — no 44-op REFINE. |
+| R2 M8 | `cf7e9fa16e7746b89e57ada9` / `prop_d80791183780464822b626cf` | 36.2 s, done, `learning_plan:REGENERATE`, 0 ops. |
+| R3 M8 | `9a6565abed6cf14ea8bd3674` / `prop_ec806faea89d4bc8d6fddc44` | 36.0 s, done, `learning_plan:REGENERATE`, 0 ops. |
+| R4 M7 | `d58f9d30b0ab273cf43fb2c1` / `prop_4e3cb0ffd67d76cabd9c72b3` | 43.8 s, done, `course_outcomes:REFINE`, 18 ops. |
+| R5 M7 | `3a67afc2a05fa10528ecab05` / — | 55.9 s, `INVALID_GENERATION` from a provider transport drop in *value generation* after planning completed; distinct from the planner path; under the 60 s cap. |
+| R5b M7 | `eb30d1b8e40833ad14c18fa4` / `prop_7cfd1371694c37942224e135` | 28.6 s, done, `course_outcomes:REFINE`, 18 ops (fresh `requestId`). |
+| R6 regression | `b204cf25492e889e39f6f599` / `prop_04d6081f250329985a4be35d` | 16.1 s, done, `learning_plan:REFINE`, 1 op on the bounded Week 6–7 citation edit; evidence-gate refusal unchanged. |
+
+Clone `updatedAt` and content shape identical before/after; every proposal is
+`PROPOSED`; no apply was called. No `INVALID_PLAN` occurred live in this batch,
+so the new timeout path is proven by unit tests, not by a live failure.
+
+### Honest caveats
+
+- R1's 106 s is citation-assessment/provider latency on a REGENERATE, not a
+  routing or retry regression; R2/R3 at 36 s show the same route at normal cost.
+- R5's failure is a separate value-generation repair loop (`update-run.js`),
+  not the planner loop this fix bounds. It still returned inside 60 s.
+- The deterministic rule intentionally does not force REGENERATE for a
+  multi-section instruction, a negated verb, or a bounded week/column edit;
+  those keep the classifier's route by design.
+- M5 remains prompt-only: `INVALID_PLAN` carries the actionable clarification
+  prompt in the terminal poll, with no new UI card/kind.
+- Judge verdicts are model-dependent; R6's citation refusal is an honest gate
+  outcome and matches earlier M4 evidence-gate variance.

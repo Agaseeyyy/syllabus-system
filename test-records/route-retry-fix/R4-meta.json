@@ -1,0 +1,38 @@
+{
+  "label": "R4",
+  "path": "M7",
+  "requestId": "R4-1795327111821-gtjzdu",
+  "instruction": "Improve the academic tone without changing the meaning.",
+  "submitStatus": 202,
+  "jobId": "d58f9d30b0ab273cf43fb2c1",
+  "proposalId": "prop_4e3cb0ffd67d76cabd9c72b3",
+  "proposalStatus": "PROPOSED",
+  "terminal": "done",
+  "reasonCode": null,
+  "requiresClarification": false,
+  "clarificationKind": null,
+  "clarificationPrompt": null,
+  "durationMs": 43772,
+  "route": [
+    "course_outcomes:REFINE"
+  ],
+  "operationsCount": 18,
+  "groups": [
+    {
+      "targetSection": "course_outcomes",
+      "operation": "REFINE",
+      "changesShape": "object(values)",
+      "operations": 18
+    }
+  ],
+  "routeEvents": [
+    {
+      "type": "operation_ready",
+      "message": "18 operation(s) validated in Course Outcomes."
+    }
+  ],
+  "eventCount": 4,
+  "startedAt": "2026-11-22T05:58:31.823Z",
+  "endedAt": "2026-11-22T05:59:15.595Z",
+  "verbatimTerminal": "{\"status\":\"done\",\"groups\":[{\"targetSection\":\"course_outcomes\",\"operation\":\"REFINE\",\"changesShape\":\"object(values)\",\"operations\":18}]}"
+}
