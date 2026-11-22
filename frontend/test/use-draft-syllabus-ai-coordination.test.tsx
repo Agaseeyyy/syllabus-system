@@ -763,3 +763,86 @@ describe("useDraftSyllabusAi — prompt-only clarification reruns (§50)", () =>
     expect(payload.includeKeys).toEqual(["notes", "course_outcomes"]);
   });
 });
+
+// §85 — Scope "Auto" is the empty-selection choice. The flag travels to the
+// backend so a classifier-bound instruction is not mistaken for an explicit
+// full regeneration, while every forced segment/full rerun stays non-Auto.
+describe("useDraftSyllabusAi — Scope Auto flag", () => {
+  it("sends auto:true when no section is selected (Scope Auto)", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => {
+      await ctx.result.current.runGenerate("add topic sdgs for the content area, do not change already existing topics therea");
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.auto).toBe(true);
+    expect(payload.mode).toBe("full");
+    expect(payload.includeKeys).toBeUndefined();
+  });
+
+  it("sends auto:true for an empty instruction with no selection", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => { await ctx.result.current.runGenerate(""); });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.auto).toBe(true);
+    expect(payload.mode).toBe("full");
+    expect(payload.instruction).toBeUndefined();
+  });
+
+  it("sends auto:false when a section is selected", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    act(() => { ctx.result.current.setSelectedSectionIds(["learning_plan"]); });
+    await act(async () => { await ctx.result.current.runGenerate("reword the topic for week 5"); });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.auto).toBe(false);
+    expect(payload.mode).toBe("segment");
+    expect(payload.includeKeys).toEqual(["learning_plan"]);
+  });
+
+  it("sends auto:false for the explicit-full clarification rerun", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "full_mode_conflict", intent: "full",
+        action: {
+          type: "full_mode_conflict",
+          routedKeys: ["learning_plan"],
+          instruction: "add topic sdgs for the content area, do not change already existing topics therea",
+        },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.auto).toBe(false);
+    expect(payload.mode).toBe("full");
+    expect(payload.includeKeys).toBeUndefined();
+  });
+
+  it("sends auto:false for a section-choice rerun (includeKeys)", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "section_choice", intent: "select_section", optionKey: "learning_plan",
+        action: {
+          type: "section_choice", instruction: "reword the topic for week 5",
+          message: "Which section?",
+          options: [{ key: "learning_plan", label: "Learning Plan" }],
+        },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.auto).toBe(false);
+    expect(payload.mode).toBe("segment");
+    expect(payload.includeKeys).toEqual(["learning_plan"]);
+  });
+
+  it("honors an explicit runOptions.auto override", async () => {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => { await ctx.result.current.runGenerate("text", { auto: false }); });
+    expect(mocks.start.mock.calls[0][0].auto).toBe(false);
+  });
+});

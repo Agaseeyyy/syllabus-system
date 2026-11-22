@@ -20,6 +20,8 @@ export type TerminalClarificationRerun = {
   runOptions: {
     includeKeys?: string[];
     ignoreSelection?: boolean;
+    /** Clarification reruns are never Scope "Auto"; they carry an explicit intent. */
+    auto?: boolean;
   };
 };
 
@@ -57,8 +59,10 @@ export function buildTerminalClarificationRerun(
       // Segment run on the routed keys, same instruction and same books.
       return { instruction: instruction ?? latestRequest ?? "", runOptions: { includeKeys: [...routedKeys] } };
     }
-    // ignoreSelection forces scoped=[] -> mode "full" in runGenerate.
-    return { instruction: wholeDocumentInstruction(instruction ?? latestRequest), runOptions: { ignoreSelection: true } };
+    // ignoreSelection forces scoped=[] -> mode "full" in runGenerate. Send an
+    // explicit auto:false so this is a genuine whole-document commitment and
+    // the backend's narrow-instruction guard still owns this path.
+    return { instruction: wholeDocumentInstruction(instruction ?? latestRequest), runOptions: { ignoreSelection: true, auto: false } };
   }
 
   // scope_conflict — instruction is unchanged; only the selection changes.

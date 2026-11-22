@@ -133,3 +133,25 @@ describe("§73 section_choice rerun semantics", () => {
     expect(isKnownTerminalClarification(null)).toBe(false);
   });
 });
+
+describe("§85 clarification reruns are never Scope Auto", () => {
+  it("the full_regeneration rerun sends auto:false alongside ignoreSelection", () => {
+    const rerun = buildTerminalClarificationRerun({
+      kind: "full_mode_conflict", intent: "full",
+      action: {
+        type: "full_mode_conflict", routedKeys: ["learning_plan"],
+        instruction: "add topic sdgs for the content area",
+      },
+    }, "add topic sdgs for the content area");
+    expect(rerun.runOptions).toEqual({ ignoreSelection: true, auto: false });
+  });
+
+  it("the narrow/segment reruns keep auto omitted (the hook derives false from includeKeys)", () => {
+    const narrow = buildTerminalClarificationRerun({
+      kind: "full_mode_conflict", intent: "narrow",
+      action: { type: "full_mode_conflict", routedKeys: ["learning_plan"], instruction: "original" },
+    }, null);
+    expect(narrow.runOptions).toEqual({ includeKeys: ["learning_plan"] });
+    expect(narrow.runOptions.auto).toBeUndefined();
+  });
+});

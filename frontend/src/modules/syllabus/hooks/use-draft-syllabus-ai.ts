@@ -223,6 +223,8 @@ export function useDraftSyllabusAi({
         resumeJobId?: string;
         structuredRequest?: CopilotStructuredRequest;
         ignoreSelection?: boolean;
+        /** Scope "Auto": no sections selected; SAM chooses the bounded scope. */
+        auto?: boolean;
         /** Force an explicit segment scope for a prompt-only clarification rerun (§50). */
         includeKeys?: string[];
         /** Follow-up requests may target exactly the books a question names. */
@@ -292,11 +294,22 @@ export function useDraftSyllabusAi({
       // A prompt-only clarification rerun can force an explicit scope (§50).
       // These keys came from the backend classifier, so they are used verbatim;
       // UI-derived selections are still constrained to editable sections.
+      const effectiveSelection = selectedSectionIds.filter((id) => editableSectionIds.has(id));
       const scoped = runOptions?.includeKeys
         ? [...runOptions.includeKeys]
         : runOptions?.ignoreSelection
           ? []
-          : selectedSectionIds.filter((id) => editableSectionIds.has(id));
+          : effectiveSelection;
+      // Scope "Auto" is a real UI choice (empty selection), distinct from the
+      // explicit-Full rerun (`ignoreSelection`) and from any forced segment
+      // rerun (`includeKeys`). Carry it to the backend so the narrow-instruction
+      // guard only fires for a genuine whole-document commitment. Callers that
+      // need a non-Auto run can set it explicitly; otherwise derive it here.
+      const auto = runOptions?.auto ?? (
+        !runOptions?.ignoreSelection
+        && !runOptions?.includeKeys?.length
+        && effectiveSelection.length === 0
+      );
       const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
       const mode = scoped.length === 0 ? "full" : "segment";
       const contextSections =
@@ -324,6 +337,7 @@ export function useDraftSyllabusAi({
         syllabusId: syllabi.id,
         mode,
         includeKeys: mode === "segment" ? scoped : undefined,
+        auto,
         contextSections,
         currentContents: normalizeContentsForTemplate(form.getValues("contents")),
         instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,

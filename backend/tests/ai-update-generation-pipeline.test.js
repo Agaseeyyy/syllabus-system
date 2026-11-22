@@ -1758,3 +1758,220 @@ test("PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is 
   } finally { db.restore(); resetClarificationFlags(); }
 });
 
+// ---------------------------------------------------------------------------
+// Scope "Auto" (§85): the empty-selection UI choice carries auto:true so a
+// classifier-bound instruction routes to its scope instead of raising the
+// explicit-Full guard. Explicit-Full reruns (auto:false) keep the old conflict.
+// ---------------------------------------------------------------------------
+
+const SDG_INSTRUCTION = "add topic sdgs for the content area, do not change already existing topics therea";
+const classifierBinding = keys => ({ basis: "classifier", keys, ambiguous: false });
+
+test("AUTO-01: Auto + classifier-bound SDG instruction routes to one bounded key, no full_mode_conflict", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "SDG-aligned topic" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction"], effectiveBinding: classifierBinding(["table_instruction"]),
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true, instruction: SDG_INSTRUCTION,
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false);
+    assert.ok(result.proposal, "the bounded result reaches a proposal");
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"]);
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-02: Auto + several routed keys asks a neutral section_choice instead of a conflict", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const routed = ["table_instruction", "course_outcomes"];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: routed, effectiveBinding: classifierBinding(routed),
+  });
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: true, instruction: "Add SDGs to the content area and rewrite the course outcomes.",
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.reasonCode, "SECTION_CHOICE");
+        assert.equal(err.clarificationKind, "section_choice");
+        assert.equal(err.clarificationAction.type, "section_choice");
+        assert.equal(err.clarificationAction.instruction, "Add SDGs to the content area and rewrite the course outcomes.");
+        assert.deepEqual(err.clarificationAction.options.map(option => option.key), routed);
+        assert.ok(err.clarificationAction.options.every(option => typeof option.label === "string" && option.label.length > 0));
+        assert.equal(typeof err.clarificationAction.message, "string");
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 0, "the ask happens before any generation call");
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-03: Auto + regenerate_full/whole still reaches a full-document proposal", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_full", action: "regenerate_full", coverage: "whole",
+    sectionKeys: [], scopeKeys: [], effectiveBinding: classifierBinding([]),
+  });
+  provider.chunkedHandler = async () => ({
+    table_instruction: draft.contents.table_instruction.map(row => ({ ...row, topic: `${row.topic} (revised)` })),
+    course_outcomes: draft.contents.course_outcomes.map(row => ({ ...row, description: `${row.description} (revised)` })),
+    notes: "<p>Regenerated consultation hours.</p>",
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true, instruction: "Regenerate the complete syllabus in full.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false);
+    assert.ok(result.proposal);
+    assert.deepEqual(new Set(result.proposal.groups.map(g => g.targetSection)),
+      new Set(["table_instruction", "course_outcomes", "notes"]));
+  } finally { provider.chunkedHandler = null; db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-04: explicit Full (auto:false) + SDG instruction keeps the full_mode_conflict unchanged", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction"], effectiveBinding: classifierBinding(["table_instruction"]),
+  });
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: false, instruction: SDG_INSTRUCTION,
+        onEvent: (type, message) => events.push({ type, message }),
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.clarificationKind, "full_mode_conflict");
+        assert.deepEqual(err.clarificationAction.routedKeys, ["table_instruction"]);
+        assert.equal(err.clarificationAction.instruction, SDG_INSTRUCTION);
+        return true;
+      },
+    );
+    assert.equal(events.filter(e => e.type === "clarification").length, 1);
+    assert.equal(provider.calls.length, 0);
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-05: selected section + SDG instruction stays a bounded segment, no full conflict", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "SDG-aligned topic" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction"], effectiveBinding: classifierBinding(["table_instruction"]),
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: ["table_instruction"], auto: false, instruction: SDG_INSTRUCTION,
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false);
+    assert.ok(result.proposal);
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"]);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-06: empty instruction + Auto runs a full generation without clarification", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([], { scope: false });
+  provider.chunkedHandler = async () => ({
+    table_instruction: draft.contents.table_instruction.map(row => ({ ...row, topic: `${row.topic} (revised)` })),
+    course_outcomes: draft.contents.course_outcomes.map(row => ({ ...row, description: `${row.description} (revised)` })),
+    notes: "<p>Regenerated consultation hours.</p>",
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true,
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification"), false);
+    assert.equal(provider.chunkedCalls.length, 1);
+    assert.ok(result.proposal);
+    assert.deepEqual(new Set(result.proposal.groups.map(g => g.targetSection)),
+      new Set(["table_instruction", "course_outcomes", "notes"]));
+  } finally { provider.chunkedHandler = null; db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-07: empty instruction + selected section runs a segment generation for that section", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([{ table_instruction: draft.contents.table_instruction.map(row => ({ ...row, topic: `${row.topic} (revised)` })) }], { asObject: true, scope: false });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: ["table_instruction"], auto: false,
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification"), false);
+    assert.equal(provider.calls.length, 1, "one selected section uses the single-call section path");
+    assert.ok(result.proposal);
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"]);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-08: Auto + week binding keeps its deterministic bounded route (no new conflict)", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "Reworded topic" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction"],
+    effectiveBinding: { basis: "week_default", keys: ["table_instruction"], ambiguous: false },
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true, instruction: "reword the topic for week 3",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false);
+    assert.ok(result.proposal);
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"]);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+

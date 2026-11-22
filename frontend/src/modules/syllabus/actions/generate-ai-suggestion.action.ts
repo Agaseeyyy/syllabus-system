@@ -23,6 +23,12 @@ export type StartSyllabusGenerationParams = {
   mode: "full" | "section" | "segment";
   targetSection?: string;
   includeKeys?: string[];
+  /**
+   * Scope "Auto" marker: the instructor left the section selection empty and
+   * asked SAM to choose the scope. Defaults to false so every existing caller
+   * (and direct API consumer) keeps today's explicit-Full guard behavior.
+   */
+  auto?: boolean;
   contextSections?: Record<string, unknown>;
   currentContents: SyllabusContents;
   instruction?: string;
@@ -60,6 +66,7 @@ export async function startSyllabusGeneration({
   mode,
   targetSection,
   includeKeys,
+  auto = false,
   contextSections,
   currentContents,
   instruction,
@@ -84,6 +91,7 @@ export async function startSyllabusGeneration({
         mode,
         targetSection,
         includeKeys,
+        auto,
         contextSections,
         currentContents,
         instruction,

@@ -27,7 +27,7 @@ const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel } = require("./generation/request-strategy");
 const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks, interpretRequestSemantics } = require("./generation/request-interpretation");
 const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
 const { applyGroupToContents } = require("./generation/delta-merger");
@@ -585,6 +585,9 @@ async function runSyllabusSuggestion(params) {
     oldSyllabusContents = null,
     revisionSourceId = null,
     withBookLookup = false,
+    // Scope "Auto" (empty section selection). Explicit-Full reruns send false;
+    // older/direct API callers omit it and keep the pre-existing guard behavior.
+    auto = false,
     // Catalog records the instructor selected before generating. Resolved here
     // to full book rows and then handed to the chunked pipeline, which seeds
     // them into the retained pool and prioritizes them for weekly citations.
@@ -611,8 +614,10 @@ async function runSyllabusSuggestion(params) {
   // An explicit full-syllabus regeneration (no target, no section selection) must
   // not be silently narrowed by the classifier to a subset of the document. If
   // the instruction is later classified as a bounded change, that is a real
-  // conflict to surface, not a scope to accept (breadth F2).
-  const wasExplicitFullMode = mode === "full" && !targetSection && !(includeKeys?.length);
+  // conflict to surface, not a scope to accept (breadth F2). Scope "Auto" is NOT
+  // such a commitment: the instructor left the selection empty on purpose and
+  // asked SAM to choose the scope, so only auto === false owns this guard.
+  const wasExplicitFullMode = mode === "full" && !targetSection && !(includeKeys?.length) && auto === false;
 
   // M2 model-change canary: record which model actually served this job in the
   // persistent event history, so every terminal JSON self-describes its model.
@@ -993,6 +998,49 @@ async function runSyllabusSuggestion(params) {
         throw error;
       }
     }
+
+    // Scope "Auto" is a request for SAM to pick the bounded scope, not a
+    // whole-document commitment. Its classifier-bound instruction must therefore
+    // NEVER raise the explicit-Full conflict below. Decide the route here, after
+    // the classifier's own clarification and the explicit-selection scope guard
+    // have had their say, but before the full-mode guard:
+    //   - regenerate_full / whole coverage: already a full job, no conflict;
+    //   - no routed keys: fall through to full (the existing blank/vague path);
+    //   - exactly one routed key: fall through to the bounded rewrite below;
+    //   - several routed keys: neutral section_choice, never a silent pick.
+    // Explicit Full (auto === false) skips this branch and keeps its conflict.
+    if (auto && requestStrategy
+      && requestStrategy.strategy !== "regenerate_full" && requestStrategy.coverage !== "whole") {
+      const autoRoutedKeys = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
+      if (autoRoutedKeys.length > 1) {
+        const options = autoRoutedKeys.map(key => {
+          const entry = findStructureEntry(structure, key);
+          // A "generic" semantic role is not a human-readable section name;
+          // fall back to the key label in that case (same descriptor as §73).
+          const role = entry?.semantic?.confirmed ? entry.semantic.role : null;
+          return {
+            key,
+            label: sectionChoiceLabel({ semanticRole: role === "generic" ? undefined : role, key, label: entry?.label }),
+          };
+        });
+        const message = `This request reads as a change to ${autoRoutedKeys.join(", ")}. Which section should SAM update?`;
+        onEvent?.("clarification", message);
+        const error = new AppError(message, 422);
+        error.requiresClarification = true;
+        error.clarificationKind = "section_choice";
+        error.clarificationAction = {
+          type: "section_choice",
+          instruction: instruction ?? null,
+          options,
+          message,
+        };
+        // §73: the neutral ask travels with its own reasonCode so the terminal
+        // poll shows the choice card instead of a red failure.
+        error.reasonCode = "SECTION_CHOICE";
+        throw error;
+      }
+    }
+
     // §72 — a deterministically bound week/section is NOT a narrowing conflict:
     // "reword the topic for week 3" binds to the named week (or the default
     // learning plan), so full/auto mode routes to that bounded scope directly.

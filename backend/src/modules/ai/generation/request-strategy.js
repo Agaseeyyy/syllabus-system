@@ -1331,6 +1331,7 @@ module.exports = {
   extractWeekReferences,
   outOfTermWeekReference,
   resolveInstructionBinding,
+  sectionChoiceLabel,
   resolveSectionOwnership,
   planEngineSplit,
   strategyOutsideSelection,
