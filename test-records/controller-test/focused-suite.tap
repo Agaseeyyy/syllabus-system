@@ -1,0 +1,1952 @@
+TAP version 13
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Invented, A. 2021. A book nobody verified. Nowhere Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 0 unresolved, 1 distinct identities; per-line: dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260." | dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Other, Author. 2023. A Completely Unrelated Subject. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Shared, Author. 2020. Shared Title Prefix. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 2 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press." | UNRESOLVED ← "Invented, A. 2021. A book nobody verified for this particular week. Nowhere Press."; prior cell lines: ["Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press."]
+# Subtest: a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+ok 1 - a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+  ---
+  duration_ms: 51.955414
+  type: 'test'
+  ...
+# Subtest: a supported book at a full protected bibliography is refused as at_limit_no_exchange
+ok 2 - a supported book at a full protected bibliography is refused as at_limit_no_exchange
+  ---
+  duration_ms: 1.466029
+  type: 'test'
+  ...
+# Subtest: a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+ok 3 - a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+  ---
+  duration_ms: 13.480248
+  type: 'test'
+  ...
+# Subtest: a supported book after the addition quota is spent is refused as additions_disallowed
+ok 4 - a supported book after the addition quota is spent is refused as additions_disallowed
+  ---
+  duration_ms: 1.46693
+  type: 'test'
+  ...
+# Subtest: refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+ok 5 - refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+  ---
+  duration_ms: 2.286148
+  type: 'test'
+  ...
+# Subtest: gain-zero candidates are skipped without refusal entries
+ok 6 - gain-zero candidates are skipped without refusal entries
+  ---
+  duration_ms: 0.549007
+  type: 'test'
+  ...
+# Subtest: week scope accepts an addition into a combined registry below the 30-entry allowance
+ok 7 - week scope accepts an addition into a combined registry below the 30-entry allowance
+  ---
+  duration_ms: 14.850066
+  type: 'test'
+  ...
+# Subtest: bibliography scope still refuses an addition above the 15-entry cap
+ok 8 - bibliography scope still refuses an addition above the 15-entry cap
+  ---
+  duration_ms: 21.176736
+  type: 'test'
+  ...
+# Subtest: a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+ok 9 - a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+  ---
+  duration_ms: 471.667435
+  type: 'test'
+  ...
+# Subtest: a partial weekly match removes the unsupported line from a document-operation payload
+ok 10 - a partial weekly match removes the unsupported line from a document-operation payload
+  ---
+  duration_ms: 5.044868
+  type: 'test'
+  ...
+# Subtest: a partial operation payload appends to exactly the supported cell the mapping records
+ok 11 - a partial operation payload appends to exactly the supported cell the mapping records
+  ---
+  duration_ms: 2.670242
+  type: 'test'
+  ...
+# Subtest: §83 a raw or <em>-wrapped L1 citation is kept by catalog id while a look-alike id is dropped
+ok 12 - §83 a raw or <em>-wrapped L1 citation is kept by catalog id while a look-alike id is dropped
+  ---
+  duration_ms: 1.636863
+  type: 'test'
+  ...
+# Subtest: §83 duplicate ids are ambiguous and never fuzzy-matched; byte-exact matching still works
+ok 13 - §83 duplicate ids are ambiguous and never fuzzy-matched; byte-exact matching still works
+  ---
+  duration_ms: 15.758049
+  type: 'test'
+  ...
+# Subtest: §83 a payload repeating one catalog id keeps only its first line
+ok 14 - §83 a payload repeating one catalog id keeps only its first line
+  ---
+  duration_ms: 0.763322
+  type: 'test'
+  ...
+# Subtest: §83 an empty supported set still empties every payload
+ok 15 - §83 an empty supported set still empties every payload
+  ---
+  duration_ms: 0.753682
+  type: 'test'
+  ...
+# Subtest: §83 a line without a catalog id needs a byte-exact supported match
+ok 16 - §83 a line without a catalog id needs a byte-exact supported match
+  ---
+  duration_ms: 1.944612
+  type: 'test'
+  ...
+# Subtest: a partial operation instruction is rebuilt from the supported citations only
+ok 17 - a partial operation instruction is rebuilt from the supported citations only
+  ---
+  duration_ms: 48.894164
+  type: 'test'
+  ...
+# Subtest: a partial operation whose only line was refused is removed from both persisted lists
+ok 18 - a partial operation whose only line was refused is removed from both persisted lists
+  ---
+  duration_ms: 14.044434
+  type: 'test'
+  ...
+# Subtest: a partial operation that inserts nothing gets an instruction naming no citation
+ok 19 - a partial operation that inserts nothing gets an instruction naming no citation
+  ---
+  duration_ms: 0.800609
+  type: 'test'
+  ...
+# Subtest: a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+ok 20 - a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+  ---
+  duration_ms: 13.33773
+  type: 'test'
+  ...
+# Subtest: the job view rebuilds the persisted operations from the rewritten authorization
+ok 21 - the job view rebuilds the persisted operations from the rewritten authorization
+  ---
+  duration_ms: 7.193081
+  type: 'test'
+  ...
+# Subtest: a hydrated proposal exposes the persisted clarification without a new column
+ok 22 - a hydrated proposal exposes the persisted clarification without a new column
+  ---
+  duration_ms: 6.887735
+  type: 'test'
+  ...
+# Subtest: a resolved clarification is hidden from the hydrated proposal
+ok 23 - a resolved clarification is hidden from the hydrated proposal
+  ---
+  duration_ms: 0.462786
+  type: 'test'
+  ...
+# Subtest: the clarification options come from the shared schema, not a local copy
+ok 24 - the clarification options come from the shared schema, not a local copy
+  ---
+  duration_ms: 1.104803
+  type: 'test'
+  ...
+# Subtest: resolving a clarification persists the answer on the proposal groups
+ok 25 - resolving a clarification persists the answer on the proposal groups
+  ---
+  duration_ms: 5.407917
+  type: 'test'
+  ...
+# Subtest: a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+ok 26 - a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+  ---
+  duration_ms: 8.221138
+  type: 'test'
+  ...
+# Subtest: an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+ok 27 - an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+  ---
+  duration_ms: 12.419018
+  type: 'test'
+  ...
+# Subtest: an override does NOT lift the gate for an unflagged unsupported book
+ok 28 - an override does NOT lift the gate for an unflagged unsupported book
+  ---
+  duration_ms: 8.85271
+  type: 'test'
+  ...
+# Subtest: a full weekly match succeeds with no question attached
+ok 29 - a full weekly match succeeds with no question attached
+  ---
+  duration_ms: 8.608759
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+ok 30 - an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+  ---
+  duration_ms: 7.834811
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal says when the rejected line's identity could not be resolved
+ok 31 - an exclusive weekly refusal says when the rejected line's identity could not be resolved
+  ---
+  duration_ms: 9.66959
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names the unresolved line and the row
+ok 32 - a weekly exactness refusal names the unresolved line and the row
+  ---
+  duration_ms: 13.231605
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names a duplicated identity
+ok 33 - a weekly exactness refusal names a duplicated identity
+  ---
+  duration_ms: 12.914177
+  type: 'test'
+  ...
+# Subtest: BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+ok 34 - BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+  ---
+  duration_ms: 39.225255
+  type: 'test'
+  ...
+# Subtest: BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+ok 35 - BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+  ---
+  duration_ms: 22.122938
+  type: 'test'
+  ...
+# Subtest: D2: a refusal week label is plain text, never raw draft HTML
+ok 36 - D2: a refusal week label is plain text, never raw draft HTML
+  ---
+  duration_ms: 0.781794
+  type: 'test'
+  ...
+# Subtest: D3: quoted citation lines and selected titles decode HTML entities before interpolation
+ok 37 - D3: quoted citation lines and selected titles decode HTML entities before interpolation
+  ---
+  duration_ms: 0.902511
+  type: 'test'
+  ...
+# Subtest: D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+ok 38 - D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+  ---
+  duration_ms: 2.857419
+  type: 'test'
+  ...
+# Subtest: a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+ok 39 - a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+  ---
+  duration_ms: 7.216734
+  type: 'test'
+  ...
+# Subtest: a genuinely different book with the same year is not bound and keeps the exactness refusal
+ok 40 - a genuinely different book with the same year is not bound and keeps the exactness refusal
+  ---
+  duration_ms: 5.435082
+  type: 'test'
+  ...
+# Subtest: two selected books matching one emitted line leave it unbound and refused
+ok 41 - two selected books matching one emitted line leave it unbound and refused
+  ---
+  duration_ms: 7.094651
+  type: 'test'
+  ...
+# Subtest: an imperfect retained line stays exempt and preserved while a selected book is added
+ok 42 - an imperfect retained line stays exempt and preserved while a selected book is added
+  ---
+  duration_ms: 5.130579
+  type: 'test'
+  ...
+# Subtest: F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+ok 43 - F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+  ---
+  duration_ms: 5.22224
+  type: 'test'
+  ...
+# Subtest: a retained line positioned first stays first in the rendered cell
+ok 44 - a retained line positioned first stays first in the rendered cell
+  ---
+  duration_ms: 6.805912
+  type: 'test'
+  ...
+# Subtest: a new invented line among retained lines still faces the full exactness gate
+ok 45 - a new invented line among retained lines still faces the full exactness gate
+  ---
+  duration_ms: 14.582531
+  type: 'test'
+  ...
+# Subtest: a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+ok 46 - a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+  ---
+  duration_ms: 9.847561
+  type: 'test'
+  ...
+# [ai/planner][plan_validation] plan rejected: [
+#   {
+#     "expected": "object",
+#     "code": "invalid_type",
+#     "path": [
+#       "citationRequest"
+#     ],
+#     "message": "Invalid input: expected object, received undefined"
+#   },
+#   {
+#     "expected": "array",
+#     "code": "invalid_type",
+#     "path": [
+#       "operations"
+#     ],
+#     "message": "Invalid input: expected array, received undefined"
+#   }
+# ]
+# Subtest: text ranges preserve source markup and entity spelling
+ok 47 - text ranges preserve source markup and entity spelling
+  ---
+  duration_ms: 90.752464
+  type: 'test'
+  ...
+# Subtest: complete descriptor replacement retains its paragraph and inline styling
+ok 48 - complete descriptor replacement retains its paragraph and inline styling
+  ---
+  duration_ms: 20.67357
+  type: 'test'
+  ...
+# Subtest: complete block replacement removes stale inline formatting before applying requested marks
+ok 49 - complete block replacement removes stale inline formatting before applying requested marks
+  ---
+  duration_ms: 15.548264
+  type: 'test'
+  ...
+# Subtest: inserted criteria inherit the anchor styling instead of the following total row
+ok 50 - inserted criteria inherit the anchor styling instead of the following total row
+  ---
+  duration_ms: 30.8088
+  type: 'test'
+  ...
+# Subtest: column insertion at a grouped-header boundary extends the anchored group
+ok 51 - column insertion at a grouped-header boundary extends the anchored group
+  ---
+  duration_ms: 94.081066
+  type: 'test'
+  ...
+# Subtest: format and list operations produce actual document elements
+ok 52 - format and list operations produce actual document elements
+  ---
+  duration_ms: 18.561443
+  type: 'test'
+  ...
+# Subtest: plain-text formatting retains line breaks, entities and block structure
+ok 53 - plain-text formatting retains line breaks, entities and block structure
+  ---
+  duration_ms: 16.459966
+  type: 'test'
+  ...
+# Subtest: planning repairs a repeated range before generating replacement values
+ok 54 - planning repairs a repeated range before generating replacement values
+  ---
+  duration_ms: 69.418231
+  type: 'test'
+  ...
+# Subtest: ambiguous responses without operations retain their decision instead of failing plan validation
+ok 55 - ambiguous responses without operations retain their decision instead of failing plan validation
+  ---
+  duration_ms: 16.794646
+  type: 'test'
+  ...
+# Subtest: constraint responses without operations retain their decision instead of failing plan validation
+ok 56 - constraint responses without operations retain their decision instead of failing plan validation
+  ---
+  duration_ms: 7.25308
+  type: 'test'
+  ...
+# Subtest: unsupported responses without operations retain their decision instead of failing plan validation
+ok 57 - unsupported responses without operations retain their decision instead of failing plan validation
+  ---
+  duration_ms: 8.732034
+  type: 'test'
+  ...
+# Subtest: a plan missing operations is repaired without accepting an empty edit plan
+ok 58 - a plan missing operations is repaired without accepting an empty edit plan
+  ---
+  duration_ms: 22.727371
+  type: 'test'
+  ...
+# Subtest: a general syllabus revision is reconsidered against existing context without widening selected scope
+ok 59 - a general syllabus revision is reconsidered against existing context without widening selected scope
+  ---
+  duration_ms: 9.528809
+  type: 'test'
+  ...
+# Subtest: an incorrect model action is repaired using the editable cell catalogue
+ok 60 - an incorrect model action is repaired using the editable cell catalogue
+  ---
+  duration_ms: 22.768754
+  type: 'test'
+  ...
+# Subtest: planning permits text introduced by a prerequisite replacement
+ok 61 - planning permits text introduced by a prerequisite replacement
+  ---
+  duration_ms: 11.285022
+  type: 'test'
+  ...
+# Subtest: contradictory requirements ask for clarification without weakening term constraints
+ok 62 - contradictory requirements ask for clarification without weakening term constraints
+  ---
+  duration_ms: 5.012154
+  type: 'test'
+  ...
+# Subtest: embedded insert retains auxiliary empty cells and all original rows
+ok 63 - embedded insert retains auxiliary empty cells and all original rows
+  ---
+  duration_ms: 11.866355
+  type: 'test'
+  ...
+# Subtest: regular row moves preserve identities and metadata; columns stay fixed
+ok 64 - regular row moves preserve identities and metadata; columns stay fixed
+  ---
+  duration_ms: 17.38308
+  type: 'test'
+  ...
+# Subtest: merged cell split and merge retain text and valid geometry
+ok 65 - merged cell split and merge retain text and valid geometry
+  ---
+  duration_ms: 10.491009
+  type: 'test'
+  ...
+# Subtest: removed targets and unmet dependencies are rejected
+ok 66 - removed targets and unmet dependencies are rejected
+  ---
+  duration_ms: 10.765724
+  type: 'test'
+  ...
+# Subtest: embedded columns insert, move and delete while retaining original cell markup
+ok 67 - embedded columns insert, move and delete while retaining original cell markup
+  ---
+  duration_ms: 58.685218
+  type: 'test'
+  ...
+# Subtest: operation decisions retain structural prerequisites and cascade rejection
+ok 68 - operation decisions retain structural prerequisites and cascade rejection
+  ---
+  duration_ms: 5.991431
+  type: 'test'
+  ...
+# Subtest: catalogue exposes table titles without using their wording as identity
+ok 69 - catalogue exposes table titles without using their wording as identity
+  ---
+  duration_ms: 8.635948
+  type: 'test'
+  ...
+# Subtest: merged header row insertion rejects column IDs as row anchors
+ok 70 - merged header row insertion rejects column IDs as row anchors
+  ---
+  duration_ms: 4.266336
+  type: 'test'
+  ...
+# Subtest: list conversion preserves list items and never nests a list inside a paragraph
+ok 71 - list conversion preserves list items and never nests a list inside a paragraph
+  ---
+  duration_ms: 8.293572
+  type: 'test'
+  ...
+# Subtest: review of a linked section stages its final operation until atomic acceptance
+ok 72 - review of a linked section stages its final operation until atomic acceptance
+  ---
+  duration_ms: 4.935503
+  type: 'test'
+  ...
+# Subtest: review locations follow moved rows and anchor deleted rows to their old cells
+ok 73 - review locations follow moved rows and anchor deleted rows to their old cells
+  ---
+  duration_ms: 32.59983
+  type: 'test'
+  ...
+# Subtest: formatting existing paragraphs never adds block wrappers
+ok 74 - formatting existing paragraphs never adds block wrappers
+  ---
+  duration_ms: 17.050044
+  type: 'test'
+  ...
+# Subtest: formatting twice preserves valid markup and all original characters
+ok 75 - formatting twice preserves valid markup and all original characters
+  ---
+  duration_ms: 10.137213
+  type: 'test'
+  ...
+# Subtest: list conversion uses only selected sibling blocks
+ok 76 - list conversion uses only selected sibling blocks
+  ---
+  duration_ms: 11.029444
+  type: 'test'
+  ...
+# Subtest: paragraph insertion is a sibling and its review follows the inserted block
+ok 77 - paragraph insertion is a sibling and its review follows the inserted block
+  ---
+  duration_ms: 12.535894
+  type: 'test'
+  ...
+# Subtest: whole-field replacement removes obsolete structure and creates requested paragraphs
+ok 78 - whole-field replacement removes obsolete structure and creates requested paragraphs
+  ---
+  duration_ms: 2.435145
+  type: 'test'
+  ...
+# Subtest: list conversion accepts a selected existing list without collapsing its items
+ok 79 - list conversion accepts a selected existing list without collapsing its items
+  ---
+  duration_ms: 2.635033
+  type: 'test'
+  ...
+# Subtest: unrelated paragraphs and embedded cells do not become dependencies
+ok 80 - unrelated paragraphs and embedded cells do not become dependencies
+  ---
+  duration_ms: 1.67837
+  type: 'test'
+  ...
+# Subtest: independent edits save immediately even while a linked component is pending
+ok 81 - independent edits save immediately even while a linked component is pending
+  ---
+  duration_ms: 2.844089
+  type: 'test'
+  ...
+# Subtest: whole-list replacement retains list and item wrappers, attributes and count
+ok 82 - whole-list replacement retains list and item wrappers, attributes and count
+  ---
+  duration_ms: 7.961821
+  type: 'test'
+  ...
+# Subtest: invalid list children, orphan items and nested paragraph blocks fail validation
+ok 83 - invalid list children, orphan items and nested paragraph blocks fail validation
+  ---
+  duration_ms: 1.218946
+  type: 'test'
+  ...
+# Subtest: individual list items have stable targets, independent review and linked formatting
+ok 84 - individual list items have stable targets, independent review and linked formatting
+  ---
+  duration_ms: 24.480931
+  type: 'test'
+  ...
+# Subtest: formatted text replacement is atomic and preserves list geometry and unrelated entries
+ok 85 - formatted text replacement is atomic and preserves list geometry and unrelated entries
+  ---
+  duration_ms: 18.474435
+  type: 'test'
+  ...
+# Subtest: week spans are read from the words that name them, not every digit in the cell
+ok 86 - week spans are read from the words that name them, not every digit in the cell
+  ---
+  duration_ms: 1.235928
+  type: 'test'
+  ...
+# Subtest: only week cells the edit changes are judged, and only by the weeks they name
+ok 87 - only week cells the edit changes are judged, and only by the weeks they name
+  ---
+  duration_ms: 2.341156
+  type: 'test'
+  ...
+# Subtest: generated table choices preserve existing rejected cells and merged geometry
+ok 88 - generated table choices preserve existing rejected cells and merged geometry
+  ---
+  duration_ms: 64.354924
+  type: 'test'
+  ...
+# Subtest: legacy selected-section proposals permit review of newly generated rich-text cells
+ok 89 - legacy selected-section proposals permit review of newly generated rich-text cells
+  ---
+  duration_ms: 8.233084
+  type: 'test'
+  ...
+# Subtest: generated content review rejects unknown, duplicate and forged cell addresses
+ok 90 - generated content review rejects unknown, duplicate and forged cell addresses
+  ---
+  duration_ms: 4.669865
+  type: 'test'
+  ...
+# Subtest: whole generated fields can be accepted or rejected without changing another field
+ok 91 - whole generated fields can be accepted or rejected without changing another field
+  ---
+  duration_ms: 4.657857
+  type: 'test'
+  ...
+# Subtest: formatting does not change cell layout and reordered rows do not restore unrelated values
+ok 92 - formatting does not change cell layout and reordered rows do not restore unrelated values
+  ---
+  duration_ms: 6.392364
+  type: 'test'
+  ...
+# Subtest: generated cells align locally after headings, rows and wrappers change
+ok 93 - generated cells align locally after headings, rows and wrappers change
+  ---
+  duration_ms: 34.646768
+  type: 'test'
+  ...
+# Subtest: removed blocks stay explicit and ambiguous blocks are not paired
+ok 94 - removed blocks stay explicit and ambiguous blocks are not paired
+  ---
+  duration_ms: 0.887985
+  type: 'test'
+  ...
+# Subtest: the exact M3 instruction asks for no numeric reference count (plural is not a count)
+ok 95 - the exact M3 instruction asks for no numeric reference count (plural is not a count)
+  ---
+  duration_ms: 34.197185
+  type: 'test'
+  ...
+# Subtest: with no instructor selection the question names only gate-judged candidates
+ok 96 - with no instructor selection the question names only gate-judged candidates
+  ---
+  duration_ms: 1.97807
+  type: 'test'
+  ...
+# Subtest: the rebuilt zero-match question keeps the kind/reason/options contract and is truthful
+ok 97 - the rebuilt zero-match question keeps the kind/reason/options contract and is truthful
+  ---
+  duration_ms: 3.26301
+  type: 'test'
+  ...
+# Subtest: §79: the candidate-source flag survives question construction and the multi-row merge
+ok 98 - §79: the candidate-source flag survives question construction and the multi-row merge
+  ---
+  duration_ms: 4.714426
+  type: 'test'
+  ...
+# Subtest: O4 shape: emitted Case Studies + Oates, Oates refused, Reqs omitted -> 1 op + [Oates, Reqs] card
+ok 99 - O4 shape: emitted Case Studies + Oates, Oates refused, Reqs omitted -> 1 op + [Oates, Reqs] card
+  ---
+  duration_ms: 1718.32344
+  type: 'test'
+  ...
+# Subtest: all three supported -> 3 citations, no clarification
+ok 100 - all three supported -> 3 citations, no clarification
+  ---
+  duration_ms: 252.023448
+  type: 'test'
+  ...
+# Subtest: only unsupported books emitted -> zero-match branch, 0 operations, honest card
+ok 101 - only unsupported books emitted -> zero-match branch, 0 operations, honest card
+  ---
+  duration_ms: 143.771605
+  type: 'test'
+  ...
+# Subtest: humanized + raw pair of the same selected book commits one canonical citation
+ok 102 - humanized + raw pair of the same selected book commits one canonical citation
+  ---
+  duration_ms: 229.729789
+  type: 'test'
+  ...
+# Subtest: duplicate catalog ID in the emitted cell is deduped to one citation
+ok 103 - duplicate catalog ID in the emitted cell is deduped to one citation
+  ---
+  duration_ms: 260.741179
+  type: 'test'
+  ...
+# Subtest: a look-alike with a different biblionumber is not mistaken for the selected book
+ok 104 - a look-alike with a different biblionumber is not mistaken for the selected book
+  ---
+  duration_ms: 176.539545
+  type: 'test'
+  ...
+# Subtest: 3 selected / 2 added / 1 missing commits the subset and attaches the missing-only card
+ok 105 - 3 selected / 2 added / 1 missing commits the subset and attaches the missing-only card
+  ---
+  duration_ms: 120.65986
+  type: 'test'
+  ...
+# Subtest: 3 selected / 1 added / 2 missing commits the one verified citation and names only the missing books
+ok 106 - 3 selected / 1 added / 2 missing commits the one verified citation and names only the missing books
+  ---
+  duration_ms: 37.304561
+  type: 'test'
+  ...
+# Subtest: 3 selected / 3 added produces a normal proposal with no clarification
+ok 107 - 3 selected / 3 added produces a normal proposal with no clarification
+  ---
+  duration_ms: 100.995685
+  type: 'test'
+  ...
+# Subtest: 0 selected books added keeps the INVALID_GENERATION failure with 0 operations
+ok 108 - 0 selected books added keeps the INVALID_GENERATION failure with 0 operations
+  ---
+  duration_ms: 41.208258
+  type: 'test'
+  ...
+# Subtest: pre-existing plus newly added books: only the missing subset is in the card and no citation is duplicated
+ok 109 - pre-existing plus newly added books: only the missing subset is in the card and no citation is duplicated
+  ---
+  duration_ms: 58.29878
+  type: 'test'
+  ...
+# [ai/catalog-tool] subject gate rejected query (best similarity 34%): "needs assessment user requirements evaluation criteria"
+# [ai/catalog-tool] subject gate dropped 3 draft topic line(s) that do not match the course subject
+# [ai/catalog-tool] subject gate dropped 3 draft topic line(s) that do not match the course subject
+# [ai/catalog-tool] subject gate rejected query (best similarity 21%): "underwater basket weaving of medieval manuscripts"
+# [ai/catalog-tool] subject gate dropped 3 draft topic line(s) that do not match the course subject
+# Subtest: fixture integrity: Case Studies is discovery rank \#2 at sim 0.7380
+ok 110 - fixture integrity: Case Studies is discovery rank \#2 at sim 0.7380
+  ---
+  duration_ms: 10.487539
+  type: 'test'
+  ...
+# Subtest: description-only gate rejects the real on-topic query (34%, unchanged 0.35 floor)
+ok 111 - description-only gate rejects the real on-topic query (34%, unchanged 0.35 floor)
+  ---
+  duration_ms: 919.326926
+  type: 'test'
+  ...
+# Subtest: anchored week topic line accepts the same query and returns Case Studies at/near \#2
+ok 112 - anchored week topic line accepts the same query and returns Case Studies at/near \#2
+  ---
+  duration_ms: 36.398967
+  type: 'test'
+  ...
+# Subtest: same gate still rejects an unrelated query (no threshold change)
+ok 113 - same gate still rejects an unrelated query (no threshold change)
+  ---
+  duration_ms: 11.641359
+  type: 'test'
+  ...
+# Subtest: the critical-appraisal query also clears the gate with the anchored topic line
+ok 114 - the critical-appraisal query also clears the gate with the anchored topic line
+  ---
+  duration_ms: 6.507631
+  type: 'test'
+  ...
+# Subtest: source constants are unchanged (no threshold or anchor-floor change)
+ok 115 - source constants are unchanged (no threshold or anchor-floor change)
+  ---
+  duration_ms: 1.166371
+  type: 'test'
+  ...
+# Subtest: operation planning reads protected PO/PI content outside its editable selection
+ok 116 - operation planning reads protected PO/PI content outside its editable selection
+  ---
+  duration_ms: 2121.26922
+  type: 'test'
+  ...
+# Subtest: reference insertion searches the requested topic and rejects unverified substitutions
+ok 117 - reference insertion searches the requested topic and rejects unverified substitutions
+  ---
+  duration_ms: 1020.986636
+  type: 'test'
+  ...
+# Subtest: exclusive reference insertion rejects an unselected lookup result
+ok 118 - exclusive reference insertion rejects an unselected lookup result
+  ---
+  duration_ms: 198.350234
+  type: 'test'
+  ...
+# Subtest: an authorized insertion can use an eligible selected record without a lookup
+ok 119 - an authorized insertion can use an eligible selected record without a lookup
+  ---
+  duration_ms: 27.858629
+  type: 'test'
+  ...
+# Subtest: reference matching permits citation presentation changes but rejects invented facts
+ok 120 - reference matching permits citation presentation changes but rejects invented facts
+  ---
+  duration_ms: 3.966931
+  type: 'test'
+  ...
+# Subtest: mapped reference cells retrieve verified books without changing other rows
+ok 121 - mapped reference cells retrieve verified books without changing other rows
+  ---
+  duration_ms: 1066.028369
+  type: 'test'
+  ...
+# Subtest: online additions retain verified URLs, support evidenced service names and store provenance
+ok 122 - online additions retain verified URLs, support evidenced service names and store provenance
+  ---
+  duration_ms: 24.716834
+  type: 'test'
+  ...
+# [ai/planner][plan_validation] plan rejected: The selected target does not exist in this document version.
+# Subtest: authorized online weekly insertion retains page evidence through the existing finalizer and apply gate
+ok 123 - authorized online weekly insertion retains page evidence through the existing finalizer and apply gate
+  ---
+  duration_ms: 195.158022
+  type: 'test'
+  ...
+# Subtest: a kept catalog line absent from the lookup pool resolves through the catalog
+ok 124 - a kept catalog line absent from the lookup pool resolves through the catalog
+  ---
+  duration_ms: 44.325116
+  type: 'test'
+  ...
+# Subtest: operation planning sees the instructor-selected records so 'the selected books' resolves
+ok 125 - operation planning sees the instructor-selected records so 'the selected books' resolves
+  ---
+  duration_ms: 9.064519
+  type: 'test'
+  ...
+# Subtest: a non-unique weekly-cell anchor falls back to whole-cell replacement without a model re-call
+ok 126 - a non-unique weekly-cell anchor falls back to whole-cell replacement without a model re-call
+  ---
+  duration_ms: 17.153734
+  type: 'test'
+  ...
+# Subtest: the whole-cell fallback is bounded to the anchor error on weekly reference cells
+ok 127 - the whole-cell fallback is bounded to the anchor error on weekly reference cells
+  ---
+  duration_ms: 10.25655
+  type: 'test'
+  ...
+# Subtest: the repair feedback names the whole-cell replacement for an anchor error
+ok 128 - the repair feedback names the whole-cell replacement for an anchor error
+  ---
+  duration_ms: 15.545854
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 1: stale marks after citation normalization are dropped, not a formatting failure
+ok 129 - F2-BSCS test 1: stale marks after citation normalization are dropped, not a formatting failure
+  ---
+  duration_ms: 14.982875
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 2: partial-satisfaction repair names the missing selected book
+ok 130 - F2-BSCS test 2: partial-satisfaction repair names the missing selected book
+  ---
+  duration_ms: 16.912717
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 3: retry exhaustion names the real error and week/row context, never a diff verdict
+ok 131 - F2-BSCS test 3: retry exhaustion names the real error and week/row context, never a diff verdict
+  ---
+  duration_ms: 11.62064
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 4: the genuine no-change diff verdict is unchanged
+ok 132 - F2-BSCS test 4: the genuine no-change diff verdict is unchanged
+  ---
+  duration_ms: 7.901404
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 5: a retained human line passes the value gate while a new selected-book line is still verified
+ok 133 - F2-BSCS test 5: a retained human line passes the value gate while a new selected-book line is still verified
+  ---
+  duration_ms: 22.391858
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 6: a NEW invented line still fails the value gate beside a retained line
+ok 134 - F2-BSCS test 6: a NEW invented line still fails the value gate beside a retained line
+  ---
+  duration_ms: 13.525882
+  type: 'test'
+  ...
+# Subtest: F2-BSCS test 7: retained-line exemption lets the missing-selected-book steering fire on an unchanged-cell re-emission
+ok 135 - F2-BSCS test 7: retained-line exemption lets the missing-selected-book steering fire on an unchanged-cell re-emission
+  ---
+  duration_ms: 19.852295
+  type: 'test'
+  ...
+# Subtest: §67 A1 joinReferenceLines trims, drops empty entries, and joins with a blank line
+ok 136 - §67 A1 joinReferenceLines trims, drops empty entries, and joins with a blank line
+  ---
+  duration_ms: 6.368301
+  type: 'test'
+  ...
+# Subtest: §67 A2 citationLinesFromReferenceText parity: single vs double newline
+ok 137 - §67 A2 citationLinesFromReferenceText parity: single vs double newline
+  ---
+  duration_ms: 21.08375
+  type: 'test'
+  ...
+# Subtest: §67 A3 same logical lines hash identically through the helper (writer/validator contract)
+ok 138 - §67 A3 same logical lines hash identically through the helper (writer/validator contract)
+  ---
+  duration_ms: 1.912047
+  type: 'test'
+  ...
+# Subtest: §67 A4 validateRowMapping accepts a new \\n\\n cell both with renderedCell and via the fallback join
+ok 139 - §67 A4 validateRowMapping accepts a new \\n\\n cell both with renderedCell and via the fallback join
+  ---
+  duration_ms: 76.893833
+  type: 'test'
+  ...
+# Subtest: §67 A5 legacy single-newline cells still extract and validate (no migration)
+ok 140 - §67 A5 legacy single-newline cells still extract and validate (no migration)
+  ---
+  duration_ms: 4.210186
+  type: 'test'
+  ...
+# Subtest: §67 A6 parseHtmlToParagraphs('A\\n\\nB') yields 3 paragraphs with an empty middle (visible blank line)
+ok 141 - §67 A6 parseHtmlToParagraphs('A\\n\\nB') yields 3 paragraphs with an empty middle (visible blank line)
+  ---
+  duration_ms: 3.565505
+  type: 'test'
+  ...
+# Subtest: §67 A7 every weekly-cell writer joins through the shared helper
+ok 142 - §67 A7 every weekly-cell writer joins through the shared helper
+  ---
+  duration_ms: 4.329117
+  type: 'test'
+  ...
+# Subtest: §67 B1 URL paragraph with no explicit/default alignment defaults to left
+ok 143 - §67 B1 URL paragraph with no explicit/default alignment defaults to left
+  ---
+  duration_ms: 1.332465
+  type: 'test'
+  ...
+# Subtest: §67 B2 explicit justify on a URL paragraph is preserved (never demoted)
+ok 144 - §67 B2 explicit justify on a URL paragraph is preserved (never demoted)
+  ---
+  duration_ms: 3.308822
+  type: 'test'
+  ...
+# Subtest: §67 B3 explicit left / center / right on a URL paragraph all win
+ok 145 - §67 B3 explicit left / center / right on a URL paragraph all win
+  ---
+  duration_ms: 10.5092
+  type: 'test'
+  ...
+# Subtest: §67 B4 configured template alignment still overrides the URL fallback
+ok 146 - §67 B4 configured template alignment still overrides the URL fallback
+  ---
+  duration_ms: 0.631291
+  type: 'test'
+  ...
+# Subtest: §67 B5 non-URL prose keeps the historical both (justify) fallback
+ok 147 - §67 B5 non-URL prose keeps the historical both (justify) fallback
+  ---
+  duration_ms: 2.295098
+  type: 'test'
+  ...
+# Subtest: §67 B6 lists (and hanging indents) still default to left, including serialized justify
+ok 148 - §67 B6 lists (and hanging indents) still default to left, including serialized justify
+  ---
+  duration_ms: 0.680052
+  type: 'test'
+  ...
+# Subtest: §67 B7 mixed document: URL/list left, prose both, explicit controls untouched
+ok 149 - §67 B7 mixed document: URL/list left, prose both, explicit controls untouched
+  ---
+  duration_ms: 0.824445
+  type: 'test'
+  ...
+# Subtest: §67 B8 table-cell recursion applies the same rule
+ok 150 - §67 B8 table-cell recursion applies the same rule
+  ---
+  duration_ms: 1.048637
+  type: 'test'
+  ...
+# Subtest: §67 B9 buildFillArgument fill plan: blank-line-separated URL cell emits jc=left for URL entries
+ok 151 - §67 B9 buildFillArgument fill plan: blank-line-separated URL cell emits jc=left for URL entries
+  ---
+  duration_ms: 7.742219
+  type: 'test'
+  ...
+# Subtest: §67 B10 buildFillArgument fill plan: explicit-alignment controls are preserved
+ok 152 - §67 B10 buildFillArgument fill plan: explicit-alignment controls are preserved
+  ---
+  duration_ms: 24.041069
+  type: 'test'
+  ...
+# Subtest: F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+ok 153 - F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+  ---
+  duration_ms: 13.074928
+  type: 'test'
+  ...
+# Subtest: F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+ok 154 - F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+  ---
+  duration_ms: 216.45391
+  type: 'test'
+  ...
+# Subtest: F0 invariant 3: canonical citations occur exactly once and only inside <li>
+ok 155 - F0 invariant 3: canonical citations occur exactly once and only inside <li>
+  ---
+  duration_ms: 1.452912
+  type: 'test'
+  ...
+# Subtest: F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+ok 156 - F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+  ---
+  duration_ms: 6.569615
+  type: 'test'
+  ...
+# Subtest: F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+ok 157 - F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+  ---
+  duration_ms: 30.719152
+  type: 'test'
+  ...
+# Subtest: F0: an empty cell gets the byte-exact baseline wrapper
+ok 158 - F0: an empty cell gets the byte-exact baseline wrapper
+  ---
+  duration_ms: 0.466426
+  type: 'test'
+  ...
+# Subtest: F0: a plain-text cell is wrapped into the Books list
+ok 159 - F0: a plain-text cell is wrapped into the Books list
+  ---
+  duration_ms: 2.917298
+  type: 'test'
+  ...
+# Subtest: F3: appendReferences targets the Books list of a formatted cell and does not throw
+ok 160 - F3: appendReferences targets the Books list of a formatted cell and does not throw
+  ---
+  duration_ms: 36.662217
+  type: 'test'
+  ...
+# Subtest: F3: updateBibliographyText targets the Books list, not the last <ul>
+ok 161 - F3: updateBibliographyText targets the Books list, not the last <ul>
+  ---
+  duration_ms: 36.947487
+  type: 'test'
+  ...
+# Subtest: FIX B: normalizer centers header cells and numeric score cells only
+ok 162 - FIX B: normalizer centers header cells and numeric score cells only
+  ---
+  duration_ms: 13.824043
+  type: 'test'
+  ...
+# Subtest: FIX B: a table with text-only cells keeps its text alignment unchanged
+ok 163 - FIX B: a table with text-only cells keeps its text alignment unchanged
+  ---
+  duration_ms: 2.96851
+  type: 'test'
+  ...
+# Subtest: FIX B: entry-level gate skips non-rubric / no-example fields
+ok 164 - FIX B: entry-level gate skips non-rubric / no-example fields
+  ---
+  duration_ms: 6.291883
+  type: 'test'
+  ...
+# Subtest: FIX B: a rubric field with no table is left byte-identical
+ok 165 - FIX B: a rubric field with no table is left byte-identical
+  ---
+  duration_ms: 0.546878
+  type: 'test'
+  ...
+# Subtest: §58: plain-text full-mode references become the exact canonical Books list at the shared choke point
+ok 166 - §58: plain-text full-mode references become the exact canonical Books list at the shared choke point
+  ---
+  duration_ms: 2.243367
+  type: 'test'
+  ...
+# Subtest: §58: an already-canonical cell (segment path) is byte-identical through the choke point
+ok 167 - §58: an already-canonical cell (segment path) is byte-identical through the choke point
+  ---
+  duration_ms: 0.828283
+  type: 'test'
+  ...
+# Subtest: §58: any cell already carrying a <ul> is left byte-identical (idempotent guard)
+ok 168 - §58: any cell already carrying a <ul> is left byte-identical (idempotent guard)
+  ---
+  duration_ms: 0.642502
+  type: 'test'
+  ...
+# Subtest: §58: reference canonicalization and rubric normalization are cross-field isolated
+ok 169 - §58: reference canonicalization and rubric normalization are cross-field isolated
+  ---
+  duration_ms: 4.175934
+  type: 'test'
+  ...
+# Subtest: §58: a weekly plain-text reference cell (no Books-shaped example) is left byte-identical
+ok 170 - §58: a weekly plain-text reference cell (no Books-shaped example) is left byte-identical
+  ---
+  duration_ms: 1.033741
+  type: 'test'
+  ...
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 15 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 15 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 1 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 1 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 2 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] selection resolver: 1 unknown RefId(s) dropped
+# [ai/references] repair has no verifiable entries; clearing ungrounded references (suggested_references)
+# [ai/references] repair normalized 1 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] repair normalized 6 lines to catalog citations, removed 0 duplicate lines
+# [ai/references] exact topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] exact topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] exact topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] topic description search failed: prisma.$queryRaw is not a function
+# [ai/references] exact topic description search failed: exact query failed
+# [ai/references] exact topic description search failed: exact query failed
+# [ai/references] topic-driven repair search failed for "Flowchart creation": embedding unavailable
+# [ai/references] topic-driven repair search failed for "Flowchart creation": embedding unavailable
+# [ai/references] repair has no verifiable entries; clearing ungrounded references (other_refs)
+# Subtest: preferred grounded citation gets a remaining slot without exceeding campus minimum
+ok 171 - preferred grounded citation gets a remaining slot without exceeding campus minimum
+  ---
+  duration_ms: 98.749612
+  type: 'test'
+  ...
+# Subtest: coordinated reference repair normalizes known entries without independent topic discovery or quota backfill
+ok 172 - coordinated reference repair normalizes known entries without independent topic discovery or quota backfill
+  ---
+  duration_ms: 17.325754
+  type: 'test'
+  ...
+# Subtest: a full bibliography can replace an unpreferred book with a retrieved topic candidate
+ok 173 - a full bibliography can replace an unpreferred book with a retrieved topic candidate
+  ---
+  duration_ms: 48.561444
+  type: 'test'
+  ...
+# Subtest: preferred citations outside the lookup pool remain subject and topic gated
+ok 174 - preferred citations outside the lookup pool remain subject and topic gated
+  ---
+  duration_ms: 45.998884
+  type: 'test'
+  ...
+# Subtest: preferred DOI citations are preserved only when already listed in References
+ok 175 - preferred DOI citations are preserved only when already listed in References
+  ---
+  duration_ms: 88.772088
+  type: 'test'
+  ...
+# Subtest: paragraph References preserve a preferred catalog identifier but not an identifier from Tools
+ok 176 - paragraph References preserve a preferred catalog identifier but not an identifier from Tools
+  ---
+  duration_ms: 54.942947
+  type: 'test'
+  ...
+# Subtest: an eligible preferred exact identifier wins over an earlier same-title variant
+ok 177 - an eligible preferred exact identifier wins over an earlier same-title variant
+  ---
+  duration_ms: 33.438821
+  type: 'test'
+  ...
+# Subtest: repair prefers the exact previously supported identifier of a multi-identifier book
+ok 178 - repair prefers the exact previously supported identifier of a multi-identifier book
+  ---
+  duration_ms: 41.411804
+  type: 'test'
+  ...
+# Subtest: list-item anchor identifiers survive repair and do not resolve by a competing title
+ok 179 - list-item anchor identifiers survive repair and do not resolve by a competing title
+  ---
+  duration_ms: 52.794503
+  type: 'test'
+  ...
+# Subtest: repair preserves two listed preferred identifiers for the same book
+ok 180 - repair preserves two listed preferred identifiers for the same book
+  ---
+  duration_ms: 37.040328
+  type: 'test'
+  ...
+# Subtest: fused tool citations cannot bypass grounding or course eligibility
+ok 181 - fused tool citations cannot bypass grounding or course eligibility
+  ---
+  duration_ms: 97.717816
+  type: 'test'
+  ...
+# Subtest: parseCatalogEntries parses numbered KOHA tool lines
+ok 182 - parseCatalogEntries parses numbered KOHA tool lines
+  ---
+  duration_ms: 0.46452
+  type: 'test'
+  ...
+# Subtest: resolveRefIdSelection replaces known RefIds and drops unknown ones
+ok 183 - resolveRefIdSelection replaces known RefIds and drops unknown ones
+  ---
+  duration_ms: 2.076597
+  type: 'test'
+  ...
+# Subtest: resolveRefIdSelection returns null when no selection bullets exist
+ok 184 - resolveRefIdSelection returns null when no selection bullets exist
+  ---
+  duration_ms: 0.569195
+  type: 'test'
+  ...
+# Subtest: fail-closed: fabricated-only references with zero catalog entries are cleared
+ok 185 - fail-closed: fabricated-only references with zero catalog entries are cleared
+  ---
+  duration_ms: 2.013235
+  type: 'test'
+  ...
+# Subtest: grounded lines kept, fabrications dropped, metadata normalized to catalog citation
+ok 186 - grounded lines kept, fabrications dropped, metadata normalized to catalog citation
+  ---
+  duration_ms: 7.337635
+  type: 'test'
+  ...
+# Subtest: repair fails closed when available catalog entries cannot meet the campus minimum
+ok 187 - repair fails closed when available catalog entries cannot meet the campus minimum
+  ---
+  duration_ms: 4.264886
+  type: 'test'
+  ...
+# Subtest: six campus citations plus supplementary entries pass repair and verification; five campus citations still fail
+ok 188 - six campus citations plus supplementary entries pass repair and verification; five campus citations still fail
+  ---
+  duration_ms: 24.483259
+  type: 'test'
+  ...
+# Subtest: explicit conflicting identifiers cannot ground a same-title citation
+ok 189 - explicit conflicting identifiers cannot ground a same-title citation
+  ---
+  duration_ms: 1.339929
+  type: 'test'
+  ...
+# Subtest: repair supplies metadata only for exact identifiers with consistent records
+ok 190 - repair supplies metadata only for exact identifiers with consistent records
+  ---
+  duration_ms: 7.232903
+  type: 'test'
+  ...
+# Subtest: mixed-section tools do not consume repair capacity and restored books survive the limit
+ok 191 - mixed-section tools do not consume repair capacity and restored books survive the limit
+  ---
+  duration_ms: 16.444935
+  type: 'test'
+  ...
+# Subtest: repair reuses only complete matching campus searches within an invocation
+ok 192 - repair reuses only complete matching campus searches within an invocation
+  ---
+  duration_ms: 5.00522
+  type: 'test'
+  ...
+# Subtest: plan topic searches refill free slots without exceeding four topics
+ok 193 - plan topic searches refill free slots without exceeding four topics
+  ---
+  duration_ms: 3.064426
+  type: 'test'
+  ...
+# Subtest: repeated chunks retain the book's best retrieval rank
+ok 194 - repeated chunks retain the book's best retrieval rank
+  ---
+  duration_ms: 2.041755
+  type: 'test'
+  ...
+# Subtest: overlapping topic results retain a distinct candidate for each topic
+ok 195 - overlapping topic results retain a distinct candidate for each topic
+  ---
+  duration_ms: 8.14612
+  type: 'test'
+  ...
+# Subtest: comma-separated topic repair considers campus catalog descriptions
+ok 196 - comma-separated topic repair considers campus catalog descriptions
+  ---
+  duration_ms: 6.887432
+  type: 'test'
+  ...
+# Subtest: repair discovers an exact keyword in campus descriptions when the complete topic misses
+ok 197 - repair discovers an exact keyword in campus descriptions when the complete topic misses
+  ---
+  duration_ms: 13.96188
+  type: 'test'
+  ...
+# Subtest: repair still discovers contextual descriptions when the exact description query fails
+ok 198 - repair still discovers contextual descriptions when the exact description query fails
+  ---
+  duration_ms: 20.247558
+  type: 'test'
+  ...
+# Subtest: repair retries slash-separated terms before broad keyword search
+ok 199 - repair retries slash-separated terms before broad keyword search
+  ---
+  duration_ms: 11.565023
+  type: 'test'
+  ...
+# Subtest: repair searches slash-normalized topics even when a contextual description matches
+ok 200 - repair searches slash-normalized topics even when a contextual description matches
+  ---
+  duration_ms: 6.081231
+  type: 'test'
+  ...
+# Subtest: repair considers a relevant description beyond the first five records
+ok 201 - repair considers a relevant description beyond the first five records
+  ---
+  duration_ms: 3.63212
+  type: 'test'
+  ...
+# Subtest: repair finds a topic candidate using its weekly heading and distinctive keyword
+ok 202 - repair finds a topic candidate using its weekly heading and distinctive keyword
+  ---
+  duration_ms: 11.048003
+  type: 'test'
+  ...
+# Subtest: catalog description discovery survives chunk retrieval failure without bypassing relevance
+ok 203 - catalog description discovery survives chunk retrieval failure without bypassing relevance
+  ---
+  duration_ms: 6.938363
+  type: 'test'
+  ...
+# Subtest: outage backstop: institutional-entry exemption lives at the caller (generate-chunked), repair clears the rest
+ok 204 - outage backstop: institutional-entry exemption lives at the caller (generate-chunked), repair clears the rest
+  ---
+  duration_ms: 2.181646
+  type: 'test'
+  ...
+# Subtest: categorized reference rebuild shortcuts at six campus books and repairs at five
+ok 205 - categorized reference rebuild shortcuts at six campus books and repairs at five
+  ---
+  duration_ms: 13.214432
+  type: 'test'
+  ...
+# Subtest: the per-week fan-out constant is centralized at 3 and the floor at 30
+ok 206 - the per-week fan-out constant is centralized at 3 and the floor at 30
+  ---
+  duration_ms: 6.498107
+  type: 'test'
+  ...
+# Subtest: 13 week rows scale the cap to 39 and 19 week rows to 57
+ok 207 - 13 week rows scale the cap to 39 and 19 week rows to 57
+  ---
+  duration_ms: 0.860827
+  type: 'test'
+  ...
+# Subtest: bibliography scope keeps the 15-entry cap regardless of week rows
+ok 208 - bibliography scope keeps the 15-entry cap regardless of week rows
+  ---
+  duration_ms: 0.648233
+  type: 'test'
+  ...
+# Subtest: a larger referenceLimit wins in week scope
+ok 209 - a larger referenceLimit wins in week scope
+  ---
+  duration_ms: 0.525309
+  type: 'test'
+  ...
+# Subtest: the 30-entry floor still applies for short or unspecified plans
+ok 210 - the 30-entry floor still applies for short or unspecified plans
+  ---
+  duration_ms: 0.631408
+  type: 'test'
+  ...
+# Subtest: 30 existing citations plus 3 new sources install under a 39 cap
+ok 211 - 30 existing citations plus 3 new sources install under a 39 cap
+  ---
+  duration_ms: 193.748761
+  type: 'test'
+  ...
+# Subtest: 30 existing citations plus 10 new sources stop at the 39 cap
+ok 212 - 30 existing citations plus 10 new sources stop at the 39 cap
+  ---
+  duration_ms: 137.084372
+  type: 'test'
+  ...
+# Subtest: the same 30 + 10 registry is capped at 30 when the plan is short
+ok 213 - the same 30 + 10 registry is capped at 30 when the plan is short
+  ---
+  duration_ms: 75.440658
+  type: 'test'
+  ...
+# Subtest: bibliography scope still refuses an addition above 15 even with a long plan
+ok 214 - bibliography scope still refuses an addition above 15 even with a long plan
+  ---
+  duration_ms: 148.986549
+  type: 'test'
+  ...
+# [ai/references] component batch unavailable: provider down
+# [ai/references] planner discovery failed for "CPU": campus discovery down
+# [ai/references] planner discovery failed for "CPU": campus discovery down
+# [ai/references] re-quote pass unavailable: Cannot read properties of undefined (reading 'map')
+# [ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: ["Research ethics guide. (n.d.). https://research.example.org/ethics"]
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: ["Research ethics guide. (n.d.). https://research.example.org/ethics"]
+# [ai/references] weekly source exactness: 2 emitted line(s), 1 unresolved, 1 distinct identities; per-line: ethics-book ← "Campus Press. 2026. Research ethics. Campus Press." | UNRESOLVED ← "Research ethics guide. (n.d.). https://research.example.org/ethics"; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Research ethics guide. (n.d.). https://docs.example.org/research-ethics?version=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"; prior cell lines: []
+# Subtest: 1b. Week scope assesses the scheduled block as one unit and accepts a substantive part
+ok 215 - 1b. Week scope assesses the scheduled block as one unit and accepts a substantive part
+  ---
+  duration_ms: 121.558186
+  type: 'test'
+  ...
+# Subtest: 1. CPU-only evidence cannot fully cover CPU + motherboard; two sources can jointly do so
+ok 216 - 1. CPU-only evidence cannot fully cover CPU + motherboard; two sources can jointly do so
+  ---
+  duration_ms: 49.048106
+  type: 'test'
+  ...
+# Subtest: 2. Protocol-only evidence leaves Internet services uncovered; a services source closes that exact component
+ok 217 - 2. Protocol-only evidence leaves Internet services uncovered; a services source closes that exact component
+  ---
+  duration_ms: 22.614068
+  type: 'test'
+  ...
+# Subtest: 3. A chunkless campus title explicitly naming the topic is eligible; a broad title is not hidden-detail support
+ok 218 - 3. A chunkless campus title explicitly naming the topic is eligible; a broad title is not hidden-detail support
+  ---
+  duration_ms: 19.107185
+  type: 'test'
+  ...
+# Subtest: 4. An out-of-discipline source with a shared keyword is not accepted solely for matching the word
+ok 219 - 4. An out-of-discipline source with a shared keyword is not accepted solely for matching the word
+  ---
+  duration_ms: 18.227276
+  type: 'test'
+  ...
+# Subtest: 5. A valid provenance variant survives an invalid duplicate in the same retrieval unit
+ok 220 - 5. A valid provenance variant survives an invalid duplicate in the same retrieval unit
+  ---
+  duration_ms: 5.890868
+  type: 'test'
+  ...
+# Subtest: 6. Provider failure, relationship requirements, and budget states stay distinct from supported or complete
+ok 221 - 6. Provider failure, relationship requirements, and budget states stay distinct from supported or complete
+  ---
+  duration_ms: 21.817127
+  type: 'test'
+  ...
+# Subtest: 7. Repeated citations across weeks create only one bibliography entry and every weekly citation resolves to the registry
+ok 222 - 7. Repeated citations across weeks create only one bibliography entry and every weekly citation resolves to the registry
+  ---
+  duration_ms: 21.50228
+  type: 'test'
+  ...
+# Subtest: 8. Manual saves invalidate stale bindings without erasing user text; client-minted bindings are stripped
+ok 223 - 8. Manual saves invalidate stale bindings without erasing user text; client-minted bindings are stripped
+  ---
+  duration_ms: 2.215756
+  type: 'test'
+  ...
+# Subtest: 9. Full, single-call and scoped adapters derive the same review contract from one mapping
+ok 224 - 9. Full, single-call and scoped adapters derive the same review contract from one mapping
+  ---
+  duration_ms: 11.763995
+  type: 'test'
+  ...
+# Subtest: apply rejects mismatched topics, cells, missing bibliography membership and legacy bindings
+ok 225 - apply rejects mismatched topics, cells, missing bibliography membership and legacy bindings
+  ---
+  duration_ms: 17.963579
+  type: 'test'
+  ...
+# Subtest: additional references permit a versioned weekly registry without changing legacy membership
+ok 226 - additional references permit a versioned weekly registry without changing legacy membership
+  ---
+  duration_ms: 19.857542
+  type: 'test'
+  ...
+# Subtest: additional-reference scoped edits assess exact selected books without discovery or Section VI writes
+ok 227 - additional-reference scoped edits assess exact selected books without discovery or Section VI writes
+  ---
+  duration_ms: 24.95995
+  type: 'test'
+  ...
+# Subtest: additional-reference finalization preserves categories and validates without repeating source planning
+ok 228 - additional-reference finalization preserves categories and validates without repeating source planning
+  ---
+  duration_ms: 38.28668
+  type: 'test'
+  ...
+# Subtest: structured requirements keep spans and classifications
+ok 229 - structured requirements keep spans and classifications
+  ---
+  duration_ms: 2.285364
+  type: 'test'
+  ...
+# Subtest: mixed orientation keeps academic content without searching standalone institutional policy labels
+ok 230 - mixed orientation keeps academic content without searching standalone institutional policy labels
+  ---
+  duration_ms: 5.879137
+  type: 'test'
+  ...
+# Subtest: CARE labels are administrative without discarding explicitly academic mixed rows
+ok 231 - CARE labels are administrative without discarding explicitly academic mixed rows
+  ---
+  duration_ms: 5.642094
+  type: 'test'
+  ...
+# Subtest: dependent fragments retain the parent requirement instead of standalone keyword coverage
+ok 232 - dependent fragments retain the parent requirement instead of standalone keyword coverage
+  ---
+  duration_ms: 0.882127
+  type: 'test'
+  ...
+# Subtest: multiple topics retain distinct component IDs, block boundaries and noncolliding row IDs
+ok 233 - multiple topics retain distinct component IDs, block boundaries and noncolliding row IDs
+  ---
+  duration_ms: 9.11807
+  type: 'test'
+  ...
+# Subtest: direct phrase matches require disciplinary scope and distinct request-context cache keys
+ok 234 - direct phrase matches require disciplinary scope and distinct request-context cache keys
+  ---
+  duration_ms: 17.636495
+  type: 'test'
+  ...
+# Subtest: planner batches independent components and leaves explicit gaps when the shared request budget ends
+ok 235 - planner batches independent components and leaves explicit gaps when the shared request budget ends
+  ---
+  duration_ms: 44.42325
+  type: 'test'
+  ...
+# Subtest: a sibling's retrieval outage never relabels a cleanly searched component's gap
+ok 236 - a sibling's retrieval outage never relabels a cleanly searched component's gap
+  ---
+  duration_ms: 11.503516
+  type: 'test'
+  ...
+# Subtest: budget exhaustion names whether the call count or the elapsed time ran out
+ok 237 - budget exhaustion names whether the call count or the elapsed time ran out
+  ---
+  duration_ms: 12.162775
+  type: 'test'
+  ...
+# Subtest: shortlist overflow reports shortlist_truncated instead of overloading search_truncated
+ok 238 - shortlist overflow reports shortlist_truncated instead of overloading search_truncated
+  ---
+  duration_ms: 18.179737
+  type: 'test'
+  ...
+# Subtest: budget and shortlist gap reasons validate as free-form contract strings
+ok 239 - budget and shortlist gap reasons validate as free-form contract strings
+  ---
+  duration_ms: 1.252282
+  type: 'test'
+  ...
+# Subtest: planner cancels an in-flight assessment without mutating weekly citation cells
+ok 240 - planner cancels an in-flight assessment without mutating weekly citation cells
+  ---
+  duration_ms: 20.736249
+  type: 'test'
+  ...
+# Subtest: batched planning freezes duplicate decisions and keeps campus-before-backup assessment order
+ok 241 - batched planning freezes duplicate decisions and keeps campus-before-backup assessment order
+  ---
+  duration_ms: 19.465108
+  type: 'test'
+  ...
+# Subtest: ordinary planning stops after campus support and discovers backups only for the remaining gaps
+ok 242 - ordinary planning stops after campus support and discovers backups only for the remaining gaps
+  ---
+  duration_ms: 21.883592
+  type: 'test'
+  ...
+# Subtest: full first-round batches overlap later discovery without assessing second candidates early
+ok 243 - full first-round batches overlap later discovery without assessing second candidates early
+  ---
+  duration_ms: 41.116907
+  type: 'test'
+  ...
+# Subtest: cancellation drains overlapping discovery and assessment before returning
+ok 244 - cancellation drains overlapping discovery and assessment before returning
+  ---
+  duration_ms: 17.041051
+  type: 'test'
+  ...
+# Subtest: shared block evidence keeps search order when discovery completion order changes
+ok 245 - shared block evidence keeps search order when discovery completion order changes
+  ---
+  duration_ms: 15.250416
+  type: 'test'
+  ...
+# Subtest: retained campus evidence closes fixed components before any component or backup discovery
+ok 246 - retained campus evidence closes fixed components before any component or backup discovery
+  ---
+  duration_ms: 32.508673
+  type: 'test'
+  ...
+# Subtest: one teaching-block discovery serves its components; only unresolved gaps get targeted discovery
+ok 247 - one teaching-block discovery serves its components; only unresolved gaps get targeted discovery
+  ---
+  duration_ms: 26.070176
+  type: 'test'
+  ...
+# Subtest: block discoveries are shared across rows before targeted fallback, with contextual judgments
+ok 248 - block discoveries are shared across rows before targeted fallback, with contextual judgments
+  ---
+  duration_ms: 37.607122
+  type: 'test'
+  ...
+# Subtest: shared reuse reserves targeted exact-title fallback after retained and block refusals
+ok 249 - shared reuse reserves targeted exact-title fallback after retained and block refusals
+  ---
+  duration_ms: 30.72607
+  type: 'test'
+  ...
+# Subtest: retained lexical overlap is reassessed in each row context, not inherited as support
+ok 250 - retained lexical overlap is reassessed in each row context, not inherited as support
+  ---
+  duration_ms: 23.827827
+  type: 'test'
+  ...
+# Subtest: retained backup evidence waits for campus discovery and cannot grant support from unidentified chunks
+ok 251 - retained backup evidence waits for campus discovery and cannot grant support from unidentified chunks
+  ---
+  duration_ms: 24.758828
+  type: 'test'
+  ...
+# Subtest: selected-source planning reuses retained chunks without discovering or crediting unselected records
+ok 252 - selected-source planning reuses retained chunks without discovering or crediting unselected records
+  ---
+  duration_ms: 21.04103
+  type: 'test'
+  ...
+# Subtest: full and section finalization hand retained structured evidence to the planner without rediscovery
+ok 253 - full and section finalization hand retained structured evidence to the planner without rediscovery
+  ---
+  duration_ms: 29.040723
+  type: 'test'
+  ...
+# Subtest: scheduled requirements and assignments survive final rendering without repeated discovery or judgment
+ok 254 - scheduled requirements and assignments survive final rendering without repeated discovery or judgment
+  ---
+  duration_ms: 29.134944
+  type: 'test'
+  ...
+# Subtest: stale shared requirements reject citation work before discovery or assessment
+ok 255 - stale shared requirements reject citation work before discovery or assessment
+  ---
+  duration_ms: 4.727229
+  type: 'test'
+  ...
+# Subtest: citation planning does not turn preserved read context into writable sections and fills only empty readings
+ok 256 - citation planning does not turn preserved read context into writable sections and fills only empty readings
+  ---
+  duration_ms: 9.422006
+  type: 'test'
+  ...
+# Subtest: validation-only finalization protects citation cells even when administrative rows have no assignments
+ok 257 - validation-only finalization protects citation cells even when administrative rows have no assignments
+  ---
+  duration_ms: 2.944205
+  type: 'test'
+  ...
+# Subtest: the full engine renders dependent views from the real planner's unchanged week assignments
+ok 258 - the full engine renders dependent views from the real planner's unchanged week assignments
+  ---
+  duration_ms: 35.737379
+  type: 'test'
+  ...
+# Subtest: retained and targeted phases share three judgments while reserving gap-specific candidate discovery
+ok 259 - retained and targeted phases share three judgments while reserving gap-specific candidate discovery
+  ---
+  duration_ms: 11.730433
+  type: 'test'
+  ...
+# Subtest: the same literal component in different headings keeps separate contextual discovery and judgments
+ok 260 - the same literal component in different headings keeps separate contextual discovery and judgments
+  ---
+  duration_ms: 10.206653
+  type: 'test'
+  ...
+# Subtest: ranked shortlists prefer explicit contextual evidence, cap rejected candidates and report bounded search honestly
+ok 261 - ranked shortlists prefer explicit contextual evidence, cap rejected candidates and report bounded search honestly
+  ---
+  duration_ms: 13.536817
+  type: 'test'
+  ...
+# Subtest: each uncovered component receives its first candidate before any component's second candidate
+ok 262 - each uncovered component receives its first candidate before any component's second candidate
+  ---
+  duration_ms: 27.029949
+  type: 'test'
+  ...
+# Subtest: forty unsupported components stay within the request budget with three campus and three backup candidates each
+ok 263 - forty unsupported components stay within the request budget with three campus and three backup candidates each
+  ---
+  duration_ms: 117.647544
+  type: 'test'
+  ...
+# Subtest: five distinct supported sources stay in both the weekly cell and mapping; linkless records render full citations
+ok 264 - five distinct supported sources stay in both the weekly cell and mapping; linkless records render full citations
+  ---
+  duration_ms: 5.569513
+  type: 'test'
+  ...
+# Subtest: planner does not grow a full or unauthorized bibliography and searches every requirement
+ok 265 - planner does not grow a full or unauthorized bibliography and searches every requirement
+  ---
+  duration_ms: 33.858665
+  type: 'test'
+  ...
+# Subtest: binding rejects ID collisions, unknown component edges, inconsistent gaps and forged rendering hashes
+ok 266 - binding rejects ID collisions, unknown component edges, inconsistent gaps and forged rendering hashes
+  ---
+  duration_ms: 4.41831
+  type: 'test'
+  ...
+# Subtest: real section adapter updates named bibliography keys across loops and respects saved-only scope
+ok 267 - real section adapter updates named bibliography keys across loops and respects saved-only scope
+  ---
+  duration_ms: 3.456927
+  type: 'test'
+  ...
+# Subtest: apply detects changed catalog metadata and preserves unchanged snapshots
+ok 268 - apply detects changed catalog metadata and preserves unchanged snapshots
+  ---
+  duration_ms: 3.522697
+  type: 'test'
+  ...
+# Subtest: a full bibliography can exchange an uncredited source without dropping already credited coverage
+ok 269 - a full bibliography can exchange an uncredited source without dropping already credited coverage
+  ---
+  duration_ms: 27.414278
+  type: 'test'
+  ...
+# Subtest: real scoped finalizer preserves authorized text, binds its sources and never rewrites a topic-only edit
+ok 270 - real scoped finalizer preserves authorized text, binds its sources and never rewrites a topic-only edit
+  ---
+  duration_ms: 16.838904
+  type: 'test'
+  ...
+# Subtest: exclusive mode retains an existing weekly citation even with no selected books
+ok 271 - exclusive mode retains an existing weekly citation even with no selected books
+  ---
+  duration_ms: 3.150739
+  type: 'test'
+  ...
+# Subtest: exclusive mode rejects an unselected book added by a whole-bibliography replacement
+ok 272 - exclusive mode rejects an unselected book added by a whole-bibliography replacement
+  ---
+  duration_ms: 7.596009
+  type: 'test'
+  ...
+# Subtest: exclusive reference-section guard keeps a restyled prior citation and rejects only new unselected identities
+ok 273 - exclusive reference-section guard keeps a restyled prior citation and rejects only new unselected identities
+  ---
+  duration_ms: 4.707504
+  type: 'test'
+  ...
+# Subtest: exclusive weekly guard treats split fragments of a kept line as prior but still rejects a new unselected identity
+ok 274 - exclusive weekly guard treats split fragments of a kept line as prior but still rejects a new unselected identity
+  ---
+  duration_ms: 13.914327
+  type: 'test'
+  ...
+# Subtest: explicit general readings survive scoped finalization without becoming week coverage
+ok 275 - explicit general readings survive scoped finalization without becoming week coverage
+  ---
+  duration_ms: 29.590868
+  type: 'test'
+  ...
+# Subtest: separate authorized citation cells share one final candidate plan without repeated row assignment
+ok 276 - separate authorized citation cells share one final candidate plan without repeated row assignment
+  ---
+  duration_ms: 25.299481
+  type: 'test'
+  ...
+# Subtest: general-only readings leave every component uncovered and require explicit suitability evidence
+ok 277 - general-only readings leave every component uncovered and require explicit suitability evidence
+  ---
+  duration_ms: 42.029659
+  type: 'test'
+  ...
+# Subtest: SDG rendering does not invalidate topic snapshots and manual context edits invalidate stored coverage
+ok 278 - SDG rendering does not invalidate topic snapshots and manual context edits invalidate stored coverage
+  ---
+  duration_ms: 1.196049
+  type: 'test'
+  ...
+# Subtest: relevant contents entries and description windows are considered beyond their old prefixes
+ok 279 - relevant contents entries and description windows are considered beyond their old prefixes
+  ---
+  duration_ms: 10.809323
+  type: 'test'
+  ...
+# Subtest: bibliography registry combines HTML and plain sections without merging citations or including Tools
+ok 280 - bibliography registry combines HTML and plain sections without merging citations or including Tools
+  ---
+  duration_ms: 9.196725
+  type: 'test'
+  ...
+# Subtest: multiple groups in one learning-plan section validate their combined mappings
+ok 281 - multiple groups in one learning-plan section validate their combined mappings
+  ---
+  duration_ms: 15.873109
+  type: 'test'
+  ...
+# Subtest: apply rechecks the provenance of cited chunks through the transaction client
+ok 282 - apply rechecks the provenance of cited chunks through the transaction client
+  ---
+  duration_ms: 1.321775
+  type: 'test'
+  ...
+# Subtest: scoped document operations preserve citation formatting and bind against the final selected course description
+ok 283 - scoped document operations preserve citation formatting and bind against the final selected course description
+  ---
+  duration_ms: 18.029266
+  type: 'test'
+  ...
+# Subtest: scoped selection keeps multiple linkless corroborating sources without replacement discovery
+ok 284 - scoped selection keeps multiple linkless corroborating sources without replacement discovery
+  ---
+  duration_ms: 8.618389
+  type: 'test'
+  ...
+# Subtest: full finalization and durable proposal preserve the selected record behind a shared Koha link
+ok 285 - full finalization and durable proposal preserve the selected record behind a shared Koha link
+  ---
+  duration_ms: 16.886766
+  type: 'test'
+  ...
+# Subtest: full citation finalization creates UUID bindings accepted by the real document gate and proposal
+ok 286 - full citation finalization creates UUID bindings accepted by the real document gate and proposal
+  ---
+  duration_ms: 13.195005
+  type: 'test'
+  ...
+# Subtest: the section finalizer shares its assessment allowance across all learning-plan loops
+ok 287 - the section finalizer shares its assessment allowance across all learning-plan loops
+  ---
+  duration_ms: 7.964966
+  type: 'test'
+  ...
+# Subtest: unresolved grouped syntax stays an explicit gap instead of receiving whole-topic credit
+ok 288 - unresolved grouped syntax stays an explicit gap instead of receiving whole-topic credit
+  ---
+  duration_ms: 6.204612
+  type: 'test'
+  ...
+# Subtest: assessment mappings inherit explicit weeks and become stale when an earlier topic changes
+ok 289 - assessment mappings inherit explicit weeks and become stale when an earlier topic changes
+  ---
+  duration_ms: 9.646706
+  type: 'test'
+  ...
+# Subtest: several learning-plan loops preserve earlier selected source membership
+ok 290 - several learning-plan loops preserve earlier selected source membership
+  ---
+  duration_ms: 10.657377
+  type: 'test'
+  ...
+# Subtest: weekly registries retain exact repeated records across plan loops and scoped edits
+ok 291 - weekly registries retain exact repeated records across plan loops and scoped edits
+  ---
+  duration_ms: 50.115495
+  type: 'test'
+  ...
+# Subtest: subsequent scoped mixed-source edits reuse only the same row's validated web snapshot and reassess support
+ok 292 - subsequent scoped mixed-source edits reuse only the same row's validated web snapshot and reassess support
+  ---
+  duration_ms: 54.80087
+  type: 'test'
+  ...
+# Subtest: explicitly selected readable web evidence is non-book support without catalog discovery or book quota credit
+ok 293 - explicitly selected readable web evidence is non-book support without catalog discovery or book quota credit
+  ---
+  duration_ms: 33.572328
+  type: 'test'
+  ...
+# Subtest: week scope checks total_limit_exceeded against the combined-registry allowance, not a bibliography-only base
+ok 294 - week scope checks total_limit_exceeded against the combined-registry allowance, not a bibliography-only base
+  ---
+  duration_ms: 10.348809
+  type: 'test'
+  ...
+# Subtest: single-row finalization uses the target section's week-row count for the total cap
+ok 295 - single-row finalization uses the target section's week-row count for the total cap
+  ---
+  duration_ms: 5.256713
+  type: 'test'
+  ...
+# Subtest: exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation
+ok 296 - exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation
+  ---
+  duration_ms: 10.919
+  type: 'test'
+  ...
+# Subtest: selected books judge the admitted title ALONGSIDE the ToC when the ToC names a subtopic
+ok 297 - selected books judge the admitted title ALONGSIDE the ToC when the ToC names a subtopic
+  ---
+  duration_ms: 14.067837
+  type: 'test'
+  ...
+# Subtest: §76: a description naming a subtopic wins over a ToC that does not, even when the ToC basis ranks first
+ok 298 - §76: a description naming a subtopic wins over a ToC that does not, even when the ToC basis ranks first
+  ---
+  duration_ms: 1.520275
+  type: 'test'
+  ...
+# Subtest: §76: a verbatim subtopic phrase in the description also wins over a non-naming ToC
+ok 299 - §76: a verbatim subtopic phrase in the description also wins over a non-naming ToC
+  ---
+  duration_ms: 0.932379
+  type: 'test'
+  ...
+# Subtest: §76: when both or neither qualify, the catalog_contents preference and BASIS_RANK tie-break are preserved
+ok 300 - §76: when both or neither qualify, the catalog_contents preference and BASIS_RANK tie-break are preserved
+  ---
+  duration_ms: 1.299025
+  type: 'test'
+  ...
+# Subtest: with no admissible ToC the title is paired with the description window
+ok 301 - with no admissible ToC the title is paired with the description window
+  ---
+  duration_ms: 1.33041
+  type: 'test'
+  ...
+# Subtest: limit 1 (discovery/default) stays title-only
+ok 302 - limit 1 (discovery/default) stays title-only
+  ---
+  duration_ms: 1.151328
+  type: 'test'
+  ...
+# Subtest: excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+ok 303 - excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+  ---
+  duration_ms: 1.806686
+  type: 'test'
+  ...
+# Subtest: a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+ok 304 - a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+  ---
+  duration_ms: 133.694117
+  type: 'test'
+  ...
+# Subtest: compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+ok 305 - compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+  ---
+  duration_ms: 31.028167
+  type: 'test'
+  ...
+# Subtest: §76: the real planner sends the 520 summary to the judge, not the bare ToC
+ok 306 - §76: the real planner sends the 520 summary to the judge, not the bare ToC
+  ---
+  duration_ms: 27.310635
+  type: 'test'
+  ...
+# Subtest: an unrelated title is still refused with title_not_explicit before the judge
+ok 307 - an unrelated title is still refused with title_not_explicit before the judge
+  ---
+  duration_ms: 16.829751
+  type: 'test'
+  ...
+# Subtest: a single substantive token in the title is not an admission
+ok 308 - a single substantive token in the title is not an admission
+  ---
+  duration_ms: 28.832967
+  type: 'test'
+  ...
+# Subtest: a single-component week keeps the exact-phrase rule (no subtopic admission)
+ok 309 - a single-component week keeps the exact-phrase rule (no subtopic admission)
+  ---
+  duration_ms: 46.191288
+  type: 'test'
+  ...
+# Subtest: component scope still refuses partial_component, even for an exact title
+ok 310 - component scope still refuses partial_component, even for an exact title
+  ---
+  duration_ms: 28.840606
+  type: 'test'
+  ...
+# Subtest: deterministic topic_term_absent is also persisted as a gate diagnostic
+ok 311 - deterministic topic_term_absent is also persisted as a gate diagnostic
+  ---
+  duration_ms: 18.390479
+  type: 'test'
+  ...
+# Subtest: gate diagnostics survive the zero-match question, its merge, and reload
+ok 312 - gate diagnostics survive the zero-match question, its merge, and reload
+  ---
+  duration_ms: 2.26622
+  type: 'test'
+  ...
+1..312
+# tests 312
+# suites 0
+# pass 312
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15774.864318
