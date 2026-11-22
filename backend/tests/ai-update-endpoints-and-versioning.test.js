@@ -158,6 +158,47 @@ test("full generation refuses an empty required table without storing a destruct
   } finally { db.restore(); }
 });
 
+test("§78/M8: bulk regeneration keeps a populated Week-17-like cell and its saved row id", async () => {
+  const syllabus = createMockSyllabus();
+  const saved = {
+    _rowId: "a9df29b0-f71c-47ab-a8e8-4ba09b63183e",
+    week: "Week 17",
+    topic: "<p><strong>Concept Paper Integration and Implementation Planning</strong></p>",
+    row_type: "normal",
+    outcomes: "<p><strong>Week 17 objectives:</strong></p><ul><li>Integrate a concept paper</li></ul>",
+    resources: "<p>Old lab</p>",
+    references: "",
+  };
+  syllabus.contents.learning_plan = [saved];
+  syllabus.template.structure.loops[0].fields = [
+    { name: "week", binding: "week_range" },
+    { name: "topic", binding: "learning_content" },
+    { name: "outcomes", binding: "learning_outcome" },
+    { name: "resources", binding: "resources" },
+    { name: "row_type", binding: "care_week_flag" },
+    { name: "references", binding: "references" },
+  ];
+  const db = withDb(syllabus);
+  try {
+    const proposal = await persistFreshGenerationProposal({
+      suggestion: { learning_plan: [{
+        _rowId: "model-generated-id", week: "Week 17", topic: "", outcomes: "",
+        resources: "<p>New lab</p>", row_type: "normal", references: "",
+      }] },
+      structure: syllabus.template.structure, currentContents: syllabus.contents,
+      syllabusId: syllabus.id, actorId: "user_instructor", course: syllabus.courses,
+      instruction: "Regenerate the Learning Plan.",
+    });
+    const group = proposal.groups.find(entry => entry.targetSection === "learning_plan");
+    assert.ok(group, "the regenerated row produces a reviewable group");
+    assert.equal(group.changes[0].topic, saved.topic, "Week 17 content area preserved verbatim");
+    assert.equal(group.changes[0].outcomes, saved.outcomes, "Week 17 outcomes preserved verbatim");
+    assert.equal(group.changes[0].resources, "<p>New lab</p>", "a real regeneration still applies");
+    assert.equal(group.changes[0].references, "", "blank references stay blank");
+    assert.equal(group.changes[0]._rowId, saved._rowId, "saved row identity is stable");
+  } finally { db.restore(); }
+});
+
 // Mock syllabus data, Prisma-shaped: the row persists `standardsSnapshot`
 // (there is no standardsRevision column) and the template declares the actual
 // columns each loop owns.

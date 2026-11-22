@@ -1256,10 +1256,35 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               searchStats[stageTags.includes(KOHA_TAG) ? "campusQueries" : "backupQueries"]++;
               if (phase === "block") searchStats.blockQueries++;
             }
-            const result = options.selectedBooks ? { candidates: options.selectedBooks,
-              chunksByBookId: new Map(options.selectedBooks.map(book => [book.id,
-                retained?.candidates.some(candidate => candidate.id === book.id && catalogSourceFingerprint(candidate) === catalogSourceFingerprint(book))
-                  ? retained.chunksByBookId.get(book.id) ?? [] : []])), status: { selected: "completed" } } :
+            // §78/M3 — a model-attached candidate is a PROPOSAL, not an
+            // instructor selection. In the no-selection week-add path this
+            // request's retained discovery snapshots may have ranked other
+            // books, so the fingerprint check against retained chunks fails and
+            // the reviewer sees only the proposal's title. Attach the FULL
+            // catalog evidence set (title, contents, description windows) from
+            // the verified catalog record matched by id, so the judge can use
+            // `catalog_description` exactly as it does on the discovery path.
+            // No new policy, no inferred content: every field comes from a
+            // verified catalog record already in this request's evidence store.
+            const result = options.selectedBooks ? (() => {
+              const retainedCandidates = retained?.candidates ?? [];
+              const candidates = options.selectedBooks.map(book => {
+                const verified = retainedCandidates.find(candidate => candidate.id === book.id);
+                if (!verified) return book;
+                return { ...verified, ...book,
+                  description: book.description || verified.description,
+                  subtitle: book.subtitle ?? verified.subtitle,
+                  rawData: book.rawData ?? verified.rawData,
+                  sourceTags: book.sourceTags?.length ? book.sourceTags : verified.sourceTags,
+                  sourceUrls: book.sourceUrls?.length ? book.sourceUrls : verified.sourceUrls,
+                  authors: book.authors?.length ? book.authors : verified.authors,
+                  publishYear: book.publishYear ?? verified.publishYear };
+              });
+              return { candidates,
+                chunksByBookId: new Map(options.selectedBooks.map(book => [book.id,
+                  retainedCandidates.some(candidate => candidate.id === book.id && catalogSourceFingerprint(candidate) === catalogSourceFingerprint(book))
+                    ? retained.chunksByBookId.get(book.id) ?? [] : []])), status: { selected: "completed" } };
+            })() :
               ["retained", "shared"].includes(phase) ? retained ?? { candidates: [], chunksByBookId: new Map(), status: {} } :
               await discoverCandidates(query, { contextQuery, sourceTags: stageTags,
                 excludeBookIds: options.citationPolicy?.excludedBookIds ?? [], limitPerPool: CANDIDATE_SHORTLIST_SIZE, chunkLimit: CANDIDATE_SHORTLIST_SIZE,

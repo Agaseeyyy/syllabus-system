@@ -437,9 +437,12 @@ async function runAuthorizedUpdatePath({
     // the instructor can actually answer it. Carry the VERBATIM refusal text
     // into the prompt and name all three choices, including the override.
     const refusal = finalizeOptions.partialFulfillment?.refusalMessage;
+    // §78/M3 — a no-selection question names gate-judged candidate books, not
+    // instructor selections; never claim otherwise in the user-facing prompt.
+    const subject = question.noInstructorSelection ? "candidate book(s)" : "selected book(s)";
     proposal.clarificationPrompt = refusal
       ? `${refusal} Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`
-      : `${question.bookIds.length} selected book(s) could not be supported and no reviewable change was produced. ` +
+      : `${question.bookIds.length} ${subject} could not be supported and no reviewable change was produced. ` +
         `Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`;
   }
 

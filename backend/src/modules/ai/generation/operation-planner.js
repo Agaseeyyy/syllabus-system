@@ -7,11 +7,27 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { buildOperationDocument } = require("./operation-document");
 const { validateOperationTarget } = require("./operation-executor");
 
-function failure(message, reasonCode) {
+function failure(message, reasonCode, context = {}) {
   const error = new AppError(message, 422);
   error.reasonCode = reasonCode;
-  error.requiresClarification = reasonCode === "AMBIGUOUS_TARGET";
+  // §78/M5 — INVALID_PLAN used to be a dead end: no proposal, no clarification,
+  // no next step. It is now a prompt-only clarification (handoff §50): the
+  // terminal poll surfaces `requiresClarification` + the actionable prompt.
+  // No new structured kind/card, so AMBIGUOUS_TARGET behavior is untouched and
+  // clients that do not know a new kind keep today's plain-text fallback.
+  error.requiresClarification = reasonCode === "AMBIGUOUS_TARGET" || reasonCode === "INVALID_PLAN";
+  if (context.internalEvent) error.internalEvent = context.internalEvent;
   return error;
+}
+
+// Instructor-facing, neutral: a transient review-format lapse or a persistent
+// plan-validation failure is never the instructor's fault, and raw model prose
+// is never interpolated (live P1r/P4r CoT leak). Naming the frozen target keys
+// makes the one-section-at-a-time fallback concrete without widening scope.
+function invalidPlanPrompt(sections = []) {
+  const keys = [...new Set(sections.filter(Boolean))];
+  const scope = keys.length ? ` for ${keys.join(" and ")}` : "";
+  return `The combined request could not be validated${scope}. No content changed. Try one section at a time, or rephrase the instruction.`;
 }
 
 // M1 — directional intent validation. The schema's countMode enum is
@@ -230,9 +246,11 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           review = await reviewParse();
         } catch (retryError) {
           // The raw reviewer prose is internal diagnostics, never the
-          // instructor-facing error (live P1r CoT leak).
-          console.warn("[ai/planner] plan review did not return the required JSON after one retry:", String(retryError?.message).slice(0, 400));
-          throw failure("The edit plan could not be validated. No content changed.", "INVALID_PLAN");
+          // instructor-facing error (live P1r CoT leak). The distinct tag lets
+          // a future matrix separate a transient format lapse from a persistent
+          // plan-validation failure without surfacing that prose.
+          console.warn("[ai/planner][plan_review_format] plan review did not return the required JSON after one retry:", String(retryError?.message).slice(0, 400));
+          throw failure(invalidPlanPrompt(document.sections.map(section => section.key)), "INVALID_PLAN", { internalEvent: "plan_review_format" });
         }
       }
       if (!review.approved) {
@@ -247,13 +265,17 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       return { document, scopes: [...groups.values()], webReferencesRequested: result.webReferencesRequested, citationRequest: result.citationRequest };
     } catch (error) {
       if (["AMBIGUOUS_TARGET", "CONSTRAINT_VIOLATION", "UNSUPPORTED_OPERATION"].includes(error.reasonCode)) throw error;
+      // A terminal INVALID_PLAN clarification (e.g. the reviewer format lapse)
+      // already carries its own distinct internal event and actionable prompt;
+      // the catch-all below must not overwrite it with a generic validation tag.
+      if (error.reasonCode === "INVALID_PLAN" && error.internalEvent) throw error;
       if (signal?.aborted) throw signal.reason;
       if (attempt) {
         // The reviewer's free-form message is internal diagnostics — the live
         // P4r rejection described the plan as correct while approved=false.
         // Never interpolate it into the instructor-facing error.
-        if (error.message) console.warn("[ai/planner] plan rejected:", String(error.message).slice(0, 400));
-        throw failure("The edit plan could not be validated. No content changed.", "INVALID_PLAN");
+        if (error.message) console.warn("[ai/planner][plan_validation] plan rejected:", String(error.message).slice(0, 400));
+        throw failure(invalidPlanPrompt(document.sections.map(section => section.key)), "INVALID_PLAN", { internalEvent: "plan_validation" });
       }
       feedback = { error: error.message, details: error.planFeedback,
         requirement: "Repair the targets or actions against the same catalogue without widening authorization. Use the exact stored text and a matching target ID; do not keep an invalid target or findText." };
@@ -261,4 +283,4 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
   }
 }
 
-module.exports = { resolveOperationScopes, failure, operationsOverlap, directionalIntentDisagreement, instructionDirection, countModeDirection };
+module.exports = { resolveOperationScopes, failure, invalidPlanPrompt, operationsOverlap, directionalIntentDisagreement, instructionDirection, countModeDirection };

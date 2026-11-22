@@ -4,9 +4,96 @@ const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
+const { learningPlanColumnRoles } = require("../../templates");
+
+// §78/M8 — a REGENERATE answer must never silently blank a populated academic
+// cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""` as own
+// properties for a row it did not rewrite; the allow-list overwrite used to
+// accept them verbatim. Keep the saved value unless the instructor explicitly
+// asked for removal. References are excluded on purpose: a blank references
+// cell is legitimate (empty week, care week) and is owned by the citation
+// pipeline, not by this preservation guard.
+const REMOVAL_INTENT = /\b(remove|delete|clear|blank|empty|strip|erase|wipe|omit|drop)\b/i;
+
+function requestsExplicitRemoval(instruction) {
+  return REMOVAL_INTENT.test(String(instruction ?? ""));
+}
+
+function isBlankCell(value) {
+  if (value === null || value === undefined) return true;
+  if (typeof value !== "string") return false;
+  return value
+    .replace(/<br\s*\/?>/gi, "")
+    .replace(/<\/?(?:p|div|span|ul|li|strong|em|b|i)[^>]*>/gi, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .trim().length === 0;
+}
+
+/**
+ * Merge one regenerated loop row against its saved baseline. A model-supplied
+ * `_rowId` is never accepted for an existing row: REGENERATE rewrites content,
+ * it does not mint new row identities. Blank core cells are repaired from the
+ * baseline unless the instruction explicitly requests removal.
+ */
+function mergeRegeneratedRow({ row = {}, baseline = null, fields = [], referencesField = null, explicitRemoval = false } = {}) {
+  if (!baseline) {
+    // A row with nothing saved behind it keeps everything the model produced,
+    // including columns the AI may not edit but the template requires.
+    const content = { ...row };
+    for (const key of ["referenceReview", "referenceEvidence", "referenceMapping", "_referenceMapping", "citationDiagnostics"]) delete content[key];
+    return content;
+  }
+  const coreFields = fields.filter(field => field.name !== referencesField);
+  const repaired = {};
+  if (!explicitRemoval) {
+    for (const field of coreFields) {
+      if (!Object.hasOwn(row, field.name)) continue;
+      if (isBlankCell(row[field.name]) && !isBlankCell(baseline[field.name])) repaired[field.name] = baseline[field.name];
+    }
+  }
+  return { ...baseline,
+    // Keep the saved identity verbatim; never take a model-generated id here.
+    ...(Object.hasOwn(baseline, "_rowId") ? { _rowId: baseline._rowId } : {}),
+    ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
+      .filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])),
+    ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
+      .map(field => [field.name, row[field.name]])),
+    ...repaired };
+}
+
+/**
+ * Defense in depth: after the merge, no populated baseline core cell may be
+ * blank. Repair from the baseline; if the baseline itself cannot supply the
+ * value, fail loud with a 422 instead of silently dropping content.
+ */
+function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [], referencesField = null, explicitRemoval = false, section = "section" } = {}) {
+  if (explicitRemoval || !Array.isArray(changes) || !Array.isArray(baselineRows)) return changes;
+  const coreFields = fields.filter(field => field.name !== referencesField);
+  for (let index = 0; index < changes.length; index++) {
+    const row = changes[index];
+    if (!row || typeof row !== "object") continue;
+    const baseline = baselineRows[index];
+    for (const field of coreFields) {
+      if (!isBlankCell(row[field.name])) continue;
+      if (baseline && typeof baseline === "object" && !isBlankCell(baseline[field.name])) {
+        // The primary merge already repairs this; a surviving blank means the
+        // model value bypassed the guard. Repair again, but never guess content.
+        row[field.name] = baseline[field.name];
+        console.warn(`[ai/generation] preserved ${section}[${index}].${field.name} from baseline after a blank regeneration value (§78/M8).`);
+      } else if (!baseline || typeof baseline !== "object") {
+        // No saved row behind this generated row: a blank core cell cannot be
+        // repaired from a trusted source. Fail loud rather than blank it.
+        throw new AppError(`A generated row for ${section} came back with empty required cells; nothing changed. Retry generation.`, 422);
+      }
+      // Both baseline and generated cell blank: legitimate (e.g. care week).
+    }
+  }
+  return changes;
+}
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
@@ -20,42 +107,42 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const isLoop = Array.isArray(entry.fields);
     const fields = isLoop ? entry.fields.filter(field => isAiEditableTemplateField(field, entry)) : [];
     if (isLoop ? fields.length === 0 : !isAiEditableTemplateField(entry)) continue;
+    const referencesField = isLoop ? learningPlanColumnRoles(entry).referencesField : null;
+    const explicitRemoval = requestsExplicitRemoval(instruction);
     const generated = suggestion[entry.name];
+    if (isLoop && (!Array.isArray(generated) || generated.length < Math.max(1, entry.minRows ?? 1))) {
+      throw new AppError(`Generated table "${entry.name}" is empty or incomplete. Retry generation. Your saved table has not changed.`, 422);
+    }
+    const changes = isLoop && Array.isArray(generated) ? generated.map((row, index) => mergeRegeneratedRow({
+      row, baseline: currentContents?.[entry.name]?.[index], fields, referencesField, explicitRemoval,
+    })) : generated;
+    if (isLoop && Array.isArray(changes)) {
+      verifyCoreCellOccupancy({ changes, baselineRows: currentContents?.[entry.name] ?? [], fields,
+        referencesField, explicitRemoval, section: entry.label || entry.name });
+    }
+    // §78/M8 — preserving a saved `_rowId` changes the identity the citation
+    // planner minted for that row. Rebind every reference mapping/review to the
+    // identity actually written into `changes`, or apply would see a stale
+    // mapping (and the document gate would reject the row).
+    const rowIdRemap = new Map();
+    if (isLoop && Array.isArray(generated)) generated.forEach((row, index) => {
+      if (row?._rowId && changes[index]?._rowId && row._rowId !== changes[index]._rowId) {
+        rowIdRemap.set(row._rowId, changes[index]._rowId);
+      }
+    });
+    const remapRowId = mapping => rowIdRemap.has(mapping?.rowId) ? { ...mapping, rowId: rowIdRemap.get(mapping.rowId) } : mapping;
     // The citation binding contract is the single source of truth: server-owned
     // mappings travel in group metadata (apply materializes them as
     // `_referenceMapping`), and the legacy per-row review shape the UI reads
     // is DERIVED from the mapping, never written separately (plan §G–H).
     const referenceMapping = isLoop && Array.isArray(generated)
-      ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...row.referenceMapping }] : [])
+      ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...remapRowId(row.referenceMapping) }] : [])
       : [];
     const referenceReview = referenceMapping.length
       ? referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }))
       : (isLoop && Array.isArray(generated)
-        ? generated.flatMap((row, rowIndex) => row.referenceReview ? [{ rowIndex, ...row.referenceReview }] : [])
+        ? generated.flatMap((row, rowIndex) => row.referenceReview ? [{ rowIndex, ...remapRowId(row.referenceReview) }] : [])
         : []);
-    if (isLoop && (!Array.isArray(generated) || generated.length < Math.max(1, entry.minRows ?? 1))) {
-      throw new AppError(`Generated table "${entry.name}" is empty or incomplete. Retry generation. Your saved table has not changed.`, 422);
-    }
-    const changes = isLoop && Array.isArray(generated) ? generated.map((row, index) => {
-      const baseline = currentContents?.[entry.name]?.[index];
-      if (!baseline) {
-        // A row with nothing saved behind it keeps everything the model produced,
-        // including the columns the AI may not edit but the template requires —
-        // filtering to editable fields here made accepting a generated table fail
-        // validation on save with "Missing required field".
-        const content = { ...row };
-        delete content.referenceReview;
-        delete content.referenceEvidence;
-        delete content.referenceMapping;
-        delete content._referenceMapping;
-        delete content.citationDiagnostics;
-        return content;
-      }
-      return { ...baseline, ...(row._rowId ? { _rowId: row._rowId } : {}), ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
-        .filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])),
-        ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
-        .map(field => [field.name, row[field.name]])) };
-    }) : generated;
     // Generation scope is derived from the template, so a model answering one
     // section often echoes the others back verbatim. An echo is not a
     // suggestion: keeping it fills the review with sections that show no change
@@ -126,4 +213,4 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   return proposalService.persistProposal(proposal, { signal });
 }
 
-module.exports = { persistFreshGenerationProposal };
+module.exports = { persistFreshGenerationProposal, mergeRegeneratedRow, verifyCoreCellOccupancy, isBlankCell, requestsExplicitRemoval };

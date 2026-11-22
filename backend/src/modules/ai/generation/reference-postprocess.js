@@ -402,6 +402,30 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
 }
 
 /**
+ * §78/M3 — which books a zero-match question may name. With a genuine
+ * instructor selection the model-attached books are the requested selection.
+ * With NO selection they are only proposals: name the candidates the gate
+ * actually judged and refused, resolved against the verified registry. If the
+ * gate judged nobody, return [] and the honest refusal stays a refusal.
+ */
+function zeroMatchQuestionBooks({ plannerBooks = [], gateDiagnostics = [], registryBooks = [], noInstructorSelection = false } = {}) {
+  if (!noInstructorSelection) return plannerBooks;
+  const judgedIds = [...new Set(gateDiagnostics.map(entry => entry?.bookId).filter(Boolean))];
+  const judged = judgedIds.map(id => registryBooks.find(book => book.id === id)).filter(Boolean);
+  // No gate diagnostics means the gate recorded no refusal reasons. The
+  // model-attached books are still candidates (never "selected books"): name
+  // them so the override card stays reachable, and let the caller's flag keep
+  // the wording honest.
+  return judged.length ? judged : plannerBooks;
+}
+
+function clarificationEventText(question) {
+  const count = question.bookIds.length;
+  const noun = question.noInstructorSelection ? "candidate book" : "selected book";
+  return `${count} ${noun}${count === 1 ? " could" : "s could"} not be supported by the evidence review and ${count === 1 ? "is" : "are"} carried as a question on the proposal. The supported citations are proposed as normal.`;
+}
+
+/**
  * Rewrite document-operation payloads so the applied cell equals the supported
  * citation cell the mapping records. Operation groups keep proposed cell text
  * in `changes.values[].value.text` rather than in row-keyed changes, so a
@@ -1707,12 +1731,24 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           // anyway. The saved cell is left untouched.
           // Book-only refusals only. Non-book (web) sources keep their existing
           // strict snapshot/identity refusal - the override is a book policy.
+          // §78/M3 — with NO instructor selection the model's attached book is
+          // only a proposal. Naming it as an unsupported "selected book" is
+          // false (and, in the live M3 replay, named a record the gate never
+          // judged). Source the question from the candidates the gate ACTUALLY
+          // judged and refused, resolved against the verified candidate
+          // registry. Genuine instructor selections keep the existing wording
+          // and bookIds, so the include_anyway override contract is unchanged.
+          const noInstructorSelection = !options.exclusiveBooks && (options.priorityBooks ?? []).length === 0;
+          const questionBooks = zeroMatchQuestionBooks({ plannerBooks, gateDiagnostics: planned.gateDiagnostics ?? [],
+            registryBooks: registry.books, noInstructorSelection });
           const zeroMatchQuestion = effectiveMatchedCount === 0 && expectedSourceCount > 0 &&
-            plannerBooks.length > 0 && selectedWebSources.length === 0
-            ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: [], requestedLines: catalogCitations,
+            selectedWebSources.length === 0
+            ? buildUnsupportedSelectionQuestion({ requestedBooks: questionBooks,
+              sources: [], requestedLines: catalogCitations,
               gateDiagnostics: planned.gateDiagnostics ?? [] })
             : null;
           if (zeroMatchQuestion) {
+            if (noInstructorSelection) zeroMatchQuestion.noInstructorSelection = true;
             try { options.onEvent?.("evidence_gate", refusalText); } catch (_) {}
             partialQuestions.push({ rowIndex, question: zeroMatchQuestion });
             options.partialFulfillment = { ...(options.partialFulfillment ?? {}), question: zeroMatchQuestion, refusalMessage: refusalText };
@@ -1763,7 +1799,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // renderer happens to read.
       options.partialFulfillment = { ...(options.partialFulfillment ?? {}), question };
       try {
-        options.onEvent?.("clarification", `${question.bookIds.length} selected book${question.bookIds.length === 1 ? " could" : "s could"} not be supported by the evidence review and ${question.bookIds.length === 1 ? "is" : "are"} carried as a question on the proposal. The supported citations are proposed as normal.`);
+        // §78/M3 — a no-selection question names gate-judged candidates, so it
+        // must not call them "selected books". Genuine instructor selections
+        // keep the original wording byte-for-byte.
+        options.onEvent?.("clarification", clarificationEventText(question));
       } catch (_) {}
     }
   }
@@ -1791,6 +1830,8 @@ module.exports = {
   describeRefusalRow,
   selectedTitleFor,
   buildUnsupportedSelectionQuestion,
+  zeroMatchQuestionBooks,
+  clarificationEventText,
   mergeUnsupportedSelectionQuestions,
   stripUnsupportedOperationLines,
   rewritePartialOperationInstructions,

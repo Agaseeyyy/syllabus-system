@@ -785,3 +785,34 @@ test("§77 B: without the scoped flag the legacy path is byte-identical", async 
   assert.equal(stable(unchanged.outcome), stable(legacy.outcome), "no flag means no new behavior");
   assert.equal(unchanged.outcome.summary.weekGapDiscovery, undefined);
 });
+
+// ---------------------------------------------------------------------------
+// §78/M3 — the model-attached candidate in a no-selection week add is a
+// PROPOSAL, not an instructor selection. Its citation-shaped record may lack
+// the catalog description that is present on the verified record retained in
+// this request. The selected phase must still give the judge the full evidence
+// set (title/contents/description windows) rather than the title alone.
+// ---------------------------------------------------------------------------
+test("§78/M3: a model-attached candidate reaches the judge with catalog_description evidence", async () => {
+  const DESCRIPTION = "Case Studies in Needs Assessment offers insights about the practice of needs assessment, stakeholder analysis and intellectual property in real-world organizations, including professional ethics and privacy.";
+  const FULL = book("b_case", "Case studies in needs assessment", [], { description: DESCRIPTION });
+  // Citation-shaped proposal: same identity/source, no description and no TOC.
+  const PROPOSAL = { id: FULL.id, title: FULL.title, subtitle: null, publishYear: FULL.publishYear,
+    publisher: FULL.publisher, sourceTags: FULL.sourceTags, sourceUrls: FULL.sourceUrls, authors: [] };
+  const judged = [];
+  const { outcome } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    selectedBooks: [PROPOSAL],
+    storeBooks: [FULL],
+    discovered: new Map([[WEEK8_PHRASE, [OFFTOPIC]]]),
+    mode: "rejectAll",
+    decide: cases => { judged.push(...cases); return modelDecision(cases, "rejectAll"); },
+  });
+  assert.ok(judged.length > 0, "the model-attached candidate was judged at all");
+  const descriptionRecords = judged.filter(item => item.evidenceBasis === "catalog_description" &&
+    String(item.evidence).includes("Case Studies in Needs Assessment offers insights"));
+  assert.ok(descriptionRecords.length > 0,
+    "the judge received a catalog_description window for the model-attached candidate, not just its title");
+  assert.equal(outcome.mappings.find(item => item.rowIndex === 1).assignments.length, 0,
+    "the evidence gate is unchanged: a refused book is still not installed");
+});
