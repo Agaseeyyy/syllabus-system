@@ -143,7 +143,28 @@ Source-draft safety: `L1-draft-before.json` and `draft-after.json` have identica
 - No browser screenshots were needed: all assertions are on the terminal job
   JSON and the source-draft hash comparison.
 
-## 8. Rollback
+## 8. Deploy + git invariant
+
+Code commit `adebf0a3`, records/handoff commit `ac78890d`, final docs-only
+artifact commit `f558e8e5`. Parent local `main` was fast-forwarded before each
+push; pushes were `791a4773..f558e8e5 main -> main` and
+`791a4773..f558e8e5 feature/user-book-selection -> feature/user-book-selection`.
+At final verification:
+
+```
+feature worktree        = f558e8e5cffd459497b26abb5c402190b4fa55fe
+parent local main       = f558e8e5cffd459497b26abb5c402190b4fa55fe
+Agaseeyyy/main          = f558e8e5cffd459497b26abb5c402190b4fa55fe
+Agaseeyyy/feature/...   = f558e8e5cffd459497b26abb5c402190b4fa55fe
+VPS HEAD                = f558e8e5cffd459497b26abb5c402190b4fa55fe (branch main, clean)
+```
+
+VPS pm2 `syllabus-system` id 3 ONLINE (↺ 72), `/api/v1/book-lookup/healthz`
+200, frontend 200. Automatic CI/CD deployed both pushes; no manual VPS git
+operation, no history rewrite, no force push. Verbatim evidence:
+`test-records/auto-mode-fix/DEPLOY-VERIFY.md`.
+
+## 9. Rollback
 
 `git revert adebf0a3` restores the previous guard behavior exactly:
 `wasExplicitFullMode` drops the `auto === false` condition, the Auto routing
