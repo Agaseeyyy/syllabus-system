@@ -31,6 +31,9 @@ export function ClarificationCard({ question, resolvedKeys = [], onAnswer }: Cla
 
   const titles = question.bookIds.map(id => question.titles?.[id] ?? id);
   const bookLabel = titles.length === 1 ? titles[0] : titles.join(", ");
+  // §79 — with no instructor selection the named books are the model's own
+  // candidates. Calling them "selected books" is false (live C1 replay).
+  const candidateSource = question.selectionSource === "candidate" || question.noInstructorSelection === true;
 
   return (
     <section
@@ -40,9 +43,13 @@ export function ClarificationCard({ question, resolvedKeys = [], onAnswer }: Cla
       <div className="flex items-start gap-2">
         <CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">Not all selected books could be included</p>
+          <p className="text-sm font-medium text-foreground">
+            {candidateSource ? "Not all candidate books could be included" : "Not all selected books could be included"}
+          </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            The proposal contains {question.supportedBookIds.length} verified citations. {" "}
+            {question.supportedBookIds.length === 0
+              ? "No verified citation could be proposed. "
+              : `The proposal contains ${question.supportedBookIds.length} verified citation${question.supportedBookIds.length === 1 ? "" : "s"}. `}
             <span className="font-medium text-foreground">{bookLabel}</span> {" "}
             was not supported by evidence for the requested week, so it was left out.
           </p>

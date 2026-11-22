@@ -11,6 +11,7 @@ const assert = require("node:assert/strict");
 const { parseRequestedReferenceCount } = require("../src/modules/ai/references/reference-count");
 const {
   buildUnsupportedSelectionQuestion, zeroMatchQuestionBooks, clarificationEventText,
+  mergeUnsupportedSelectionQuestions,
 } = require("../src/modules/ai/generation/reference-postprocess");
 
 const EVIDENCE = require("../../test-records/three-defects/evidence-M3.json");
@@ -71,4 +72,23 @@ test("the rebuilt zero-match question keeps the kind/reason/options contract and
   assert.doesNotMatch(event, /selected book/);
   // Genuine selections keep byte-identical wording.
   assert.match(clarificationEventText({ bookIds: [CASE_STUDIES], noInstructorSelection: false }), /1 selected book could not be supported/);
+});
+
+test("§79: the candidate-source flag survives question construction and the multi-row merge", () => {
+  const candidate = buildUnsupportedSelectionQuestion({
+    requestedBooks: [{ id: "cand_1", title: "Candidate book" }],
+    sources: [], requestedLines: [], gateDiagnostics: GATE, selectionSource: "candidate",
+  });
+  assert.equal(candidate.selectionSource, "candidate", "the renderer can tell candidates from selections");
+  // Live C1 lost the flag here: the merged proposal-level question is what the
+  // card actually receives.
+  const merged = mergeUnsupportedSelectionQuestions([candidate]);
+  assert.equal(merged.selectionSource, "candidate");
+  assert.equal(merged.noInstructorSelection, true);
+  const selected = buildUnsupportedSelectionQuestion({
+    requestedBooks: [{ id: "sel_1", title: "Selected book" }], sources: [],
+  });
+  assert.equal(selected.selectionSource, "instructor");
+  const mixed = mergeUnsupportedSelectionQuestions([candidate, selected]);
+  assert.equal(mixed.selectionSource, "instructor", "mixed sources keep the conservative wording");
 });

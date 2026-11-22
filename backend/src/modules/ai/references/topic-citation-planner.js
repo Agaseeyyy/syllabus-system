@@ -143,6 +143,40 @@ function isCampusBook(book) {
   return Array.isArray(book?.sourceTags) && book.sourceTags.includes(KOHA_TAG);
 }
 
+// §79 — a model-attached citation is a PROPOSAL: it usually carries only an
+// identity, a title and a rendered citation line. The judge needs the same
+// evidence set as a discovered candidate (title + the best non-title record),
+// so resolve the id to the VERIFIED catalog record and merge only fields that
+// are actually stored there. Nothing is inferred or fabricated: an absent
+// description stays absent, and a field already carried by the request's own
+// evidence snapshot wins over the database copy.
+function mergeVerifiedCatalogFields(candidate = {}, verified = null) {
+  if (!verified) return candidate;
+  const merged = { ...candidate };
+  const present = value => {
+    if (Array.isArray(value)) return value.length > 0;
+    if (value && typeof value === "object") return Object.keys(value).length > 0;
+    return value !== undefined && value !== null && value !== "";
+  };
+  for (const key of ["description", "subtitle", "rawData", "publishYear", "publisher", "isbn10", "isbn13", "sourceUrls", "sourceTags", "authors"]) {
+    if (present(verified[key]) && !present(merged[key])) merged[key] = verified[key];
+  }
+  return merged;
+}
+
+async function loadCatalogRecordsById(books = [], client = prisma) {
+  const ids = [...new Set((books ?? []).map(book => book?.id).filter(Boolean))];
+  if (!ids.length) return new Map();
+  try {
+    const rows = await client.book.findMany({ where: { id: { in: ids } }, include: { authors: true } });
+    return new Map(rows.map(row => [row.id, row]));
+  } catch {
+    // A failed enrichment never fails the surrounding run: the candidate keeps
+    // whatever evidence this request already verified through its own paths.
+    return new Map();
+  }
+}
+
 async function loadAuthors(bookIds, client = prisma) {
   if (!bookIds.length) return new Map();
   try {
@@ -1096,14 +1130,21 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               catalogCitationIds(resolved).some(id => catalogCitationIds(candidate).includes(id))) &&
             !(options.selectedBooks && generalTitles.has(candidate.title.trim().toLowerCase())));
           if (!pool.length) continue;
-          const chunksByBookId = new Map(pool.map(candidate => [candidate.id, result?.chunksByBookId?.get(candidate.id) ?? []]));
-          const gapAuthors = await loadAuthors(pool.map(candidate => candidate.id), options.client);
+          // §79 — the replay must judge the SAME full evidence set as the
+          // selected phase. Discovery snapshots are sometimes citation-shaped
+          // (no description/TOC); merge the verified catalog record by id
+          // before the shared §76 excerpt selector runs on this bundle.
+          const gapCatalogById = await loadCatalogRecordsById(pool, options.client);
+          const fullPool = pool.map(candidate => mergeVerifiedCatalogFields(candidate, gapCatalogById.get(candidate.id)));
+          const chunksByBookId = new Map(fullPool.map(candidate => [candidate.id, result?.chunksByBookId?.get(candidate.id) ?? []]));
+          const gapAuthors = await loadAuthors(fullPool.map(candidate => candidate.id), options.client);
           // One isolated stage per week: a candidate discovered for one week is
           // never eligible for another, so a multi-week plan cannot cross-fill.
           const stageKey = `week_gap_discovery_${item.requirement.rowIndex}`;
           const bundleFor = (book, targetItem) => {
             if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { targetItem.policyBlocked = true; return null; }
-            const withAuthors = { ...book, authors: book.authors ?? gapAuthors.get(book.id) ?? [] };
+            const withAuthors = { ...mergeVerifiedCatalogFields(book, gapCatalogById.get(book.id)),
+              authors: book.authors?.length ? book.authors : gapAuthors.get(book.id) ?? [] };
             const evidence = buildEvidenceForBook(withAuthors, chunksByBookId.get(book.id) ?? [], targetItem.component.phrase).evidence
               .filter(record => admissibleEvidence(withAuthors, record, targetItem))
               .sort((left, right) => Number(containsPhrase(right.text, targetItem.component.phrase)) - Number(containsPhrase(left.text, targetItem.component.phrase)) ||
@@ -1192,6 +1233,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // facts about different fixes.
   const assistedPoolEmpty = catalogAssisted && !annotationTransportMissing &&
     stages.every(stageTags => emptyPoolStages.has(stageTags.join(",")));
+  // §79 — model-attached candidates are proposals, not instructor selections.
+  // The request-local evidence store may not contain them, so resolve the
+  // verified catalog record by id ONCE here. Every queued excerpt (title +
+  // best non-title via the §76 selector) then comes from verified fields, not
+  // from the citation-shaped proposal. A DB miss changes nothing.
+  const selectedCatalogById = options.selectedBooks
+    ? await loadCatalogRecordsById(options.selectedBooks, options.client) : new Map();
   const phases = catalogAssisted ? [] : stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
     [...(options.catalogEvidence || bibliographyBooks.length ? ["retained"] : []), ...(options.catalogEvidence ? ["block", "shared"] : []), "component"])
     .map(phase => ({ stageTags, phase })));
@@ -1256,29 +1304,22 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               searchStats[stageTags.includes(KOHA_TAG) ? "campusQueries" : "backupQueries"]++;
               if (phase === "block") searchStats.blockQueries++;
             }
-            // §78/M3 — a model-attached candidate is a PROPOSAL, not an
+            // §78/M3 + §79 — a model-attached candidate is a PROPOSAL, not an
             // instructor selection. In the no-selection week-add path this
             // request's retained discovery snapshots may have ranked other
-            // books, so the fingerprint check against retained chunks fails and
-            // the reviewer sees only the proposal's title. Attach the FULL
+            // books (or may not contain the attached id at all), so the reviewer
+            // would otherwise see only the proposal's title. Attach the FULL
             // catalog evidence set (title, contents, description windows) from
-            // the verified catalog record matched by id, so the judge can use
+            // the verified catalog record resolved by id, so the judge can use
             // `catalog_description` exactly as it does on the discovery path.
             // No new policy, no inferred content: every field comes from a
-            // verified catalog record already in this request's evidence store.
+            // verified catalog record (request snapshot or catalog DB).
             const result = options.selectedBooks ? (() => {
               const retainedCandidates = retained?.candidates ?? [];
               const candidates = options.selectedBooks.map(book => {
-                const verified = retainedCandidates.find(candidate => candidate.id === book.id);
-                if (!verified) return book;
-                return { ...verified, ...book,
-                  description: book.description || verified.description,
-                  subtitle: book.subtitle ?? verified.subtitle,
-                  rawData: book.rawData ?? verified.rawData,
-                  sourceTags: book.sourceTags?.length ? book.sourceTags : verified.sourceTags,
-                  sourceUrls: book.sourceUrls?.length ? book.sourceUrls : verified.sourceUrls,
-                  authors: book.authors?.length ? book.authors : verified.authors,
-                  publishYear: book.publishYear ?? verified.publishYear };
+                const snapshot = retainedCandidates.find(candidate => candidate.id === book.id);
+                const fromDb = selectedCatalogById.get(book.id);
+                return mergeVerifiedCatalogFields(mergeVerifiedCatalogFields(book, fromDb), snapshot);
               });
               return { candidates,
                 chunksByBookId: new Map(options.selectedBooks.map(book => [book.id,

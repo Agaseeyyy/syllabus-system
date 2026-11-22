@@ -766,6 +766,10 @@ function clarificationFromGroups(groups) {
       ...(titles ? { titles } : {}),
       ...(lines ? { lines } : {}),
       ...(gateDiagnostics.length ? { gateDiagnostics } : {}),
+      // §79 — keep the selection source on reload: a no-instructor-selection
+      // question names model candidates and must not be rendered as "selected".
+      ...(question.selectionSource === "candidate" || question.noInstructorSelection === true
+        ? { selectionSource: "candidate", noInstructorSelection: true } : {}),
     };
   }
   return undefined;

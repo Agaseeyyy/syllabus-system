@@ -86,7 +86,7 @@ const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GA
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
  * options.env sets flags per call, exactly as production reads them.
  */
-async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null,
+async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null, dbBooks = [],
   // §77 B: model the no-selection week add - not catalog-assisted, with the
   // model's own (refusable) candidate book attached, no instructor selection.
   catalogAssisted = true, noSelectionWeekAdd = false, selectedBooks = null, exclusiveBooks = false, priorityBookIds = [] } = {}) {
@@ -110,7 +110,11 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
       };
     }
     if (parent?.filename === plannerPath && request === "../../../shared/lib/db") {
-      return { prisma: { book: { findMany: async ({ where }) => (where?.id?.in ?? []).map(id => ({ id, authors: [] })) } } };
+      // The snapshot store and the catalog DB are deliberately independent: a
+      // model-attached proposal may resolve by id to a FULL record the request
+      // never retained (the live C1 shape).
+      const byId = new Map(dbBooks.map(book => [book.id, book]));
+      return { prisma: { book: { findMany: async ({ where }) => (where?.id?.in ?? []).map(id => byId.get(id) ?? { id, authors: [] }) } } };
     }
     return originalLoad.call(this, request, parent, ...args);
   };
@@ -814,5 +818,49 @@ test("§78/M3: a model-attached candidate reaches the judge with catalog_descrip
   assert.ok(descriptionRecords.length > 0,
     "the judge received a catalog_description window for the model-attached candidate, not just its title");
   assert.equal(outcome.mappings.find(item => item.rowIndex === 1).assignments.length, 0,
+    "the evidence gate is unchanged: a refused book is still not installed");
+});
+
+// ---------------------------------------------------------------------------
+// C1 clone replay (2026-11-22): the model attached Case Studies
+// (cmu1poagp0c6lf18kcsys135p) to the Week 6-7 cell with no instructor
+// selection, but the request never retained that record. The citation-shaped
+// proposal carried title/link only, so the judge never received its catalog
+// description and the clarification named an unjudged book as "selected".
+// ---------------------------------------------------------------------------
+const C1_BOOK_ID = "cmu1poagp0c6lf18kcsys135p";
+const C1_TITLE = "Case studies in needs assessment";
+const C1_DESCRIPTION = "This volume examines case studies in needs assessment, stakeholder analysis and requirements elicitation in real organizations, including critical appraisal of published scholarly works.";
+const C1_ROWS = () => [{
+  week: "Week 6-7",
+  topic: "<p>Stakeholder Needs Assessment and Requirements Elicitation</p><ul><li>Case studies in needs assessment</li><li>Critical appraisal of published scholarly works</li></ul>",
+  refs: "",
+}];
+
+test("C1/M3: a non-retained Case Studies proposal resolves by id and is judged on catalog_description", async () => {
+  const fullRecord = book(C1_BOOK_ID, C1_TITLE, [], { description: C1_DESCRIPTION });
+  // The live proposal shape: identity, title and a rendered citation line, no
+  // description and no table of contents. It is NOT in the retained store.
+  const proposal = { id: C1_BOOK_ID, title: C1_TITLE, subtitle: null, publishYear: 2020,
+    publisher: "SAGE", sourceTags: ["CSPC_LIBRARY"], sourceUrls: fullRecord.sourceUrls, authors: [] };
+  const judged = [];
+  const { outcome } = await runPlanner({
+    ...NO_SELECTION_BASE,
+    rows: C1_ROWS(),
+    storeBooks: [], // nothing retained for this id in the request snapshot
+    dbBooks: [fullRecord], // the verified catalog record is resolvable by id
+    selectedBooks: [proposal],
+    discovered: new Map(), // no week-gap candidate; the proposal is the only candidate
+    mode: "rejectAll",
+    decide: cases => { judged.push(...cases); return modelDecision(cases, "rejectAll"); },
+  });
+  const forCaseStudies = judged.filter(item => String(item.bookContext ?? "").includes(C1_TITLE) ||
+    String(item.evidence ?? "").includes(C1_DESCRIPTION));
+  assert.ok(forCaseStudies.length > 0, "Case Studies was actually queued for assessment");
+  const descriptionEvidence = forCaseStudies.find(item => item.evidenceBasis === "catalog_description" &&
+    String(item.evidence).includes("case studies in needs assessment"));
+  assert.ok(descriptionEvidence,
+    `the judge received a catalog_description window resolved by book id; got ${JSON.stringify(forCaseStudies.map(item => ({ basis: item.evidenceBasis, evidence: String(item.evidence).slice(0, 80) })))}`);
+  assert.equal(outcome.mappings.find(item => item.rowIndex === 0).assignments.length, 0,
     "the evidence gate is unchanged: a refused book is still not installed");
 });

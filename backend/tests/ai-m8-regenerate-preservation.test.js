@@ -65,6 +65,40 @@ test("M8: blank references are legitimate and never repaired", () => {
   assert.equal(merged.content_area, "<p>Rewritten</p>");
 });
 
+// §79/C3 — live clone replay: Week 17's 224-character citation was preserved
+// for content/outcomes/rowId but blanked in the REGENERATE proposal because
+// references were excluded from the §78 blank-overwrite guard.
+const WEEK17_REFERENCES = "Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324/9781003790280&type=googlepdf.";
+
+test("C3/M8: a populated baseline reference survives a blank regeneration value", () => {
+  assert.equal(WEEK17_REFERENCES.length, 224, "live Week 17 reference length");
+  const baseline = baselineRow({ time_frame: "Week 17", references: WEEK17_REFERENCES });
+  const model = { _rowId: "model-generated-id", time_frame: "Week 17",
+    content_area: ORIGINAL_CONTENT, desired_learning_outcomes: ORIGINAL_OUTCOMES,
+    resources_materials: "<p>Workshop</p>", references: "" };
+  const merged = mergeRegeneratedRow({ row: model, baseline, fields: FIELDS, referencesField: REFERENCES });
+  assert.equal(merged.references, WEEK17_REFERENCES, "the saved 224-char citation is preserved byte-for-byte");
+  assert.equal(merged._rowId, baseline._rowId, "row identity still comes from the baseline");
+  assert.equal(merged.content_area, ORIGINAL_CONTENT);
+  // Defense in depth: a surviving blank (e.g. a caller bypassing the merge) is
+  // repaired too, while a new row with no baseline is not forced to have refs.
+  const changes = [{ ...model, references: "" }];
+  verifyCoreCellOccupancy({ changes, baselineRows: [baseline], fields: FIELDS,
+    referencesField: REFERENCES, section: "learning_plan" });
+  assert.equal(changes[0].references, WEEK17_REFERENCES, "occupancy guard repairs references");
+  const newRow = [{ references: "" }];
+  verifyCoreCellOccupancy({ changes: newRow, baselineRows: [{}], fields: FIELDS,
+    referencesField: REFERENCES, section: "learning_plan" });
+  assert.equal(newRow[0].references, "", "a new/empty week keeps blank references");
+});
+
+test("C3/M8: explicit removal still allows a populated reference to be blanked", () => {
+  const baseline = baselineRow({ references: WEEK17_REFERENCES });
+  const merged = mergeRegeneratedRow({ row: { content_area: "<p>Kept</p>", references: "" },
+    baseline, fields: FIELDS, referencesField: REFERENCES, explicitRemoval: true });
+  assert.equal(merged.references, "", "explicit clear/remove wins over preservation");
+});
+
 test("M8: an explicit removal instruction still allows blanking", () => {
   assert.equal(requestsExplicitRemoval("Regenerate the Learning Plan."), false);
   assert.equal(requestsExplicitRemoval("Remove the Week 17 content area and clear the outcomes."), true);

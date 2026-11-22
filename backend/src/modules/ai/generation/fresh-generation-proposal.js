@@ -6,13 +6,13 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { learningPlanColumnRoles } = require("../../templates");
 
-// §78/M8 — a REGENERATE answer must never silently blank a populated academic
-// cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""` as own
-// properties for a row it did not rewrite; the allow-list overwrite used to
-// accept them verbatim. Keep the saved value unless the instructor explicitly
-// asked for removal. References are excluded on purpose: a blank references
-// cell is legitimate (empty week, care week) and is owned by the citation
-// pipeline, not by this preservation guard.
+// §78/M8 + §79 — a REGENERATE answer must never silently blank a populated
+// academic cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""`
+// as own properties for a row it did not rewrite; the allow-list overwrite used
+// to accept them verbatim. Keep the saved value unless the instructor explicitly
+// asked for removal. §79 extends the same guard to a POPULATED references cell:
+// a blank references cell in the baseline (empty week, care week) stays blank,
+// but a saved citation must not vanish just because the model emitted "".
 const REMOVAL_INTENT = /\b(remove|delete|clear|blank|empty|strip|erase|wipe|omit|drop)\b/i;
 
 function requestsExplicitRemoval(instruction) {
@@ -33,8 +33,9 @@ function isBlankCell(value) {
 /**
  * Merge one regenerated loop row against its saved baseline. A model-supplied
  * `_rowId` is never accepted for an existing row: REGENERATE rewrites content,
- * it does not mint new row identities. Blank core cells are repaired from the
- * baseline unless the instruction explicitly requests removal.
+ * it does not mint new row identities. Blank cells (including a populated
+ * baseline references cell) are repaired from the baseline unless the
+ * instruction explicitly requests removal.
  */
 function mergeRegeneratedRow({ row = {}, baseline = null, fields = [], referencesField = null, explicitRemoval = false } = {}) {
   if (!baseline) {
@@ -44,11 +45,15 @@ function mergeRegeneratedRow({ row = {}, baseline = null, fields = [], reference
     for (const key of ["referenceReview", "referenceEvidence", "referenceMapping", "_referenceMapping", "citationDiagnostics"]) delete content[key];
     return content;
   }
-  const coreFields = fields.filter(field => field.name !== referencesField);
+  // Include the references column even when a caller's field list omits it:
+  // a populated saved bibliography must survive a blank regeneration value.
+  const preservedFields = referencesField && !fields.some(field => field.name === referencesField)
+    ? [...fields, { name: referencesField }] : fields;
   const repaired = {};
   if (!explicitRemoval) {
-    for (const field of coreFields) {
+    for (const field of preservedFields) {
       if (!Object.hasOwn(row, field.name)) continue;
+      // A blank saved references cell is legitimate (empty week, care week).
       if (isBlankCell(row[field.name]) && !isBlankCell(baseline[field.name])) repaired[field.name] = baseline[field.name];
     }
   }
@@ -63,9 +68,11 @@ function mergeRegeneratedRow({ row = {}, baseline = null, fields = [], reference
 }
 
 /**
- * Defense in depth: after the merge, no populated baseline core cell may be
- * blank. Repair from the baseline; if the baseline itself cannot supply the
- * value, fail loud with a 422 instead of silently dropping content.
+ * Defense in depth: after the merge, no populated baseline cell may be blank.
+ * Repair from the baseline; if the baseline itself cannot supply the value,
+ * fail loud with a 422 instead of silently dropping content. References are
+ * repaired only when the saved cell is populated; a blank saved references
+ * cell (empty week, care week) and a new row with no baseline stay blank.
  */
 function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [], referencesField = null, explicitRemoval = false, section = "section" } = {}) {
   if (explicitRemoval || !Array.isArray(changes) || !Array.isArray(baselineRows)) return changes;
@@ -87,6 +94,14 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
         throw new AppError(`A generated row for ${section} came back with empty required cells; nothing changed. Retry generation.`, 422);
       }
       // Both baseline and generated cell blank: legitimate (e.g. care week).
+    }
+    // §79 — references were excluded from the original guard: a populated
+    // Week-17 citation was blanked byte-for-byte on REGENERATE. Preserve only a
+    // saved, non-blank cell; do not require references on new/empty weeks.
+    if (referencesField && isBlankCell(row[referencesField]) && baseline && typeof baseline === "object" &&
+      !isBlankCell(baseline[referencesField])) {
+      row[referencesField] = baseline[referencesField];
+      console.warn(`[ai/generation] preserved ${section}[${index}].${referencesField} from baseline after a blank regeneration value (§79/C3).`);
     }
   }
   return changes;

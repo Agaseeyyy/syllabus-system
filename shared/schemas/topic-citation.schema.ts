@@ -159,6 +159,11 @@ export const ClarificationSchema = z.object({
   // resolved to no catalog record. Neither is an identity.
   titles: z.record(z.string(), z.string()).optional(),
   lines: z.array(z.string().min(1)).optional(),
+  // §79 — where the named books came from. "candidate" means the model
+  // attached them with no instructor selection, so the renderer must not call
+  // them "selected books". Absent means a genuine instructor selection.
+  selectionSource: z.enum(["candidate", "instructor"]).optional(),
+  noInstructorSelection: z.boolean().optional(),
 }).strict();
 
 export type Clarification = z.infer<typeof ClarificationSchema>;

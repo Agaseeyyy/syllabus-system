@@ -17,6 +17,29 @@ const question: AiClarification = {
   titles: { unsupported: "Unsupported Networking Book" },
 };
 
+it("says selected books for a genuine instructor selection", () => {
+  render(<ClarificationCard question={question} onAnswer={vi.fn()} />);
+  expect(screen.getByText("Not all selected books could be included")).toBeTruthy();
+  expect(screen.queryByText("Not all candidate books could be included")).toBeNull();
+});
+
+it("says candidate books when no instructor selection exists (live C1 shape)", () => {
+  const candidateQuestion: AiClarification = {
+    kind: "unsupported_selection",
+    bookIds: ["cmu1poagp0c6lf18kcsys135p"],
+    supportedBookIds: [],
+    reason: "requested_addition_count_unmet",
+    options: ["exclude", "move_to_additional", "include_anyway"],
+    titles: { cmu1poagp0c6lf18kcsys135p: "Case studies in needs assessment" },
+    selectionSource: "candidate",
+    noInstructorSelection: true,
+  };
+  render(<ClarificationCard question={candidateQuestion} onAnswer={vi.fn()} />);
+  expect(screen.getByText("Not all candidate books could be included")).toBeTruthy();
+  expect(screen.queryByText("Not all selected books could be included")).toBeNull();
+  expect(screen.getByText(/No verified citation could be proposed/)).toBeTruthy();
+});
+
 it("renders the unsupported book and both fixed options", () => {
   render(<ClarificationCard question={question} onAnswer={vi.fn()} />);
   expect(screen.getByText("Unsupported Networking Book")).toBeTruthy();

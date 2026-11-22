@@ -376,7 +376,7 @@ function normalizeGateDiagnostics(value) {
   return entries;
 }
 
-function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [], gateDiagnostics = [] } = {}) {
+function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [], gateDiagnostics = [], selectionSource = "instructor" } = {}) {
   const gateReasons = normalizeGateDiagnostics(gateDiagnostics);
   const supportedBookIds = [...new Set(sources.map(source => source?.bookId).filter(Boolean))];
   const supported = new Set(supportedBookIds);
@@ -398,6 +398,9 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
     // see what was asked for even when it resolved to no catalog record.
     lines: requestedLines.filter(line => typeof line === "string" && line.trim()).map(line => String(line).trim().slice(0, 240)),
     ...(gateReasons.length ? { gateDiagnostics: gateReasons } : {}),
+    // §79 — the renderer must not call a model-attached candidate a "selected
+    // book". Genuine instructor selections stay byte-identical.
+    selectionSource: selectionSource === "candidate" ? "candidate" : "instructor",
   };
 }
 
@@ -560,6 +563,11 @@ function mergeUnsupportedSelectionQuestions(questions) {
   const titles = {};
   for (const question of present) Object.assign(titles, question.titles ?? {});
   const gateReasons = normalizeGateDiagnostics(present.flatMap(question => question.gateDiagnostics ?? []));
+  // §79 — the source flag must survive the merge. The live C1 question lost
+  // `noInstructorSelection` here, which is why the card called model-attached
+  // candidates "selected books". Mixed sources fall back to "instructor";
+  // the honest "candidate" wording applies only when every row agrees.
+  const candidateSource = present.every(question => question.selectionSource === "candidate" || question.noInstructorSelection === true);
   return {
     kind: "unsupported_selection",
     bookIds: [...new Set(present.flatMap(question => question.bookIds))],
@@ -569,6 +577,8 @@ function mergeUnsupportedSelectionQuestions(questions) {
     titles,
     lines: [...new Set(present.flatMap(question => question.lines ?? []))],
     ...(gateReasons.length ? { gateDiagnostics: gateReasons } : {}),
+    selectionSource: candidateSource ? "candidate" : "instructor",
+    ...(candidateSource ? { noInstructorSelection: true } : {}),
   };
 }
 
@@ -1617,12 +1627,18 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // an override is not allowed to prop up a request that the assessor
       // refused outright. Overridden books are only excluded from the question;
       // they never make the shortfall partial.
+      // §79 — with no instructor selection these are the model's candidate
+      // books, not "selected books". The same flag travels on the question so
+      // the card can use neutral wording.
+      const noInstructorSelectionForQuestion = !options.exclusiveBooks && (options.priorityBooks ?? []).length === 0;
       const partialQuestion = expectedSourceCount && mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount
         ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks.filter(book => !overriddenBookIds.has(book.id)), sources: mapping.sources,
           requestedLines: plannerIndices.filter(index => !overriddenBookIds.has(selectedBooks[index]?.id) &&
             !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]),
-          gateDiagnostics: planned.gateDiagnostics ?? [] })
+          gateDiagnostics: planned.gateDiagnostics ?? [],
+          selectionSource: noInstructorSelectionForQuestion ? "candidate" : "instructor" })
         : null;
+      if (partialQuestion && noInstructorSelectionForQuestion) partialQuestion.noInstructorSelection = true;
       if (partialQuestion) {
         // The cell the planner rendered is the supported NEW subset; the
         // unsupported new lines are absent from it by construction. Retained
@@ -1745,7 +1761,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             selectedWebSources.length === 0
             ? buildUnsupportedSelectionQuestion({ requestedBooks: questionBooks,
               sources: [], requestedLines: catalogCitations,
-              gateDiagnostics: planned.gateDiagnostics ?? [] })
+              gateDiagnostics: planned.gateDiagnostics ?? [],
+              selectionSource: noInstructorSelection ? "candidate" : "instructor" })
             : null;
           if (zeroMatchQuestion) {
             if (noInstructorSelection) zeroMatchQuestion.noInstructorSelection = true;
