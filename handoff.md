@@ -597,3 +597,17 @@ so the new timeout path is proven by unit tests, not by a live failure.
   prompt in the terminal poll, with no new UI card/kind.
 - Judge verdicts are model-dependent; R6's citation refusal is an honest gate
   outcome and matches earlier M4 evidence-gate variance.
+
+### Deploy + git invariant
+
+Code/tests commit `dfc635fd`; records/handoff commit `6c8248ca`. Parent local
+`main` was fast-forwarded before push; pushes were
+`66e4da2c..6c8248ca main -> main` and
+`66e4da2c..6c8248ca feature/user-book-selection -> feature/user-book-selection`.
+At deploy time, feature worktree = parent local `main` = `Agaseeyyy/main` =
+`Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+`6c8248caedfbfce875a0df1bc9b34298bff45bec`. VPS branch `main`, clean; pm2
+`syllabus-system` id 3 ONLINE (uptime 85s, ↺ 61), `/api/v1/book-lookup/healthz`
+200, frontend 200. No `ai_config`, no migrations, no history rewrite, no force
+push. Verbatim evidence: `test-records/route-retry-fix/DEPLOY-VERIFY.md`.
+This docs-only artifact commit is a strict fast-forward on the same line.
