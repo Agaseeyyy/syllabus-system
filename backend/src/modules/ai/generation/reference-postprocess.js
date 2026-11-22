@@ -455,13 +455,29 @@ function clarificationEventText(question) {
  * @returns {string[]} ids of operations that no longer insert anything
  */
 function stripUnsupportedOperationLines(changes, supportedCitations, requestedCitations, priorCitations = []) {
-  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { citationLinesFromReferenceText, extractCatalogLinkId } = require("../references/citation-matching");
   if (!Array.isArray(changes?.values)) return [];
   // Allow-list, not deny-list: the payload may carry a line in any rendering
   // (the model's requested text, a restyled line, a resolved citation), so the
   // only safe rule is "keep what the planner supported". `requestedCitations`
   // is accepted for call-site clarity but the supported set decides.
   const supported = new Set(supportedCitations);
+  // §83: the planner's `renderedCitations` are humanized ("Russ-Eft et al."),
+  // but the model copies the raw catalog line ("Russ-Eft, Darlene F, ...")
+  // into the operation payload. The URL is the authoritative identity signal
+  // in BOTH renderings, so resolve through the catalog link id without
+  // rewriting the payload line: its exact bytes are what the mapping's
+  // `citationCellHash` was computed from. Only an id carried by EXACTLY ONE
+  // supported citation is usable; a duplicated id is ambiguous and falls
+  // back to byte-exact matching, never a fuzzy keep. The zero-match branch
+  // passes [] deliberately, so both lookups stay empty and it cannot keep a
+  // line it used to refuse.
+  const supportedIdCounts = new Map();
+  for (const citation of supportedCitations) {
+    const id = extractCatalogLinkId(citation);
+    if (id) supportedIdCounts.set(id, (supportedIdCounts.get(id) ?? 0) + 1);
+  }
+  const supportedIds = new Set([...supportedIdCounts].filter(([, count]) => count === 1).map(([id]) => id));
   const prior = new Set(priorCitations);
   const emptied = [];
   changes.values = changes.values.filter(payload => {
@@ -470,7 +486,23 @@ function stripUnsupportedOperationLines(changes, supportedCitations, requestedCi
     const isRich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
     const text = isRich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
     if (typeof text !== "string") return true;
-    const kept = citationLinesFromReferenceText(text).filter(line => supported.has(line) && !prior.has(line));
+    const seenIds = new Set();
+    const kept = citationLinesFromReferenceText(text).filter(line => {
+      if (prior.has(line)) return false;
+      if (supported.has(line)) {
+        const exactId = extractCatalogLinkId(line);
+        if (exactId) seenIds.add(exactId);
+        return true;
+      }
+      const id = extractCatalogLinkId(line);
+      // A line with no catalog id can only survive the byte-exact match above.
+      // A payload that repeats one catalog id keeps only its FIRST line: the
+      // engine APPENDS the payload, so two lines for the same book would
+      // duplicate the citation and break the mapping's citationCellHash.
+      if (!id || !supportedIds.has(id) || seenIds.has(id)) return false;
+      seenIds.add(id);
+      return true;
+    });
     if (!kept.length) {
       if (payload.operationId) emptied.push(payload.operationId);
       return false;

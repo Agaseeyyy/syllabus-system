@@ -362,6 +362,69 @@ test("a partial operation payload appends to exactly the supported cell the mapp
   assert.equal(restyled.values.length, 0);
 });
 
+// Handoff §83: the planner renders `mapping.renderedCitations` in humanized
+// form ("Russ-Eft et al."), while the model copies the raw catalog line into
+// the operation payload ("Russ-Eft, Darlene F, ..."). The verbatim L1-r3
+// strings below reproduce the exact 0-operation failure; both resolve to
+// b:11734, so the catalog link id is the authoritative identity signal.
+const L1_RAW = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.";
+const L1_HUMANIZED = "Russ-Eft et al. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.";
+const L1_EM = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.";
+const L1_OTHER_ID = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11735.";
+
+test("§83 a raw or <em>-wrapped L1 citation is kept by catalog id while a look-alike id is dropped", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const rich = { values: [{ operationId: "l1-raw", value: { text: `${L1_RAW}\n${L1_OTHER_ID}`, marks: [] } }] };
+  assert.deepEqual(stripUnsupportedOperationLines(rich, [L1_HUMANIZED], [L1_RAW, L1_OTHER_ID]), [], "the supported operation survives");
+  assert.equal(rich.values[0].value.text, L1_RAW, "the payload line is kept verbatim, not humanized, so citationCellHash still holds");
+  assert.ok(!rich.values[0].value.text.includes("11735"), "a look-alike citation with a different biblionumber is refused");
+
+  const wrapped = { values: [{ operationId: "l1-em", value: L1_EM }] };
+  assert.deepEqual(stripUnsupportedOperationLines(wrapped, [L1_HUMANIZED], [L1_EM]), []);
+  assert.equal(wrapped.values[0].value, L1_EM, "the <em> rendering survives byte-identically");
+
+  const plain = { values: [{ operationId: "l1-plain", value: `${L1_OTHER_ID}\n${L1_RAW}` }] };
+  assert.deepEqual(stripUnsupportedOperationLines(plain, [L1_HUMANIZED], [L1_OTHER_ID, L1_RAW]), []);
+  assert.equal(plain.values[0].value, L1_RAW, "the refused line is dropped from either payload position");
+});
+
+test("§83 duplicate ids are ambiguous and never fuzzy-matched; byte-exact matching still works", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const alternateEdition = `${L1_RAW} (alternate edition)`;
+  const ambiguous = { values: [{ operationId: "ambiguous", value: L1_RAW }] };
+  assert.deepEqual(stripUnsupportedOperationLines(ambiguous, [L1_HUMANIZED, alternateEdition], [L1_RAW]), ["ambiguous"], "two supported lines sharing b:11734 disable id matching");
+  assert.equal(ambiguous.values.length, 0, "an ambiguous id does not over-keep the operation");
+
+  const exact = { values: [{ operationId: "exact", value: L1_RAW }] };
+  assert.deepEqual(stripUnsupportedOperationLines(exact, [L1_RAW, alternateEdition], [L1_RAW]), [], "a byte-exact line is still kept when its id is ambiguous");
+  assert.equal(exact.values[0].value, L1_RAW);
+});
+
+test("§83 a payload repeating one catalog id keeps only its first line", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const changes = { values: [{ operationId: "dup-payload", value: `${L1_RAW}\n${L1_EM}` }] };
+  assert.deepEqual(stripUnsupportedOperationLines(changes, [L1_HUMANIZED], [L1_RAW, L1_EM]), []);
+  assert.equal(changes.values[0].value, L1_RAW, "two lines for one book cannot both be appended");
+});
+
+test("§83 an empty supported set still empties every payload", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const changes = { values: [{ operationId: "zero", value: L1_RAW }] };
+  assert.deepEqual(stripUnsupportedOperationLines(changes, [], [L1_RAW]), ["zero"], "zero-match branch is unchanged");
+  assert.equal(changes.values.length, 0);
+});
+
+test("§83 a line without a catalog id needs a byte-exact supported match", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const noId = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE.";
+  const changed = { values: [{ operationId: "no-id", value: noId }] };
+  assert.deepEqual(stripUnsupportedOperationLines(changed, [L1_HUMANIZED], [noId]), ["no-id"], "a link-less line cannot be id-matched");
+  assert.equal(changed.values.length, 0);
+  const exact = { values: [{ operationId: "no-id-exact", value: noId }] };
+  assert.deepEqual(stripUnsupportedOperationLines(exact, [noId], [noId]), [], "the previous exact-match behavior is retained");
+  assert.equal(exact.values[0].value, noId);
+});
+
 // Gate finding (handoff §31.7, re-gated §31.8): the model wrote the operation
 // instruction from the instructor's request before any citation was planned, so
 // a partial match left it naming the refused book. The instruction is review
