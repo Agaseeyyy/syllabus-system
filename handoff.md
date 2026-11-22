@@ -781,3 +781,77 @@ to `Agaseeyyy/main`. Verbatim evidence:
 `test-records/scaled-cap-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
 commit is a strict fast-forward on the same line; its automatic deploy leaves all
 five refs converged there.
+
+## §83 — finalizer catalog-ID matching (2026-11-22)
+
+Base HEAD `8eaa7f6c`. Artifacts: `test-records/finalizer-id-fix/`. Clone fixture
+`cmwr92abv00017useulr8rafz`, DB `syllabus_catalog_prod_clone_20261103`,
+backend :5000 / frontend :3000. No applies; source draft read-only; no
+`ai_config`, template, migration or history rewrite.
+
+### Verified problem / diff
+
+The partial-match allow-list in `generation/reference-postprocess.js`
+`stripUnsupportedOperationLines` compared payload lines by exact `Set.has` against
+the planner's humanized `mapping.renderedCitations`. Both renderings resolve to the
+same catalog ID (`Russ-Eft et al.` vs `Russ-Eft, Darlene F, …`, both
+`biblionumber=11734`), but byte equality failed, the operation was emptied and
+removed → 0 operations while the clarification still advertised the citation.
+
+- `generation/reference-postprocess.js` — `extractCatalogLinkId` over the supported
+  citations; an ID is eligible only when carried by **exactly one** supported line.
+  Keep a payload line byte-exact, or when its catalog ID is eligible and not already
+  seen in that payload; write the kept line back **verbatim** (never substitute the
+  humanized form) so `citationCellHash` holds. Link-less lines keep the exact-match
+  rule; duplicate supported IDs disable ID matching; the zero-match branch passes an
+  empty set and stays empty. A per-payload `seenIds` set prevents two lines for one
+  book from being appended.
+- `tests/ai-citation-selection-refusals.test.js` — +5 tests with the verbatim L1-r3
+  strings: raw and `<em>`-wrapped kept, different-biblionumber look-alike dropped,
+  duplicate supported IDs ambiguous (no fuzzy keep), repeated payload ID keeps only
+  the first line, empty supported set still empties, link-less line needs exact match.
+
+Unchanged: `mapping.renderedCitations` (still humanized for
+`topic-citation-state.js:102-106`), the humanizer, the zero-match call site, and all
+non-finalizer paths.
+
+### Tests / gates
+
+- Focused refusal file **46/46**; focused 14-suite run **274 tests, 273 pass, 1
+  baseline failure**, NEW-failure diff **0**.
+- FULL backend (`npm test`): **1862 tests, 1817 pass, 38 fail, 7 skipped** — the 5
+  new tests are additive; failure-name diff vs `test-records/retest-r12/final2-failures.txt`
+  is **zero new / zero missing (38 = 38)**.
+- Backend eslint on both changed files: **clean, exit 0**.
+
+### Live verification (clone only, 5 runs)
+
+All runs used `add reference citation for week 6-7 in the learning plan.`;
+segment runs used `learning_plan`, exclusive. No applies (`draft-before.json` and
+`draft-after.json` byte-identical, Week 6–7 `references` still empty).
+
+| Run | Job | Proposal | Ops | Cited | Clarification `bookIds` |
+|---|---|---|---|---|---|
+| L1 r1/r2 (Oates + Case Studies + Reqs) | `49af1eb2…` / `3bb6d35a…` | `prop_c3df1477…` / `prop_49a14337…` | 0 | — | Case Studies |
+| L2 (Oates + Case Studies) | `ef0f8e7d…` | `prop_46db9e8c…` | **1** | `b:11734` | `[]` |
+| L3 (Case Studies only) | `cb4569db…` | `prop_085a233e…` | **1** | `b:11734` | `[]` |
+| L4 (full/auto) | `148257ef…` | `prop_e4b6b3c7…` | **1** | `b:11734` | `[]` |
+
+L2/L3 proposed Week 6–7 cell: the raw Case Studies line with `<em>` around the
+title; L4 (full/auto) the APA-style variant — both resolve to `b:11734`.
+`live-artifact-replay.json` replays L2's real humanized/raw pair through the fixed
+function: raw line kept verbatim, b:11735 look-alike dropped.
+
+**Honest caveat:** L1 did not reproduce the §82 input split — both runs took a
+different pre-existing path (model attempted to add Requirements Engineering only;
+evidence gate matched 0/1 → intentional zero-match branch, which this fix leaves
+empty). L2 also produced no Oates clarification because the model proposed only
+Case Studies. L2/L3/L4 are full-match paths that never call the allow-list; the fix
+is exercised by the new unit tests and the live-artifact replay. The ≤5 run budget
+was fully used.
+
+### Deploy + git invariant
+
+Pending deploy verification; the final docs-only artifact commit fills this
+section and `test-records/finalizer-id-fix/DEPLOY-VERIFY.md` with the verbatim
+git/VPS/health evidence and final five-ref equality.

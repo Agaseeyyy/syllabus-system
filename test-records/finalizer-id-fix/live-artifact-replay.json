@@ -1,0 +1,27 @@
+{
+  "source": "L2 live proposal (job ef0f8e7d2bfd1026eafd4613) — exact humanized/raw pair as emitted by the live planner and model",
+  "supportedHumanized": [
+    "Russ-Eft et al. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+  ],
+  "payloadRaw": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.",
+  "onlyRaw": {
+    "emptied": [],
+    "values": [
+      {
+        "operationId": "live-replay",
+        "value": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+      }
+    ]
+  },
+  "withLookalike": {
+    "emptied": [],
+    "values": [
+      {
+        "operationId": "live-replay-mixed",
+        "value": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+      }
+    ]
+  },
+  "keptVerbatim": true,
+  "lookalikeDropped": true
+}
