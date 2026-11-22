@@ -399,3 +399,15 @@ Code/tests commit: `4c459259` (`fix(ai): repair M3/M5/M8 matrix defects`). Recor
 - M3's live pass came from the title-based `semantic_judgment`; the offline regression test independently proves description evidence reaches the judge when the title alone is insufficient. Judge variance means no live run is byte-deterministic (L5 picked a different verified book than an earlier matrix run).
 - The frontend card copy still reads "selected books" for a no-instructor-selection clarification; the backend question/event/prompt are honest, but the card text was intentionally left unchanged to avoid a client contract/UI change.
 - No screenshots were captured; terminal payload JSON and `L3-M8-rowdiff.json` are the inspectable evidence.
+
+### Deploy + git invariant
+
+Code/tests commit `4c459259`, records/handoff commit `ea2ae4c8`. Parent local `main` was
+fast-forwarded before push; `feature/user-book-selection`, parent local `main`,
+`Agaseeyyy/main`, `Agaseeyyy/feature/user-book-selection` and VPS HEAD were all
+`ea2ae4c8a75d79c080d78ac99bc2a4d27cc4c37d` at push. Push results:
+`b2aadf8a..ea2ae4c8 main -> main` and `0a11be42..ea2ae4c8 feature/user-book-selection -> feature/user-book-selection`.
+VPS branch `main`, clean; pm2 `syllabus-system` id 3 ONLINE (uptime 57s, ↺ 57),
+`/api/v1/book-lookup/healthz` 200, frontend 200. No history rewrite, no force push, no
+`ai_config`, no migrations. Verbatim evidence: `test-records/m3-m5-m8-fix/DEPLOY-VERIFY.md`.
+Any subsequent docs-only artifact commit is a strict fast-forward on this same line.
