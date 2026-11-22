@@ -1,0 +1,19 @@
+{
+  "label": "L3-C2",
+  "jobId": "7037585e801732b523a4c2d3",
+  "proposalId": null,
+  "submitStatus": 202,
+  "status": "failed",
+  "reasonCode": "INVALID_PLAN",
+  "requiresClarification": true,
+  "clarificationPrompt": "The combined request could not be validated for course_outcomes and learning_plan. No content changed. Try one section at a time, or rephrase the instruction.",
+  "clarificationKind": null,
+  "startedAt": "2026-11-22T03:43:00.000Z",
+  "endedAt": "2026-11-22T03:49:19.083Z",
+  "groups": [],
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within course_outcomes, learning_plan; preserve unrelated content and managed values.",
+    "failed: The combined request could not be validated for course_outcomes and learning_plan. No content changed. Try one section at a time, or rephrase the instruction."
+  ]
+}

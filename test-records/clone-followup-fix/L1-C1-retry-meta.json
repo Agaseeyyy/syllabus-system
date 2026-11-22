@@ -1,0 +1,31 @@
+{
+  "label": "L1-C1-retry",
+  "jobId": "911de7903d256b480bffa533",
+  "proposalId": "prop_81ad7f962cea674da6cfcec0",
+  "submitStatus": 202,
+  "status": "done",
+  "reasonCode": null,
+  "requiresClarification": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "startedAt": "2026-11-22T03:39:15.858Z",
+  "endedAt": "2026-11-22T03:39:46.352Z",
+  "durationMs": 30496,
+  "groups": [
+    "learning_plan:REFINE"
+  ],
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values.",
+    "catalog_search: Searched all stored sources for \"stakeholder needs assessment requirements engineering user needs evaluation criteria\"; 3 verified candidate(s). CATALOG SEARCH ",
+    "catalog_search: Searched all stored sources for \"critical appraisal of published research quality and relevance in computing\"; 7 verified candidate(s). CATALOG SEARCH — CSPC_LI",
+    "operation_ready: 1 operation(s) validated in Learning Plan.",
+    "citation_reuse: Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse ",
+    "citation_reuse: Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 3 top-ranked candidate(s) replayed through the existing reviewer in 6117ms; 0 timeou",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 5999ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment inc",
+    "citation_plan: Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 5 evidence pair(s). Assessm",
+    "evidence_gate: Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-su",
+    "clarification: 1 candidate book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal.",
+    "done: Draft completed."
+  ]
+}

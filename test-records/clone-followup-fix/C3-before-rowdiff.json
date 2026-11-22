@@ -1,0 +1,88 @@
+{
+  "baseRows": 13,
+  "changesRows": 13,
+  "rowIdChanges": [],
+  "blanked": [],
+  "blankedAnyField": [
+    {
+      "row": 10,
+      "time_frame": "Week 17",
+      "field": "references",
+      "baseLen": 224
+    }
+  ],
+  "refsPopulatedToBlank": [
+    {
+      "row": 10,
+      "time_frame": "Week 17",
+      "baseLen": 224
+    }
+  ],
+  "allTimeFramesPresent": true,
+  "baseTimeFrames": [
+    "Week 1",
+    "Weeks 2-3",
+    "Weeks 4-5",
+    "Weeks 6-7",
+    "Week 8",
+    "Week 9",
+    "Week 10",
+    "Weeks 11-12",
+    "Weeks 13-14",
+    "Weeks 15-16",
+    "Week 17",
+    "Week 18",
+    "Week 19"
+  ],
+  "newTimeFrames": [
+    "Week 1",
+    "Weeks 2-3",
+    "Weeks 4-5",
+    "Weeks 6-7",
+    "Week 8",
+    "Week 9",
+    "Week 10",
+    "Weeks 11-12",
+    "Weeks 13-14",
+    "Weeks 15-16",
+    "Week 17",
+    "Week 18",
+    "Week 19"
+  ],
+  "refsChanged": [
+    "Week 1",
+    "Weeks 2-3",
+    "Weeks 4-5",
+    "Week 8",
+    "Week 9",
+    "Weeks 11-12",
+    "Weeks 13-14",
+    "Weeks 15-16",
+    "Week 17",
+    "Week 18"
+  ],
+  "w17": {
+    "present": true,
+    "timeFrame": "Week 17",
+    "contentPreserved": true,
+    "outcomesPreserved": true,
+    "rowIdPreserved": true,
+    "sdgMappingPreserved": true,
+    "baseContentLen": 417,
+    "baseOutcomesLen": 372
+  },
+  "referenceMappingCount": 10,
+  "mappingRowIdsMatchByRowIndex": true,
+  "mappingRowIndexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    11
+  ]
+}

@@ -411,3 +411,71 @@ VPS branch `main`, clean; pm2 `syllabus-system` id 3 ONLINE (uptime 57s, ↺ 57)
 `/api/v1/book-lookup/healthz` 200, frontend 200. No history rewrite, no force push, no
 `ai_config`, no migrations. Verbatim evidence: `test-records/m3-m5-m8-fix/DEPLOY-VERIFY.md`.
 Any subsequent docs-only artifact commit is a strict fast-forward on this same line.
+
+## §79 — clone follow-up: C1 evidence, C3 references, honest card copy (2026-11-22)
+
+Verified findings are from `test-records/clone-verify-2026-11-22/REPORT.md` (HEAD
+`b30ea865`, clone `cmwr92abv00017useulr8rafz`, source draft
+`cmwpebpk50002llsenicbemes` untouched). Full artifacts:
+`test-records/clone-followup-fix/REPORT.md`.
+
+### Root causes and fixes
+
+- **C1/M3 (unjudged model-attached candidate).** §78 enriched selected-phase
+  candidates only from the request-local evidence snapshot. On the no-selection
+  week-add path that snapshot does not contain the model-attached Case Studies
+  id (`cmu1poagp0c6lf18kcsys135p`), so the citation-shaped proposal reached the
+  judge with title/ToC only. `topic-citation-planner.js` now resolves every
+  selected/model-attached (and week-gap replay) candidate by id to the VERIFIED
+  catalog record and merges only fields actually stored there; the shared §76
+  `selectExcerptRecords` still picks title + best non-title (description when it
+  names a subtopic, else ToC), capped 2. No policy, gate, fabrication or grading
+  change. Regression test uses the C1 payload shape and proves a
+  `catalog_description` assessment while the gate still refuses the book.
+- **C3/M8 (Week 17 references blanked).** §78's blank-overwrite guard excluded
+  references. `fresh-generation-proposal.js` now preserves a POPULATED baseline
+  references cell in both the merge and the occupancy defense-in-depth check,
+  unless the instruction explicitly requests removal. Blank baseline references
+  (empty/care weeks) and new rows stay blank. Live L2: 224-char Week 17 citation
+  byte-identical, 13/13 rows, 0 `_rowId` changes, no blanked field.
+- **Frontend copy.** The zero-match question lost its source flag in
+  `mergeUnsupportedSelectionQuestions`, so a no-selection card claimed the
+  model's candidates were "selected books". The flag
+  (`selectionSource: "candidate" | "instructor"`) is now set on both partial and
+  zero-match questions, survives the merge and proposal reload, is optional in
+  the shared `ClarificationSchema`, and drives `clarification-card.tsx` copy:
+  "Not all candidate books could be included" / "No verified citation could be
+  proposed" when no instructor selection exists. Genuine selections keep the
+  original wording byte-for-byte.
+
+### Tests / gates
+
+- Focused backend: 268/270 across eight suites; the only 2 failures are R12
+  baseline names. FULL backend: 1830 tests, 1785 pass, 38 fail, 7 skipped;
+  failure-name diff vs `final2-failures.txt`: **zero new / zero missing**.
+- Backend eslint changed files: 6 errors, all proven pre-existing on HEAD via
+  `eslint --stdin --stdin-filename` of HEAD blobs — zero new.
+- Frontend: `tsc --noEmit` clean; focused vitest 7/7; changed-file eslint clean.
+  Full vitest has one pre-existing/flaky SDG-selection failure in untouched code.
+
+### Live proof (5 runs, clone only; no applies)
+
+| Run | Job | Result |
+|---|---|---|
+| L1 (2 attempts) | `279b63f5…`, `911de790…` | final done with honest `selectionSource: "candidate"` clarification; no fabricated citation; judge variance (0 supported) unchanged |
+| L2 C3 | `0bdfd40b…` | Week 17 refs 224 → 224 chars, byte-identical; 13 rows, 0 rowId changes |
+| L3 C2 | `7037585e…` | `INVALID_PLAN`, `requiresClarification: true`, prompt unchanged (prompt-only, no new card) |
+| L4 C4 | `9fcb6363…` | `1 complete`, Case Studies verified citation at rowIndex 3, no clarification |
+
+### Honest caveats
+
+- Which book the judge supports is model-dependent; the deterministic evidence
+  proof is the offline C1 regression, not a live verdict. A semantic-judgment
+  refusal does not emit a deterministic gate diagnostic, so Case Studies need
+  not appear in `gateDiagnostics` even when judged.
+- M5 remains prompt-only; the browser panel renders clarification from UI-local
+  job state, so an API-created proposal does not automatically show a card.
+
+### Deploy + git invariant
+
+(pending)
