@@ -38,6 +38,25 @@ function cellText(value) {
   return textOf(parse(stripped)).replace(/\s+/g, " ").trim();
 }
 
+// Server-owned row metadata (_rowId, _sdgIds, _sdgMapping, ...) can change on
+// byte-identical teaching content. It must never make two rows look divergent
+// nor make a section look edited for linked-update purposes.
+function teachingValue(value) {
+  if (Array.isArray(value)) return value.map(item => teachingValue(item));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !key.startsWith("_"))
+      .map(([key, child]) => [key, teachingValue(child)]));
+  }
+  return value;
+}
+function teachingSerialize(value) {
+  return JSON.stringify(teachingValue(value));
+}
+function hasTeachingChange(before, after) {
+  return teachingSerialize(before) !== teachingSerialize(after);
+}
+
 function terms(text) {
   return new Set(text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(" ").filter(word => word.length > 3 && !STOPWORDS.has(word)));
 }
@@ -178,24 +197,29 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
       ? changedSections.includes(detailKey) && !changedSections.includes(summaryKey)
       : null;
     const offers = [];
+    // A week label with an agreeing pair is NOT drift, even when another pair
+    // parsed into the same label. Keep those labels out entirely instead of
+    // letting a spurious zero-coverage match win the de-dup.
+    const agreeingLabels = new Set();
     for (const pair of pairs) {
       const summaryText = cellText(pair.summary[mirrored.summary.name]);
       const detailText = cellText(pair.detail[mirrored.detail.name]);
       const summaryTerms = terms(summaryText);
       if (summaryTerms.size < 3) continue;
-      if (coverage(summaryTerms, terms(detailText)) >= 0.2) continue;
-      offers.push({
-        label: pair.start === pair.end ? `Week ${pair.start}` : `Weeks ${pair.start}-${pair.end}`,
-        summaryText: summaryText.slice(0, 180),
-        detailText: detailText.slice(0, 180),
-      });
+      const label = pair.start === pair.end ? `Week ${pair.start}` : `Weeks ${pair.start}-${pair.end}`;
+      if (coverage(summaryTerms, terms(detailText)) >= 0.2) {
+        agreeingLabels.add(label);
+        continue;
+      }
+      offers.push({ label, summaryText: summaryText.slice(0, 180), detailText: detailText.slice(0, 180) });
     }
     if (offers.length === 0) continue;
     // Two rows that share a week label cannot be told apart by the follow-up,
-    // so only the repeated labels are dropped; the rest of the offer stands.
+    // so repeated labels are dropped; an agreeing pair for the same label
+    // suppresses the label altogether (no substantive source/target divergence).
     const seenLabels = new Set();
     const uniqueOffers = offers.filter(offer => {
-      if (seenLabels.has(offer.label)) return false;
+      if (agreeingLabels.has(offer.label) || seenLabels.has(offer.label)) return false;
       seenLabels.add(offer.label);
       return true;
     });
@@ -356,13 +380,14 @@ function counterpartCandidates({ before, after, structure, changedSections }) {
     const week = weekColumnOf(sourceEntry, afterRows);
     if (!week) continue;
     const changedRows = afterRows.filter((row, index) => {
-      const serialized = JSON.stringify(row);
-      // An identical row is untouched wherever it moved to; id first, then exact
-      // content, then position, so an insertion never marks its neighbours.
+      const serialized = teachingSerialize(row);
+      // An identical row is untouched wherever it moved to; id first, then
+      // teaching content (private metadata ignored), then position, so an
+      // insertion or an SDG-only write never marks its neighbours as edited.
       const original = (row._rowId && beforeRows.find(old => old._rowId === row._rowId))
-        || beforeRows.find(old => JSON.stringify(old) === serialized)
+        || beforeRows.find(old => teachingSerialize(old) === serialized)
         || beforeRows[index];
-      return !original || JSON.stringify(original) !== serialized;
+      return !original || teachingSerialize(original) !== serialized;
     });
     const weeks = new Set();
     for (const row of changedRows) {
@@ -504,11 +529,11 @@ function changedRowsOf(before, after, key) {
   const beforeRows = rowsOf(before, key);
   const pairs = [];
   afterRows.forEach((row, index) => {
-    const serialized = JSON.stringify(row);
+    const serialized = teachingSerialize(row);
     const original = (row._rowId && beforeRows.find(old => old._rowId === row._rowId))
-      || beforeRows.find(old => JSON.stringify(old) === serialized)
+      || beforeRows.find(old => teachingSerialize(old) === serialized)
       || beforeRows[index];
-    if (!original || JSON.stringify(original) !== serialized) pairs.push({ row, original });
+    if (!original || teachingSerialize(original) !== serialized) pairs.push({ row, original });
   });
   return pairs;
 }
@@ -591,5 +616,5 @@ function validateMentionPairs({ pairs, contents, structure, sourceSection }) {
 
 module.exports = {
   detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates,
-  mentionCandidates, validateMentionPairs,
+  mentionCandidates, validateMentionPairs, teachingValue, teachingSerialize, hasTeachingChange,
 };

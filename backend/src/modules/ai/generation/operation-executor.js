@@ -1,6 +1,6 @@
 "use strict";
 
-const { DocumentOperationSchema, getTopicContentField } = require("@syllabus-system/shared");
+const { DocumentOperationSchema, getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { buildOperationDocument, tableGrid, render, parse, textOf } = require("./operation-document");
 const { applyTextOperation, ReplacementTextSchema } = require("./operation-text");
 const { applyTableOperation } = require("./operation-tables");
@@ -104,6 +104,7 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
   if (new Set(operations.map(operation => operation.id)).size !== operations.length) throw operationError("Operation identities must be unique.");
   const payloads = new Map((changes?.values ?? []).map(payload => [payload.operationId, payload]));
   if (payloads.size !== (changes?.values ?? []).length || [...payloads.keys()].some(id => !operations.some(operation => operation.id === id))) throw operationError("The proposed values contain unknown or duplicated operation identities.");
+  const topicField = definition ? getTopicContentField(definition) : null;
   const completed = new Set(authorization.completedOperationIds ?? []);
   const locations = [];
   const address = (target, node) => {
@@ -157,8 +158,14 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
       const replacement = ["replace_text", "insert_text"].includes(operation.kind) ? ReplacementTextSchema.parse(payload.value) : payload?.value;
       const formatted = replacement && typeof replacement === "object" ? replacement : null;
       if (operation.kind === "insert_text" && formatted?.marks.some(mark => !formatted.text.includes(mark.findText) || formatted.text.indexOf(mark.findText) !== formatted.text.lastIndexOf(mark.findText))) throw operationError("Formatting must select a unique phrase in the supplied text.");
-      const added = applyTextOperation(target, operation, formatted ? formatted.text : replacement, selected);
+      const added = applyTextOperation(target, operation, formatted ? formatted.text : replacement, selected,
+        { preserveFormatting: operation.kind === "replace_text", hasMarks: Boolean(formatted?.marks?.length) });
       if (added) location.node = added;
+      // Structured SDG payloads are private row metadata, never editable text.
+      // Only a learning-content cell of a topic-SDG loop may receive them.
+      if (Array.isArray(formatted?.sdgIds) && topicField && owner.field === topicField.name && owner.row) {
+        owner.row[TOPIC_SDG_IDS] = JSON.stringify([...new Set(formatted.sdgIds)]);
+      }
       if (formatted?.marks.length) {
         original = render(owner.root);
         for (const mark of formatted.marks) applyTextOperation(operation.kind === "insert_text" ? owner : target, { ...operation, kind: "format_text", findText: mark.findText, mark: mark.mark });

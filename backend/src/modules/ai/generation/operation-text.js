@@ -7,7 +7,11 @@ const { z } = require("zod");
 
 const ReplacementTextSchema = z.union([z.string(), z.object({
   text: z.string(),
-  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100),
+  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100).optional().default([]),
+  // Structured payload for learning-content cells: the executor writes these
+  // IDs to the row's private _sdgIds metadata; the topic text stays unchanged
+  // and the server renders the SDG footer. Plain strings remain fully valid.
+  sdgIds: z.array(z.string().min(1)).max(17).optional(),
 }).strict()]);
 
 function setChildren(node, html) {
@@ -17,7 +21,38 @@ function setChildren(node, html) {
   delete node._innerHtml;
 }
 
-function applyTextOperation(target, operation, value, selected = []) {
+// Visible text with block boundaries as spaces — the same reading a reviewer
+// gives the cell. Used to detect cosmetic whole-cell re-emissions (SDG-only
+// edits) before any markup is touched.
+function visibleText(value) {
+  return String(value ?? "")
+    .replace(/<\/(?:p|div|li|ul|ol|h[1-6]|tr|td|th)\b[^>]*>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Swap the cell's text while keeping every wrapper (p style, span style,
+// strong/em, ...) in place. The first text run absorbs the replacement; the
+// others are emptied. render() reads _replacement for text nodes, while value
+// keeps textOf() consistent for later operations on the same owner.
+function setTextKeepingWrappers(node, text) {
+  const leaves = descendants(node, "#text");
+  if (!leaves.length) {
+    setChildren(node, escape(text).replaceAll("\n", "<br>"));
+    return;
+  }
+  leaves[0].value = text;
+  leaves[0]._replacement = escape(text).replaceAll("\n", "<br>");
+  for (const leaf of leaves.slice(1)) {
+    leaf.value = "";
+    leaf._replacement = "";
+  }
+}
+
+function applyTextOperation(target, operation, value, selected = [], { preserveFormatting = false, hasMarks = false } = {}) {
   const node = target.node ?? target.root;
   if (!node) throw new Error("The selected text target is unavailable.");
   if (node._operationTextChanged) setChildren(node, (node.childNodes ?? []).map(render).join(""));
@@ -128,6 +163,9 @@ function applyTextOperation(target, operation, value, selected = []) {
   const preserveInlineFormatting = ["embedded_cell", "list_item"].includes(target.kind);
   if (operation.kind === "replace_text" && operation.findText === null
     && (!preserveInlineFormatting || ["ul", "ol"].includes(node.nodeName))) {
+    // A re-emitted cell with the same visible text is not an edit. Skipping it
+    // avoids flattening DOCX inline markup into a cosmetic "topic changed" diff.
+    if (preserveFormatting && visibleText(render(node)) === visibleText(replacement)) return;
     const hasBlocks = node.childNodes?.some(child => ["p", "div", "ul", "ol", "table"].includes(child.nodeName));
     const paragraphs = replacement.split(/\n\s*\n/u);
     if (["ul", "ol"].includes(node.nodeName)) {
@@ -135,6 +173,22 @@ function applyTextOperation(target, operation, value, selected = []) {
       if (items.length !== paragraphs.length || items.some(item => item.childNodes.some(child => ["ul", "ol", "table"].includes(child.nodeName)))) throw new Error("Whole-list text replacement must preserve its item count and nested structure. Edit individual list items instead.");
       items.forEach((item, index) => setChildren(item, escape(paragraphs[index]).replaceAll("\n", "<br>")));
       return;
+    }
+    // A genuine reword keeps the cell's own markup where it can be mapped:
+    // one replacement line per existing block keeps each block's style and
+    // inline runs; otherwise the whole cell's wrappers are retained.
+    if (preserveFormatting && !hasMarks) {
+      const blockNames = ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6"];
+      const childBlocks = (node.childNodes ?? []).filter(child => blockNames.includes(child.nodeName));
+      const lines = replacement.split(/\n/);
+      if (childBlocks.length && childBlocks.length === lines.length) {
+        childBlocks.forEach((block, index) => setTextKeepingWrappers(block, lines[index]));
+        return;
+      }
+      if (!descendants(node, "ul").length && !descendants(node, "ol").length && !descendants(node, "table").length) {
+        setTextKeepingWrappers(node, replacement);
+        return;
+      }
     }
     setChildren(node, (hasBlocks || paragraphs.length > 1) && !["p", "h1", "h2", "h3", "h4", "h5", "h6"].includes(node.nodeName)
       ? paragraphs.map(paragraph => `<p>${escape(paragraph).replaceAll("\n", "<br>")}</p>`).join("")
@@ -192,4 +246,4 @@ function applyTextOperation(target, operation, value, selected = []) {
   }
 }
 
-module.exports = { applyTextOperation, setChildren, ReplacementTextSchema };
+module.exports = { applyTextOperation, setChildren, visibleText, ReplacementTextSchema };

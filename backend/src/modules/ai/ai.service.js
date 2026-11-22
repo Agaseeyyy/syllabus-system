@@ -23,7 +23,7 @@ const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { findStructureEntry } = require("./generation/intent-resolver");
-const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
@@ -47,7 +47,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
-const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs } = require("./generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs, hasTeachingChange } = require("./generation/linked-sections");
 const { z } = require("zod");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 // §63: all-already-cited add requests are a distinct terminal outcome, not a failure.
@@ -396,6 +396,14 @@ async function runAuthorizedUpdatePath({
     );
   }
 
+  // A bounded operation group may carry structured SDG IDs in its value payload
+  // (the executor writes them to _sdgIds). Those rows need the structured
+  // mapping path so the SDG footer is rendered from the IDs, not inferred from
+  // prose the value model deliberately left untouched.
+  const sdgPayloadSections = new Set(groups
+    .filter(group => Array.isArray(group.changes?.values) && group.changes.values.some(payload =>
+      payload?.value && typeof payload.value === "object" && Array.isArray(payload.value.sdgIds)))
+    .map(group => group.targetSection));
   const includeSdgFields = [];
   for (const loop of structure?.loops ?? []) {
     const field = require("@syllabus-system/shared").getTopicContentField(loop);
@@ -404,14 +412,14 @@ async function runAuthorizedUpdatePath({
       const originals = currentContents?.[loop.name];
       const original = row._rowId && Array.isArray(originals)
         ? originals.find(original => original._rowId === row._rowId) : originals?.[rowIndex];
-      if (row[field.name] !== original?.[field.name]) {
+      if (row[field.name] !== original?.[field.name] || row[TOPIC_SDG_IDS] !== original?.[TOPIC_SDG_IDS]) {
         includeSdgFields.push({ section: loop.name, rowIndex, field: field.name });
       }
     }
   }
   const mappedTopics = await mapDocumentSdgs(Object.fromEntries(groups.map(group =>
     [group.targetSection, val.candidateContents[group.targetSection]])), structure,
-    { include: includeSdgFields, structured: groups.every(group => ["APPEND", "REPLACE", "REGENERATE"].includes(group.operation)) });
+    { include: includeSdgFields, structured: groups.every(group => ["APPEND", "REPLACE", "REGENERATE"].includes(group.operation)) || sdgPayloadSections.size > 0 });
   if (mappedTopics.issues.length) throw new AppError(`SDG annotations need review: ${mappedTopics.issues.join(" ")}`, 422);
   const resolvedTopicContents = resolveTopicSdgs(mappedTopics.contents, structure,
     currentContents?._courseSdgIds ?? curriculumContext?.courseSdgIds ?? [], syllabusId).contents;
@@ -843,8 +851,10 @@ async function runSyllabusSuggestion(params) {
   const withLinkedUpdate = async outcome => {
     if (followUp || !structure || !outcome?.suggestion) return outcome;
     const merged = { ...currentContents, ...outcome.suggestion };
+    // Private metadata (_sdgIds/_sdgMapping/_rowId, ...) is not teaching
+    // content: an SDG-only write must not manufacture a linked-update card.
     const changed = Object.keys(outcome.suggestion)
-      .filter(key => JSON.stringify(merged[key]) !== JSON.stringify(currentContents?.[key]));
+      .filter(key => hasTeachingChange(currentContents?.[key], merged[key]));
     if (changed.length === 0) return outcome;
     const offers = [];
     const proposed = (outcome.proposal?.groups ?? []).flatMap(group => group.metadata?.relatedPairsProposed ?? []);

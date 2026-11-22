@@ -113,7 +113,18 @@ function weekViolations({ candidate = [], originals = [], weekField, termWeeks, 
 // markup: rich-text cells carry inline CSS (margin-top:0pt) and contact-hour
 // counts, none of which are week numbers.
 function weekSpanFrom(value) {
-  const plain = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ");
+  // DOCX imports split one visible phrase across inline runs, e.g.
+  // "Week 1" + "1" + "-12" reads "Weeks 11-12". Replacing every tag with a
+  // space invents phantom week numbers ("Week 1 1 -12" -> 1), which made
+  // fragmented outline rows masquerade as Week 1. Only block boundaries are
+  // whitespace; inline spans concatenate verbatim.
+  const plain = String(value ?? "")
+    .replace(/<\/(?:p|div|li|ul|ol|h[1-6]|tr|td|th)\b[^>]*>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const named = plain.match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
   const bare = plain.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
   const match = named ?? bare;
