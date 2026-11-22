@@ -1,0 +1,247 @@
+{
+  "label": "L1",
+  "expect": "_sdgIds populated, footer rendered, no HTML flattening, no false Week 1 card",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "add topic sdgs for the content area, do not change already existing topics there",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L1-sdgfix-1795367992762-w24r1z",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "9dbceb17b4f9a6c1eaa22063",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_343ef7dc9576475015e60ecb",
+  "clarificationKind": null,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "operations": [
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Course Orientation' and 'Capstone Project 2 Guidelines and Deliverables') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Chapter 4 Content and Formatting' and '80% System/Software Prototype with Data Process Model (Logical Diagram)') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Chapter 5 Content and Formatting' and '100% System/ Software Prototype with Data Process Model (Logical Diagram)') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Finalizing Chapter 1 – 5 and System Output' and 'Pre-Oral Defense Preparation') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Pre-Oral Defense') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Content and Formatting of the Preliminary Pages, Bibliography and Appendices', '100% Final System Prototype with Data Process Model', 'Intellectual Property Rights', 'Final Oral Defense Preparation') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Final Oral Defense') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Keep the existing topic text ('Paper Publication Preparation (ACM Format of the Manuscript)' and 'Bluebook Preparation') and all other cells byte-for-byte unchanged; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        }
+      ],
+      "sdgMappings": [],
+      "relatedPairsProposed": [],
+      "valuePayloads": [
+        {
+          "text": "Course Orientation Capstone Project 2 Guidelines and Deliverables",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Chapter 4 Content and Formatting 80% System/Software Prototype with Data Process Model (Logical Diagram)",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Chapter 5 Content and Formatting 100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Finalizing Chapter 1 – 5 and System Output Pre-Oral Defense Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Pre-Oral Defense",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices 100% Final System Prototype with Data Process Model Intellectual Property Rights Final Oral Defense Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Final Oral Defense",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Paper Publication Preparation (ACM Format of the Manuscript) Bluebook Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        }
+      ]
+    }
+  ],
+  "linkedUpdates": [],
+  "planRows": [
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 1</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 459,
+      "referencesBytes": 230
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 2-</span><span>4</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 468,
+      "referencesBytes": 949
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>5-6</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 462,
+      "referencesBytes": 694
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>7</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 427,
+      "referencesBytes": 936
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 8-9</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 278,
+      "referencesBytes": 230
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 10</span></p>",
+      "sdgIds": "[]",
+      "contentAreaFooter": null,
+      "contentAreaHtmlBytes": 120,
+      "referencesBytes": 97
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 11-12</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 972,
+      "referencesBytes": 452
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 13-15</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 280,
+      "referencesBytes": 230
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 16-18</span></p>",
+      "sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "contentAreaFooter": "span></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+      "contentAreaHtmlBytes": 516,
+      "referencesBytes": 452
+    },
+    {
+      "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 19</span></p>",
+      "sdgIds": "[]",
+      "contentAreaFooter": null,
+      "contentAreaHtmlBytes": 120,
+      "referencesBytes": 97
+    }
+  ],
+  "warnings": [],
+  "durationMs": 20881
+}

@@ -1,0 +1,230 @@
+{
+  "label": "L4",
+  "expect": "multi-op REFINE unchanged",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "segment",
+    "auto": false,
+    "includeKeys": [
+      "course_outcomes"
+    ],
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "Refine the course outcomes statements for clarity.",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L4-sdgfix-1795368135944-7m6ldn",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "60f35555b58e51c46f867b17",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_578c120f261b9a17581ccab4",
+  "clarificationKind": null,
+  "groups": [
+    {
+      "targetSection": "course_outcomes",
+      "operation": "REFINE",
+      "operations": [
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO1. Apply appropriate IT standards and best practices in designing and developing the capstone project.' Keep the 'CO1.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO2. Analyze a real-world problem and formulate detailed system requirements that align with user and community needs.' Keep the 'CO2.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO3. Gather and interpret user requirements to inform system design, development, and testing.' Keep the 'CO3.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO4. Design and implement a functional IT-based solution and evaluate its effectiveness in addressing the identified problems.' Keep the 'CO4.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.' Keep the 'CO5.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO6. Use modern development tools, platforms, and techniques to implement and test the capstone system.' Keep the 'CO6.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.' Keep the 'CO7.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO8. Develop and maintain a comprehensive project plan that includes timelines, roles, deliverables, and risk management.' Keep the 'CO8.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO9. Present project outputs clearly and logically in oral defenses and written documentation, tailored to both technical and non-technical audiences.' Keep the 'CO9.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on its stakeholders.' Keep the 'CO10.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO11. Demonstrate awareness of the ethical, legal, and social considerations in developing and proposing the use of the system.' Keep the 'CO11.' code and preserve the original meaning."
+        },
+        {
+          "kind": "replace_text",
+          "instruction": "Replace the entire block with: 'CO12. Demonstrate initiative and independence in learning the new tools or knowledge needed to complete the capstone project.' Keep the 'CO12.' code and preserve the original meaning."
+        }
+      ],
+      "sdgMappings": [],
+      "relatedPairsProposed": [],
+      "valuePayloads": [
+        {
+          "text": "CO1. Apply appropriate IT standards and best practices in designing and developing the capstone project.",
+          "marks": [
+            {
+              "findText": "CO1.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO2. Analyze a real-world problem and formulate detailed system requirements that align with user and community needs.",
+          "marks": [
+            {
+              "findText": "CO2.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO3. Gather and interpret user requirements to inform system design, development, and testing.",
+          "marks": [
+            {
+              "findText": "CO3.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO4. Design and implement a functional IT-based solution and evaluate its effectiveness in addressing the identified problems.",
+          "marks": [
+            {
+              "findText": "CO4.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.",
+          "marks": [
+            {
+              "findText": "CO5.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO6. Use modern development tools, platforms, and techniques to implement and test the capstone system.",
+          "marks": [
+            {
+              "findText": "CO6.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.",
+          "marks": [
+            {
+              "findText": "CO7.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO8. Develop and maintain a comprehensive project plan that includes timelines, roles, deliverables, and risk management.",
+          "marks": [
+            {
+              "findText": "CO8.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO9. Present project outputs clearly and logically in oral defenses and written documentation, tailored to both technical and non-technical audiences.",
+          "marks": [
+            {
+              "findText": "CO9.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on its stakeholders.",
+          "marks": [
+            {
+              "findText": "CO10.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO11. Demonstrate awareness of the ethical, legal, and social considerations in developing and proposing the use of the system.",
+          "marks": [
+            {
+              "findText": "CO11.",
+              "mark": "bold"
+            }
+          ]
+        },
+        {
+          "text": "CO12. Demonstrate initiative and independence in learning the new tools or knowledge needed to complete the capstone project.",
+          "marks": [
+            {
+              "findText": "CO12.",
+              "mark": "bold"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "linkedUpdates": [],
+  "planRows": null,
+  "warnings": [],
+  "durationMs": 16728
+}

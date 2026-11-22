@@ -1,0 +1,468 @@
+TAP version 13
+# Subtest: a stale related row is detected by week span, not by row position
+ok 1 - a stale related row is detected by week span, not by row position
+  ---
+  duration_ms: 41.709399
+  type: 'test'
+  ...
+# Subtest: rows that describe the same topic are not flagged
+ok 2 - rows that describe the same topic are not flagged
+  ---
+  duration_ms: 4.68325
+  type: 'test'
+  ...
+# Subtest: spans one section divides differently are left alone
+ok 3 - spans one section divides differently are left alone
+  ---
+  duration_ms: 29.321685
+  type: 'test'
+  ...
+# Subtest: the changed side decides which section is offered an update
+ok 4 - the changed side decides which section is offered an update
+  ---
+  duration_ms: 38.771519
+  type: 'test'
+  ...
+# Subtest: a plan edit offers a retitled outline topic, quoting the plan's own text
+ok 5 - a plan edit offers a retitled outline topic, quoting the plan's own text
+  ---
+  duration_ms: 13.591335
+  type: 'test'
+  ...
+# Subtest: a split prose column projects nothing
+ok 6 - a split prose column projects nothing
+  ---
+  duration_ms: 4.478961
+  type: 'test'
+  ...
+# Subtest: the composed update names the rows and preserves everything beside content
+ok 7 - the composed update names the rows and preserves everything beside content
+  ---
+  duration_ms: 6.259196
+  type: 'test'
+  ...
+# Subtest: a renamed requirement leaves a stale mention in the grading criteria
+ok 8 - a renamed requirement leaves a stale mention in the grading criteria
+  ---
+  duration_ms: 4.092416
+  type: 'test'
+  ...
+# Subtest: exam rubrics and unchanged names are not flagged
+ok 9 - exam rubrics and unchanged names are not flagged
+  ---
+  duration_ms: 4.695754
+  type: 'test'
+  ...
+# Subtest: a proposed split becomes an offer with one row per detailed week
+ok 10 - a proposed split becomes an offer with one row per detailed week
+  ---
+  duration_ms: 8.913966
+  type: 'test'
+  ...
+# Subtest: the detail side is never asked to split from a summary
+ok 11 - the detail side is never asked to split from a summary
+  ---
+  duration_ms: 1.19591
+  type: 'test'
+  ...
+# Subtest: merging rows back into one is not offered
+ok 12 - merging rows back into one is not offered
+  ---
+  duration_ms: 0.697066
+  type: 'test'
+  ...
+# Subtest: sections without confirmed learning roles are not recognized
+ok 13 - sections without confirmed learning roles are not recognized
+  ---
+  duration_ms: 0.611402
+  type: 'test'
+  ...
+# Subtest: duplicate week labels suppress the offer instead of repeating a label
+ok 14 - duplicate week labels suppress the offer instead of repeating a label
+  ---
+  duration_ms: 3.280884
+  type: 'test'
+  ...
+# Subtest: the offer quotes the topic, never the bibliography
+ok 15 - the offer quotes the topic, never the bibliography
+  ---
+  duration_ms: 6.086604
+  type: 'test'
+  ...
+# Subtest: overlapping counterpart rows become the closed candidate set
+ok 16 - overlapping counterpart rows become the closed candidate set
+  ---
+  duration_ms: 3.702152
+  type: 'test'
+  ...
+# Subtest: a renamed activity makes its criterion a candidate
+ok 17 - a renamed activity makes its criterion a candidate
+  ---
+  duration_ms: 4.196238
+  type: 'test'
+  ...
+# Subtest: a wording pair is accepted only when both sides exist
+ok 18 - a wording pair is accepted only when both sides exist
+  ---
+  duration_ms: 1.847347
+  type: 'test'
+  ...
+# Subtest: an alignment row that still names the old activity becomes a candidate
+ok 19 - an alignment row that still names the old activity becomes a candidate
+  ---
+  duration_ms: 5.857953
+  type: 'test'
+  ...
+# Subtest: a wording pair into the alignment task column is validated the same way
+ok 20 - a wording pair into the alignment task column is validated the same way
+  ---
+  duration_ms: 1.538783
+  type: 'test'
+  ...
+# Subtest: outline drafting follows the authoritative learning plan instead of sharing an independent write call
+ok 21 - outline drafting follows the authoritative learning plan instead of sharing an independent write call
+  ---
+  duration_ms: 8.418826
+  type: 'test'
+  ...
+# Subtest: generated course scope and requirements precede the scheduled plan and its source assignments
+ok 22 - generated course scope and requirements precede the scheduled plan and its source assignments
+  ---
+  duration_ms: 1.214184
+  type: 'test'
+  ...
+# Subtest: scheduled blocks retain identities, mixed orientation content and deliverables but exclude citation text
+ok 23 - scheduled blocks retain identities, mixed orientation content and deliverables but exclude citation text
+  ---
+  duration_ms: 72.864939
+  type: 'test'
+  ...
+# Subtest: a 19-row outline can project ten multiweek plan blocks without row-for-row agreement
+ok 24 - a 19-row outline can project ten multiweek plan blocks without row-for-row agreement
+  ---
+  duration_ms: 15.178352
+  type: 'test'
+  ...
+# Subtest: a 12-row research outline may split a combined final presentation block
+ok 25 - a 12-row research outline may split a combined final presentation block
+  ---
+  duration_ms: 28.792183
+  type: 'test'
+  ...
+# Subtest: conflicting or unreadable schedules fail without changing saved inputs
+ok 26 - conflicting or unreadable schedules fail without changing saved inputs
+  ---
+  duration_ms: 17.579703
+  type: 'test'
+  ...
+# Subtest: a simple outline is projected from exact block topics and splits only to meet its row floor
+ok 27 - a simple outline is projected from exact block topics and splits only to meet its row floor
+  ---
+  duration_ms: 11.826326
+  type: 'test'
+  ...
+# Subtest: existing CARE-only week labels retain their single scheduled week
+ok 28 - existing CARE-only week labels retain their single scheduled week
+  ---
+  duration_ms: 2.129698
+  type: 'test'
+  ...
+# Subtest: generic outline columns are an explicit mapping blocker, never a silent validation success
+ok 29 - generic outline columns are an explicit mapping blocker, never a silent validation success
+  ---
+  duration_ms: 1.584437
+  type: 'test'
+  ...
+# Subtest: reconciled sample teaching blocks preserve course-specific groupings and deliverables
+ok 30 - reconciled sample teaching blocks preserve course-specific groupings and deliverables
+  ---
+  duration_ms: 41.886883
+  type: 'test'
+  ...
+# Subtest: selected books judge the admitted title ALONGSIDE the ToC when the ToC names a subtopic
+ok 31 - selected books judge the admitted title ALONGSIDE the ToC when the ToC names a subtopic
+  ---
+  duration_ms: 10.320673
+  type: 'test'
+  ...
+# Subtest: §76: a description naming a subtopic wins over a ToC that does not, even when the ToC basis ranks first
+ok 32 - §76: a description naming a subtopic wins over a ToC that does not, even when the ToC basis ranks first
+  ---
+  duration_ms: 1.362732
+  type: 'test'
+  ...
+# Subtest: §76: a verbatim subtopic phrase in the description also wins over a non-naming ToC
+ok 33 - §76: a verbatim subtopic phrase in the description also wins over a non-naming ToC
+  ---
+  duration_ms: 0.679484
+  type: 'test'
+  ...
+# Subtest: §76: when both or neither qualify, the catalog_contents preference and BASIS_RANK tie-break are preserved
+ok 34 - §76: when both or neither qualify, the catalog_contents preference and BASIS_RANK tie-break are preserved
+  ---
+  duration_ms: 0.834406
+  type: 'test'
+  ...
+# Subtest: with no admissible ToC the title is paired with the description window
+ok 35 - with no admissible ToC the title is paired with the description window
+  ---
+  duration_ms: 0.578089
+  type: 'test'
+  ...
+# Subtest: limit 1 (discovery/default) stays title-only
+ok 36 - limit 1 (discovery/default) stays title-only
+  ---
+  duration_ms: 0.315854
+  type: 'test'
+  ...
+# Subtest: excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+ok 37 - excerpt order/dedup is stable for title-first, unadmitted, and non-week cases
+  ---
+  duration_ms: 0.710681
+  type: 'test'
+  ...
+# Subtest: a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+ok 38 - a refusing judge sees title + ToC as separate bases; related_only stays unsupported
+  ---
+  duration_ms: 98.036237
+  type: 'test'
+  ...
+# Subtest: compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+ok 39 - compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted
+  ---
+  duration_ms: 25.699333
+  type: 'test'
+  ...
+# Subtest: §76: the real planner sends the 520 summary to the judge, not the bare ToC
+ok 40 - §76: the real planner sends the 520 summary to the judge, not the bare ToC
+  ---
+  duration_ms: 14.977247
+  type: 'test'
+  ...
+# Subtest: an unrelated title is still refused with title_not_explicit before the judge
+ok 41 - an unrelated title is still refused with title_not_explicit before the judge
+  ---
+  duration_ms: 13.981027
+  type: 'test'
+  ...
+# Subtest: a single substantive token in the title is not an admission
+ok 42 - a single substantive token in the title is not an admission
+  ---
+  duration_ms: 23.999283
+  type: 'test'
+  ...
+# Subtest: a single-component week keeps the exact-phrase rule (no subtopic admission)
+ok 43 - a single-component week keeps the exact-phrase rule (no subtopic admission)
+  ---
+  duration_ms: 19.346493
+  type: 'test'
+  ...
+# Subtest: component scope still refuses partial_component, even for an exact title
+ok 44 - component scope still refuses partial_component, even for an exact title
+  ---
+  duration_ms: 13.285646
+  type: 'test'
+  ...
+# Subtest: deterministic topic_term_absent is also persisted as a gate diagnostic
+ok 45 - deterministic topic_term_absent is also persisted as a gate diagnostic
+  ---
+  duration_ms: 7.623768
+  type: 'test'
+  ...
+# Subtest: gate diagnostics survive the zero-match question, its merge, and reload
+ok 46 - gate diagnostics survive the zero-match question, its merge, and reload
+  ---
+  duration_ms: 2.036077
+  type: 'test'
+  ...
+# Subtest: a CARE row may move into the CARE week it names
+ok 47 - a CARE row may move into the CARE week it names
+  ---
+  duration_ms: 7.015974
+  type: 'test'
+  ...
+# Subtest: an instructional row still cannot enter a CARE week
+ok 48 - an instructional row still cannot enter a CARE week
+  ---
+  duration_ms: 1.74498
+  type: 'test'
+  ...
+# Subtest: a CARE row flagged as care_week is exempt
+ok 49 - a CARE row flagged as care_week is exempt
+  ---
+  duration_ms: 1.218259
+  type: 'test'
+  ...
+# Subtest: an edited CARE row stays exempt when its original is CARE
+ok 50 - an edited CARE row stays exempt when its original is CARE
+  ---
+  duration_ms: 1.695541
+  type: 'test'
+  ...
+# Subtest: a topic that merely mentions CARE week is not exempt without a CARE original
+ok 51 - a topic that merely mentions CARE week is not exempt without a CARE original
+  ---
+  duration_ms: 1.609618
+  type: 'test'
+  ...
+# Subtest: a moved CARE row still obeys the term bound
+ok 52 - a moved CARE row still obeys the term bound
+  ---
+  duration_ms: 0.603837
+  type: 'test'
+  ...
+# Subtest: a newly appended CARE row is allowed
+ok 53 - a newly appended CARE row is allowed
+  ---
+  duration_ms: 0.732363
+  type: 'test'
+  ...
+# Subtest: the CARE label marks a cell, not a sentence that mentions it
+ok 54 - the CARE label marks a cell, not a sentence that mentions it
+  ---
+  duration_ms: 0.670335
+  type: 'test'
+  ...
+# Subtest: fit extends the last topic and moves CARE to the term end
+ok 55 - fit extends the last topic and moves CARE to the term end
+  ---
+  duration_ms: 20.446
+  type: 'test'
+  ...
+# Subtest: fit works when the template has no course-outline section
+ok 56 - fit works when the template has no course-outline section
+  ---
+  duration_ms: 1.726128
+  type: 'test'
+  ...
+# Subtest: fit refuses a template with more than one course-outline section
+ok 57 - fit refuses a template with more than one course-outline section
+  ---
+  duration_ms: 1.605534
+  type: 'test'
+  ...
+# Subtest: week cell rewriting preserves HTML and contact-hour affixes
+ok 58 - week cell rewriting preserves HTML and contact-hour affixes
+  ---
+  duration_ms: 0.624565
+  type: 'test'
+  ...
+# Subtest: fit refuses a term that already fits, an over-term schedule, and a gap
+ok 59 - fit refuses a term that already fits, an over-term schedule, and a gap
+  ---
+  duration_ms: 2.707984
+  type: 'test'
+  ...
+# Subtest: fit extends a final topic when the schedule has no trailing CARE row
+ok 60 - fit extends a final topic when the schedule has no trailing CARE row
+  ---
+  duration_ms: 2.01033
+  type: 'test'
+  ...
+# Subtest: fit refuses a mismatched outline
+ok 61 - fit refuses a mismatched outline
+  ---
+  duration_ms: 1.066341
+  type: 'test'
+  ...
+# [ai.service] request scope verification unavailable: [
+#   {
+#     "expected": "boolean",
+#     "code": "invalid_type",
+#     "path": [
+#       "approved"
+#     ],
+#     "message": "Invalid input: expected boolean, received undefined"
+#   },
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "targets",
+#       "unresolvedTargets",
+#       "requestedTermWeeks",
+#       "referenceActions",
+#       "referenceSourcePolicy",
+#       "existingContentPolicy",
+#       "fillMissingRequested",
+#       "fillMissingScope",
+#       "preserveExplicit"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized keys: \\"targets\\", \\"unresolvedTargets\\", \\"requestedTermWeeks\\", \\"referenceActions\\", \\"referenceSourcePolicy\\", \\"existingContentPolicy\\", \\"fillMissingRequested\\", \\"fillMissingScope\\", \\"preserveExplicit\\""
+#   }
+# ]
+# Subtest: week-only + selected learning_plan binds to the plan and its week-3 row, no outline conflict
+ok 62 - week-only + selected learning_plan binds to the plan and its week-3 row, no outline conflict
+  ---
+  duration_ms: 60.783184
+  type: 'test'
+  ...
+# Subtest: week-only + selected course_outline binds to the outline, not the plan
+ok 63 - week-only + selected course_outline binds to the outline, not the plan
+  ---
+  duration_ms: 4.595763
+  type: 'test'
+  ...
+# Subtest: week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan
+ok 64 - week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan
+  ---
+  duration_ms: 3.567165
+  type: 'test'
+  ...
+# Subtest: week-only + two selected week sections is also a neutral section_choice (no silent learning_plan)
+ok 65 - week-only + two selected week sections is also a neutral section_choice (no silent learning_plan)
+  ---
+  duration_ms: 4.991516
+  type: 'test'
+  ...
+# Subtest: exactly one mapped week candidate binds directly with no ask
+ok 66 - exactly one mapped week candidate binds directly with no ask
+  ---
+  duration_ms: 2.738071
+  type: 'test'
+  ...
+# Subtest: course_requirements is excluded from week binding: it has requirement_timeframe, not a mapped week field
+ok 67 - course_requirements is excluded from week binding: it has requirement_timeframe, not a mapped week field
+  ---
+  duration_ms: 3.669084
+  type: 'test'
+  ...
+# Subtest: no mapped week candidate leaves the classifier in charge
+ok 68 - no mapped week candidate leaves the classifier in charge
+  ---
+  duration_ms: 1.929881
+  type: 'test'
+  ...
+# Subtest: explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons
+ok 69 - explicit course outline while learning_plan is selected stays a genuine scope conflict with buttons
+  ---
+  duration_ms: 4.903152
+  type: 'test'
+  ...
+# Subtest: a named section plus a content-type phrase is not a false second target (live L5b)
+ok 70 - a named section plus a content-type phrase is not a false second target (live L5b)
+  ---
+  duration_ms: 4.174069
+  type: 'test'
+  ...
+# Subtest: an explicit whole-document instruction in full mode still routes to regenerate_full
+ok 71 - an explicit whole-document instruction in full mode still routes to regenerate_full
+  ---
+  duration_ms: 13.63772
+  type: 'test'
+  ...
+# Subtest: an ambiguous no-target instruction in full mode still clarifies instead of widening
+ok 72 - an ambiguous no-target instruction in full mode still clarifies instead of widening
+  ---
+  duration_ms: 3.451388
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2373.465626

@@ -1,0 +1,70 @@
+{
+  "label": "L6",
+  "expect": "full/auto no regression",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L6-sdgfix-1795368292244-p0z7bh",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "2dcfd5b6b1ea30fdf315cade",
+  "terminal": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "AI returned invalid JSON",
+  "proposalId": null,
+  "clarificationKind": null,
+  "groups": [],
+  "linkedUpdates": [],
+  "planRows": null,
+  "warnings": [
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Additional references 'suggested_additional_references' need review: 5/6 identified campus books and 3/5 recent books. Tools and institutional resources were not counted as books."
+    }
+  ],
+  "durationMs": 143592
+}

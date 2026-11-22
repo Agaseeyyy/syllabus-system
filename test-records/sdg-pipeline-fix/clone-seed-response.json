@@ -1,0 +1,4 @@
+{
+  "status": 200,
+  "body": "{\"message\":\"Draft syllabus updated successfully\",\"resources\":{\"id\":\"cmws3nac900033wse4p5q2yqk\",\"academicYear\":\"2033-2034\",\"semester\":\"1st Semester\",\"yearLevel\":4,\"status\":\"DRAFT\",\"archived\":false,\"checkedAt\":null,\"contents\":{\"dean_name\":\"<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>\",\"sdg_focus\":\"(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Ci"
+}

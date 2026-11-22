@@ -1,0 +1,824 @@
+{
+  "proposalId": "prop_578c120f261b9a17581ccab4",
+  "syllabusId": "cmws3nac900033wse4p5q2yqk",
+  "actorId": "usr_qa_instructor",
+  "requestId": "L4-sdgfix-1795368135944-7m6ldn",
+  "baseUpdatedAt": "2026-11-22T17:17:03.342Z",
+  "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "c6562e348c7f5407",
+  "contextHash": "e2d127bbec6925c0",
+  "promptVersion": "2.0",
+  "contractVersion": 3,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REFINE",
+      "targetSection": "course_outcomes",
+      "authorization": {
+        "mode": "document_operations",
+        "targetSection": "course_outcomes",
+        "definition": {
+          "name": "course_outcomes",
+          "label": "Course Outcomes",
+          "fields": [
+            {
+              "name": "course_outcome",
+              "label": "Course Outcomes",
+              "locked": false,
+              "binding": "course_outcomes",
+              "semantic": {
+                "id": "6c563ab1-018d-4283-bcc1-0810a9bdec3f",
+                "role": "course_outcome",
+                "confirmed": true
+              },
+              "cellIndex": 1,
+              "valueSource": "user"
+            },
+            {
+              "name": "course_indicator",
+              "label": "Course Indicators",
+              "locked": false,
+              "binding": "outcome_indicator",
+              "semantic": {
+                "id": "5d63c641-e358-4076-8d6a-c7c82383f563",
+                "role": "outcome_indicator",
+                "confirmed": true
+              },
+              "cellIndex": 3,
+              "valueSource": "user"
+            }
+          ],
+          "locked": false,
+          "source": {
+            "rowSpan": 12,
+            "groupLabel": "Course Outcomes",
+            "sectionTitle": "II. CONSTRUCTIVE ALIGNMENT MATRIX",
+            "tableBlockId": "tbl_2",
+            "templateRowIndex": 12
+          },
+          "binding": "course_outcomes",
+          "maxRows": 40,
+          "minRows": 1,
+          "aiConfig": {
+            "enabled": true
+          },
+          "semantic": {
+            "id": "3d6fef8d-6895-4b70-bfb1-7346feafe773",
+            "role": "course_outcomes",
+            "confirmed": true
+          },
+          "removable": false,
+          "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+              12,
+              13
+            ]
+          },
+          "exampleRows": [
+            {
+              "course_outcome": "CO1. Apply appropriate IT standards and best practices in the design and development of the capstone project",
+              "course_indicator": "CI 1: System design follows specific software engineering principles, coding standards, and documentation guidelines. "
+            },
+            {
+              "course_outcome": "CO2. Analyze a real-world problem and formulate detailed system requirements aligned with user and community needs.",
+              "course_indicator": "CI 2: Refined problem analysis and system requirements validated by stakeholder feedback; objectives are 100% SMART. "
+            },
+            {
+              "course_outcome": "CO3. Gather and interpret user requirements to inform system design, development, and testing.",
+              "course_indicator": "CI 3: Finalized requirements, architecture, and database designs demonstrate direct alignment with stakeholder needs. "
+            },
+            {
+              "course_outcome": "CO4. Design and implement a functional IT-based solution, and evaluate its effectiveness in addressing identified problems.",
+              "course_indicator": "CI 4: Delivery of all major modules and features defined in the system diagram; system is functional and largely free of bugs. "
+            },
+            {
+              "course_outcome": "CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.",
+              "course_indicator": "CI 5: System integration, usability, and reliability demonstrated in a live or simulated environment with client validation. "
+            },
+            {
+              "course_outcome": "CO6. Utilize modern development tools, platforms, and techniques in the implementation and testing of the capstone system.",
+              "course_indicator": "CI 6: Documented use of specific frameworks, version control, and modern software tools in Chapter 3 and 4 of the manuscript."
+            },
+            {
+              "course_outcome": "CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.",
+              "course_indicator": "CI 7: Equitable task distribution and active, coordinated participation during oral presentations and defenses. "
+            },
+            {
+              "course_outcome": "CO8. Develop and maintain a comprehensive project plan including timelines, roles, deliverables, and risk management. ",
+              "course_indicator": "CI 8: Presentation of updated project management plans including task assignments and risk mitigation strategies. "
+            },
+            {
+              "course_outcome": "CO9. Present project outputs clearly and logically in both oral defenses and written documentation, tailored to technical and non-technical audiences.",
+              "course_indicator": "CI 9: Professional manuscript formatting (ACM style) and confident delivery during oral examinations. "
+            },
+            {
+              "course_outcome": "CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on stakeholders.",
+              "course_indicator": "CI 10: Documented significance, community benefits, and sustainability of the system for intended users. "
+            },
+            {
+              "course_outcome": "CO11. Demonstrate awareness of ethical, legal, and social considerations in the development and proposed use of the system.",
+              "course_indicator": "CI 11: Discussion of compliance with IP rights, Data Privacy Act, and cybersecurity practices during the defense. "
+            },
+            {
+              "course_outcome": "CO12: Demonstrate initiative and independence in learning new tools or knowledge necessary for completing the capstone project.",
+              "course_indicator": "CI 12: Competence in resolving &quot;planted bugs&quot; and independence in acquiring necessary technical skills for completion. "
+            }
+          ],
+          "valueSource": "user",
+          "topicSdgFieldId": null,
+          "protectedColIndices": [
+            0,
+            2
+          ]
+        },
+        "operations": [
+          {
+            "kind": "replace_text",
+            "targetId": "target_492f052e43b7714b844cabac671b308f",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO1. Apply appropriate IT standards and best practices in designing and developing the capstone project.' Keep the 'CO1.' code and preserve the original meaning.",
+            "id": "op_69155c12-cc9b-48dd-b368-caa42915f2b5",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_0a93432ed55c7925986884fcf9b416e8",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO2. Analyze a real-world problem and formulate detailed system requirements that align with user and community needs.' Keep the 'CO2.' code and preserve the original meaning.",
+            "id": "op_598f603f-fcac-435d-8af2-0f7e4269ea66",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_e93e4ab05b76636226a46ce47e96e272",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO3. Gather and interpret user requirements to inform system design, development, and testing.' Keep the 'CO3.' code and preserve the original meaning.",
+            "id": "op_31625aeb-1db5-4f39-9feb-c99cac8620b5",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_425116878d231f83b38c17903c17bb9d",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO4. Design and implement a functional IT-based solution and evaluate its effectiveness in addressing the identified problems.' Keep the 'CO4.' code and preserve the original meaning.",
+            "id": "op_b86aac72-67be-43be-8bd3-8143af90a756",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_fa043c2c1f9e63e0ccdd43bc6d315172",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.' Keep the 'CO5.' code and preserve the original meaning.",
+            "id": "op_c43a1c9e-01bb-42b5-9d4b-63d681f7414d",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_537e780b181a6af123c6e7660e57d8ef",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO6. Use modern development tools, platforms, and techniques to implement and test the capstone system.' Keep the 'CO6.' code and preserve the original meaning.",
+            "id": "op_4c1b5aff-ff6e-4459-a618-7602c352d4c3",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_a59050b3984ac47a87902b296e89974a",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.' Keep the 'CO7.' code and preserve the original meaning.",
+            "id": "op_a652b3ad-0879-4bc6-a102-db6eae2b570f",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_a28640987cef305b635fcd2571060299",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO8. Develop and maintain a comprehensive project plan that includes timelines, roles, deliverables, and risk management.' Keep the 'CO8.' code and preserve the original meaning.",
+            "id": "op_28afbf07-b97b-41c7-ab3a-a0a79625a5e7",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_9c8395675a8a26d792a5a62426a69007",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO9. Present project outputs clearly and logically in oral defenses and written documentation, tailored to both technical and non-technical audiences.' Keep the 'CO9.' code and preserve the original meaning.",
+            "id": "op_315a3e07-4784-44be-9c90-f895702c003c",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_030b6ee6de3775de03f58967862cbb96",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on its stakeholders.' Keep the 'CO10.' code and preserve the original meaning.",
+            "id": "op_99bdfc53-e095-42db-bb5a-bb1dd04dd6d7",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_4e22a5218e7336be684423d50f83a24a",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO11. Demonstrate awareness of the ethical, legal, and social considerations in developing and proposing the use of the system.' Keep the 'CO11.' code and preserve the original meaning.",
+            "id": "op_cdb54fdc-35f9-48ec-8a28-766228d536db",
+            "dependsOn": []
+          },
+          {
+            "kind": "replace_text",
+            "targetId": "target_09b7799a2cd76bed60c9ef97727e45f5",
+            "selectionIds": [],
+            "anchorId": null,
+            "position": "end",
+            "findText": null,
+            "mark": null,
+            "listType": null,
+            "count": 1,
+            "instruction": "Replace the entire block with: 'CO12. Demonstrate initiative and independence in learning the new tools or knowledge needed to complete the capstone project.' Keep the 'CO12.' code and preserve the original meaning.",
+            "id": "op_e57c6a04-f676-4cef-8c68-6f06be94a53e",
+            "dependsOn": []
+          }
+        ],
+        "constraints": {
+          "termWeeks": 19
+        }
+      },
+      "changes": {
+        "values": [
+          {
+            "operationId": "op_69155c12-cc9b-48dd-b368-caa42915f2b5",
+            "value": {
+              "text": "CO1. Apply appropriate IT standards and best practices in designing and developing the capstone project.",
+              "marks": [
+                {
+                  "findText": "CO1.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_598f603f-fcac-435d-8af2-0f7e4269ea66",
+            "value": {
+              "text": "CO2. Analyze a real-world problem and formulate detailed system requirements that align with user and community needs.",
+              "marks": [
+                {
+                  "findText": "CO2.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_31625aeb-1db5-4f39-9feb-c99cac8620b5",
+            "value": {
+              "text": "CO3. Gather and interpret user requirements to inform system design, development, and testing.",
+              "marks": [
+                {
+                  "findText": "CO3.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_b86aac72-67be-43be-8bd3-8143af90a756",
+            "value": {
+              "text": "CO4. Design and implement a functional IT-based solution and evaluate its effectiveness in addressing the identified problems.",
+              "marks": [
+                {
+                  "findText": "CO4.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_c43a1c9e-01bb-42b5-9d4b-63d681f7414d",
+            "value": {
+              "text": "CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.",
+              "marks": [
+                {
+                  "findText": "CO5.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_4c1b5aff-ff6e-4459-a618-7602c352d4c3",
+            "value": {
+              "text": "CO6. Use modern development tools, platforms, and techniques to implement and test the capstone system.",
+              "marks": [
+                {
+                  "findText": "CO6.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_a652b3ad-0879-4bc6-a102-db6eae2b570f",
+            "value": {
+              "text": "CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.",
+              "marks": [
+                {
+                  "findText": "CO7.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_28afbf07-b97b-41c7-ab3a-a0a79625a5e7",
+            "value": {
+              "text": "CO8. Develop and maintain a comprehensive project plan that includes timelines, roles, deliverables, and risk management.",
+              "marks": [
+                {
+                  "findText": "CO8.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_315a3e07-4784-44be-9c90-f895702c003c",
+            "value": {
+              "text": "CO9. Present project outputs clearly and logically in oral defenses and written documentation, tailored to both technical and non-technical audiences.",
+              "marks": [
+                {
+                  "findText": "CO9.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_99bdfc53-e095-42db-bb5a-bb1dd04dd6d7",
+            "value": {
+              "text": "CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on its stakeholders.",
+              "marks": [
+                {
+                  "findText": "CO10.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_cdb54fdc-35f9-48ec-8a28-766228d536db",
+            "value": {
+              "text": "CO11. Demonstrate awareness of the ethical, legal, and social considerations in developing and proposing the use of the system.",
+              "marks": [
+                {
+                  "findText": "CO11.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          },
+          {
+            "operationId": "op_e57c6a04-f676-4cef-8c68-6f06be94a53e",
+            "value": {
+              "text": "CO12. Demonstrate initiative and independence in learning the new tools or knowledge needed to complete the capstone project.",
+              "marks": [
+                {
+                  "findText": "CO12.",
+                  "mark": "bold"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "operations": [
+          {
+            "id": "op_69155c12-cc9b-48dd-b368-caa42915f2b5",
+            "kind": "replace_text",
+            "targetId": "target_492f052e43b7714b844cabac671b308f",
+            "instruction": "Replace the entire block with: 'CO1. Apply appropriate IT standards and best practices in designing and developing the capstone project.' Keep the 'CO1.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_69155c12-cc9b-48dd-b368-caa42915f2b5",
+              "before": {
+                "rowId": "target_ac504f2b406fc910224dee6aa4c5d933",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_ac504f2b406fc910224dee6aa4c5d933",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_598f603f-fcac-435d-8af2-0f7e4269ea66",
+            "kind": "replace_text",
+            "targetId": "target_0a93432ed55c7925986884fcf9b416e8",
+            "instruction": "Replace the entire block with: 'CO2. Analyze a real-world problem and formulate detailed system requirements that align with user and community needs.' Keep the 'CO2.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_598f603f-fcac-435d-8af2-0f7e4269ea66",
+              "before": {
+                "rowId": "target_2ad42462efcb8842f7bf3cf018a60132",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_2ad42462efcb8842f7bf3cf018a60132",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_31625aeb-1db5-4f39-9feb-c99cac8620b5",
+            "kind": "replace_text",
+            "targetId": "target_e93e4ab05b76636226a46ce47e96e272",
+            "instruction": "Replace the entire block with: 'CO3. Gather and interpret user requirements to inform system design, development, and testing.' Keep the 'CO3.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_31625aeb-1db5-4f39-9feb-c99cac8620b5",
+              "before": {
+                "rowId": "target_6bd57439106a1257038975138b326aa6",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_6bd57439106a1257038975138b326aa6",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_b86aac72-67be-43be-8bd3-8143af90a756",
+            "kind": "replace_text",
+            "targetId": "target_425116878d231f83b38c17903c17bb9d",
+            "instruction": "Replace the entire block with: 'CO4. Design and implement a functional IT-based solution and evaluate its effectiveness in addressing the identified problems.' Keep the 'CO4.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_b86aac72-67be-43be-8bd3-8143af90a756",
+              "before": {
+                "rowId": "target_70ab17c91e768d21c0bdea33d90f2e9f",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_70ab17c91e768d21c0bdea33d90f2e9f",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_c43a1c9e-01bb-42b5-9d4b-63d681f7414d",
+            "kind": "replace_text",
+            "targetId": "target_fa043c2c1f9e63e0ccdd43bc6d315172",
+            "instruction": "Replace the entire block with: 'CO5. Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.' Keep the 'CO5.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_c43a1c9e-01bb-42b5-9d4b-63d681f7414d",
+              "before": {
+                "rowId": "target_60330c7fcddb46fdbdb5628084d1cec4",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_60330c7fcddb46fdbdb5628084d1cec4",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_4c1b5aff-ff6e-4459-a618-7602c352d4c3",
+            "kind": "replace_text",
+            "targetId": "target_537e780b181a6af123c6e7660e57d8ef",
+            "instruction": "Replace the entire block with: 'CO6. Use modern development tools, platforms, and techniques to implement and test the capstone system.' Keep the 'CO6.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_4c1b5aff-ff6e-4459-a618-7602c352d4c3",
+              "before": {
+                "rowId": "target_8a27b44e42e3f05e52f6b88e8da86974",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_8a27b44e42e3f05e52f6b88e8da86974",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_a652b3ad-0879-4bc6-a102-db6eae2b570f",
+            "kind": "replace_text",
+            "targetId": "target_a59050b3984ac47a87902b296e89974a",
+            "instruction": "Replace the entire block with: 'CO7. Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.' Keep the 'CO7.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_a652b3ad-0879-4bc6-a102-db6eae2b570f",
+              "before": {
+                "rowId": "target_ead2535cd736fcecaaeabb16f43bcbbd",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_ead2535cd736fcecaaeabb16f43bcbbd",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_28afbf07-b97b-41c7-ab3a-a0a79625a5e7",
+            "kind": "replace_text",
+            "targetId": "target_a28640987cef305b635fcd2571060299",
+            "instruction": "Replace the entire block with: 'CO8. Develop and maintain a comprehensive project plan that includes timelines, roles, deliverables, and risk management.' Keep the 'CO8.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_28afbf07-b97b-41c7-ab3a-a0a79625a5e7",
+              "before": {
+                "rowId": "target_fdb883a7cf984fc5b7ede9dabfa8e740",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_fdb883a7cf984fc5b7ede9dabfa8e740",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_315a3e07-4784-44be-9c90-f895702c003c",
+            "kind": "replace_text",
+            "targetId": "target_9c8395675a8a26d792a5a62426a69007",
+            "instruction": "Replace the entire block with: 'CO9. Present project outputs clearly and logically in oral defenses and written documentation, tailored to both technical and non-technical audiences.' Keep the 'CO9.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_315a3e07-4784-44be-9c90-f895702c003c",
+              "before": {
+                "rowId": "target_91e8fbc0f92314a6c176cc0de24226a2",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_91e8fbc0f92314a6c176cc0de24226a2",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_99bdfc53-e095-42db-bb5a-bb1dd04dd6d7",
+            "kind": "replace_text",
+            "targetId": "target_030b6ee6de3775de03f58967862cbb96",
+            "instruction": "Replace the entire block with: 'CO10. Analyze and reflect on the societal relevance and impact of the capstone solution on its stakeholders.' Keep the 'CO10.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_99bdfc53-e095-42db-bb5a-bb1dd04dd6d7",
+              "before": {
+                "rowId": "target_ce0bb274a218880b7b2e941562116e6f",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_ce0bb274a218880b7b2e941562116e6f",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_cdb54fdc-35f9-48ec-8a28-766228d536db",
+            "kind": "replace_text",
+            "targetId": "target_4e22a5218e7336be684423d50f83a24a",
+            "instruction": "Replace the entire block with: 'CO11. Demonstrate awareness of the ethical, legal, and social considerations in developing and proposing the use of the system.' Keep the 'CO11.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_cdb54fdc-35f9-48ec-8a28-766228d536db",
+              "before": {
+                "rowId": "target_26a3916c5f81a7c8db0bca6fd4b2777d",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_26a3916c5f81a7c8db0bca6fd4b2777d",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "id": "op_e57c6a04-f676-4cef-8c68-6f06be94a53e",
+            "kind": "replace_text",
+            "targetId": "target_09b7799a2cd76bed60c9ef97727e45f5",
+            "instruction": "Replace the entire block with: 'CO12. Demonstrate initiative and independence in learning the new tools or knowledge needed to complete the capstone project.' Keep the 'CO12.' code and preserve the original meaning.",
+            "dependsOn": [],
+            "location": {
+              "id": "op_e57c6a04-f676-4cef-8c68-6f06be94a53e",
+              "before": {
+                "rowId": "target_018584b4abac0292f47bf461363702bc",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              },
+              "after": {
+                "rowId": "target_018584b4abac0292f47bf461363702bc",
+                "field": "course_outcome",
+                "path": [
+                  0
+                ]
+              }
+            }
+          }
+        ],
+        "inputHash": "dfe8ad90e2d86db6",
+        "sdgMappings": []
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "335544e7a215f6c8",
+        "dependencyHashes": {
+          "course_title": "98957854300de1f2",
+          "semester_academic_year": "5e52f76c2fe84ca7",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4a73274862cd6212",
+          "course_title_2": "81699c47269b3bfe",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "98089e6d36f78e97",
+          "contact_hours_lab": "98089e6d36f78e97",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "e4008c1f3f82dff2",
+          "grading_computation": "ea1de38acb2451bf",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "ad7f924c61701c80",
+          "course_outline": "941cec6b74cca42d",
+          "course_requirements": "61eddf26c807b548",
+          "grading_system": "dd23f142c6d04818",
+          "learning_plan": "8febed623afa13a1",
+          "_courseSdgIds": "082f28849bdd940c"
+        }
+      },
+      "constraints": {
+        "termWeeks": 19
+      },
+      "contractVersion": 3
+    }
+  ],
+  "expiresAt": "2026-11-22T17:52:30.197Z",
+  "createdAt": "2026-11-22T17:22:30.197Z",
+  "status": "PROPOSED",
+  "validationErrors": []
+}

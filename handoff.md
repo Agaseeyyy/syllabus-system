@@ -918,3 +918,54 @@ Job/proposal ids, payloads, poll logs, terminal JSON and the source-draft hash
 comparison (contents/updatedAt/standardsRevision/status all identical before and
 after) are in `test-records/auto-mode-fix/`. One discarded L1 calibration run
 initially carried a stale `includeKeys`; the reported L1 uses a true Auto payload.
+
+## §86 — SDG pipeline fix — structured IDs, HTML preservation, week/linked guards (2026-11-23)
+
+Base HEAD `d0a30862`. Single revertible code commit
+`244f9e236ae58f67bac079fcab568f5b0fe9db34` (rollback = `git revert 244f9e23`).
+Artifacts: `test-records/sdg-pipeline-fix/`. Clone of source draft
+`cmwryejfv000190sew6arcwh3` → `cmws3nac900033wse4p5q2yqk`, DB
+`syllabus_catalog_prod_clone_20261103`, backend :5000 / frontend :3000.
+No applies; source draft byte-identical before/after (md5
+`5311f6c1b862641eb1a10ad534234ad4`). No `ai_config`, migration, DB/config or
+history change; no frontend or shared-schema change.
+
+### Problem / fix
+
+The bounded operation path had no SDG value contract: the planner/value prompts
+never mentioned SDGs, `ReplacementTextSchema` could only carry text/marks, and
+the mapper detects explicit annotations rather than topic relevance. A plain
+topic edit therefore produced `ids: []`, and whole-cell replacement flattened
+rich HTML. Independently, `weekSpanFrom()` parsed DOCX split spans into fake
+"Week 1" rows, so an SDG-only plan edit produced an advisory false linked card.
+
+The fix extends the replacement value with optional `sdgIds`, teaches both the
+planner and value stage that an SDG-only request is a metadata-only
+`replace_text` (never new SDG prose), writes `row._sdgIds` in the executor and
+renders the footer through the structured mapping path. Whole-cell replacement
+skips text-equivalent re-emissions and keeps wrappers on genuine rewords. A
+generic plan/result vacuity guard repairs once then ends as neutral
+`ALREADY_SATISFIED` instead of `done` with an empty proposal. `weekSpanFrom`
+joins inline spans; changed-set detection ignores `_` metadata and a week label
+with an agreeing pair is suppressed. No SDG-specific validator was added.
+
+### Tests / gates
+
+New `backend/tests/ai-sdg-pipeline-fix.test.js`: 11/11 pass. Focused existing
+suites 121/121 and week suites 72/72 pass. FULL backend `npm test`: 38 failures
+= the `retest-r12/final2-failures.txt` baseline, **zero new / zero missing**.
+Backend eslint on all changed files exit 0. Frontend tsc/vitest not applicable
+(no frontend or shared/schema/types touched).
+
+### Live proof (clone only, ≤8 submissions, no applies)
+
+L1 full/auto + exact SDG prompt → `done`, `prop_343ef7dc9576475015e60ecb`,
+8× `replace_text`, `_sdgIds=["SDG4","SDG9","SDG11"]` on all 8 instructional rows,
+footer rendered, original HTML a byte-exact prefix, **0 linked cards**, 0 warnings.
+L2 selected plan reword → rich HTML preserved, 0 cards. L3 reference note →
+citation unchanged. L4 course outcomes → 12 multi-ops unchanged. L5 bulk
+regenerate → 10/10 rows, 0 blanked core cells. L6 full/auto → provider
+`finishReason=length` output-cap failure in the untouched full-generation path
+(documented caveat). Full ids, payloads, verbatim values/footer and row diffs in
+`test-records/sdg-pipeline-fix/REPORT.md`. The first L1 exposed a planner gap
+(`insert_text` + SDG prose); the planner rule above was added and L1 re-run.

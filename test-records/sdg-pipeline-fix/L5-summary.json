@@ -1,0 +1,72 @@
+{
+  "label": "L5",
+  "expect": "rows/fields preserved",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "segment",
+    "auto": false,
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "Regenerate the Learning Plan.",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L5-sdgfix-1795368217633-tzwzbr",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "71ea529f5a75f0cc4d41aeaa",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_3161b0c00183e7f243460eed",
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REGENERATE",
+      "operations": [],
+      "sdgMappings": []
+    }
+  ],
+  "linkedUpdates": [],
+  "warnings": [],
+  "rowDiff": {
+    "beforeRows": 10,
+    "afterRows": 10,
+    "blankedPopulatedCoreCells": 0
+  }
+}
