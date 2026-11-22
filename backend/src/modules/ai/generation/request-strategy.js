@@ -311,6 +311,42 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
   return { basis: "week_ambiguous", keys: candidates.map(candidate => candidate.key), ambiguous: true, candidates };
 }
 
+// §80/M8 — a deterministic, section-level rewrite verb is a routing fact, not
+// a classifier guess. "Regenerate the Learning Plan." was occasionally
+// classified as `action: edit` / `strategy: operations`, which routed the whole
+// section to the bounded engine and produced a 44-op REFINE instead of one bulk
+// REGENERATE. The instructor's own verb plus ONE named section outrank that
+// guess; the scope guards above still own WHICH section is opened.
+//
+// The rule deliberately does NOT fire for a negated verb ("do not rewrite"),
+// a week-only or classifier-only target, a multi-section instruction (both
+// sections keep the classifier's single route), or a bounded field edit
+// (named week/column, reference action, fill, row/column shape change) — those
+// stay with the operations engine and §72/§73 week pinning.
+const EXPLICIT_REGENERATE_VERB = /\b(?:regenerate|rewrite|redo)\b/i;
+const NEGATED_REGENERATE_VERB = /\b(?:not|never|don't|dont|without|avoid|no)\b[^.;]{0,24}\b(?:regenerate|rewrite|redo)\b/i;
+
+function isExplicitSectionRegenerate({ instruction, binding, facts, sections, effectiveKeys, fillFieldKeys, scopedRowIndices, raw, fillMissingRequested, referenceActions }) {
+  const text = String(instruction ?? "");
+  if (!EXPLICIT_REGENERATE_VERB.test(text) || NEGATED_REGENERATE_VERB.test(text)) return false;
+  if (binding.basis !== "named_section" || binding.keys.length !== 1 || effectiveKeys.size !== 1) return false;
+  // Count every prose-named section, not just the fact patterns: a compound
+  // "regenerate the learning plan and the course outcomes" names two and must
+  // stay with the classifier instead of half-forcing a route.
+  const proseNamed = unique([
+    ...(facts?.namedSections ?? []),
+    ...sections.filter(section => instructionNamesSection(instruction, section)).map(section => section.key),
+  ]);
+  if (proseNamed.length !== 1 || !effectiveKeys.has(proseNamed[0])) return false;
+  if ((facts?.targetWeeks ?? []).length > 0) return false;
+  if (Object.keys(fillFieldKeys ?? {}).length > 0) return false;
+  if (Object.keys(scopedRowIndices ?? {}).length > 0) return false;
+  if ((referenceActions ?? []).length > 0) return false;
+  if (fillMissingRequested) return false;
+  if (raw?.action === "structural" && ["rows", "columns"].includes(raw?.structuralScope)) return false;
+  return true;
+}
+
 // Everything the request wants done to one section, derived from the resolved
 // facets and the template's own declarations — never from which engine the
 // routing happens to pick. Both consumers below read this, so the fill plan and
@@ -858,6 +894,15 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   } else if (anyPopulated) {
     strategy = "operations";
   } else {
+    strategy = "regenerate_sections";
+  }
+
+  // §80/M8 — the instructor's explicit "regenerate/rewrite/redo <one section>"
+  // wins over a classifier that called the same request a bounded edit. This is
+  // re-derived from the instruction on every applyStrategyPolicy() call, so it
+  // also survives the scope verifier's corrected-classification path and the
+  // regex fallback when classification is unavailable.
+  if (isExplicitSectionRegenerate({ instruction, binding, facts, sections, effectiveKeys, fillFieldKeys, scopedRowIndices, raw, fillMissingRequested, referenceActions })) {
     strategy = "regenerate_sections";
   }
 
