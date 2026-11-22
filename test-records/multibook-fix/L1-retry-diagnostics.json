@@ -1,0 +1,56 @@
+{
+  "label": "L1",
+  "expect": "2 citations + clarification for Requirements engineering",
+  "jobId": "5bb6a41b1a7e989282d4940a",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "exclusiveBooks": true,
+  "clarification": {
+    "kind": null,
+    "reason": null,
+    "selectionSource": null,
+    "noInstructorSelection": null,
+    "bookIds": [],
+    "supportedBookIds": [],
+    "titles": [],
+    "options": [],
+    "lines": []
+  },
+  "clarificationPrompt": null,
+  "proposalRequiresClarification": false,
+  "citationRequest": null,
+  "referenceEvidence": [],
+  "citedBooks": [],
+  "week67": {
+    "time_frame": "Weeks 6-7",
+    "before": "",
+    "after": "",
+    "changed": false
+  },
+  "weekGapDiagnostics": null,
+  "events": [
+    {
+      "at": "2026-11-22T08:33:34.786Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T08:33:40.557Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T08:33:51.161Z",
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: The current output already cites Researching information systems and computing, Case studies in needs assessment — keep them verbatim and ADD the missing selected book(s): Requirements engineering for software and systems using the supplied verifi"
+    },
+    {
+      "at": "2026-11-22T08:34:06.729Z",
+      "type": "failed",
+      "message": "Weeks 6-7 (row 4): No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)"
+    }
+  ]
+}

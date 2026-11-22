@@ -611,3 +611,77 @@ At deploy time, feature worktree = parent local `main` = `Agaseeyyy/main` =
 200, frontend 200. No `ai_config`, no migrations, no history rewrite, no force
 push. Verbatim evidence: `test-records/route-retry-fix/DEPLOY-VERIFY.md`.
 This docs-only artifact commit is a strict fast-forward on the same line.
+
+## §81 — multi-book partial success (2026-11-22)
+
+Base HEAD `477b0f99`. Artifacts: `test-records/multibook-fix/`. Clone fixture
+`cmwr92abv00017useulr8rafz`, DB `syllabus_catalog_prod_clone_20261103`,
+backend :5000 / frontend :3000. No applies; source draft read-only; no
+`ai_config`, template, migration or history rewrite.
+
+### Root cause / diff
+
+O4 (`test-records/oates-live-2026-11-22/O4-*`, job
+`27a892e1c42460063cdca44a`) selected Oates + Case Studies + Requirements
+Engineering for `learning_plan`, exclusive. The model emitted Oates + Case
+Studies and omitted Requirements Engineering; repair still omitted it, so the
+finalizer at `operation-run.js:516` threw `INVALID_GENERATION` with **0
+operations** and no proposal ("Your saved content has not changed"). Two
+verified, policy-eligible citations were discarded with the one missing book.
+
+- `backend/src/modules/ai/generation/operation-run.js` — split emitted value
+  text from the saved cell (`referenceProposedText`). On repair exhaustion,
+  with at least one emitted selected book new to the cell and some selected
+  books still missing, build the **existing** `unsupported_selection` question
+  (`bookIds`/`titles` = missing only, `supportedBookIds` = present,
+  `reason: requested_addition_count_unmet`, fixed options,
+  `selectionSource: "instructor"`), persist it on group metadata, emit
+  `partial_fulfillment`, and continue into the normal apply/validate path so
+  the added citations are committed verbatim. Return `selectionShortfall`.
+  Zero additions keep the original terminal message byte-for-byte.
+- `backend/src/modules/ai/ai.service.js` — consume `selectionShortfall`, prefer
+  its question for `proposal.clarification`, and post-validation set
+  `requiresClarification: true` plus the engine's honest prompt
+  (`Added X; these selected books could not be added: Y. Choose what to do.`)
+  when a reviewable subset exists. The zero-match / empty-change-set path is
+  untouched.
+- `backend/tests/ai-multibook-partial-success.test.js` (new) — 4 tests.
+
+Judge/evidence rules, exclusivity, duplicate and identity gates, quotas, the
+single-book `include_anyway` flow and the full/chunked path are unchanged.
+
+### Tests / gates
+
+- New unit file **4/4**: 3 selected / 2 added / 1 missing → 2 verbatim
+  citations + missing-only card; 3/3 → normal; 0/3 → unchanged
+  `INVALID_GENERATION`; pre-existing + duplicate + unsupported mix → no
+  duplicate citations and only the missing book in the card.
+- Focused 14-suite run: **231 tests, 229 pass, 2 fail** — both verbatim R12
+  baseline names; **zero new / zero missing**.
+- FULL backend (`npm test`): **1847 tests, 1802 pass, 38 fail, 7 skipped**;
+  failure-name diff vs `test-records/retest-r12/final2-failures.txt`
+  **zero new / zero missing (38 = 38)**.
+- Backend eslint on the three changed files: **clean, exit 0**.
+
+### Live proof (clone only, 5 submissions, ≤5 budget)
+
+| Run | Job / Proposal | Result |
+|---|---|---|
+| L1 (3 books) | `a646c6a4e98f84fb9bb45752` / `prop_a1031c02c867907f019dc350` | `done`, 0 ops; evidence gate accepted Case Studies, carried Reqs + Oates as `unsupported_selection`. Repair emitted all 3, so the new branch was not entered. |
+| L1-retry | `5bb6a41b1a7e989282d4940a` / — | transient provider transport drop (`other side closed`), no verdict. |
+| L2 (Oates + Case Studies) | `a99cfb97054fd9ada75ff3a4` / `prop_38c95ce45853a145a286064d` | `done`, 0 ops; Case Studies supported, Oates in the card (unchanged judge verdict). |
+| L3 (Reqs only) | `f48157170a35d70f737ae031` / `prop_b5a30d7ebafe021de789497b` | `done`, 0 ops, `unsupported_selection` for Reqs, cell unchanged — honest refusal preserved. |
+| L4 (Case Studies only) | `e2f3384778affdea35326c16` / `prop_e1b737e43ed558b7ec0dc665` | `done`, **1 verified op**, Week 6–7 references written, no clarification. |
+
+All proposals `PROPOSED`; no apply. Clone/source `updatedAt` identical before
+and after (`snapshot-before.json` / `snapshot-after.json`).
+
+**Honest caveat:** no live run reproduced the O4 shape (2 emitted / 1 missing
+after repair) within the 5-run budget, so the new branch is proven by the
+deterministic unit test, not by a live terminal poll. L1/L2 are honest
+evidence-gate outcomes on a different model trajectory, not pipeline failures;
+the fix deliberately does not change which books the judge supports.
+
+### Deploy + git invariant
+
+_PENDING_DEPLOY_

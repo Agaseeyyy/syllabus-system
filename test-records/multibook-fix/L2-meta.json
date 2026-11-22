@@ -1,0 +1,64 @@
+{
+  "label": "L2",
+  "expect": "2 citations, no clarification",
+  "requestId": "L2-1795350836251-ms584o",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "exclusiveBooks": true,
+  "submitStatus": 202,
+  "jobId": "a99cfb97054fd9ada75ff3a4",
+  "proposalId": "prop_38c95ce45853a145a286064d",
+  "proposalStatus": "PROPOSED",
+  "terminal": "done",
+  "reasonCode": null,
+  "requiresClarification": true,
+  "clarificationKind": "unsupported_selection",
+  "clarificationPrompt": "1 selected book(s) could not be supported and no reviewable change was produced. Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.",
+  "startedAt": "2026-11-22T12:33:56.253Z",
+  "endedAt": "2026-11-22T12:34:32.378Z",
+  "durationMs": 36125,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "changesShape": "object",
+      "operations": 0,
+      "metadataKeys": [
+        "citationRequest",
+        "referenceEvidence",
+        "contextReadKeys",
+        "operations",
+        "referenceMapping",
+        "referenceReview",
+        "clarification",
+        "inputHash",
+        "sdgMappings"
+      ]
+    }
+  ],
+  "groupsCount": 1,
+  "operationsCount": 0,
+  "citedBookIds": [
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmu1l8hb902zuf18kkqey5d7g"
+  ],
+  "citedTitles": [
+    "Case studies in needs assessment",
+    "Researching information systems and computing"
+  ],
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values.",
+    "operation_ready: 1 operation(s) validated in Learning Plan.",
+    "grounding_gap: Bibliography constraints need review: total_limit_exceeded. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 18989ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery re",
+    "citation_plan: Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 3 evidence pair(s). Assessment calls: 4/32; elapsed 19s/240s.",
+    "partial_fulfillment: Weeks 6-7 (row 4): 2 citations were requested and 1 was matched to supported evidence. The supported citation is proposed; the remaining 1 selected book is carried as a question.",
+    "clarification: 1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal.",
+    "done: Draft completed."
+  ]
+}

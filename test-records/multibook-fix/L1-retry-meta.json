@@ -1,0 +1,35 @@
+{
+  "label": "L1",
+  "expect": "2 citations + clarification for Requirements engineering",
+  "requestId": "L1-1795336414169-3b9bnk",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "exclusiveBooks": true,
+  "submitStatus": 202,
+  "jobId": "5bb6a41b1a7e989282d4940a",
+  "proposalId": null,
+  "proposalStatus": null,
+  "terminal": "failed",
+  "reasonCode": "INVALID_GENERATION",
+  "requiresClarification": false,
+  "clarificationKind": null,
+  "clarificationPrompt": "Weeks 6-7 (row 4): No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)",
+  "startedAt": "2026-11-22T08:33:34.173Z",
+  "endedAt": "2026-11-22T08:34:10.945Z",
+  "durationMs": 36772,
+  "groups": [],
+  "groupsCount": 0,
+  "operationsCount": 0,
+  "citedBookIds": [],
+  "citedTitles": [],
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values.",
+    "repair: Repairing values for the same authorized operations: The current output already cites Researching information systems and computing, Case studies in needs assessment — keep them verbatim and ADD the missing selected book",
+    "failed: Weeks 6-7 (row 4): No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)"
+  ]
+}

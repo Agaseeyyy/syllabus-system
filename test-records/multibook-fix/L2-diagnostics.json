@@ -1,0 +1,161 @@
+{
+  "label": "L2",
+  "expect": "2 citations, no clarification",
+  "jobId": "a99cfb97054fd9ada75ff3a4",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "exclusiveBooks": true,
+  "clarification": {
+    "kind": "unsupported_selection",
+    "reason": "requested_addition_count_unmet",
+    "selectionSource": "instructor",
+    "noInstructorSelection": null,
+    "bookIds": [
+      "cmu1l8hb902zuf18kkqey5d7g"
+    ],
+    "supportedBookIds": [
+      "cmu1poagp0c6lf18kcsys135p"
+    ],
+    "titles": {
+      "cmu1l8hb902zuf18kkqey5d7g": "Researching information systems and computing"
+    },
+    "options": [
+      "exclude",
+      "move_to_additional",
+      "include_anyway"
+    ],
+    "lines": [
+      "Oates, B. J. (2022). <em>Researching information systems and computing</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748"
+    ]
+  },
+  "clarificationPrompt": "1 selected book(s) could not be supported and no reviewable change was produced. Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.",
+  "proposalRequiresClarification": true,
+  "citationRequest": {
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "excludedBookIds": [],
+    "excludedTitles": [],
+    "yearFloor": null,
+    "requestedCount": null,
+    "countMode": null,
+    "generalReadingTitles": []
+  },
+  "referenceEvidence": [
+    {
+      "title": "Case studies in needs assessment",
+      "refId": "Bee7030096f9ca5bbbe95a2fcc7c91c5ae5241a53a54417e67aa613152d2c071a",
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "citation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.",
+      "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734",
+      "isKoha": true,
+      "year": 2020,
+      "operationId": "op_d1ca2ca4-4bba-4e3e-ad7e-1cf00b2648c7",
+      "sourceType": "catalog",
+      "renderedCitation": "Russ-Eft, D. F., & Sleezer, C. M. (2020). Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734"
+    },
+    {
+      "title": "Researching information systems and computing",
+      "refId": "B9375dab7cf5a10961b39a13134224f3982af0aaa03d1f867ce6c5dcdd61aee9e",
+      "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "citation": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+      "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748",
+      "isKoha": true,
+      "year": 2022,
+      "operationId": "op_d1ca2ca4-4bba-4e3e-ad7e-1cf00b2648c7",
+      "sourceType": "catalog",
+      "renderedCitation": "Oates, B. J. (2022). Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748"
+    }
+  ],
+  "citedBooks": [
+    {
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "title": "Case studies in needs assessment",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceType": "catalog",
+      "year": 2020,
+      "renderedCitation": "Russ-Eft, D. F., & Sleezer, C. M. (2020). Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734"
+    },
+    {
+      "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+      "title": "Researching information systems and computing",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceType": "catalog",
+      "year": 2022,
+      "renderedCitation": "Oates, B. J. (2022). Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748"
+    }
+  ],
+  "week67": {
+    "time_frame": "Weeks 6-7",
+    "before": "",
+    "after": "",
+    "changed": false
+  },
+  "weekGapDiagnostics": null,
+  "events": [
+    {
+      "at": "2026-11-22T12:33:56.761Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T12:33:59.571Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T12:34:06.008Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-22T12:34:27.432Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: total_limit_exceeded. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-22T12:34:27.432Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-22T12:34:27.432Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 18989ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-22T12:34:27.432Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 3 evidence pair(s). Assessment calls: 4/32; elapsed 19s/240s."
+    },
+    {
+      "at": "2026-11-22T12:34:27.433Z",
+      "type": "partial_fulfillment",
+      "message": "Weeks 6-7 (row 4): 2 citations were requested and 1 was matched to supported evidence. The supported citation is proposed; the remaining 1 selected book is carried as a question."
+    },
+    {
+      "at": "2026-11-22T12:34:27.435Z",
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-22T12:34:27.523Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}
