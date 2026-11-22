@@ -1,25 +1,30 @@
 "use strict";
 
-const { KOHA_TAG, KOHA_MIN_CITES, SUPP_MAX_CITES, REFERENCE_TOTAL_ENTRIES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS } = require("./constants");
+const { KOHA_TAG, KOHA_MIN_CITES, SUPP_MAX_CITES, REFERENCE_TOTAL_ENTRIES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK, WEEK_SCOPE_BASE_CITATION_LIMIT } = require("./constants");
 const { catalogCitationId, catalogCitationIds, canonicalCitation } = require("./citation-registry");
 const { extractCatalogLinkId, matchesFormattedCitation } = require("./citation-matching");
 const { composeCatalogCitation } = require("./catalog-format");
 
 // The effective total allowance for the registry being counted. Week scope
-// combines the bibliography with every weekly citation, so its floor is 30 (the
-// real BSCS syllabi cite 2-4 books per week); bibliography scope keeps the
-// 15-entry cap. The planner's total_limit_exceeded check MUST use this same
-// value, otherwise a combined registry is compared against a bibliography-only
-// base and a false positive is reported.
-function effectiveCitationLimit({ referenceLimit = REFERENCE_TOTAL_ENTRIES, weekScope = false } = {}) {
-  return weekScope ? Math.max(referenceLimit, 30) : Math.min(referenceLimit, REFERENCE_TOTAL_ENTRIES);
+// combines the bibliography with every weekly citation and the real BSCS
+// syllabi cite 2-4 books per week, so the allowance scales with the number of
+// week rows in the target section: max(referenceLimit, 30, weekRowCount * 3).
+// A 13-row plan allows 39, a 19-row term 57 — the old fixed 30 blocked a
+// legitimate late-week citation once ~30 bibliography entries were present.
+// Bibliography scope keeps the 15-entry cap. The planner's total_limit_exceeded
+// check MUST use this same value, otherwise a combined registry is compared
+// against a bibliography-only base and a false positive is reported.
+function effectiveCitationLimit({ referenceLimit = REFERENCE_TOTAL_ENTRIES, weekScope = false, weekRowCount = 0 } = {}) {
+  return weekScope
+    ? Math.max(referenceLimit, WEEK_SCOPE_BASE_CITATION_LIMIT, weekRowCount * MAX_SOURCES_PER_WEEK)
+    : Math.min(referenceLimit, REFERENCE_TOTAL_ENTRIES);
 }
 
 // A bounded set-cover heuristic over assessed edges, never a second semantic
 // judge. Each exchange protects all selected/cited identities and policy floors.
 function selectCitationSources(candidates, { bibliographyLines, bibliographyBooks, writableLines = bibliographyLines,
   protectedCitationIds = [], allowAdditions = true, referenceLimit = REFERENCE_TOTAL_ENTRIES, requiredBookIds = null, maxAdditions = null, bibliographyByLine = null, rebuildBibliography = false,
-  weekScope = false, maxSourcesPerWeek = 1 }) {
+  weekScope = false, maxSourcesPerWeek = 1, weekRowCount = 0 }) {
   const campus = book => book.sourceTags?.includes(KOHA_TAG) === true;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recent = book => Number(book?.publishYear) >= recentFloor;
@@ -52,7 +57,7 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       removals.push(line);
     }
   }
-  const limit = effectiveCitationLimit({ referenceLimit, weekScope });
+  const limit = effectiveCitationLimit({ referenceLimit, weekScope, weekRowCount });
   const maxSupplementary = weekScope ? 10 : SUPP_MAX_CITES;
   const key = edge => `${edge.rowIndex}:${edge.componentId}`;
   const aliases = book => [...catalogCitationIds(book), ...[book.isbn10, book.isbn13].filter(Boolean).map(isbn => `isbn:${isbn.replace(/[\s-]/g, "")}`), `book:${book.id}`];

@@ -12,7 +12,7 @@
 // evidence, policy) within the request, and every uncovered component is
 // reported as an explicit gap instead of being hidden behind a row anchor.
 
-const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS } = require("./constants");
+const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK } = require("./constants");
 const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
 const { createCitationAssessmentRun, MAX_CONCURRENT_CITATION_CALLS } = require("./citation-assessment-run");
@@ -42,11 +42,9 @@ const POLICY_VERSION = CITATION_POLICY_VERSION;
 // Ordinary discovery assesses one strongest excerpt from at most three books
 // per stage. Explicitly selected sources retain their corroboration contract.
 const CANDIDATE_SHORTLIST_SIZE = 3;
-// The real BSCS syllabi cite 2-4 full references inside each week's
-// References cell (ITA-315/IT-4113 samples), repeating core books across
-// weeks. Week scope therefore keeps up to three verified sources per week;
-// component scope stays one-per-component.
-const MAX_SOURCES_PER_WEEK = 3;
+// The per-week fan-out constant now lives in ./constants so the selector and
+// this planner share one source of truth. Week scope keeps up to three verified
+// sources per week; component scope stays one-per-component.
 const SELECTED_BOOK_EXCERPT_LIMIT = 2;
 // How many instructor-selected catalog books one request may pin as priority
 // context. Bounded because every one of them joins the retained pool and the
@@ -412,6 +410,14 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
+  // Number of week-bearing rows in the TARGET section, not the template's
+  // configured termWeeks. Every such row can hold up to MAX_SOURCES_PER_WEEK
+  // citations, so the selector's total cap and the total_limit_exceeded guard
+  // must scale from this count. Callers that plan a single trial row pass the
+  // full section count explicitly; otherwise `planRows` is the whole section,
+  // even when writableRowIndices narrows which rows this request may edit
+  // (e.g. an add to just weeks 6-7 in a 13-week plan).
+  const weekRowCount = options.weekRowCount ?? planRows.length;
   // A week fills when it holds the cap in week scope; every other scope fills
   // at the first verified source.
   const supportCapReached = item => weekScope
@@ -1414,6 +1420,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       firstRound.push(...ready.splice(0).map(item => assessNext(item).catch(error => { firstRoundError ??= error; })));
     } finally {
       await Promise.all(firstRound);
+      // Pre-existing barrier: throwing here intentionally overrides any in-flight
+      // error from the try block. Keep that behavior; silence the stylistic rule.
+      // eslint-disable-next-line no-unsafe-finally
       if (firstRoundError) throw firstRoundError;
     }
     // Round barriers keep fast/cache-hit components from consuming the allowance
@@ -1622,7 +1631,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         })()
       : options.selectedBooks?.map(book => book.id) ?? null,
     maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null,
-    weekScope, maxSourcesPerWeek: MAX_SOURCES_PER_WEEK });
+    weekScope, maxSourcesPerWeek: MAX_SOURCES_PER_WEEK, weekRowCount });
   const refusals = selection.refusals ?? [];
   if (refusals.length) {
     const byReason = new Map();
@@ -1670,10 +1679,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
   // Count and limit must share a base: finalLines is the combined source
-  // registry in week scope, so the limit is the same effective allowance the
-  // selector used. Comparing it with a bibliography-only base is the false
-  // positive this guard used to report.
-  const totalLimit = effectiveCitationLimit({ referenceLimit, weekScope });
+  // registry in week scope, so the limit is the same scaled allowance the
+  // selector used (derived from the target section's week-row count). Comparing
+  // it with a bibliography-only base is the false positive this guard reported.
+  const totalLimit = effectiveCitationLimit({ referenceLimit, weekScope, weekRowCount });
   summary.policyGaps = [
     ...(finalLines.length > totalLimit ? ["total_limit_exceeded"] : []),
     ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),

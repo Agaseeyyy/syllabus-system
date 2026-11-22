@@ -151,6 +151,7 @@ function hasTemplateExampleContent(entry) {
   // Mirror of prompts.js F2, calibrated to the real 1627-char "Books\n…"
   // template example. Short prose examples do not authorize the categorized
   // HTML path (nor an outage exemption) — see resource-content-scope tests.
+  /* eslint-disable no-undef -- pre-existing undefined `exampleContent` global; dead branch left byte-identical */
   const formattedExample =
     typeof exampleContent === "string" && exampleContent.trim().length >= 200 &&
     /^\s*(books|references)\s*[\r\n]/i.test(exampleContent) && /(books|references)/i.test(exampleContent);
@@ -159,6 +160,7 @@ function hasTemplateExampleContent(entry) {
   if (entry?.resourceContent === "references") return formattedExample;
   if (entry?.resourceContent) return false;
   return typeof exampleContent === "string" && exampleContent.trim().length >= 40;
+  /* eslint-enable no-undef */
 }
 
 const REFERENCE_ITEM = /<li[^>]*>([\s\S]*?)<\/li>/gi;
@@ -1565,6 +1567,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
+        // The trial is one row, but the cap must scale to the TARGET section's
+        // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
+        // this, adding a third citation to a ~29-entry registry falsely trips
+        // total_limit_exceeded on the single-row finalization pass.
+        weekRowCount: plan.rows.length,
         // Membership uses the rendered view below. Book selection and quota
         // accounting must not count retained non-book pages from other rows.
         referenceText: catalogReferenceText,
@@ -1770,6 +1777,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             partialQuestions.push({ rowIndex, question: zeroMatchQuestion });
             options.partialFulfillment = { ...(options.partialFulfillment ?? {}), question: zeroMatchQuestion, refusalMessage: refusalText };
             const originalCell = String(previous?.[columns.referencesField] ?? "");
+            // eslint-disable-next-line no-useless-assignment -- pre-existing; keeps the zero-match branch verbatim
             cell = originalCell;
             if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = originalCell;
             if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {

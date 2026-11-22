@@ -2133,9 +2133,11 @@ test("week scope checks total_limit_exceeded against the combined-registry allow
   try {
     await withPlannerStubs({ _registry: books }, model, async planner => {
       require.cache[plannerPath].exports.planWeeklyCitations = planner;
-      // The bibliography has 8 lines, so the add-mode limit is min(15, 8 + 1) = 9.
-      // The combined registry has 16 lines (8 bibliography + 8 weekly citations).
-      // 16 is below the week-scope allowance of 30, so no total-limit gap.
+      // The bibliography has 8 lines, so the add-mode referenceLimit is
+      // min(15, 8 + 1) = 9. The combined registry has 16 lines (8 bibliography
+      // + 8 weekly citations). Week scope uses max(9, 30, weekRowCount * 3):
+      // this plan has one row, so the floor is 30 and 16 is below it — no
+      // total-limit gap. A 13-row plan would scale the allowance to 39.
       const outcome = await planSectionReferenceCitations(structuredClone(result), structure,
         { citationRequest, callModel: model, scheduledBlocks: [], currentContents: structuredClone(result),
           // Resolve every line so the combined registry is counted, as the
@@ -2143,9 +2145,28 @@ test("week scope checks total_limit_exceeded against the combined-registry allow
           referenceEvidenceByKey: { additional: books.map(book => ({ bookId: book.id, renderedCitation: canonicalCitation(book) })) } });
       assert.ok(Array.isArray(outcome) && outcome.length, "planner ran");
       assert.ok(!outcome[0].summary.policyGaps.includes("total_limit_exceeded"),
-        "a 16-line combined registry is below the 30-entry week allowance");
+        "a 16-line combined registry is below the scaled week allowance (30 here)");
     });
   } finally { require.cache[plannerPath] = cached; }
+});
+
+test("single-row finalization uses the target section's week-row count for the total cap", async () => {
+  // §82 — the per-cell finalizer passes one trial row to the planner but the
+  // cap must scale to the whole section (13 rows -> 39), not to the trial.
+  const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+  const catalogBook = (id, n) => ({ id, title: `Book ${n}`, publisher: "Campus Press", publishYear: 2022,
+    authors: [{ name: `Author ${n}` }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [`https://lib/biblionumber=${n}`] });
+  const existing = Array.from({ length: 32 }, (_, i) => catalogBook(`bib-${i}`, 100 + i));
+  const referenceText = existing.map(canonicalCitation).join("\n");
+  const run = (options = {}) => withPlannerStubs({}, null, planner => planner(
+    [{ topic: "CPU", refs: "" }], COLUMNS,
+    { citationScope: "week", referenceText, ...options }));
+  const scaled = await run({ weekRowCount: 13 });
+  assert.ok(!scaled.summary.policyGaps.includes("total_limit_exceeded"),
+    "a 32-line registry is below the 39-entry allowance of a 13-row section");
+  const unscoped = await run();
+  assert.ok(unscoped.summary.policyGaps.includes("total_limit_exceeded"),
+    "the same 32-line registry still trips the fixed-30 floor for a 1-row trial");
 });
 
 test("exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation", async () => {

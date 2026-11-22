@@ -12,6 +12,16 @@ const KOHA_MIN_CITES = 6;
 const SUPP_MAX_CITES = 5;
 const REFERENCE_TOTAL_ENTRIES = 15;
 
+// Week scope keeps up to this many verified sources per week (the real BSCS
+// syllabi cite 2-4 references inside one week's cell), so a whole term's total
+// allowance scales with the number of week rows in the target section. Shared
+// by the planner's per-week fan-out and the selector's effective total cap so
+// the two can never drift apart.
+const MAX_SOURCES_PER_WEEK = 3;
+// Floor for week-scope total citations when the plan is shorter than
+// MAX_SOURCES_PER_WEEK rows; every real plan has at least 10 weeks.
+const WEEK_SCOPE_BASE_CITATION_LIMIT = 30;
+
 // Institutional recency rule: a panel must be able to count this many cited
 // books published inside the window. Undated entries can never satisfy it.
 const REF_MIN_RECENT_ENTRIES = 5;
@@ -36,6 +46,8 @@ module.exports = {
   KOHA_MIN_CITES,
   SUPP_MAX_CITES,
   REFERENCE_TOTAL_ENTRIES,
+  MAX_SOURCES_PER_WEEK,
+  WEEK_SCOPE_BASE_CITATION_LIMIT,
   REF_MIN_RECENT_ENTRIES,
   REF_RECENCY_WINDOW_YEARS,
   REF_RECENCY_SIMILARITY_BONUS,

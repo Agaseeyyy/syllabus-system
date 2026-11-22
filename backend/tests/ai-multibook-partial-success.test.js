@@ -98,6 +98,39 @@ test("3 selected / 2 added / 1 missing commits the subset and attaches the missi
   assert.ok(!events.some(event => event.type === "failed"), "no terminal failure event");
 });
 
+test("3 selected / 1 added / 2 missing commits the one verified citation and names only the missing books", async context => {
+  const alpha = book("alpha-id", "Alpha research methods", 2023);
+  const beta = book("beta-id", "Beta needs assessment", 2024);
+  const gamma = book("gamma-id", "Gamma requirements engineering", 2022);
+  const alphaCitation = composeCatalogCitation(alpha);
+  const betaCitation = composeCatalogCitation(beta);
+  const gammaCitation = composeCatalogCitation(gamma);
+  // The single supported book is emitted on both attempts; the scaled cap no
+  // longer blocks it. The other two are absent from both attempts and travel
+  // as the missing-only clarification.
+  const { result, valueCalls, events } = await runScenario({
+    selected: [alpha, beta, gamma], initialCell: "",
+    values: [alphaCitation, alphaCitation],
+    context,
+  });
+  assert.equal(valueCalls.length, 2, "one steering repair then commit");
+  assert.equal(result.groups.length, 1, "a normal proposal group exists");
+  const shortfall = result.selectionShortfall;
+  assert.ok(shortfall, "the engine reports a selection shortfall");
+  assert.deepEqual(shortfall.question.bookIds, ["beta-id", "gamma-id"], "only the missing books are in the card");
+  assert.deepEqual(Object.keys(shortfall.question.titles), ["beta-id", "gamma-id"]);
+  assert.deepEqual([...shortfall.question.supportedBookIds], ["alpha-id"]);
+  assert.equal(shortfall.question.kind, "unsupported_selection");
+  assert.equal(shortfall.question.reason, "requested_addition_count_unmet");
+  const candidate = applyOperationGroup([{ _rowId: "r1", week: "Weeks 6-7", references: "", _sdgIds: "[]" }],
+    result.groups[0].authorization, result.groups[0].changes, planStructure());
+  assert.equal(countOccurrences(candidate[0].references, alphaCitation), 1, "the one verified citation is committed");
+  assert.equal(countOccurrences(candidate[0].references, betaCitation), 0, "missing books are not fabricated");
+  assert.equal(countOccurrences(candidate[0].references, gammaCitation), 0);
+  assert.ok(events.some(event => event.type === "partial_fulfillment" && /Beta needs assessment/.test(event.message)));
+  assert.ok(!events.some(event => event.type === "failed"), "no terminal failure event");
+});
+
 test("3 selected / 3 added produces a normal proposal with no clarification", async context => {
   const alpha = book("alpha-id", "Alpha research methods", 2023);
   const beta = book("beta-id", "Beta needs assessment", 2024);
