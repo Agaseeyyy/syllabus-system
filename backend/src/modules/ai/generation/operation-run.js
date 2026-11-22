@@ -6,7 +6,7 @@ const { getGradingColumnRole, GRADING_ROW_LABELS, formatGradingCriteria } = requ
 const { resolveOperationScopes, failure } = require("./operation-planner");
 const { generationSchemaFor, applyOperationGroup } = require("./operation-executor");
 const { textOf, parse, render, escape } = require("./operation-document");
-const { describeRefusalRow, messagePlainText } = require("./reference-postprocess");
+const { describeRefusalRow, messagePlainText, buildUnsupportedSelectionQuestion, mergeUnsupportedSelectionQuestions } = require("./reference-postprocess");
 const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries, findOutOfWindowCitations } = require("../references");
@@ -123,19 +123,25 @@ function selectedTitle(entry) {
   return messagePlainText(entry?.title || entry?.citation || "a selected book");
 }
 
-// Selected entries absent from both the pre-existing referenced cell and the
-// model's emitted value text. Drives partial-satisfaction repair steering: the
-// next attempt is told exactly which selected books to ADD. (F2-BSCS.)
-function missingSelectedBooks({ changes, generated, referenceTasks, selectedEntries, currentCell }) {
-  if (!selectedEntries.length) return [];
-  const proposedText = changes.values
+// The plain text the model emitted for this scope's reference tasks. Kept
+// separate from the pre-existing cell so a multi-book shortfall can tell a
+// book that was actually ADDED from one the cell already cited. (§81.)
+function referenceProposedText(changes, generated, referenceTasks) {
+  return changes.values
     .filter(payload => {
       const task = generated.find(candidate => candidate.operation.id === payload.operationId);
       return task && referenceTasks.has(task.operation.id);
     })
     .map(payload => typeof payload.value === "string" ? payload.value : String(payload.value?.text ?? ""))
     .join("\n");
-  const presentText = `${String(currentCell ?? "")}\n${proposedText}`;
+}
+
+// Selected entries absent from both the pre-existing referenced cell and the
+// model's emitted value text. Drives partial-satisfaction repair steering: the
+// next attempt is told exactly which selected books to ADD. (F2-BSCS.)
+function missingSelectedBooks({ changes, generated, referenceTasks, selectedEntries, currentCell }) {
+  if (!selectedEntries.length) return [];
+  const presentText = `${String(currentCell ?? "")}\n${referenceProposedText(changes, generated, referenceTasks)}`;
   return selectedEntries.filter(entry => !citationInText(presentText, entry));
 }
 
@@ -173,10 +179,17 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   const groups = [];
   let workingContents = structuredClone(currentContents);
   const contextReadKeys = new Set(planningContext.readKeys);
+  // §81 — a multi-book request that added SOME of its selected books but not
+  // all is committed as a normal proposal with the missing books carried as a
+  // structured `unsupported_selection` question. Accumulated across scopes and
+  // returned to the caller so it can raise requiresClarification + the honest
+  // prompt after the proposal passed integrity validation.
+  const selectionShortfalls = [];
   // All scopes are frozen before any prose is generated. Multiple operations
   // remain one section group; the existing apply transaction owns persistence.
   for (const scope of scopes) {
     signal?.throwIfAborted();
+    let scopeShortfall = null;
     const constraints = proposalService.deriveSectionConstraints({ targetSection: scope.key, curriculumContext, currentContents, structure });
     const authorization = { mode: "document_operations", targetSection: scope.key,
       definition: scope.definition, operations: scope.operations, constraints };
@@ -504,17 +517,41 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         // Steer the repair by naming exactly what is missing; on exhaustion fail
         // with a specific, actionable message, never a canned diff verdict. No
         // evidence/identity gate is bypassed — any added line still faces both.
+        // §81 — EXCEPTION: once repair is exhausted, if at least one requested
+        // selected book was genuinely added, commit that successful subset as a
+        // normal operation and attach the existing `unsupported_selection`
+        // clarification for the missing books only. This preserves the added
+        // citations verbatim and replaces a 0-operation INVALID_GENERATION with
+        // a reviewable proposal plus an honest follow-up. Zero additions keep
+        // the refusal below byte-for-byte.
         if (selectedEntries.length) {
-          const missing = missingSelectedBooks({ changes, generated, referenceTasks, selectedEntries,
-            currentCell: referenceTextOf(currentContents[scope.key], scope.definition) });
+          const currentCell = referenceTextOf(currentContents[scope.key], scope.definition);
+          const missing = missingSelectedBooks({ changes, generated, referenceTasks, selectedEntries, currentCell });
           if (missing.length) {
-            const present = selectedEntries.filter(entry => !missing.includes(entry)).map(selectedTitle).join(", ") || "the existing lines";
+            const presentEntries = selectedEntries.filter(entry => !missing.includes(entry));
+            const present = presentEntries.map(selectedTitle).join(", ") || "the existing lines";
             const absent = missing.map(selectedTitle).join(", ");
             const requested = selectedEntries.map(selectedTitle).join(", ");
             const steerError = new Error(`The current output already cites ${present} — keep ${present === "the existing lines" ? "those lines" : "them"} verbatim and ADD the missing selected book(s): ${absent} using the supplied verifiedCitations.`);
             steerError.missingSelected = { terminal:
               `The requested selected books (${requested}) could not all be added to ${scope.definition?.label ?? scope.key}. Already present: ${present}. Still not added after repair: ${absent}. Keep the present lines verbatim and add the missing selected books using the supplied verifiedCitations. Your saved content has not changed.` };
-            throw steerError;
+            // A book counts as added only when the model's emitted value carries
+            // it and the saved cell did not already cite it. Re-emitting a kept
+            // line is not a multi-book partial success.
+            const addedEntries = presentEntries.filter(entry =>
+              citationInText(referenceProposedText(changes, generated, referenceTasks), entry) && !citationInText(currentCell, entry));
+            const question = attempt && addedEntries.length
+              ? buildUnsupportedSelectionQuestion({
+                requestedBooks: eligibleSelected.filter(book => missing.some(entry => entry.bookId === book.id)),
+                sources: presentEntries,
+                selectionSource: "instructor",
+              })
+              : null;
+            if (!question) throw steerError;
+            const addedTitles = addedEntries.map(selectedTitle).join(", ");
+            const prompt = `Added ${addedTitles}; these selected books could not be added: ${absent}. Choose what to do.`;
+            scopeShortfall = { question, prompt };
+            onEvent?.("partial_fulfillment", prompt);
           }
         }
         const reviewLocations = [];
@@ -546,13 +583,17 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         context.validate({ [scope.key]: candidate });
         const group = { id: `group_${groups.length + 1}`, operation: "REFINE", targetSection: scope.key,
           authorization: applied.authorization, changes: applied.changes, constraints,
-          metadata: { citationRequest, ...(referenceEvidence.length ? { referenceEvidence } : {}), ...(relatedPairs.length ? { relatedPairsProposed: relatedPairs } : {}), contextReadKeys: [...new Set([...contextReadKeys, ...context.readKeys])], operations: applied.authorization.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
+          metadata: { citationRequest, ...(referenceEvidence.length ? { referenceEvidence } : {}), ...(relatedPairs.length ? { relatedPairsProposed: relatedPairs } : {}), ...(scopeShortfall ? { clarification: scopeShortfall.question } : {}), contextReadKeys: [...new Set([...contextReadKeys, ...context.readKeys])], operations: applied.authorization.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
             location: applied.reviewLocations.find(location => location.id === operation.id) })) } };
         const check = proposalService.validateProposal({ groups: [group] }, currentContents, { structure });
         if (!check.valid) throw new Error(check.errors.join(" "));
         groups.push(group);
         workingContents = { ...workingContents, [scope.key]: candidate };
         for (const key of context.readKeys) contextReadKeys.add(key);
+        if (scopeShortfall) {
+          selectionShortfalls.push(scopeShortfall);
+          scopeShortfall = null;
+        }
         onEvent?.("operation_ready", `${scope.operations.length} operation(s) validated in ${scope.definition.label ?? scope.key}.`);
         errors = [];
         break;
@@ -584,7 +625,12 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
       }
     }
   }
-  return { groups, authorizationSummaries: scopes.map(scope => `${scope.operations.length} explicit operation(s) in ${scope.key}`) };
+  const selectionShortfall = selectionShortfalls.length ? {
+    question: mergeUnsupportedSelectionQuestions(selectionShortfalls.map(shortfall => shortfall.question)),
+    prompt: selectionShortfalls.map(shortfall => shortfall.prompt).join(" "),
+  } : null;
+  return { groups, authorizationSummaries: scopes.map(scope => `${scope.operations.length} explicit operation(s) in ${scope.key}`),
+    ...(selectionShortfall?.question ? { selectionShortfall } : {}) };
 }
 
 module.exports = { runOperationUpdate };

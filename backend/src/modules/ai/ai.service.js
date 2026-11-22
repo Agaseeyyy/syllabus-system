@@ -309,8 +309,9 @@ async function runAuthorizedUpdatePath({
   );
 
   let groups;
+  let engineSelectionShortfall;
   try {
-    ({ groups } = await updateRun.runAuthorizedUpdate({
+    ({ groups, selectionShortfall: engineSelectionShortfall } = await updateRun.runAuthorizedUpdate({
       operationVersion: deps?.operationVersion ?? 3,
       citationLedger,
       catalogEvidence,
@@ -352,6 +353,11 @@ async function runAuthorizedUpdatePath({
   // question, which is carried on the proposal below.
   const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
+  // §81 — a multi-book shortfall raised by the bounded value-generation path
+  // (some selected books added, some missing) is authoritative for the card:
+  // its bookIds name ONLY the missing books and the supported subset stays in
+  // the proposal. The finalizer's own evidence-gate question is the fallback.
+  const question = engineSelectionShortfall?.question ?? finalizeOptions.partialFulfillment?.question;
   // §60: canonicalize the WHOLE reference cell on the bounded path (existing
   // content + additions merged into one Books/ul/li blob) through the same
   // shared gate the full/segment paths use. The apply executor writes this blob
@@ -371,7 +377,7 @@ async function runAuthorizedUpdatePath({
     intent,
     groups: groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
     changes: groups[0]?.changes ?? null,
-    clarification: finalizeOptions.partialFulfillment?.question ?? null,
+    clarification: question ?? null,
   });
 
   // Joint validation of the whole authorized set (per-group checks already ran
@@ -425,25 +431,31 @@ async function runAuthorizedUpdatePath({
   // change is the one case the UI must show as a clarification card rather than
   // a silent "no suggestions" (breadth F5). The structured question itself is
   // already attached to the group metadata above and persists unchanged.
+  // §81 — a multi-book shortfall WITH a reviewable subset also raises the flag:
+  // the proposal carries the added citations, and the card answers the missing
+  // books. Its honest prompt is owned by the engine, not regenerated here.
   const changeSet = groups[0]?.changes;
   const emptyChangeSet = !changeSet ||
     (Array.isArray(changeSet.values) ? changeSet.values.length === 0
       : Array.isArray(changeSet) ? changeSet.length === 0
       : Object.keys(changeSet).length === 0);
-  const question = finalizeOptions.partialFulfillment?.question;
-  if (question && emptyChangeSet) {
+  if (question && (emptyChangeSet || engineSelectionShortfall?.question)) {
     proposal.requiresClarification = true;
-    // §49: a zero-match evidence refusal now arrives as a structured card so
-    // the instructor can actually answer it. Carry the VERBATIM refusal text
-    // into the prompt and name all three choices, including the override.
-    const refusal = finalizeOptions.partialFulfillment?.refusalMessage;
-    // §78/M3 — a no-selection question names gate-judged candidate books, not
-    // instructor selections; never claim otherwise in the user-facing prompt.
-    const subject = question.noInstructorSelection ? "candidate book(s)" : "selected book(s)";
-    proposal.clarificationPrompt = refusal
-      ? `${refusal} Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`
-      : `${question.bookIds.length} ${subject} could not be supported and no reviewable change was produced. ` +
-        `Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`;
+    if (engineSelectionShortfall?.prompt) {
+      proposal.clarificationPrompt = engineSelectionShortfall.prompt;
+    } else {
+      // §49: a zero-match evidence refusal now arrives as a structured card so
+      // the instructor can actually answer it. Carry the VERBATIM refusal text
+      // into the prompt and name all three choices, including the override.
+      const refusal = finalizeOptions.partialFulfillment?.refusalMessage;
+      // §78/M3 — a no-selection question names gate-judged candidate books, not
+      // instructor selections; never claim otherwise in the user-facing prompt.
+      const subject = question.noInstructorSelection ? "candidate book(s)" : "selected book(s)";
+      proposal.clarificationPrompt = refusal
+        ? `${refusal} Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`
+        : `${question.bookIds.length} ${subject} could not be supported and no reviewable change was produced. ` +
+          `Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`;
+    }
   }
 
   signal?.throwIfAborted();
