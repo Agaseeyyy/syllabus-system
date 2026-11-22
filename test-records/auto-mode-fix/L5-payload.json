@@ -1,0 +1,415 @@
+{
+  "syllabusId": "cmwr92abv00017useulr8rafz",
+  "mode": "full",
+  "includeKeys": null,
+  "currentContents": {
+    "course_title": "<p><strong>METHODS OF RESEARCH IN COMPUTING</strong></p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 2030-2031",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "course_code": "ITA 315",
+    "course_title_2": "Methods of Research in Computing",
+    "credit_units": "3",
+    "sdg_focus": "(4) Quality Education; (9) Industry, Innovation and Infrastructure",
+    "contact_hours_lec": "3",
+    "contact_hours_lab": "0",
+    "prerequisites": "NONE/ITEC 321",
+    "consultation_hours": "",
+    "instructor_email": "qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "course_description": "This course is designed to give an introductory knowledge to conduct a systematic investigation of a problem, which focuses on organizational processes that can be solved using Computing. The students will gain an overview of research processes, design, ethics, methodologies and techniques aligned with Information Technology (IT) track. Further, the course will also introduce procedures and techniques on evaluation and assessment of published scholarly works in the field of computing as well as data management and analysis informed by commonly used statistical tools that will develop student’s ability to become more effective research and development computing professionals. At the end of each grading period, the students present a comprehensive literature review, extracting insights along with the phases of research. Further, students will have to present and defend a concept paper of their proposed capstone project in front of evaluators",
+    "suggested_additional_references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services &amp; Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Grønmo, Sigmund. 2023. Social research methods. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31364.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Parahoo, Kader. 2024. How to design studies and write research proposals. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33808.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Peck, Roxy. 2024. Statistics. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30493.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Neya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&amp;identifierValue=10.4324/9781003790280&amp;type=googlepdf.</span></p></li></ul>",
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.50) + Midterm Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.50) + Final Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "course_assessment_measures": "<p style=\"text-align:center\"><strong>PRE-ORAL DEFENSE RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Oral Examination / Presentation</strong></td><td>All team members appear ready and presentable, and all presentation slides are used intelligently and strategically.</td><td>All members appear ready but not all are presentable; at least 75% of slides are used strategically.</td><td>Only 50% of members appear ready and presentable; only 50% of slides are used strategically.</td><td>Less than 50% of members appear ready and presentable; slides are used without strategy.</td></tr><tr><td><strong>Delivery / Command of the English Language</strong></td><td>Delivery is excellent, with clear articulation of research terms and confident pacing throughout.</td><td>Delivery is very satisfactory, with minor lapses in articulation that do not obscure meaning.</td><td>Delivery is satisfactory, with noticeable lapses that occasionally obscure research terms.</td><td>Delivery needs improvement; frequent lapses hinder understanding of the presented content.</td></tr><tr><td><strong>Response to Panel Questions</strong></td><td>All panel questions and queries are answered confidently and satisfactorily with supporting evidence.</td><td>At least 75% of panel questions are answered confidently and satisfactorily.</td><td>Only 50% of panel questions are answered confidently and satisfactorily.</td><td>Less than 50% of panel questions are answered; responses lack supporting evidence.</td></tr><tr><td><strong>Recommendations, Comments and Suggestions (RSC)</strong></td><td>RSC from the title proposal are precisely implemented in the manuscript chapters, with complete and accurate documentation.</td><td>At least 75% of the RSC are implemented and documented truthfully in the manuscript.</td><td>Only 50% of the RSC are implemented and documented in the manuscript.</td><td>Less than 50% of the RSC are implemented; documentation is incomplete or inaccurate.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MANUSCRIPT: CHAPTERS 1 TO 3</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">25</th><th style=\"text-align:center\">19</th><th style=\"text-align:center\">14</th><th style=\"text-align:center\">8</th></tr></thead><tbody><tr><td><strong>Statement of the Problem and Objectives</strong></td><td>Problem statement, scope, delimitation, and SMART objectives are complete, researchable, and clearly aligned.</td><td>At least 75% of the problem statement and objectives are complete and aligned.</td><td>Only 50% of the problem statement and objectives are complete and aligned.</td><td>Less than 50% of the problem statement and objectives are complete or aligned.</td></tr><tr><td><strong>Literature Review and Synthesis</strong></td><td>Review synthesizes current scholarly sources thematically and identifies a defensible research gap.</td><td>Review synthesizes sources with minor gaps in thematic organization or gap identification.</td><td>Review summarizes sources with limited synthesis and a weakly supported research gap.</td><td>Review lists sources without synthesis and does not establish a research gap.</td></tr><tr><td><strong>Citation and Manuscript Format</strong></td><td>All citations and references follow the required style and institutional manuscript format without errors.</td><td>Minor citation or formatting errors appear but do not affect the manuscript's integrity.</td><td>Frequent citation or formatting errors require correction before endorsement.</td><td>Citations and formatting do not follow the required standards and require major revision.</td></tr><tr><td><strong>Ethics and Compliance</strong></td><td>Consent, confidentiality, data privacy, and intellectual property requirements are fully documented and observed.</td><td>At least 75% of ethics and compliance requirements are documented and observed.</td><td>Only 50% of ethics and compliance requirements are documented and observed.</td><td>Less than 50% of ethics and compliance requirements are documented or observed.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL ORAL DEFENSE RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">25</th><th style=\"text-align:center\">19</th><th style=\"text-align:center\">14</th><th style=\"text-align:center\">8</th></tr></thead><tbody><tr><td><strong>Research Design and Methodology</strong></td><td>Chosen design is fully justified against alternatives and clearly matched to the objectives and constraints.</td><td>Design is justified with minor gaps in comparison to alternative approaches.</td><td>Design is described but weakly justified against alternatives or constraints.</td><td>Design is stated without justification or alignment to the objectives.</td></tr><tr><td><strong>Instruments, Sampling, and Data Analysis Plan</strong></td><td>Instruments, sampling procedure, and analysis plan are complete, validated, and defensible.</td><td>At least 75% of the instruments, sampling, and analysis plan are complete and defensible.</td><td>Only 50% of the instruments, sampling, and analysis plan are complete.</td><td>Less than 50% of the instruments, sampling, and analysis plan are complete.</td></tr><tr><td><strong>Implementation and Adoption Plan</strong></td><td>Plan clearly integrates the proposed solution into the user environment with feasible phases and measures.</td><td>Plan integrates the solution with minor gaps in phasing or feasibility measures.</td><td>Plan is generic and only partly addresses integration into the user environment.</td><td>Plan does not address integration or feasibility of adoption.</td></tr><tr><td><strong>Defense and Response to Panel</strong></td><td>All panel questions on design, analysis, ethics, and inclusion are answered confidently with evidence.</td><td>At least 75% of panel questions are answered confidently with evidence.</td><td>Only 50% of panel questions are answered satisfactorily.</td><td>Less than 50% of panel questions are answered satisfactorily.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>WRITTEN EXAMINATION RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Research Process and Problem Formulation</strong></td><td>Explains research phases and formulates researchable problems and SMART objectives with complete accuracy.</td><td>Explains research phases and formulates objectives with minor inaccuracies.</td><td>Explains research phases with limited accuracy in problem formulation.</td><td>Shows minimal understanding of research phases and problem formulation.</td></tr><tr><td><strong>Ethics, Privacy, and Intellectual Property</strong></td><td>Applies ethical, privacy, and intellectual property principles correctly to all given research scenarios.</td><td>Applies ethical and legal principles correctly to most given scenarios.</td><td>Applies ethical and legal principles correctly to only half of the scenarios.</td><td>Applies ethical and legal principles incorrectly to most scenarios.</td></tr><tr><td><strong>Research Design and Data Management</strong></td><td>Selects appropriate designs and data management procedures and justifies each choice with evidence.</td><td>Selects appropriate designs and procedures with partial justification.</td><td>Selects designs and procedures with limited justification or minor mismatches.</td><td>Selects designs and procedures that do not match the stated research questions.</td></tr><tr><td><strong>Statistical Analysis and Interpretation</strong></td><td>Interprets descriptive and inferential results correctly and relates them to the research problem.</td><td>Interprets results correctly with minor errors in relating them to the problem.</td><td>Interprets results with noticeable errors in statistical reasoning.</td><td>Interprets results incorrectly or without reference to the research problem.</td></tr></tbody></table><p></p>",
+    "continuous_quality_improvement_measures": "<p>1. The research adviser monitors the completion of the literature review, concept paper draft, and final concept paper through scheduled consultation records.</p><p>2. Groups that fail to submit the complete concept paper draft are given a 5-day conditional grace period before the midterm defense.</p><p>3. Teams rated \"Conditional Pass or for Rechecking\" must complete the required manuscript revisions within 7 days, verified and signed off by the Panel Chair.</p><p>4. Manuscripts are returned for re-drafting when preliminary pages are incomplete, formatting fails institutional guidelines, or the similarity index exceeds 18% and AI-generated content exceeds 40%.</p><p>5. Groups whose instruments or analysis plan are incomplete during the final defense must complete a fix-and-verify cycle within 24 hours to retain defense eligibility.</p><p>6. Teams that fail to reach the passing mark are granted a single re-defense opportunity or must complete major manuscript modifications within a strict 7-day window on or before the last defense day.</p><p>7. Final course grades are withheld until all archival requirements and formatting compliance items are fully satisfied.</p><p>8. Panel feedback from the midterm defense is consolidated into a tracking sheet and verified during the Week 17 manuscript clinic.</p><p>9. Learning logs and consultation records are reviewed each grading period to identify research skill gaps and adjust offsite modules.</p>",
+    "prepared_by": "<p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO7:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI7:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO8:</strong> Understand professional, ethical, legal, security and social issues and responsibilities in the utilization of information technology.</p>",
+        "program_indicator": "<p><strong>PI8:</strong> Applies relevant data privacy regulations, intellectual property laws, ethical standards, and genderresponsive and inclusive practices to IT system design, research, and technology deployment.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO9:</strong> Recognize the need for and engage in planning selflearning and improving performance as a foundation for continuing professional development.</p>",
+        "program_indicator": "<p><strong>PI9:</strong> Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands.</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p><strong>CO1:</strong> Apply computing and statistical knowledge to formulate research problems and interpret data in IT studies.</p>",
+        "course_indicator": "<p><strong>CI1:</strong> Research problem statements and interpretation of analyzed data reflect correct application of computing concepts and statistical principles.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO2:</strong> Apply recognized research standards and ethical best practices in the conduct and documentation of computing research.</p>",
+        "course_indicator": "<p><strong>CI2:</strong> Manuscript follows institutional format, citation standards, and ethical research guidelines with no major compliance lapses.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO3:</strong> Analyze complex organizational problems to define researchable computing requirements and objectives.</p>",
+        "course_indicator": "<p><strong>CI3:</strong> Problem analysis identifies scope, variables, and SMART research objectives validated by the panel.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO4:</strong> Analyze user and stakeholder needs to guide the selection and evaluation of computing-based solutions.</p>",
+        "course_indicator": "<p><strong>CI4:</strong> Needs assessment results are translated into documented requirements and evaluation criteria for the proposed solution.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO5:</strong> Apply current research techniques and practices in gathering, managing, and analyzing research data.</p>",
+        "course_indicator": "<p><strong>CI5:</strong> Data gathering instruments, data management procedures, and analysis outputs are documented and defensible.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO6:</strong> Examine research designs and methodologies to select an approach appropriate to a computing problem.</p>",
+        "course_indicator": "<p><strong>CI6:</strong> Chosen research design is justified against alternatives and aligned with the stated objectives and constraints.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO7:</strong> Demonstrate integration of research findings into the intended user environment through a concept paper.</p>",
+        "course_indicator": "<p><strong>CI7:</strong> Concept paper presents a feasible implementation and adoption plan for the proposed computing solution.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO8:</strong> Demonstrate awareness of professional, ethical, legal, and social responsibilities in computing research.</p>",
+        "course_indicator": "<p><strong>CI8:</strong> Manuscript and defense discuss data privacy, intellectual property, and inclusive research practices.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO9:</strong> Demonstrate self-directed learning in acquiring new research knowledge and skills for continuing professional development.</p>",
+        "course_indicator": "<p><strong>CI9:</strong> Learning log and consultation records show independent acquisition of research skills and response to feedback.</p>"
+      }
+    ],
+    "course_outline": [
+      {
+        "week_range": "Week 1",
+        "learning_content": "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul>",
+        "_rowId": "2148d211-1111-4947-8549-52b2f496d02e"
+      },
+      {
+        "week_range": "Weeks 2–3",
+        "learning_content": "<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul>",
+        "_rowId": "bbfe32aa-e37f-49be-be62-eac2dff0ff77"
+      },
+      {
+        "week_range": "Weeks 4–5",
+        "learning_content": "<p><strong>Problem Identification and Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul>",
+        "_rowId": "3010ee9c-6846-415b-87ca-e4ec6ee61e45"
+      },
+      {
+        "week_range": "Weeks 6–7",
+        "learning_content": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul>",
+        "_rowId": "bc52ec9b-0707-4167-a4ad-3fc5d6d021ee"
+      },
+      {
+        "week_range": "Week 8",
+        "learning_content": "<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul>",
+        "_rowId": "f2964626-5015-47aa-8517-029ae380b241"
+      },
+      {
+        "week_range": "Week 9",
+        "learning_content": "<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul>",
+        "_rowId": "27c1f1b8-b513-4805-9a07-e3898eb02272"
+      },
+      {
+        "week_range": "Week 10",
+        "learning_content": "CARE WEEK",
+        "_rowId": "4b486fcd-8bbd-46a0-8f4d-8b0026ae5d56"
+      },
+      {
+        "week_range": "Weeks 11–12",
+        "learning_content": "<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul>",
+        "_rowId": "b6bf1967-e5f3-47dd-a8da-8379ff970437"
+      },
+      {
+        "week_range": "Weeks 13–14",
+        "learning_content": "<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul>",
+        "_rowId": "2431c382-3fc6-4fb4-b02b-4ec5164cb960"
+      },
+      {
+        "week_range": "Weeks 15–16",
+        "learning_content": "<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul>",
+        "_rowId": "d33fb231-ba9e-4655-83e1-55290b69a625"
+      },
+      {
+        "week_range": "Week 17",
+        "learning_content": "<p><strong>Concept Paper Integration and Implementation Planning</strong></p><ul><li>Integrating findings into the user environment</li><li>Implementation and adoption planning</li><li>Manuscript formatting and ethics compliance</li><li>Consultation records and learning log review</li></ul>",
+        "_rowId": "7e6b79be-18cc-4fdc-911a-7c25899ff253"
+      },
+      {
+        "week_range": "Week 18",
+        "learning_content": "<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul>",
+        "_rowId": "9409be06-39ca-4406-b90e-2c0cbc87b974"
+      },
+      {
+        "week_range": "Week 19",
+        "learning_content": "CARE WEEK",
+        "_rowId": "ac5bc935-4319-41e9-b6bc-6ee3ba207152"
+      }
+    ],
+    "alignment_assessment_tasks": [
+      {
+        "course_objective": "<p><strong>CO1:</strong> Apply computing and statistical knowledge to formulate research problems and interpret data in IT studies.</p>",
+        "summative_assessment_task": "Midterm Examination",
+        "details": "<p>Written examination covering research problem formulation, literature review, and statistical interpretation from Weeks 1 to 9.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO2:</strong> Apply recognized research standards and ethical best practices in the conduct and documentation of computing research.</p>",
+        "summative_assessment_task": "Midterm Project",
+        "details": "<p>Submit a comprehensive literature review manuscript formatted to institutional and citation standards with an ethics compliance checklist.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO3:</strong> Analyze complex organizational problems to define researchable computing requirements and objectives.</p>",
+        "summative_assessment_task": "Midterm Project",
+        "details": "<p>Present the statement of the problem, scope, and SMART objectives of the proposed capstone concept paper.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO4:</strong> Analyze user and stakeholder needs to guide the selection and evaluation of computing-based solutions.</p>",
+        "summative_assessment_task": "Midterm Project",
+        "details": "<p>Defend the stakeholder needs assessment and the resulting requirements and evaluation criteria for the proposed solution.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO5:</strong> Apply current research techniques and practices in gathering, managing, and analyzing research data.</p>",
+        "summative_assessment_task": "Final Examination",
+        "details": "<p>Written examination on research design, instrument validation, data management, and statistical analysis from Weeks 11 to 18.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO6:</strong> Examine research designs and methodologies to select an approach appropriate to a computing problem.</p>",
+        "summative_assessment_task": "Final Project",
+        "details": "<p>Present the chosen research design and methodology with justification against alternative approaches and constraints.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO7:</strong> Demonstrate integration of research findings into the intended user environment through a concept paper.</p>",
+        "summative_assessment_task": "Final Project",
+        "details": "<p>Defend the complete concept paper including implementation and adoption plan for the proposed computing solution.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO8:</strong> Demonstrate awareness of professional, ethical, legal, and social responsibilities in computing research.</p>",
+        "summative_assessment_task": "Final Project",
+        "details": "<p>Discuss data privacy, intellectual property, and inclusive research practices during the concept paper defense.</p>"
+      },
+      {
+        "course_objective": "<p><strong>CO9:</strong> Demonstrate self-directed learning in acquiring new research knowledge and skills for continuing professional development.</p>",
+        "summative_assessment_task": "Final Project",
+        "details": "<p>Submit a learning log and consultation record documenting independent skill acquisition and response to panel feedback.</p>"
+      }
+    ],
+    "learning_plan": [
+      {
+        "desired_learning_outcomes": "<p><strong>Week 1 objectives:</strong></p><ul><li>Recognize the VMG of the institution and the course policies, grading system, and requirements.</li><li>Describe the purpose and products of research in computing.</li><li>Identify the phases of the research process.</li><li>Recognize ethical responsibilities of a computing researcher.</li></ul>",
+        "content_area": "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+        "teaching_learning_activities": "Interactive discussion\nCourse orientation briefing\nGoal-setting activity",
+        "assessment_tasks": "Attendance\nDiagnostic quiz\nLearning log entry",
+        "references": "",
+        "time_frame": "Week 1",
+        "_rowId": "40ac4479-c901-4406-87b7-38cd81b687e2",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul><li>Course orientation: VMG, grading system, policies, requirements, and consultation schedule</li><li>Purpose and products of research in computing</li><li>Overview of the research process and its phases</li><li>Researcher responsibilities, ethics, and inclusive research practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 2-3 objectives:</strong></p><ul><li>Examine the phases of the research process in computing studies.</li><li>Identify organizational processes that can be investigated through computing research.</li><li>Apply ethical principles to research scenarios involving human participants.</li><li>Describe data privacy and intellectual property obligations of researchers.</li></ul>",
+        "content_area": "<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nTurnitin Software\nEthics case packet",
+        "teaching_learning_activities": "Interactive discussion\nEthics case analysis\nBuzz session\nReal-time consultations",
+        "assessment_tasks": "Quiz on research process\nEthics case analysis\nLearning log entry",
+        "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.",
+        "time_frame": "Weeks 2-3",
+        "_rowId": "456fb25a-424f-4e9a-806f-813958a7efa1",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Research Process, Ethics, and Legal Responsibilities</strong></p><ul><li>Research process phases and research paradigms</li><li>Organizational problems as research opportunities in computing</li><li>Ethical principles, informed consent, and confidentiality</li><li>Data privacy, intellectual property, and inclusive research practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 4-5 objectives:</strong></p><ul><li>Analyze organizational problems to define researchable computing requirements.</li><li>Formulate a research problem statement with scope and delimitation.</li><li>Apply the SMART criteria in writing research objectives.</li><li>Identify research variables and their operational definitions.</li></ul>",
+        "content_area": "<p><strong>Defining the Research Problem and Formulating Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProblem statement template\nTurnitin Software",
+        "teaching_learning_activities": "Interactive discussion\nBrainstorming\nProblem-tree workshop\nPeer critiquing",
+        "assessment_tasks": "Problem statement draft\nQuiz on objectives\nLearning log entry",
+        "references": "Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239.\n\nFrancisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315.",
+        "time_frame": "Weeks 4-5",
+        "_rowId": "3035f501-d77d-4ebd-bf1f-82fdcc2bb1bb",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Defining the Research Problem and Formulating Research Objectives</strong></p><ul><li>Problem analysis of organizational processes</li><li>Statement of the problem, scope, and delimitation</li><li>SMART research objectives</li><li>Variables, operational definitions, and hypothesis formulation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 6-7 objectives:</strong></p><ul><li>Analyze user and stakeholder needs to define solution requirements.</li><li>Apply needs assessment techniques to an organizational setting.</li><li>Describe how needs assessment results translate into evaluation criteria.</li><li>Examine published computing studies to assess their relevance and quality.</li></ul>",
+        "content_area": "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNeeds assessment instrument guide\nArticle critique rubric",
+        "teaching_learning_activities": "Interactive discussion\nGroup dynamics\nNeeds assessment simulation\nArticle critique workshop",
+        "assessment_tasks": "Needs assessment report\nArticle critique\nLearning log entry",
+        "references": "",
+        "time_frame": "Weeks 6-7",
+        "_rowId": "98946f62-b790-4a31-8927-3772ede2e44d",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul><li>Needs assessment techniques and instruments</li><li>Translating user needs into requirements and evaluation criteria</li><li>Evaluating and assessing published scholarly works in computing</li><li>Critical appraisal of research quality and relevance</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Week 8 objectives:</strong></p><ul><li>Apply citation standards in documenting scholarly sources.</li><li>Analyze themes and gaps in reviewed computing literature.</li><li>Compose a synthesis of literature with extracted insights.</li><li>Apply institutional manuscript format to the review.</li></ul>",
+        "content_area": "<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "Learning Management System (LeOnS)\nCitation style guide\nTurnitin Software\nPeer review rubric",
+        "teaching_learning_activities": "Interactive discussion\nLiterature search drill\nSynthesis workshop\nPeer review activity",
+        "assessment_tasks": "Literature review draft\nPeer review activity\nLearning log entry",
+        "references": "Easterby-Smith, Mark. 2021. Management and business research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29608.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+        "time_frame": "Week 8",
+        "_rowId": "62b51af0-b9d6-4af9-a971-e85dc8788155",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Literature Review and Synthesis</strong></p><ul><li>Searching and selecting scholarly computing sources</li><li>Citation standards and reference management</li><li>Thematic synthesis and identification of research gaps</li><li>Institutional manuscript format and structure</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Week 9 objectives:</strong></p><ul><li>Integrate research process, ethics, problem formulation, and literature review concepts.</li><li>Demonstrate mastery of research foundations through a written examination.</li><li>Present the concept paper draft before evaluators.</li><li>Respond to panel feedback on the literature review and problem statement.</li></ul>",
+        "content_area": "<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "Midterm Examination Questionnaire\nPre-Oral Defense Rubric\nLearning Management System (LeOnS)",
+        "teaching_learning_activities": "Written examination\nOral Examination\nConcept paper presentation\nFeedback session",
+        "assessment_tasks": "Midterm Examination\nMidterm Project\nLearning log entry",
+        "references": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.",
+        "time_frame": "Week 9",
+        "_rowId": "6049ef18-bcca-4c6c-8e75-0c5f185e17b5",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Research Foundations and Concept Paper Draft</strong></p><ul><li>Research process, ethics, and legal responsibilities</li><li>Problem identification, SMART objectives, and variables</li><li>Stakeholder needs assessment and evaluation criteria</li><li>Literature review synthesis and citation standards</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "CARE WEEK",
+        "resources_materials": "N/A",
+        "teaching_learning_activities": "N/A",
+        "assessment_tasks": "N/A",
+        "references": "",
+        "time_frame": "Week 10",
+        "_rowId": "bd1d61a6-0809-49f3-a39f-bbf3ccad7db8",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 11-12 objectives:</strong></p><ul><li>Examine research designs and methodologies applicable to computing problems.</li><li>Analyze the fit between research design and stated objectives.</li><li>Justify a selected research design against alternative approaches.</li><li>Describe constraints affecting the choice of methodology.</li></ul>",
+        "content_area": "<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nMethodology matrix template\nTurnitin Software",
+        "teaching_learning_activities": "Interactive discussion\nDesign comparison matrix\nCooperative learning\nReal-time consultations",
+        "assessment_tasks": "Methodology matrix\nQuiz on research designs\nLearning log entry",
+        "references": "Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nBurkholder et al. 2020. Research design and methods. SAGE Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26686.",
+        "time_frame": "Weeks 11-12",
+        "_rowId": "6c601227-8578-4862-817f-04e0cbef9d55",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Research Designs and Methodologies</strong></p><ul><li>Quantitative, qualitative, and mixed methods designs</li><li>Design and creation, case study, and action research in computing</li><li>Matching research design to objectives and constraints</li><li>Justifying methodological choices</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 13-14 objectives:</strong></p><ul><li>Apply sampling techniques appropriate to a computing study.</li><li>Examine the construction and validation of data gathering instruments.</li><li>Apply procedures for pilot testing and reliability checking.</li><li>Describe ethical handling of collected participant data.</li></ul>",
+        "content_area": "<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nInstrument validation checklist\nSample consent form",
+        "teaching_learning_activities": "Interactive discussion\nInstrument drafting workshop\nPilot testing simulation\nOffsite module study",
+        "assessment_tasks": "Instrument draft\nValidation checklist\nLearning log entry",
+        "references": "Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nGrønmo, Sigmund. 2023. Social research methods. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31364.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+        "time_frame": "Weeks 13-14",
+        "_rowId": "772bc890-86f1-48e6-a6bc-96a712d8f16b",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Gathering Instruments and Sampling</strong></p><ul><li>Sampling techniques and sample size determination</li><li>Questionnaire, interview, and observation instruments</li><li>Validity, reliability, and pilot testing</li><li>Consent, confidentiality, and secure data handling</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Weeks 15-16 objectives:</strong></p><ul><li>Apply data management procedures for organizing and documenting research data.</li><li>Apply descriptive statistics to summarize research data.</li><li>Examine inferential statistics appropriate to stated research questions.</li><li>Interpret statistical results in relation to the research problem.</li></ul>",
+        "content_area": "<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nStatistical software demonstration\nData set exercises",
+        "teaching_learning_activities": "Interactive discussion\nGuided data analysis exercise\nInterpretation reporting\nVirtual consultation",
+        "assessment_tasks": "Data analysis exercise\nInterpretation report\nLearning log entry",
+        "references": "Francisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315.\n\nPeck, Roxy. 2024. Statistics. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30493.\n\nThrane, Christer. 2022. Doing statistical analysis. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29233.",
+        "time_frame": "Weeks 15-16",
+        "_rowId": "e80a4155-f4dd-4263-9335-fa51e37bd372",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Management and Statistical Analysis</strong></p><ul><li>Data management planning and documentation</li><li>Descriptive statistics and data presentation</li><li>Inferential statistics and hypothesis testing</li><li>Interpreting and reporting analysis results</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Week 17 objectives:</strong></p><ul><li>Demonstrate integration of research findings into the intended user environment.</li><li>Compose an implementation and adoption plan for the proposed solution.</li><li>Apply institutional format and ethical standards to the concept paper.</li><li>Demonstrate self-directed learning through consultation records.</li></ul>",
+        "content_area": "<p><strong>Concept Paper Integration and Implementation Planning</strong></p><ul><li>Integrating findings into the user environment</li><li>Implementation and adoption planning</li><li>Manuscript formatting and ethics compliance</li><li>Consultation records and learning log review</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "Learning Management System (LeOnS)\nManuscript format guide\nConsultation log form\nTurnitin Software",
+        "teaching_learning_activities": "Interactive discussion\nImplementation planning workshop\nManuscript clinic\nReal-time consultations",
+        "assessment_tasks": "Concept paper draft\nConsultation log\nLearning log entry",
+        "references": "Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324/9781003790280&type=googlepdf.",
+        "time_frame": "Week 17",
+        "_rowId": "a9df29b0-f71c-47ab-a8e8-4ba09b63183e",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Concept Paper Integration and Implementation Planning</strong></p><ul><li>Integrating findings into the user environment</li><li>Implementation and adoption planning</li><li>Manuscript formatting and ethics compliance</li><li>Consultation records and learning log review</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>Week 18 objectives:</strong></p><ul><li>Integrate research design, data management, analysis, and ethics concepts.</li><li>Demonstrate mastery of applied research methods through a written examination.</li><li>Present and defend the complete concept paper before evaluators.</li><li>Respond to panel questions on ethics, privacy, and inclusion.</li></ul>",
+        "content_area": "<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "Final Examination Questionnaire\nFinal Oral Defense Rubric\nLearning Management System (LeOnS)",
+        "teaching_learning_activities": "Written examination\nOral Examination\nConcept paper defense\nPanel feedback session",
+        "assessment_tasks": "Final Examination\nFinal Project\nLearning log entry",
+        "references": "Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nParahoo, Kader. 2024. How to design studies and write research proposals. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33808.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf.",
+        "time_frame": "Week 18",
+        "_rowId": "e8d6a367-718c-42cb-b2a7-7326676865d5",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Applied Research Methods and Concept Paper Defense</strong></p><ul><li>Research designs and methodological justification</li><li>Instruments, sampling, and data management</li><li>Statistical analysis and interpretation</li><li>Ethics, privacy, intellectual property, and inclusive practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "CARE WEEK",
+        "resources_materials": "N/A",
+        "teaching_learning_activities": "N/A",
+        "assessment_tasks": "N/A",
+        "references": "",
+        "time_frame": "Week 19",
+        "_rowId": "8c75c7d1-0277-4670-90a6-0908fb717544",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+      }
+    ],
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "<p><strong>Midterm Project: Comprehensive Literature Review and Concept Paper Draft</strong> – Students submit a literature review synthesizing scholarly computing sources and a concept paper draft with problem statement, SMART objectives, and stakeholder needs assessment. The output is presented and defended before evaluators during the midterm defense.</p><p><strong>Written Examination:</strong> A major written examination covering research processes, ethics, literature review, and problem formulation from Weeks 1 to 9.</p>",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "<p><strong>Final Project: Concept Paper Defense</strong> – Students present and defend the complete concept paper containing the research design, data gathering instruments, data analysis plan, and implementation and adoption plan for the proposed capstone project. The final manuscript integrates panel feedback and complies with institutional format and ethical standards.</p><p><strong>Written Examination:</strong> A major written examination covering research design, data management, statistical analysis, and research ethics from Weeks 11 to 18.</p>",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_system": [
+      {
+        "criteria": "<p><strong>Class Standing</strong> (Quizzes, Ethics Case Analysis, Article Critique, Needs Assessment Report, Methodology Matrix, Instrument Draft, Data Analysis Exercise, Learning Log, Attendance)</p>",
+        "percentage": "<p style=\"text-align:center\">50%</p>"
+      },
+      {
+        "criteria": "<p><strong>Examination</strong> (Midterm Examination covering Weeks 1-9 topics; Final Examination covering Weeks 11-18 topics)</p>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<p><strong>Project</strong> (Midterm Project: Comprehensive Literature Review and Concept Paper Draft; Final Project: Concept Paper Defense)</p>",
+        "percentage": "<p style=\"text-align:center\">20%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "_courseSdgIds": "[\"SDG4\",\"SDG9\"]",
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(4) Quality Education; (9) Industry, Innovation and Infrastructure\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+  },
+  "instruction": "",
+  "withBookLookup": false,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "standardsRevision": "80e61b4ce096df37f62c1aef243be9ea30f8e27e8999b4cba2ce05a64a42fe94",
+  "requestId": "L5-auto85-1795362348768-rx9j6o",
+  "baseUpdatedAt": "2026-11-22T03:00:54.859Z",
+  "auto": true
+}

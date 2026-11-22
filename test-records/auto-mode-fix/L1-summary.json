@@ -1,0 +1,27 @@
+{
+  "label": "L1",
+  "expect": "no full_mode_conflict; bounded learning_plan or neutral section_choice",
+  "submitted": {
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "instruction": "add topic sdgs for the content area, do not change already existing topics therea",
+    "requestId": "L1-auto85-1795362179309-snmb7v"
+  },
+  "jobId": "0b2c25ebf81a9712d2b8022b",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "clarificationEvents": [],
+  "proposalId": "prop_65120815fe00663e58dca4c7",
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE"
+    }
+  ],
+  "durationMs": 25859
+}

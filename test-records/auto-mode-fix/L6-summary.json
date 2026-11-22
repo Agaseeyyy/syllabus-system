@@ -1,0 +1,30 @@
+{
+  "label": "L6",
+  "expect": "full_mode_conflict unchanged (explicit full, auto:false)",
+  "submitted": {
+    "mode": "full",
+    "auto": false,
+    "includeKeys": null,
+    "instruction": "add topic sdgs for the content area, do not change already existing topics therea",
+    "requestId": "L6-auto85-1795362691169-qyn3fr"
+  },
+  "jobId": "4b0bdd10eb0f099d45ca957b",
+  "terminal": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration.",
+  "clarificationPrompt": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration.",
+  "clarificationKind": "full_mode_conflict",
+  "clarificationAction": {
+    "type": "full_mode_conflict",
+    "routedKeys": [
+      "learning_plan"
+    ],
+    "instruction": "add topic sdgs for the content area, do not change already existing topics therea"
+  },
+  "clarificationEvents": [
+    "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+  ],
+  "proposalId": null,
+  "groups": [],
+  "durationMs": 4476
+}

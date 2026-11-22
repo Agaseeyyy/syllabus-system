@@ -1,0 +1,24 @@
+{
+  "label": "L7",
+  "expect": "bounded/scope-conflict on learning_plan, no full conflict",
+  "submitted": {
+    "mode": "segment",
+    "auto": false,
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "add topic sdgs for the content area, do not change already existing topics therea",
+    "requestId": "L7-auto85-1795362696052-mwluz0"
+  },
+  "jobId": "34363155cfa0a86dfe812113",
+  "terminal": "failed",
+  "reasonCode": "INVALID_PLAN",
+  "error": "The combined request could not be validated for learning_plan. No content changed. Try one section at a time, or rephrase the instruction.",
+  "clarificationPrompt": "The combined request could not be validated for learning_plan. No content changed. Try one section at a time, or rephrase the instruction.",
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "clarificationEvents": [],
+  "proposalId": null,
+  "groups": [],
+  "durationMs": 12517
+}

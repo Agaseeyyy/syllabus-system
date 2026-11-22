@@ -866,3 +866,55 @@ to `Agaseeyyy/main`. Verbatim evidence:
 `test-records/finalizer-id-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
 commit is a strict fast-forward on the same line; its automatic deploy leaves all
 five refs converged there.
+
+## §85 — Scope "Auto" routing fix (2026-11-22)
+
+Base HEAD `791a4773`. Artifacts: `test-records/auto-mode-fix/`. Clone fixture
+`cmwr92abv00017useulr8rafz`, DB `syllabus_catalog_prod_clone_20261103`, backend
+:5000 / frontend :3000. Single revertible code commit `adebf0a3` (rollback =
+`git revert adebf0a3`); no `ai_config`, migration, DB, config or history change.
+
+### Problem / fix
+
+UI Scope "Auto" (empty section selection) sent `mode:"full"` with no `auto`
+flag, so the backend's `wasExplicitFullMode` guard treated a classifier-bound
+narrow instruction (e.g. `add topic sdgs for the content area…`) as an explicit
+whole-document regeneration and raised the wrong `full_mode_conflict`.
+
+The fix carries `auto?: boolean` end-to-end (default `false`): the hook derives
+`true` only for an empty selection with no forced segment/full scope, the action
+includes it in the POST body, and the backend gates both the explicit-Full guard
+and a new Auto route on it. Auto with one routed key falls through to the
+existing bounded rewrite; several routed keys get the neutral §73
+`section_choice` descriptor; `regenerate_full` / `coverage:"whole"` and blank
+instructions stay full; Auto + deterministic week binding is unchanged. The
+"Continue as full regeneration" clarification rerun now explicitly sends
+`auto:false`, so explicit Full keeps its conflict. No Full Scope option added;
+judge/evidence, caps and multi-book behavior untouched.
+
+### Tests / gates
+
+Backend focused file 43/45 with 2 pre-existing baseline failures; 8 new
+`AUTO-*` tests all pass. FULL backend 1876 tests / 1831 pass / 38 fail / 7
+skipped, failure-name diff vs `test-records/retest-r12/final2-failures.txt` =
+**zero new / zero missing**. Frontend tsc exit 0, vitest 275/276 (the one
+failure is the pre-existing `topic-sdgs` checkbox test, reconfirmed with all fix
+files stashed), eslint clean except two pre-existing `exhaustive-deps` warnings.
+Backend eslint on changed files clean.
+
+### Live proof (clone only, 7 valid runs, no applies)
+
+| Run | Terminal | Outcome |
+|---|---|---|
+| L1 Auto + exact SDG prompt | done | bounded `learning_plan` REFINE (`prop_65120815…`), no conflict |
+| L2 Auto + week 5 | failed | existing neutral `section_choice` / `SECTION_CHOICE` |
+| L3 Auto + whole-document prompt | done | full REGENERATE ×3 |
+| L4 selected `learning_plan` + empty instruction | done | segment `learning_plan` REFINE, no clarification |
+| L5 Auto + empty instruction | done | full REGENERATE ×4 |
+| L6 explicit full (`auto:false`) + SDG | failed | `full_mode_conflict` unchanged |
+| L7 selected `learning_plan` + SDG | failed | bounded path, `INVALID_PLAN`, no full conflict |
+
+Job/proposal ids, payloads, poll logs, terminal JSON and the source-draft hash
+comparison (contents/updatedAt/standardsRevision/status all identical before and
+after) are in `test-records/auto-mode-fix/`. One discarded L1 calibration run
+initially carried a stale `includeKeys`; the reported L1 uses a true Auto payload.

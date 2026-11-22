@@ -1,0 +1,38 @@
+{
+  "label": "L2",
+  "expect": "existing neutral section_choice (week 5 maps to >1 section)",
+  "submitted": {
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "instruction": "reword the topic for week 5",
+    "requestId": "L2-auto85-1795362212548-rxdkuu"
+  },
+  "jobId": "9f8ae6e79bfc008dde935540",
+  "terminal": "failed",
+  "reasonCode": "SECTION_CHOICE",
+  "error": "Week 5 exists in more than one section. Which did you mean?",
+  "clarificationPrompt": "Week 5 exists in more than one section. Which did you mean?",
+  "clarificationKind": "section_choice",
+  "clarificationAction": {
+    "type": "section_choice",
+    "instruction": "reword the topic for week 5",
+    "options": [
+      {
+        "key": "course_outline",
+        "label": "Course Outline"
+      },
+      {
+        "key": "learning_plan",
+        "label": "Learning Plan"
+      }
+    ],
+    "message": "Week 5 exists in more than one section. Which did you mean?"
+  },
+  "clarificationEvents": [
+    "Week 5 exists in more than one section. Which did you mean?"
+  ],
+  "proposalId": null,
+  "groups": [],
+  "durationMs": 4427
+}

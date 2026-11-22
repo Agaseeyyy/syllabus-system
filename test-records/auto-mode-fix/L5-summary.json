@@ -1,0 +1,39 @@
+{
+  "label": "L5",
+  "expect": "full generation, no clarification",
+  "submitted": {
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "instruction": "",
+    "requestId": "L5-auto85-1795362348768-rx9j6o"
+  },
+  "jobId": "50bac4b483ad39b4c82af9fa",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "clarificationEvents": [],
+  "proposalId": "prop_9675b9578413d64563fb2c14",
+  "groups": [
+    {
+      "targetSection": "suggested_additional_references",
+      "operation": "REGENERATE"
+    },
+    {
+      "targetSection": "course_outline",
+      "operation": "REGENERATE"
+    },
+    {
+      "targetSection": "alignment_assessment_tasks",
+      "operation": "REGENERATE"
+    },
+    {
+      "targetSection": "learning_plan",
+      "operation": "REGENERATE"
+    }
+  ],
+  "durationMs": "terminal observed after 300s poll window (job completed server-side)"
+}
