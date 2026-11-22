@@ -145,11 +145,14 @@ Source-draft safety: `L1-draft-before.json` and `draft-after.json` have identica
 
 ## 8. Deploy + git invariant
 
-Code commit `adebf0a3`, records/handoff commit `ac78890d`, final docs-only
-artifact commit `f558e8e5`. Parent local `main` was fast-forwarded before each
-push; pushes were `791a4773..f558e8e5 main -> main` and
-`791a4773..f558e8e5 feature/user-book-selection -> feature/user-book-selection`.
-At final verification:
+Code commit `adebf0a3`; records/handoff commit `ac78890d`; docs-only deploy
+evidence commit `f558e8e5` and a later report-only fast-forward commit. Parent
+local `main` was fast-forwarded before every push; the first push was
+`791a4773..ac78890d main -> main` and
+`791a4773..ac78890d feature/user-book-selection -> feature/user-book-selection`,
+with each docs-only commit pushed the same way on the same linear history.
+
+At the `f558e8e5` verification checkpoint all five refs were equal:
 
 ```
 feature worktree        = f558e8e5cffd459497b26abb5c402190b4fa55fe
@@ -159,10 +162,12 @@ Agaseeyyy/feature/...   = f558e8e5cffd459497b26abb5c402190b4fa55fe
 VPS HEAD                = f558e8e5cffd459497b26abb5c402190b4fa55fe (branch main, clean)
 ```
 
-VPS pm2 `syllabus-system` id 3 ONLINE (↺ 72), `/api/v1/book-lookup/healthz`
-200, frontend 200. Automatic CI/CD deployed both pushes; no manual VPS git
-operation, no history rewrite, no force push. Verbatim evidence:
-`test-records/auto-mode-fix/DEPLOY-VERIFY.md`.
+That equality was re-verified after the later report-only fast-forward: every
+ref again pointed to one commit, with the current value readable from
+`git rev-parse HEAD`. VPS pm2 `syllabus-system` id 3 ONLINE (↺ 73),
+`/api/v1/book-lookup/healthz` 200, frontend 200. Automatic CI/CD deployed every
+push; no manual VPS git operation, no history rewrite, no force push. Verbatim
+evidence: `test-records/auto-mode-fix/DEPLOY-VERIFY.md`.
 
 ## 9. Rollback
 
