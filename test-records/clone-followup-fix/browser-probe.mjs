@@ -1,0 +1,21 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const jar = fs.readFileSync("./cookies.txt", "utf8").trim();
+const cookies = jar.split(";").map(pair => { const i = pair.indexOf("="); return { name: pair.slice(0, i).trim(), value: pair.slice(i + 1).trim(), url: "http://localhost:3000" }; });
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1600, height: 1200 } });
+await context.addCookies(cookies);
+const page = await context.newPage();
+await page.goto("http://localhost:3000/instructors/syllabi-list/cmwr92abv00017useulr8rafz?mode=edit", { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForTimeout(5000);
+const sam = page.getByRole("button", { name: "SAM" }).first();
+console.log("SAM count", await sam.count());
+if (await sam.count()) { await sam.click(); await page.waitForTimeout(3000); }
+const inputs = await page.evaluate(() => [...document.querySelectorAll("textarea,input,[contenteditable='true']")].filter(e => e.offsetParent !== null).map(e => ({ tag: e.tagName, placeholder: e.getAttribute("placeholder"), aria: e.getAttribute("aria-label"), outer: e.outerHTML.slice(0, 300) })).slice(0, 30));
+const buttons = await page.evaluate(() => [...document.querySelectorAll("button")].filter(b => b.offsetParent !== null).map(b => b.textContent.trim()).filter(Boolean).slice(0, 80));
+const body = (await page.locator("body").innerText()).slice(0, 4000);
+console.log("INPUTS", JSON.stringify(inputs, null, 2));
+console.log("BUTTONS", JSON.stringify(buttons));
+console.log("BODY\n", body);
+await page.screenshot({ path: "browser-probe.png" });
+await browser.close();

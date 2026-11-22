@@ -478,4 +478,14 @@ Verified findings are from `test-records/clone-verify-2026-11-22/REPORT.md` (HEA
 
 ### Deploy + git invariant
 
-(pending)
+Code/tests commit `3a374796`; records/handoff §79 commit `4a65bfd7`. Parent local
+`main` was fast-forwarded before push; pushes were
+`b30ea865..4a65bfd7 main -> main` and
+`b30ea865..4a65bfd7 feature/user-book-selection -> feature/user-book-selection`.
+At deploy time, feature worktree = parent local `main` = `Agaseeyyy/main` =
+`Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+`4a65bfd71db80bbc48c2daa87bc19326e0c551a4` (the deployed code commit).
+VPS pm2 `syllabus-system` id 3 ONLINE, `/api/v1/book-lookup/healthz` 200,
+frontend 200. No `ai_config`, no migrations, no history rewrite, no force push.
+Verbatim evidence: `test-records/clone-followup-fix/DEPLOY-VERIFY.md`. This
+docs-only artifact commit is a strict fast-forward on the same line.

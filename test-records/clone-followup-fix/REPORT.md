@@ -122,9 +122,40 @@ Artifacts: `L*-payload.json`, `L*-submit.json`, `L*-job.json`, `L*-proposal.json
 `L*-meta.json`, `L2-C3-rowdiff.cjs`, `L2-C3-rowdiff.json`, `live-run.cjs`,
 `refresh-login.mjs`, `cookies.txt`, `fixture-clone-draft.json`.
 
+### Browser UI (after deploy, clone `?mode=edit`)
+
+A UI-triggered C1 request (scope `V. LEARNING PLAN`, exact instruction, 6th and
+final run) produced the new card verbatim:
+
+- "Not all candidate books could be included"
+- "No verified citation could be proposed. Case studies in needs assessment was
+  not supported by evidence for the requested week, so it was left out."
+
+Screenshots: `browser-c1-card.png` (card + panel), `browser-c1-grid.png`,
+`browser-probe2.png`, `browser-sam-open.png`; DOM text `browser-c1-body.txt`,
+console `browser-c1-console.json`. 0 application errors; Lit dev warnings only.
+This UI run also produced 0 supported citations (same judge variance), so the
+Week 6-7 References cell still shows "Click to enter References..." in the saved
+draft; the verified Case Studies citation exists only in the L4 API proposal
+(`rowIndex 3`), and this app has no side-by-side diff view for API proposals.
+No apply was performed; source draft md5/updatedAt identical before/after
+(`source-after.json` vs prior `source-before.json`).
+
 ## Deploy + git invariant
 
-(to be filled after deploy)
+- Code/tests commit `3a374796` (`fix(ai): deliver full evidence …`).
+- Records/handoff §79 commit `4a65bfd7`
+  (`docs: record clone follow-up fixes, gates and live verification (§79)`).
+- Parent local `main` fast-forwarded to `4a65bfd7`; pushes:
+  `b30ea865..4a65bfd7 main -> main` and
+  `b30ea865..4a65bfd7 feature/user-book-selection -> feature/user-book-selection`.
+- Verified equality at deploy: feature worktree HEAD = parent local `main` =
+  `Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+  `4a65bfd71db80bbc48c2daa87bc19326e0c551a4` (this docs-only artifact commit is
+  a strict fast-forward on the same line).
+- VPS (`my-oracle-vps`): pm2 `syllabus-system` id 3 ONLINE,
+  `/api/v1/book-lookup/healthz` 200, frontend 200.
+- No `ai_config`, no migrations, no history rewrite, no force push. Verbatim: `DEPLOY-VERIFY.md`.
 
 ## Caveats
 

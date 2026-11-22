@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const jar = fs.readFileSync("./cookies.txt", "utf8").trim();
+const cookies = jar.split(";").map(pair => { const i = pair.indexOf("="); return { name: pair.slice(0, i).trim(), value: pair.slice(i + 1).trim(), url: "http://localhost:3000" }; });
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1600, height: 1200 } });
+await context.addCookies(cookies);
+const page = await context.newPage();
+await page.goto("http://localhost:3000/instructors/syllabi-list/cmwr92abv00017useulr8rafz?mode=edit", { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForTimeout(5000);
+await page.getByRole("button", { name: /SAM/i }).first().click();
+await page.waitForTimeout(2000);
+const html = await page.locator("#sam-instruction").evaluate(el => el.parentElement.parentElement.parentElement.outerHTML);
+console.log(html.slice(0, 9000));
+await browser.close();

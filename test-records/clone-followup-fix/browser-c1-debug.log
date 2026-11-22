@@ -1,0 +1,56 @@
+textarea count 1 visible true
+buttons [{"text":"","aria":"Insert Page Break"},{"text":"Show locked","aria":null},{"text":"Previous","aria":null},{"text":"Next","aria":null},{"text":"Save Draft","aria":null},{"text":"Submit for Review","aria":null},{"text":"✕","aria":null},{"text":"Assist","aria":null},{"text":"Books","aria":null},{"text":"","aria":"Dismiss Empty cells remain warning"},{"text":"Fill empty cells","aria":null},{"text":"OBE alignment","aria":"Align all content with OBE principles"},{"text":"Academic tone","aria":"Use formal academic tone"},{"text":"Map outcomes","aria":"Map all course outcomes to selected program outcomes"},{"text":"Balance assessments","aria":"Balance assessment types across requirements"},{"text":"","aria":"Dismiss notice"},{"text":"Review sections","aria":null},{"text":"Accept all (1)","aria":null},{"text":"V. LEARNING PLANRemove learning_plan","aria":null},{"text":"","aria":"Generate selected sections"}]
+tail ourse details for this section. The exported syllabus will use these details.
+
+Show locked
+2 fields
+Course Title
+Fixed
+
+METHODS OF RESEARCH IN COMPUTING
+
+Semester, Academic Year
+Fixed
+1st Semester, S/Y 2030-2031
+Previous
+Next
+Save Draft
+Submit for Review
+SAM
+✕
+Assist
+Books
+
+Empty cells remain
+
+4 empty cells across 1 section.
+
+Fill empty cells
+
+Quick requests
+
+OBE alignment
+Academic tone
+Map outcomes
+Balance assessments
+1 section suggestion ready
+Review sections
+Accept all (1)
+
+Scope
+
+V. LEARNING PLAN
+Remove learning_plan
+1 section selected
+
+SAM can make mistakes, always review its output.
+
+II. CONSTRUCTIVE ALIGNMENT MATRIX
+III. COURSE OUTLINE AND TIMEFRAME
+IV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS
+V. LEARNING PLAN
+VI. SUGGESTED ADDITIONAL REFERENCES
+VII. COURSE REQUIREMENTS
+VIII. GRADING SYSTEM
+IX. COURSE ASSESSMENT MEASURES
+X. CONTINUOUS QUALITY IMPROVEMENT MEASURES

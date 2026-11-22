@@ -1,0 +1,116 @@
+Clarification requested. Please review SAM's question.
+General
+QI
+ITA 315
+Syllabi List
+/
+Methods of Research in Computing
+2030-2031 · 1st Semester · 3rd Year
+SAM
+Selections
+Save Draft
+Submit for Review
+Document Sections
+97% complete
+SYLLABUS
+2 fields
+2/2
+Course Information
+11 fields
+10/11
+II. CONSTRUCTIVE ALIGNMENT MATRIX
+2 tables
+19/19
+III. COURSE OUTLINE AND TIMEFRAME
+1 table
+26/26
+IV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS
+1 table
+27/27
+V. LEARNING PLAN
+1 table
+87/91
+VI. SUGGESTED ADDITIONAL REFERENCES
+1 field
+1/1
+VII. COURSE REQUIREMENTS
+1 table
+2/2
+VIII. GRADING SYSTEM
+1 field · 1 table
+5/5
+IX. COURSE ASSESSMENT MEASURES
+1 field
+1/1
+X. CONTINUOUS QUALITY IMPROVEMENT MEASURES
+1 field
+1/1
+Signatures
+3 fields
+3/3
+Arial, Arial, sans-serif
+Clear
+Click any field to format text
+SYLLABUS
+
+Enter course details for this section. The exported syllabus will use these details.
+
+Show locked
+2 fields
+Course Title
+Fixed
+
+METHODS OF RESEARCH IN COMPUTING
+
+Semester, Academic Year
+Fixed
+1st Semester, S/Y 2030-2031
+Previous
+Next
+Save Draft
+Submit for Review
+SAM
+✕
+Assist
+Books
+
+Empty cells remain
+
+4 empty cells across 1 section.
+
+Fill empty cells
+
+Quick requests
+
+OBE alignment
+Academic tone
+Map outcomes
+Balance assessments
+
+Your request
+
+Add reference citations for Weeks 6-7 in the Learning Plan.
+
+Clarification needed: Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed. Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.
+
+Not all candidate books could be included
+
+No verified citation could be proposed. Case studies in needs assessment was not supported by evidence for the requested week, so it was left out.
+
+Choose what to do:
+
+Don't include
+Move to Suggested Additional References
+Include anyway (no evidence)
+
+With "Don't include", the proposal already excludes this book, so you can apply it directly.
+
+Include anyway is an explicit instructor override. The evidence review found no topic support for Case studies in needs assessment; the citation will be marked as an override in the proposal and events. Nothing is applied automatically.
+
+Scope
+
+V. LEARNING PLAN
+Remove learning_plan
+1 section selected
+
+SAM can make mistakes, always review its output.
