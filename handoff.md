@@ -359,3 +359,43 @@ Code/tests commit and records/handoff commit are recorded in
 `test-records/no-selection-fix/DEPLOY-VERIFY.md`. Parent local `main` fast-forwarded to
 each commit before push; no history rewrite, no force push, feature = parent main = remote
 `Agaseeyyy/main` = VPS HEAD; pm2 `syllabus-system` ONLINE, healthz 200, frontend 200.
+
+## §78 — M3/M5/M8 matrix defect fixes (2026-11-22)
+
+Code/tests commit: `4c459259` (`fix(ai): repair M3/M5/M8 matrix defects`). Records/handoff commit and deploy verification: `test-records/m3-m5-m8-fix/DEPLOY-VERIFY.md`. Root causes are taken from `test-records/three-defects/DIAGNOSIS.md` (verified previously; not re-derived). Fixture `cmwqta2ul000330set2w3n4lm`; DB `syllabus_catalog_prod_clone_20261103`.
+
+### Root cause confirmation
+
+- **M3**: `requestedCount` is `null` in M3/M4/M9 — the plural "citations" was never a count. The zero-match evidence gate named the model-attached Case Studies record (`cmu1poagp0c6lf18kcsys135p`) as an unsupported *selected* book even though `selectedBookIds: []` and that record is absent from `gateDiagnostics` (never judged). Its description evidence was not reaching the judge on the merged-query/no-selection path, while M9's focused discovery path supplied `catalog_description`.
+- **M5**: `operation-planner.js:10-15` set `requiresClarification` only for `AMBIGUOUS_TARGET`; both generic `INVALID_PLAN` throw sites (reviewer JSON lapse, attempt-1 catch-all) emitted the same dead-end message, and `ai.controller.js:114` therefore sent `clarificationPrompt: null`.
+- **M8**: `fresh-generation-proposal.js:54-57` overwrote populated baseline cells with model-owned `""` values on REGENERATE and accepted model-generated `_rowId`s; `delta-merger.js:280-283` applied them verbatim and `delta-validator.js:481-488` skips the authorized section.
+
+### Fixes
+
+- **M3**: `topic-citation-planner.js` selected phase now enriches model-attached candidates with the full verified catalog record (title/TOC/description windows) matched by id, so the judge can use `catalog_description`; the evidence gate, caps and no-fabrication rules are unchanged. `reference-postprocess.js` sources a zero-match question from the ids the gate actually judged/refused (resolved against the candidate registry) when there is no instructor selection, keeps `kind`/`reason`/options, and says "candidate book" instead of "selected book". `ai.service.js` mirrors the honest wording in the fallback prompt. Genuine instructor selections keep the original wording and book ids byte-for-byte.
+- **M5**: `INVALID_PLAN` now sets `requiresClarification: true` with a neutral actionable prompt naming the frozen sections ("Try one section at a time, or rephrase the instruction"). The two throw sites emit distinct internal events (`plan_review_format`, `plan_validation`) and the catch-all preserves a terminal clarification. Raw model prose is never interpolated; `AMBIGUOUS_TARGET` and the structured-card guards are untouched. Prompt-only path: no new `invalid_plan` card/kind was added.
+- **M8**: `fresh-generation-proposal.js` merges each generated row with the saved baseline: blank core cells (empty string, whitespace, `<p></p>`, `<p><br></p>`) are repaired from the baseline unless the instruction explicitly requests removal; references are excluded (blank is legitimate); baseline `_rowId` is preserved and reference mappings/reviews are rebound to that identity. A post-merge occupancy check repairs any surviving blank or fails with a clear 422. No policy/grading/content-rule change.
+
+### Tests / gates (verbatim summaries)
+
+- Focused: `ai-m8-regenerate-preservation` 6/6; `ai-m5-invalid-plan-clarification` 5/5; `ai-m3-zero-match-question` 3/3; `ai-week-gap-discovery` 28/28 (incl. new description-evidence test); `ai-update-endpoints-and-versioning` 51/51 (incl. new durable Week-17 test); `ai-citation-selection-refusals` + `ai-topic-citation-contract` regression checks pass after remapping fix.
+- FULL backend (`npm test`): 1826 tests, 1779 pass, 38 fail, 7 skipped. Failure-name diff vs `test-records/retest-r12/final2-failures.txt`: **zero new / zero missing** (38 = 38). Two transient new failures from the first full run (`a zero-match weekly count shortfall…`, `full citation finalization creates UUID bindings…`) were traced to the new zero-match fallback and row-id rebinding, fixed, and confirmed absent in the final run.
+- Backend eslint on changed files: 6 errors, all pre-existing on HEAD (verified by linting the HEAD blobs: `exampleContent` ×4 + `no-useless-assignment` in `reference-postprocess.js`, `no-unsafe-finally` in `topic-citation-planner.js`) → **zero new**. No frontend file was touched, so no frontend tsc/vitest was required.
+
+### Live proof (6/8 runs, fixture only; full payloads in `test-records/m3-m5-m8-fix/`)
+
+| Run | Job / Proposal | Result |
+|---|---|---|
+| L1 M3 | `bd5e48a2d6639aa070c87714` / `prop_062326cb65561b620d98dec6` | exact instruction; `citation_plan: 1 complete`; **Case studies in needs assessment** supported in Week 6–7; no clarification. |
+| L2 M5 | `aa225c72025fe9033d7d94dd` | `INVALID_PLAN` with `requiresClarification: true` and actionable prompt; `clarificationKind: null` (prompt-only); no raw prose. |
+| L3 M8 | `43d9ee6055e63bb2beefa34c` / `prop_98042d7dd2dccbe0b644080f` | 13→13 rows, all time frames; **0 `_rowId` changes**; Week 17 content/outcomes/`_sdgMapping` byte-identical; 0 blanked core cells; 10 reference mappings aligned by row index; refs regenerated on 9 rows. |
+| L4 M4 | `d137a3be77122d179590525b` / `prop_28c63e0cf19028d2ae40d0f2` | Case Studies selected → `1 complete`, no clarification. |
+| L5 M9 | `d87ab263f9adca40def5b20b` / `prop_4310750b315953ee4004dd85` | full bounded → `1 complete` (Evaluating research, judge variance), no clarification. |
+| L6 M10 | `a983991410925300139314aa` | full-mode conflict guard unchanged: `requiresClarification: true`, `clarificationKind: full_mode_conflict`. |
+
+### Honest caveats
+
+- M5 is prompt-only: the terminal carries an actionable clarification prompt, but there is no new `invalid_plan` card/button. Unknown-kind clients fall back to plain text; no UI change was needed for this fix.
+- M3's live pass came from the title-based `semantic_judgment`; the offline regression test independently proves description evidence reaches the judge when the title alone is insufficient. Judge variance means no live run is byte-deterministic (L5 picked a different verified book than an earlier matrix run).
+- The frontend card copy still reads "selected books" for a no-instructor-selection clarification; the backend question/event/prompt are honest, but the card text was intentionally left unchanged to avoid a client contract/UI change.
+- No screenshots were captured; terminal payload JSON and `L3-M8-rowdiff.json` are the inspectable evidence.

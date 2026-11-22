@@ -1,0 +1,39 @@
+{
+  "baseRows": 13,
+  "changesRows": 13,
+  "rowIdChanges": 0,
+  "blanked": [],
+  "refsChanged": [
+    "Week 1",
+    "Weeks 2-3",
+    "Weeks 6-7",
+    "Week 8",
+    "Week 9",
+    "Weeks 11-12",
+    "Weeks 13-14",
+    "Weeks 15-16",
+    "Week 18"
+  ],
+  "w17": {
+    "timeFrame": "Week 17",
+    "contentPreserved": true,
+    "outcomesPreserved": true,
+    "rowIdPreserved": true,
+    "sdgMappingPreserved": true
+  },
+  "referenceMappingCount": 10,
+  "mappingRowIdsMatchByRowIndex": true,
+  "mappingRowIndexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    11
+  ],
+  "allTimeFramesPresent": true
+}
