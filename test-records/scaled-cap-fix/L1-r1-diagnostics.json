@@ -1,0 +1,144 @@
+{
+  "label": "L1",
+  "expect": ">=1 verified citation committed (Case Studies) + clarification for missing books, no total_limit_exceeded, no 0-op failure",
+  "jobId": "76fdea2b1cec33ee608935db",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "exclusiveBooks": true,
+  "clarification": {
+    "kind": "unsupported_selection",
+    "reason": "requested_addition_count_unmet",
+    "selectionSource": "instructor",
+    "bookIds": [
+      "cmtsgcsbb008zcz8kjjm3tzml"
+    ],
+    "supportedBookIds": [
+      "cmu1l8hb902zuf18kkqey5d7g",
+      "cmu1poagp0c6lf18kcsys135p"
+    ],
+    "titles": {
+      "cmtsgcsbb008zcz8kjjm3tzml": "Requirements engineering for software and systems"
+    },
+    "options": [
+      "exclude",
+      "move_to_additional",
+      "include_anyway"
+    ],
+    "lines": []
+  },
+  "clarificationPrompt": "Added Case studies in needs assessment; these selected books could not be added: Requirements engineering for software and systems. Choose what to do.",
+  "proposalRequiresClarification": true,
+  "citationRequest": {
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "excludedBookIds": [],
+    "excludedTitles": [],
+    "yearFloor": null,
+    "requestedCount": null,
+    "countMode": null,
+    "generalReadingTitles": []
+  },
+  "referenceEvidence": [
+    {
+      "title": "Case studies in needs assessment",
+      "refId": "Bee7030096f9ca5bbbe95a2fcc7c91c5ae5241a53a54417e67aa613152d2c071a",
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "citation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.",
+      "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734",
+      "isKoha": true,
+      "year": 2020,
+      "operationId": "op_06fb68b9-99a3-4195-9264-693eb616d05b",
+      "sourceType": "catalog",
+      "renderedCitation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+    }
+  ],
+  "citedBooks": [
+    {
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "title": "Case studies in needs assessment",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceType": "catalog",
+      "year": 2020,
+      "renderedCitation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+    }
+  ],
+  "week67": {
+    "time_frame": "Weeks 6-7",
+    "before": "",
+    "after": "",
+    "changed": false,
+    "beforePreview": "",
+    "afterPreview": ""
+  },
+  "groundingGaps": [],
+  "totalLimitExceeded": false,
+  "events": [
+    {
+      "at": "2026-11-22T13:16:38.434Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T13:16:46.755Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T13:17:08.376Z",
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: No output generated. Check the stream for errors. (provider: Cannot connect to API: Connect Timeout Error (attempted addresses: 162.159.142.207:443, timeout: 10000ms))"
+    },
+    {
+      "at": "2026-11-22T13:17:10.705Z",
+      "type": "partial_fulfillment",
+      "message": "Added Case studies in needs assessment; these selected books could not be added: Requirements engineering for software and systems. Choose what to do."
+    },
+    {
+      "at": "2026-11-22T13:17:10.881Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-22T13:17:16.709Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-22T13:17:16.709Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 3433ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "at": "2026-11-22T13:17:16.709Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 2/32; elapsed 3s/240s."
+    },
+    {
+      "at": "2026-11-22T13:17:16.710Z",
+      "type": "evidence_gate",
+      "message": "Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. R"
+    },
+    {
+      "at": "2026-11-22T13:17:16.713Z",
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-22T13:17:16.833Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

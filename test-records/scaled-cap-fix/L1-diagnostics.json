@@ -1,0 +1,151 @@
+{
+  "label": "L1",
+  "expect": ">=1 verified citation committed (Case Studies) + clarification for missing books, no total_limit_exceeded, no 0-op failure",
+  "jobId": "200b8580f0218a4c91530231",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "exclusiveBooks": true,
+  "clarification": {
+    "kind": "unsupported_selection",
+    "reason": "requested_addition_count_unmet",
+    "selectionSource": "instructor",
+    "bookIds": [
+      "cmu1poagp0c6lf18kcsys135p"
+    ],
+    "supportedBookIds": [
+      "cmtsgcsbb008zcz8kjjm3tzml",
+      "cmu1l8hb902zuf18kkqey5d7g"
+    ],
+    "titles": {
+      "cmu1poagp0c6lf18kcsys135p": "Case studies in needs assessment"
+    },
+    "options": [
+      "exclude",
+      "move_to_additional",
+      "include_anyway"
+    ],
+    "lines": []
+  },
+  "clarificationPrompt": "Added Requirements engineering for software and systems; these selected books could not be added: Case studies in needs assessment. Choose what to do.",
+  "proposalRequiresClarification": true,
+  "citationRequest": {
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "excludedBookIds": [],
+    "excludedTitles": [],
+    "yearFloor": null,
+    "requestedCount": 1,
+    "countMode": "add",
+    "generalReadingTitles": []
+  },
+  "referenceEvidence": [
+    {
+      "title": "Requirements engineering for software and systems",
+      "refId": "B201425c753e9f11a9082f9bd4f0de84ddfb81101af77e78d8badd851fefdc110",
+      "bookId": "cmtsgcsbb008zcz8kjjm3tzml",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "citation": "Laplante, Phillip A. 2022. Requirements engineering for software and systems. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236.",
+      "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236",
+      "isKoha": true,
+      "year": 2022,
+      "operationId": "op_a89cdb27-e561-4be0-8250-f8a1b231285c",
+      "sourceType": "catalog",
+      "renderedCitation": "Laplante, Phillip A. 2022. Requirements engineering for software and systems. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236."
+    }
+  ],
+  "citedBooks": [
+    {
+      "bookId": "cmtsgcsbb008zcz8kjjm3tzml",
+      "title": "Requirements engineering for software and systems",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceType": "catalog",
+      "year": 2022,
+      "renderedCitation": "Laplante, Phillip A. 2022. Requirements engineering for software and systems. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236."
+    }
+  ],
+  "week67": {
+    "time_frame": "Weeks 6-7",
+    "before": "",
+    "after": "",
+    "changed": false,
+    "beforePreview": "",
+    "afterPreview": ""
+  },
+  "groundingGaps": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+  ],
+  "totalLimitExceeded": false,
+  "events": [
+    {
+      "at": "2026-11-22T13:29:12.388Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T13:29:14.646Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T13:29:26.255Z",
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: The current output already cites Researching information systems and computing, Case studies in needs assessment — keep them verbatim and ADD the missing selected book(s): Requirements engineering for software and systems using the supplied verifi"
+    },
+    {
+      "at": "2026-11-22T13:29:28.779Z",
+      "type": "partial_fulfillment",
+      "message": "Added Requirements engineering for software and systems; these selected books could not be added: Case studies in needs assessment. Choose what to do."
+    },
+    {
+      "at": "2026-11-22T13:29:28.846Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-22T13:29:33.104Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-22T13:29:33.104Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-22T13:29:33.104Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 2666ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "at": "2026-11-22T13:29:33.104Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 2/32; elapsed 3s/240s."
+    },
+    {
+      "at": "2026-11-22T13:29:33.105Z",
+      "type": "evidence_gate",
+      "message": "Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. R"
+    },
+    {
+      "at": "2026-11-22T13:29:33.105Z",
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-22T13:29:33.159Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

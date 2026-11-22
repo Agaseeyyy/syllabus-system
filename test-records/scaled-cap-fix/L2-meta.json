@@ -1,0 +1,64 @@
+{
+  "label": "L2",
+  "expect": "2 citations or 1 + clarification; no cap blocker",
+  "requestId": "L2-scaledcap-1795353527174-2h3dqc",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "exclusiveBooks": true,
+  "submitStatus": 202,
+  "jobId": "4249483747b025248a8cf1db",
+  "proposalId": "prop_a171135d26f0f2d930356c92",
+  "proposalStatus": "PROPOSED",
+  "terminal": "done",
+  "reasonCode": null,
+  "requiresClarification": false,
+  "clarificationKind": null,
+  "clarificationPrompt": null,
+  "startedAt": "2026-11-22T13:18:47.175Z",
+  "endedAt": "2026-11-22T13:19:28.690Z",
+  "durationMs": 41516,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "operations": 1,
+      "metadataKeys": [
+        "citationRequest",
+        "referenceEvidence",
+        "contextReadKeys",
+        "operations",
+        "referenceMapping",
+        "referenceReview",
+        "inputHash",
+        "sdgMappings"
+      ]
+    }
+  ],
+  "groupsCount": 1,
+  "operationsCount": 1,
+  "citedBookIds": [
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "citedTitles": [
+    "Case studies in needs assessment"
+  ],
+  "week67Changed": true,
+  "groundingGapEvents": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+  ],
+  "totalLimitExceeded": false,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values.",
+    "repair: Repairing values for the same authorized operations: No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)",
+    "operation_ready: 1 operation(s) validated in Learning Plan.",
+    "grounding_gap: Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 4788ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery req",
+    "citation_plan: Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 3/32; elapsed 5s/240s.",
+    "done: Draft completed."
+  ]
+}

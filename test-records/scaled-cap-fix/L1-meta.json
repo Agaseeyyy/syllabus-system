@@ -1,0 +1,67 @@
+{
+  "label": "L1",
+  "expect": ">=1 verified citation committed (Case Studies) + clarification for missing books, no total_limit_exceeded, no 0-op failure",
+  "requestId": "L1-scaledcap-1795354151791-s84joc",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p",
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "exclusiveBooks": true,
+  "submitStatus": 202,
+  "jobId": "200b8580f0218a4c91530231",
+  "proposalId": "prop_a525c36484ac0ee6ed3379c0",
+  "proposalStatus": "PROPOSED",
+  "terminal": "done",
+  "reasonCode": null,
+  "requiresClarification": true,
+  "clarificationKind": "unsupported_selection",
+  "clarificationPrompt": "Added Requirements engineering for software and systems; these selected books could not be added: Case studies in needs assessment. Choose what to do.",
+  "startedAt": "2026-11-22T13:29:11.793Z",
+  "endedAt": "2026-11-22T13:29:37.893Z",
+  "durationMs": 26100,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "operations": 0,
+      "metadataKeys": [
+        "citationRequest",
+        "referenceEvidence",
+        "clarification",
+        "contextReadKeys",
+        "operations",
+        "inputHash",
+        "sdgMappings"
+      ]
+    }
+  ],
+  "groupsCount": 1,
+  "operationsCount": 0,
+  "citedBookIds": [
+    "cmtsgcsbb008zcz8kjjm3tzml"
+  ],
+  "citedTitles": [
+    "Requirements engineering for software and systems"
+  ],
+  "week67Changed": false,
+  "groundingGapEvents": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+  ],
+  "totalLimitExceeded": false,
+  "events": [
+    "model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+    "authorized: Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values.",
+    "repair: Repairing values for the same authorized operations: The current output already cites Researching information systems and computing, Case studies in needs assessment — keep them verbatim and ADD the missing selected book",
+    "partial_fulfillment: Added Requirements engineering for software and systems; these selected books could not be added: Case studies in needs assessment. Choose what to do.",
+    "operation_ready: 1 operation(s) validated in Learning Plan.",
+    "grounding_gap: Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota.",
+    "citation_reuse: Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "citation_timing: Discovery batches: 0ms wall time; assessment model calls: 2666ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery req",
+    "citation_plan: Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 2/32; elapsed 3s/240s.",
+    "evidence_gate: Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be match",
+    "clarification: 1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal.",
+    "done: Draft completed."
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "label": "L2",
+  "expect": "2 citations or 1 + clarification; no cap blocker",
+  "jobId": "4249483747b025248a8cf1db",
+  "mode": "segment",
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g",
+    "cmu1poagp0c6lf18kcsys135p"
+  ],
+  "exclusiveBooks": true,
+  "clarification": {
+    "kind": null,
+    "reason": null,
+    "selectionSource": null,
+    "bookIds": [],
+    "supportedBookIds": [],
+    "titles": [],
+    "options": [],
+    "lines": []
+  },
+  "clarificationPrompt": null,
+  "proposalRequiresClarification": false,
+  "citationRequest": {
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "excludedBookIds": [],
+    "excludedTitles": [],
+    "yearFloor": null,
+    "requestedCount": 1,
+    "countMode": "add",
+    "generalReadingTitles": []
+  },
+  "referenceEvidence": [
+    {
+      "title": "Case studies in needs assessment",
+      "refId": "Bee7030096f9ca5bbbe95a2fcc7c91c5ae5241a53a54417e67aa613152d2c071a",
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "citation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.",
+      "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734",
+      "isKoha": true,
+      "year": 2020,
+      "operationId": "op_cdb9a418-e101-4bef-8a4d-507420070e5f",
+      "sourceType": "catalog",
+      "renderedCitation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+    }
+  ],
+  "citedBooks": [
+    {
+      "bookId": "cmu1poagp0c6lf18kcsys135p",
+      "title": "Case studies in needs assessment",
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ],
+      "sourceType": "catalog",
+      "year": 2020,
+      "renderedCitation": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. Case studies in needs assessment. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+    }
+  ],
+  "week67": {
+    "time_frame": "Weeks 6-7",
+    "before": "",
+    "after": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734.",
+    "changed": true,
+    "beforePreview": "",
+    "afterPreview": "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11734."
+  },
+  "groundingGaps": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+  ],
+  "totalLimitExceeded": false,
+  "events": [
+    {
+      "at": "2026-11-22T13:18:47.692Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-22T13:18:50.889Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-22T13:19:16.327Z",
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: No output generated. Check the stream for errors. (provider: Cannot connect to API: other side closed)"
+    },
+    {
+      "at": "2026-11-22T13:19:19.120Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-22T13:19:25.920Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-22T13:19:25.920Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-22T13:19:25.921Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 4788ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "at": "2026-11-22T13:19:25.921Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 3/32; elapsed 5s/240s."
+    },
+    {
+      "at": "2026-11-22T13:19:28.037Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

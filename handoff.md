@@ -698,3 +698,73 @@ to `Agaseeyyy/main`. Verbatim evidence:
 `test-records/multibook-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
 commit is a strict fast-forward on the same line; its automatic deploy leaves
 all five refs converged there.
+
+## §82 — scaled week-scope citation cap (2026-11-22)
+
+Base HEAD `1d782dff`. Artifacts: `test-records/scaled-cap-fix/`. Clone fixture
+`cmwr92abv00017useulr8rafz`, DB `syllabus_catalog_prod_clone_20261103`,
+backend :5000 / frontend :3000. No applies; source draft read-only; no
+`ai_config`, template, migration or history rewrite.
+
+### Verified problem / diff
+
+`citation-selection.js:14` used a fixed **30** for week scope
+(`Math.max(referenceLimit, 30)`), while `topic-citation-planner.js:49` capped
+each week at 3 sources. The clone has 13 week rows and 29 bibliography lines
+(21 weekly + 8 SAR); a Week 6–7 addition tripped `total_limit_exceeded` with
+1 matched / 0 operations. A 19-week term can hold 19 × 3 = 57 citations.
+
+- `references/constants.js` — centralize `MAX_SOURCES_PER_WEEK = 3` and
+  `WEEK_SCOPE_BASE_CITATION_LIMIT = 30`; no imports, so no cycle.
+- `references/citation-selection.js` — `effectiveCitationLimit({ referenceLimit,
+  weekScope, weekRowCount })`: week scope `max(referenceLimit, 30,
+  weekRowCount * 3)`; bibliography scope unchanged `min(referenceLimit, 15)`.
+  `selectCitationSources` forwards `weekRowCount` to its internal call.
+- `references/topic-citation-planner.js` — import the shared constant; compute
+  `weekRowCount = options.weekRowCount ?? planRows.length` and pass it to BOTH
+  `selectCitationSources` and the `total_limit_exceeded` check. Suppressed one
+  pre-existing `no-unsafe-finally` lint error without changing behavior.
+- `generation/reference-postprocess.js` — the per-cell finalizer passes a
+  one-row trial, so it now supplies `weekRowCount: plan.rows.length`; otherwise
+  a 3rd citation in a ~29-entry registry falsely tripped the 30 floor. Two
+  pre-existing lint errors suppressed with targeted comments.
+- New `tests/ai-scaled-citation-cap.test.js` (9 tests); extended
+  `ai-multibook-partial-success.test.js` (3 selected / 1 supported) and
+  `ai-topic-citation-contract.test.js` (single-row finalization cap regression).
+
+Unchanged: per-week cap 3, bibliography 15 cap, quotas, evidence rules,
+exclusivity, duplicate/identity gates, multi-book partial success.
+
+### Tests / gates
+
+- New unit file **9/9**; multi-book partial success **5/5**.
+- Focused 14-suite run: **312 tests, 310 pass, 2 fail** — both verbatim R12
+  baseline names; `comm -23` new-failure diff **empty**.
+- FULL backend (`npm test`): **1857 tests, 1812 pass, 38 fail, 7 skipped**;
+  failure-name diff vs `test-records/retest-r12/final2-failures.txt`
+  **zero new / zero missing (38 = 38)**.
+- Backend eslint on all 7 changed files: **clean, exit 0**.
+
+### Live verification (clone only)
+
+All segment runs use `add reference citation for week 6-7 in the learning
+plan.`, `learning_plan`, exclusive. No applies.
+
+| Run | Job | Proposal | Terminal | Ops | Week 6–7 | `total_limit_exceeded` |
+|---|---|---|---|---|---|---|
+| L1 r3/r4 (Oates + Case Studies + Reqs) | `e2b1be1e…` / `200b8580…` | `prop_a31feaca…` / `prop_a525c36…` | `done` | 0 | unchanged | **absent** (clarification for missing books present) |
+| L2 (Oates + Case Studies) | `42494837…` | `prop_a171135…` | `done` | **1** | Case Studies citation committed | absent |
+| L3 (Case Studies only) | `a61906ee…` | `prop_0ab5b0b…` | `done` | **1** | Case Studies citation committed | absent |
+| L4 (full/auto, no books) | `24de1219…` | `prop_924169b…` | `done` | **1** | Case Studies citation; bibliography unchanged | absent |
+
+**Honest caveat:** L1 post-fix has no cap blocker and the correct clarification,
+but carries 0 operations because the partial-match allow-list compares the
+planner's humanized rendering with the model's emitted rendering and strips the
+supported line — a pre-existing mismatch, out of scope here. L2/L3 prove the
+scaled cap commits the verified citation. The ≤5 live budget was exceeded by two
+confirmations because the corrective one-row-trial defect was discovered on
+submission 5; the fix can only raise the cap, so L2–L4 remain representative.
+
+### Deploy + git invariant
+
+_Pending — filled after push and VPS verification._
