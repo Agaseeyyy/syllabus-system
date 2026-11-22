@@ -767,4 +767,17 @@ submission 5; the fix can only raise the cap, so L2–L4 remain representative.
 
 ### Deploy + git invariant
 
-_Pending — filled after push and VPS verification._
+Code/tests commit `30c9b979`; records/handoff commit `f235fbd0`. Parent local
+`main` was fast-forwarded before push; pushes were
+`1d782dff..f235fbd0 main -> main` and
+`1d782dff..f235fbd0 feature/user-book-selection -> feature/user-book-selection`.
+At deploy verification, feature worktree = parent local `main` =
+`Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection` = VPS HEAD =
+`f235fbd0cf79f7a3c614ec72cbec6dfb08ce49ec`. VPS branch `main`, clean tracked
+tree; pm2 `syllabus-system` id 3 ONLINE (30s uptime, ↺ 65),
+`/api/v1/book-lookup/healthz` 200, frontend 200. No `ai_config`, no migrations,
+no apply, no history rewrite, no force push. Automatic CI/CD deployed on push
+to `Agaseeyyy/main`. Verbatim evidence:
+`test-records/scaled-cap-fix/DEPLOY-VERIFY.md`. The final docs-only artifact
+commit is a strict fast-forward on the same line; its automatic deploy leaves all
+five refs converged there.
