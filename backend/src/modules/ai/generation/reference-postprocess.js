@@ -407,6 +407,31 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
 }
 
 /**
+ * §81 — the bounded value-generation path attaches an `unsupported_selection`
+ * question for selected books the model did not EMIT at all (they are absent
+ * from the proposed cell). The finalizer below only sees the emitted books, so
+ * its own question names a different subset. Carry the engine's missing book
+ * ids into the gate's requested set, resolved against the genuine instructor
+ * selection, so the one persisted card names EVERY selected book that did not
+ * make it (e.g. an evidence-refused Oates plus an omitted Requirements
+ * Engineering). `sources` — and therefore `supportedBookIds` — still comes
+ * only from the judge's mapping: no evidence verdict is changed here.
+ */
+function withEngineMissingBooks({ requestedBooks = [], engineClarification = null, selectedBooks = [] } = {}) {
+  if (!engineClarification || !Array.isArray(engineClarification.bookIds)) return requestedBooks;
+  const merged = [...requestedBooks];
+  const ids = new Set(merged.map(book => book?.id).filter(Boolean));
+  for (const id of engineClarification.bookIds) {
+    if (!id || ids.has(id)) continue;
+    const selected = selectedBooks.find(book => book?.id === id);
+    if (!selected) continue;
+    ids.add(id);
+    merged.push(selected);
+  }
+  return merged;
+}
+
+/**
  * §78/M3 — which books a zero-match question may name. With a genuine
  * instructor selection the model-attached books are the requested selection.
  * With NO selection they are only proposals: name the candidates the gate
@@ -1246,6 +1271,12 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const partialQuestions = [];
   let registry;
   for (const group of groups) {
+    // §81 — capture the bounded path's question BEFORE this finalizer rewrites
+    // it. It names selected books the model omitted entirely; the gate below
+    // only sees the emitted subset and must not drop them from the card.
+    const engineClarification = group.metadata?.clarification?.kind === "unsupported_selection" &&
+      group.metadata.clarification.reason === "requested_addition_count_unmet"
+      ? group.metadata.clarification : null;
     const entry = entries.find(entry => entry.name === group.targetSection);
     if (entry?.semantic?.role !== "learning_plan") continue;
     const columns = learningPlanColumnRoles(entry);
@@ -1671,7 +1702,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // the card can use neutral wording.
       const noInstructorSelectionForQuestion = !options.exclusiveBooks && (options.priorityBooks ?? []).length === 0;
       const partialQuestion = expectedSourceCount && mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount
-        ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks.filter(book => !overriddenBookIds.has(book.id)), sources: mapping.sources,
+        ? buildUnsupportedSelectionQuestion({ requestedBooks: withEngineMissingBooks({ requestedBooks: plannerBooks.filter(book => !overriddenBookIds.has(book.id)),
+          engineClarification, selectedBooks: options.priorityBooks ?? [] }), sources: mapping.sources,
           requestedLines: plannerIndices.filter(index => !overriddenBookIds.has(selectedBooks[index]?.id) &&
             !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]),
           gateDiagnostics: planned.gateDiagnostics ?? [],
@@ -1798,7 +1830,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             registryBooks: registry.books, noInstructorSelection });
           const zeroMatchQuestion = effectiveMatchedCount === 0 && expectedSourceCount > 0 &&
             selectedWebSources.length === 0
-            ? buildUnsupportedSelectionQuestion({ requestedBooks: questionBooks,
+            ? buildUnsupportedSelectionQuestion({ requestedBooks: withEngineMissingBooks({ requestedBooks: questionBooks,
+              engineClarification, selectedBooks: options.priorityBooks ?? [] }),
               sources: [], requestedLines: catalogCitations,
               gateDiagnostics: planned.gateDiagnostics ?? [],
               selectionSource: noInstructorSelection ? "candidate" : "instructor" })

@@ -353,11 +353,12 @@ async function runAuthorizedUpdatePath({
   // question, which is carried on the proposal below.
   const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
-  // §81 — a multi-book shortfall raised by the bounded value-generation path
-  // (some selected books added, some missing) is authoritative for the card:
-  // its bookIds name ONLY the missing books and the supported subset stays in
-  // the proposal. The finalizer's own evidence-gate question is the fallback.
-  const question = engineSelectionShortfall?.question ?? finalizeOptions.partialFulfillment?.question;
+  // §81 — the gate's question is authoritative when it exists: its bookIds
+  // name the judge-refused books AND carry the bounded path's omitted books
+  // (merged in finalizeScopedCitationGroups), while supportedBookIds still
+  // comes only from the judge. The bounded path's question is the fallback for
+  // a shortfall the gate never had to re-judge (all emitted books supported).
+  const question = finalizeOptions.partialFulfillment?.question ?? engineSelectionShortfall?.question;
   // §60: canonicalize the WHOLE reference cell on the bounded path (existing
   // content + additions merged into one Books/ul/li blob) through the same
   // shared gate the full/segment paths use. The apply executor writes this blob
