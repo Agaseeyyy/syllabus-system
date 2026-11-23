@@ -1079,5 +1079,14 @@ leaves all five refs converged there.
   shows no card. Note: `:3000` serves the parent main checkout, so browser
   checks used an isolated dev server on `:3001` from this worktree. Full
   evidence/screenshots: `test-records/topic-sdg-warning/REPORT.md`.
-- Deploy: recorded in `test-records/topic-sdg-warning/DEPLOY-VERIFY.md`.
+- Deploy: code commit `c2e17615ad08ee98b919fdd3c64207d7f2a63cb2`; parent local
+  `main` fast-forwarded before push; pushes `cc51fa99..c2e17615` to both
+  `main` and `feature/user-book-selection`. At verification, feature worktree =
+  parent local `main` = `Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection`
+  = VPS HEAD = `c2e17615`, VPS branch `main`, tracked tree clean, pm2
+  `syllabus-system` id 3 ONLINE, backend health 200, frontend 200. Post-deploy
+  local `:3000` UI sanity re-showed the new card on the unmapped clone.
+  Verbatim evidence: `test-records/topic-sdg-warning/DEPLOY-VERIFY.md`. This
+  records/handoff commit is a final docs-only fast-forward; its automatic
+  deploy leaves all five refs converged there.
 - Rollback: revert the single code commit; docs-only evidence commits may stay.
