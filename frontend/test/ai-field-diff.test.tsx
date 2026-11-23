@@ -9,15 +9,15 @@ const TOPIC = "<p>Analyze scheduling algorithms and evaluate their performance.<
 const footer = (labels: string) =>
   `<p data-sdg-focus="true"><strong>SDG Focus:</strong><br>${labels}</p>`;
 
-function assertUnifiedSdgCell(expectedFooter: RegExp) {
+function assertSdgOnlyDiff(expectedFooter: RegExp) {
+  expect(screen.getByText("Current")).toBeTruthy();
+  expect(screen.getByText("Suggested")).toBeTruthy();
   expect(screen.queryByText("Topic text unchanged")).toBeNull();
   expect(screen.queryByText("SDG focus added")).toBeNull();
   expect(screen.queryByText("SDG focus updated")).toBeNull();
-  expect(screen.queryByText("Current")).toBeNull();
-  expect(screen.queryByText("Suggested")).toBeNull();
   expect(document.querySelector(".line-through")).toBeNull();
   expect(document.querySelector("[data-sdg-focus]")).toBeTruthy();
-  expect(screen.getByText(/Analyze scheduling algorithms/)).toBeTruthy();
+  expect(screen.getAllByText(/Analyze scheduling algorithms/).length).toBeGreaterThan(0);
   expect(screen.getByText(expectedFooter)).toBeTruthy();
 }
 
@@ -53,10 +53,10 @@ describe("AI field content review", () => {
   });
 
   describe("SDG-only review diffs", () => {
-    it("renders an added SDG footer as one normal field without the special blocks", () => {
+    it("renders an added SDG footer as a normal Current/Suggested diff without striking through unchanged text", () => {
       render(<AiFieldDiff current={TOPIC} suggested={TOPIC + footer("(3) Good Health and Well-being")}
         onAccept={() => {}} onReject={() => {}} />);
-      assertUnifiedSdgCell(/Good Health and Well-being/);
+      assertSdgOnlyDiff(/Good Health and Well-being/);
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Reject field" })).toBeTruthy();
     });
@@ -74,10 +74,11 @@ describe("AI field content review", () => {
             onAccept={() => {}} onReject={() => {}} />
         ))}
       </div>);
+      expect(screen.getAllByText("Current")).toHaveLength(3);
+      expect(screen.getAllByText("Suggested")).toHaveLength(3);
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
       expect(screen.queryByText("SDG focus added")).toBeNull();
-      expect(screen.queryByText("Current")).toBeNull();
-      expect(screen.queryByText("Suggested")).toBeNull();
+      expect(screen.queryByText("SDG focus updated")).toBeNull();
       expect(document.querySelector(".line-through")).toBeNull();
       expect(document.querySelectorAll("[data-sdg-focus]")).toHaveLength(3);
       labels.forEach(label => expect(screen.getByText(label)).toBeTruthy());
@@ -85,7 +86,7 @@ describe("AI field content review", () => {
       expect(screen.getAllByRole("button", { name: "Reject field" })).toHaveLength(3);
     });
 
-    it("keeps the normal Current/Suggested diff when the topic is reworded as well as annotated", () => {
+    it("keeps the destructive Current/Suggested diff when the topic is reworded as well as annotated", () => {
       render(<AiFieldDiff current={TOPIC} suggested={"<p>Analyze and compare scheduling algorithms.</p>" + footer("(3) Good Health and Well-being")}
         onAccept={() => {}} onReject={() => {}} />);
       expect(screen.getByText("Current")).toBeTruthy();
@@ -95,11 +96,11 @@ describe("AI field content review", () => {
       expect(document.querySelector(".line-through")).toBeTruthy();
     });
 
-    it("renders a changed footer as the same normal field", () => {
+    it("renders a changed footer with the same neutral current and success suggested blocks", () => {
       render(<AiFieldDiff current={TOPIC + footer("(3) Good Health and Well-being")}
         suggested={TOPIC + footer("(4) Quality Education")}
         onAccept={() => {}} onReject={() => {}} />);
-      assertUnifiedSdgCell(/Quality Education/);
+      assertSdgOnlyDiff(/Quality Education/);
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
     });
 
@@ -118,8 +119,9 @@ describe("AI field content review", () => {
       const withFooter = TOPIC + footer("(3) Good Health and Well-being");
       const { unmount } = render(<AiFieldDiff current={TOPIC} suggested={withFooter}
         reviewed="accept" onAccept={() => {}} onReject={() => {}} />);
-      assertUnifiedSdgCell(/Good Health and Well-being/);
       expect(screen.getByText(/Selected/)).toBeTruthy();
+      expect(document.querySelector("[data-sdg-focus]")).toBeTruthy();
+      expect(screen.getByText(/Good Health and Well-being/)).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
       unmount();
 
@@ -138,6 +140,7 @@ describe("AI field content review", () => {
       expect(screen.getByText("Current")).toBeTruthy();
       expect(screen.getByText("Suggested")).toBeTruthy();
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
+      expect(document.querySelector(".line-through")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
     });
   });
