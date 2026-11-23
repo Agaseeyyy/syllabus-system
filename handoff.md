@@ -1244,3 +1244,44 @@ leaves all five refs converged there.
   applies. Verbatim ref/health checks in
   `test-records/sdg-review-diff/inline/DEPLOY-VERIFY.md`.
 - Rollback: `git revert df70bfba`; docs/evidence commits may stay.
+
+## §93 — General line-level review diff (2026-11-23)
+
+- User feedback: the §92 SDG-only spot fix worked, but "is that a spot fix" —
+  they want the general behavior. Prompt `add 2 more learning outcomes in the
+  week 1` struck through the whole learning-outcomes list (including the two
+  unchanged outcomes) in `Current` and showed it fully green in `Suggested`.
+  Requirement: "the only shown as diff is the line that really changed" — like
+  GitHub / most IDEs.
+- Fix (presentation-only, one revertible code commit `1b054907`): new frontend
+  component `inline-rich-text-diff.tsx` used by `AiFieldDiff`. parse5 extracts
+  one line unit per `<li>` / top-level block (or per `\n` for plain text),
+  keeping list wrappers and inline HTML. LCS over `tagKind + normalized text`
+  (via `comparableAiFieldContent`, whitespace-collapsed) aligns units; matched
+  units render once from the suggested side, added units are green, removed
+  units red + `line-through`, and a changed line shows old red then new green.
+  Lists render one wrapper with aligned items in order. `reviewFormatting=true`
+  keeps formatting markers in the signature.
+- Fallback: tables, nested lists and ambiguous nesting return `null` so the
+  legacy two-block `Current` / `Suggested` diff is used; plain text uses the
+  line diff. `Accept field` / `Reject field`, disabled hints, the `code` badge
+  and reviewed accept/reject states are unchanged.
+- Removed the SDG-only branch plus the `hasMarkedSdgAnnotation` /
+  `removeMarkedSdgAnnotation` imports. The SDG footer is an ordinary added
+  paragraph; its `data-sdg-focus` attribute is preserved. No backend,
+  proposal-data, apply-value, `ai_config` or migration change.
+- Gates (focused only): `npx vitest run test/ai-field-diff.test.tsx
+  test/inline-rich-text-diff.test.tsx test/ai-operation-review.test.tsx
+  test/rich-text-ai-diff.test.tsx test/ai-proposal-review.test.ts` -> **5 files
+  / 51 tests passed**; adding every other test that renders `AiFieldDiff` ->
+  **8 files / 59 tests passed**; `npx tsc --noEmit` exit 0; eslint on all six
+  changed frontend files exit 0. Full vitest, browser matrix and VPS/SSH
+  re-verification: not run.
+- Browser evidence: not captured — no fresh unexpired proposal, and `:3000`
+  serves the parent `main` checkout; generating one would be a write action.
+  Component tests are sufficient per policy. One health check after CI/CD
+  only (backend healthz 200 + frontend 200).
+- Deploy: frontend-only fast-forward push; automatic CI/CD. No force push, no
+  `ai_config`, no migration, no applies. Verbatim ref/health checks in
+  `test-records/line-diff/DEPLOY-VERIFY.md`.
+- Rollback: `git revert 1b054907`; docs/evidence commits may stay.
