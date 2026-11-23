@@ -1,0 +1,266 @@
+{
+  "label": "L2",
+  "expect": "same as L1",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "full",
+    "auto": true,
+    "includeKeys": null,
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "add SDG tags to the content area only, keep the topics unchanged",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L2-sdgpin-1795398576071-fqha7w",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "dad5e63c59e6aee46afc13f1",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_4c2f95e09fe9e12c715f1b0f",
+  "clarificationKind": null,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "operations": [
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Course Orientation'; 'Capstone Project 2 Guidelines and Deliverables') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Chapter 4 Content and Formatting'; '80% System/Software Prototype with Data Process Model (Logical Diagram)') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Chapter 5 Content and Formatting'; '100% System/ Software Prototype with Data Process Model (Logical Diagram)') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Finalizing Chapter 1 – 5 and System Output'; 'Pre-Oral Defense Preparation') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Pre-Oral Defense') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Content and Formatting of the Preliminary Pages, Bibliography and Appendices'; '100% Final System Prototype with Data Process Model'; 'Intellectual Property Rights'; 'Final Oral Defense Preparation') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Final Oral Defense') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        },
+        {
+          "kind": "replace_text",
+          "findText": null,
+          "instruction": "Keep the existing topic text ('Paper Publication Preparation (ACM Format of the Manuscript)'; 'Bluebook Preparation') and all other cells byte-for-byte; change only the sdgIds structured payload to [\"SDG4\",\"SDG9\",\"SDG11\"]. Do not write SDG numbers, labels or footers into the topic text."
+        }
+      ],
+      "valuePayloads": [
+        {
+          "text": "Course Orientation Capstone Project 2 Guidelines and Deliverables",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Chapter 4 Content and Formatting 80% System/Software Prototype with Data Process Model (Logical Diagram)",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Chapter 5 Content and Formatting 100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Finalizing Chapter 1 – 5 and System Output Pre-Oral Defense Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Pre-Oral Defense",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices 100% Final System Prototype with Data Process Model Intellectual Property Rights Final Oral Defense Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Final Oral Defense",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        },
+        {
+          "text": "Paper Publication Preparation (ACM Format of the Manuscript) Bluebook Preparation",
+          "marks": [],
+          "sdgIds": [
+            "SDG4",
+            "SDG9",
+            "SDG11"
+          ]
+        }
+      ]
+    }
+  ],
+  "linkedUpdates": [],
+  "appliedRows": [
+    {
+      "row": 0,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 1,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 2,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 3,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 4,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 5,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 6,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 7,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 8,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 9,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    }
+  ],
+  "warnings": [],
+  "destinationHashBefore": "fc63f24d87ee2d9f9dc26ddaa26e1bed",
+  "sourceMd5Before": "eb32b0cc0a16f2daebb579f590027958",
+  "sourceMd5After": "eb32b0cc0a16f2daebb579f590027958",
+  "durationMs": 17071
+}

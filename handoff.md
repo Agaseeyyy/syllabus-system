@@ -969,3 +969,77 @@ regenerate → 10/10 rows, 0 blanked core cells. L6 full/auto → provider
 (documented caveat). Full ids, payloads, verbatim values/footer and row diffs in
 `test-records/sdg-pipeline-fix/REPORT.md`. The first L1 exposed a planner gap
 (`insert_text` + SDG prose); the planner rule above was added and L1 re-run.
+
+## §87 — SDG-only topic text pin + equivalence guard (2026-11-23)
+
+Base HEAD `de4656c6`. Single revertible code commit
+`9f9be19536299a62d9b3d1cb517e56b6c4138331` (rollback = `git revert 9f9be195`).
+Artifacts: `test-records/sdg-pin-fix/`. Clone `cmws3nac900033wse4p5q2yqk`,
+DB `syllabus_catalog_prod_clone_20261103`, backend :5000 / frontend :3000.
+No applies; source draft md5 unchanged; no `ai_config`, migration, DB/config or
+history change. Planner lexicon, SDG value ID-selection rules and footer
+rendering untouched.
+
+### Problem / fix
+
+Confirmed by `test-records/sdg-paraphrases/`: planner 26/26 correct; the value
+model sometimes echoes `currentText` with the space at a `</p>` boundary
+dropped, which defeated the exact-string whole-cell equivalence guard and made
+`setTextKeepingWrappers` fuse topic spans (IDs were always correct).
+
+Fix 1 (`operation-run.js`): carry the canonical `currentText` on each
+`isTopicSdgTarget` task and pin the value's `text` back to it when the echo is
+normalization-equivalent (whitespace-only difference) and the value carries
+`sdgIds` and no marks. The plan's "keep text" promise exists only as prose, so
+a deterministic `sdgOnly` flag was not available; pinning only on
+normalization-equivalence is the safe generic choice and cannot suppress a
+genuine reword. The value schema was deliberately not narrowed to `{sdgIds}`,
+because that would break the legitimate reword+SDG combined case.
+
+Fix 2 (`operation-text.js`): added `normalizedVisibleText` (all whitespace
+removed). The verbatim skip stays the fast path; a fallback skips a
+whitespace-only re-emission when there are no marks. Real rewording, insertion
+or deletion still rewrites; formatting-only marked values keep their anchors;
+`insert_text`/APPEND and all other kinds never enter the branch.
+
+### Tests / gates
+
+New `backend/tests/ai-sdg-text-pin.test.js` 14/14 pass (exact echo, dropped
+`</p>` echo, genuine reword, different text, reword+SDG combined, clear-SDG,
+insert/APPEND, marked formatting, value-step pin, schema). Focused 144/144,
+zero new vs `retest-r12/final2-failures.txt`. FULL backend 38 failures = the
+same 38 baseline names, zero new / zero missing. Backend eslint on changed
+files exit 0. No frontend/shared schema touched.
+
+### Paraphrase re-run (2 reps, real planner+value model, clone)
+
+Cases 1/2/4/9 (SDG-only): correct `["SDG4","SDG9","SDG11"]`, **0 rewrites in
+all 8 reps**. Five reps exercised the actual drift (6/6/6/6/1 dropped-space
+echoes) that previously caused 6 rewrites each; all were pinned to canonical
+text. Case 13 (non-SDG reword control): 1 cell rewritten, no `sdgIds`, both
+reps. No `402`; provider ping healthy.
+
+### Live proof (clone only, 6 submissions, no applies)
+
+L1/L2/L3 (`done`, proposals `prop_61f093d5ff88d13fc9b832da`,
+`prop_4c2f95e09fe9e12c715f1b0f`, `prop_08bfb38fd204c72a8a713daf`): 8×
+`replace_text`, `_sdgIds` populated on the 8 instructional rows, all 10 topic
+cells byte-identical, 0 linked cards. L6 (`done`,
+`prop_aee8861a511ecc8718ea9531`): 1 `insert_text` note on row 2, all `references`
+cells byte-identical, 0 linked cards. L4 failed at the pre-existing
+subject-alignment gate ("different subject than Capstone Project 2"); L5 failed
+at the week-binding guard ("no Week 3 row"). Neither is a regression; the
+reword and reword+SDG behaviors are covered by unit tests and harness case 13.
+Job ids and full artifacts in `test-records/sdg-pin-fix/REPORT.md`.
+
+### Deploy + git invariant
+
+Code/tests commit `9f9be195`; parent local `main` fast-forwarded before push;
+pushes `de4656c6..9f9be195 main -> main` and same for
+`feature/user-book-selection`. At verification, feature worktree = parent local
+`main` = `Agaseeyyy/main` = `Agaseeyyy/feature/user-book-selection` = VPS HEAD
+= `9f9be19536299a62d9b3d1cb517e56b6c4138331`; VPS branch `main`, clean tracked
+tree, pm2 `syllabus-system` id 3 ONLINE (↺ 76), backend health 200, frontend
+200. Verbatim evidence: `test-records/sdg-pin-fix/DEPLOY-VERIFY.md`. This
+records/handoff commit is a final docs-only fast-forward; its automatic deploy
+leaves all five refs converged there.

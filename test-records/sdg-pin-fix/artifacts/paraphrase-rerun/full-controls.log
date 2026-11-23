@@ -1,0 +1,19 @@
+[llm-client] ttfb=5950ms
+[llm-client] ttfb=3270ms
+[llm-client] ttfb=811ms
+[full] p9 r1 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 14300ms
+[llm-client] ttfb=2391ms
+[llm-client] ttfb=3439ms
+[llm-client] ttfb=1012ms
+[full] p9 r2 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 10388ms
+[llm-client] ttfb=14933ms
+[llm-client] ttfb=5095ms
+[llm-client] ttfb=951ms
+[llm-client] ttfb=736ms
+[full] p13 r1 ok learning_plan:replace_text | course_outline:replace_text 23395ms
+[llm-client] ttfb=2023ms
+[llm-client] ttfb=3336ms
+[llm-client] ttfb=701ms
+[llm-client] ttfb=714ms
+[full] p13 r2 ok learning_plan:replace_text | course_outline:replace_text 8903ms
+DONE full 4 reps

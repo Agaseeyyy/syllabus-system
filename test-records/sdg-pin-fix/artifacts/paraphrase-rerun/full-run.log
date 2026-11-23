@@ -1,0 +1,25 @@
+[llm-client] ttfb=3143ms
+[llm-client] ttfb=2932ms
+[llm-client] ttfb=1173ms
+[full] p1 r1 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 11761ms
+[llm-client] ttfb=1576ms
+[llm-client] ttfb=18015ms
+[llm-client] ttfb=1246ms
+[full] p1 r2 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 25160ms
+[llm-client] ttfb=4566ms
+[llm-client] ttfb=3054ms
+[llm-client] ttfb=803ms
+[full] p2 r1 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 11778ms
+[llm-client] ttfb=1338ms
+[llm-client] ttfb=4990ms
+[llm-client] ttfb=1156ms
+[full] p2 r2 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 12014ms
+[llm-client] ttfb=2805ms
+[llm-client] ttfb=4075ms
+[llm-client] ttfb=4283ms
+[full] p4 r1 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 15419ms
+[llm-client] ttfb=2161ms
+[llm-client] ttfb=3069ms
+[llm-client] ttfb=842ms
+[full] p4 r2 ok learning_plan:replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text+replace_text 9095ms
+DONE full 6 reps

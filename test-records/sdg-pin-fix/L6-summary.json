@@ -1,0 +1,167 @@
+{
+  "label": "L6",
+  "expect": "citations byte-identical (regression)",
+  "submitted": {
+    "syllabusId": "cmws3nac900033wse4p5q2yqk",
+    "mode": "segment",
+    "auto": false,
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "currentContents": [
+      "dean_name",
+      "sdg_focus",
+      "_importMeta",
+      "course_code",
+      "prepared_by",
+      "course_title",
+      "credit_units",
+      "_courseSdgIds",
+      "learning_plan",
+      "prerequisites",
+      "course_outline",
+      "course_title_2",
+      "degree_program",
+      "grading_system",
+      "course_outcomes",
+      "instructor_email",
+      "program_outcomes",
+      "_courseSdgMapping",
+      "contact_hours_lab",
+      "contact_hours_lec",
+      "consultation_hours",
+      "course_description",
+      "program_chair_name",
+      "course_requirements",
+      "grading_computation",
+      "semester_academic_year",
+      "alignment_assessment_tasks",
+      "course_assessment_measures",
+      "__docLoopRows:program_outcomes",
+      "suggested_additional_references",
+      "continuous_quality_improvement_measures"
+    ],
+    "instruction": "Add a short note to the Week 6-7 learning plan topic, keeping all references unchanged.",
+    "withBookLookup": false,
+    "selectedBookIds": [],
+    "exclusiveBooks": false,
+    "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+    "requestId": "L6-sdgpin-1795398646279-wysh8f",
+    "baseUpdatedAt": "2026-11-22T17:17:03.342Z"
+  },
+  "jobId": "140f009d10e3cb8116b40b3d",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_aee8861a511ecc8718ea9531",
+  "clarificationKind": null,
+  "groups": [
+    {
+      "targetSection": "learning_plan",
+      "operation": "REFINE",
+      "operations": [
+        {
+          "kind": "insert_text",
+          "findText": null,
+          "instruction": "Append one short new paragraph note to this Content Area topic, after the existing '100% System/ Software Prototype with Data Process Model (Logical Diagram)' line, reminding students to keep Chapter 5 documentation and the prototype consistent and to prepare for the upcoming Pre-Oral Defense. Keep the existing topic text and all other cells (including the References cell) byte-for-byte unchanged."
+        }
+      ],
+      "valuePayloads": [
+        "Note: Keep the Chapter 5 documentation consistent with the current prototype, and begin preparing the required deliverables for the upcoming Pre-Oral Defense."
+      ]
+    }
+  ],
+  "linkedUpdates": [],
+  "appliedRows": [
+    {
+      "row": 0,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 1,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 2,
+      "content_area_byteIdentical": false,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 3,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 4,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 5,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 6,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 7,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 8,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    },
+    {
+      "row": 9,
+      "content_area_byteIdentical": true,
+      "sdgIds_before": "[]",
+      "sdgIds_after": "[]",
+      "references_byteIdentical": true,
+      "time_frame_byteIdentical": true
+    }
+  ],
+  "warnings": [
+    {
+      "type": "grounding_gap",
+      "message": "Row 3: topic changed; request a linked citation update. Existing citations were not rewritten."
+    }
+  ],
+  "destinationHashBefore": "fc63f24d87ee2d9f9dc26ddaa26e1bed",
+  "sourceMd5Before": "eb32b0cc0a16f2daebb579f590027958",
+  "sourceMd5After": "eb32b0cc0a16f2daebb579f590027958",
+  "durationMs": 13035
+}

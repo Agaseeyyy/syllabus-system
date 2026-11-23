@@ -1,0 +1,31 @@
+{
+  "id": "c78785da410feb0f741bcb36",
+  "status": "failed",
+  "standardsRevision": "19ad8f4fe5d625dcbf96dae5ff323c93f37105249c8e7d67d6f8fa3a2ef25729",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-23T01:50:27.552Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-23T01:50:29.974Z",
+      "type": "guard_rejected",
+      "message": "This instruction is about a different subject than \"Capstone Project 2\". Align the instruction with the course subject. Then generate again."
+    },
+    {
+      "at": "2026-11-23T01:50:29.975Z",
+      "type": "failed",
+      "message": "This instruction is about a different subject than \"Capstone Project 2\". Align the instruction with the course subject. Then generate again."
+    }
+  ],
+  "error": "This instruction is about a different subject than \"Capstone Project 2\". Align the instruction with the course subject. Then generate again.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}

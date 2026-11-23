@@ -1,0 +1,178 @@
+[
+  {
+    "id": 1,
+    "rep": 1,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 10,
+    "withSdg": 10,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 0,
+    "rewritten": "0/10",
+    "idsSet": "10/10",
+    "textChanged": false,
+    "sampleModel": "Course Orientation Capstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 1,
+    "rep": 2,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 10,
+    "withSdg": 10,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 6,
+    "rewritten": "0/10",
+    "idsSet": "10/10",
+    "textChanged": false,
+    "sampleModel": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 2,
+    "rep": 1,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 8,
+    "withSdg": 8,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 6,
+    "rewritten": "0/10",
+    "idsSet": "8/10",
+    "textChanged": false,
+    "sampleModel": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 2,
+    "rep": 2,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 10,
+    "withSdg": 10,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 6,
+    "rewritten": "0/10",
+    "idsSet": "10/10",
+    "textChanged": false,
+    "sampleModel": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 4,
+    "rep": 1,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 8,
+    "withSdg": 8,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 0,
+    "rewritten": "0/10",
+    "idsSet": "8/10",
+    "textChanged": false,
+    "sampleModel": "Course Orientation Capstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 4,
+    "rep": 2,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 8,
+    "withSdg": 8,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 6,
+    "rewritten": "0/10",
+    "idsSet": "8/10",
+    "textChanged": false,
+    "sampleModel": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 9,
+    "rep": 1,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 8,
+    "withSdg": 8,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 0,
+    "rewritten": "0/10",
+    "idsSet": "8/10",
+    "textChanged": false,
+    "sampleModel": "Course Orientation Capstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 9,
+    "rep": 2,
+    "groups": [
+      "REFINE:learning_plan"
+    ],
+    "nOps": 8,
+    "withSdg": 8,
+    "sdgSets": [
+      "[\"SDG4\",\"SDG9\",\"SDG11\"]"
+    ],
+    "driftPinned": 1,
+    "rewritten": "0/10",
+    "idsSet": "8/10",
+    "textChanged": false,
+    "sampleModel": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+    "sampleStored": "Course Orientation Capstone Project 2 Guidelines and Deliverables"
+  },
+  {
+    "id": 13,
+    "rep": 1,
+    "groups": [
+      "REFINE:learning_plan",
+      "REFINE:course_outline"
+    ],
+    "nOps": 1,
+    "withSdg": 0,
+    "sdgSets": [],
+    "driftPinned": 0,
+    "rewritten": "1/10",
+    "idsSet": "0/10",
+    "textChanged": true,
+    "sampleStored": "Digital Logic"
+  },
+  {
+    "id": 13,
+    "rep": 2,
+    "groups": [
+      "REFINE:learning_plan",
+      "REFINE:course_outline"
+    ],
+    "nOps": 1,
+    "withSdg": 0,
+    "sdgSets": [],
+    "driftPinned": 0,
+    "rewritten": "1/10",
+    "idsSet": "0/10",
+    "textChanged": true,
+    "sampleStored": "Chapter 4 Content and Formatting\n\nDigital Logic"
+  }
+]
