@@ -1331,3 +1331,37 @@ leaves all five refs converged there.
   `test-records/stale-guard-fix/DEPLOY-VERIFY.md`; diagnosis in
   `test-records/stale-guard-fix/DIAGNOSIS.md`.
 - Rollback: `git revert <code-commit>`; records/handoff commits may stay.
+
+## §95 — Idempotent, markup-aware grading-criteria parentheses (2026-11-23)
+
+- Root cause (from §94): `formatGradingCriteria` appended an outer parenthesis
+  pair on every `resolveSyllabusStandards` pass because `isWrappedInParentheses`
+  rejected an unbalanced, markup-split run (`(((<span>(</span>…)))`). Fix:
+  recognize such a run as already wrapped, so `format(format(x)) === format(x)`
+  and the stored bytes are preserved; add opt-in
+  `normalizeGradingCriteriaParentheses` / `withGradingCriteriaParenthesisCount`
+  exports (not called by the resolver/save path).
+- To keep the pending proposal applicable, `hashSectionContentVariants` also
+  fingerprints historical outer-pair counts (1..64) for cosmetic runs; the
+  target hash and real-drift detection stay strict.
+- Real read-only verification (`prop_ed4dbea890388cf4ca1652bc`, DB
+  `syllabus_catalog_prod_clone_20261103`): stored `grading_system` baseline
+  `914cef47d8ec2dbc` = 6 pairs, current stored/once-resolved `72f3c439729d393a`
+  = 9 pairs. The fixed variant set (64 hashes) contains the baseline → guard
+  accepts it; a real `50%→99%` edit matches no variant → still 409. No draft
+  write, no proposal apply.
+- Caveat: the proposal's `learning_plan` **target** hash now mismatches
+  (`8febed623afa13a1` vs current `03bc09e30f920cb5`) from later saves; target
+  strictness is intentionally unchanged, so full apply of that proposal still
+  409s on the target. Cleanup is not required; the proposed command is in
+  `test-records/grading-idempotent/RECORD.md` (not executed).
+- Gates: `grading-criteria-format` **15/15**, `ai-update-endpoints-and-versioning`
+  **54/54**; eslint on changed backend files exit 0. One pre-existing failure in
+  `template-section-regression` reproduces with the stale parent `shared/dist`.
+- Deploy: code commit `668eb631` (rebased onto latest parent `main`
+  `b4c5e3c4`, which was two commits ahead of remote); parent main FF'd and
+  pushed to `Agaseeyyy/main` + `Agaseeyyy/feature/user-book-selection` without
+  force. Four visible refs converge on `668eb631`; VPS via CI/CD. One health
+  check (backend healthz 200, frontend 200). No `ai_config`, no migration.
+- Rollback: `git revert 668eb631`; docs commit may stay. Fully recorded in
+  `test-records/grading-idempotent/RECORD.md`.
