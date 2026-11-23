@@ -49,14 +49,20 @@
   `Agaseeyyy` remote. Automatic CI/CD deploys on `Agaseeyyy/main`.
 - No force push, no `ai_config` change, no migration, no user draft writes.
 
-## Ref convergence (fill after push)
+## Ref convergence
 
-- feature worktree HEAD: `<pending>`
-- parent local main HEAD: `<pending>`
-- `Agaseeyyy/main` HEAD: `<pending>`
-- `Agaseeyyy/feature/user-book-selection` HEAD: `<pending>`
-- VPS HEAD: via CI/CD (no SSH access in this session).
+All four directly readable refs converge on
+`b1bb12e17f519cf4c6cb144246482ce97546b51d`:
+
+- feature worktree HEAD: `b1bb12e17f519cf4c6cb144246482ce97546b51d`
+- parent local main HEAD: `b1bb12e17f519cf4c6cb144246482ce97546b51d`
+- `Agaseeyyy/main` HEAD: `b1bb12e17f519cf4c6cb144246482ce97546b51d`
+- `Agaseeyyy/feature/user-book-selection` HEAD:
+  `b1bb12e17f519cf4c6cb144246482ce97546b51d`
+- VPS HEAD: via CI/CD (no SSH / CI API access in this session).
+
+Code commit: `f715bd16`. Docs commit: `b1bb12e1`.
 
 ## Rollback
 
-- `git revert <code-commit>`; records/handoff commits may stay.
+- `git revert f715bd16`; docs commit `b1bb12e1` may stay.
