@@ -1,0 +1,12 @@
+{
+  "cloneId": "cmwth3td80000c9see8ual83z",
+  "proposalId": "prop_d7f6f8257ad86e639ad47e9a",
+  "route": "/instructors/syllabi-list/<clone>?mode=edit -> SAM -> Review sections",
+  "reviewDiffOl": "<ol><li class=\"...\" data-diff-line=\"added\">Recognize…</li><li …>Describe…</li><li …>Identify…</li></ol>",
+  "olCount": 1,
+  "liCount": 3,
+  "computedListStyleType": "decimal",
+  "screenshot": "review-rendered-ol.png",
+  "rawDloRow1": "<ol><li>Recognize the institutional VMG and the course grading policies.</li><li>Describe the scope of the computing industry and the IT profession.</li><li>Identify personal baseline skills and knowledge gaps in computing.</li></ol>",
+  "note": "Review opened read-only; no Accept field/section/all clicked; proposal not applied."
+}

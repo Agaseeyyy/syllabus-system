@@ -1,0 +1,34 @@
+[
+  {
+    "course_outcome": "<p><strong>CO1:</strong> Apply recognized computing standards and best practices in documenting computer systems and hardware architecture.</p>",
+    "course_indicator": "<p><strong>CI1:</strong> Hardware documentation cites applicable standards and follows the prescribed laboratory documentation format.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO2:</strong> Apply number-system and encoding principles to represent and compute data accurately.</p>",
+    "course_indicator": "<p><strong>CI2:</strong> Conversion and file-size computations are correct and show complete solution procedures.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO3:</strong> Analyze organizational problems to identify and define functional and non-functional computing requirements.</p>",
+    "course_indicator": "<p><strong>CI3:</strong> Requirements lists separate functional from non-functional items and trace each to a stated user need.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO4:</strong> Analyze user needs to guide the selection and configuration of computer-based systems.</p>",
+    "course_indicator": "<p><strong>CI4:</strong> Needs assessment reports justify hardware and software selections against documented user requirements.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in operating system environments.</p>",
+    "course_indicator": "<p><strong>CI5:</strong> Laboratory outputs show correct file management, document formatting, and spreadsheet formulas.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO6:</strong> Demonstrate integration of a basic computing solution into a simulated office environment.</p>",
+    "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and usable in the simulated environment.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO7:</strong> Demonstrate a functional basic computing solution that meets stated requirements and constraints.</p>",
+    "course_indicator": "<p><strong>CI7:</strong> Project output satisfies the stated requirements and passes the project rubric criteria.</p>"
+  },
+  {
+    "course_outcome": "<p><strong>CO8:</strong> Identify personal knowledge gaps and independently acquire skills needed for continuing professional development.</p>",
+    "course_indicator": "<p><strong>CI8:</strong> Learning log entries record identified gaps, self-study actions, and evidence of acquired skills.</p>"
+  }
+]

@@ -1,0 +1,2296 @@
+{
+  "id": "a5a73ae2a6484fdbd02ae251",
+  "status": "done",
+  "standardsRevision": "bb5838acf49698a0485affd94101103629b5519cb464061522cb7b8cd82925d1",
+  "result": {
+    "mode": "segment",
+    "suggestion": {
+      "learning_plan": [
+        {
+          "desired_learning_outcomes": "<p>Recognize the institutional VMGO and the policies governing the capstone course.</p>\n<p>Identify the Capstone Project 2 guidelines, deliverables, and grading components.</p>\n<p>Describe the two oral examinations required to complete the capstone project.</p>",
+          "content_area": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Course Syllabus</p>\n<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Capstone Project 2 Guidelines</p>",
+          "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nOrientation briefing",
+          "assessment_tasks": "Attendance\nParticipation",
+          "references": "",
+          "time_frame": "Week 1",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "0b8e49f5-52d9-42fe-aa8a-291fd78de492",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "0b8e49f5-52d9-42fe-aa8a-291fd78de492",
+            "rowIndex": 0,
+            "topicField": "content_area",
+            "topicHash": "4276645143f06b6a4c81ce3d",
+            "topicText": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                "hash": "4276645143f06b6a4c81ce3d",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe the required content and formatting of Chapter 4 of the manuscript.</p>\n<p>Examine the data process model (logical diagram) as the blueprint of the system.</p>\n<p>Apply the phases of the chosen software development methodology to the prototype build.</p>\n<p>Demonstrate an 80% working system prototype with a logical diagram.</p>",
+          "content_area": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nPrototype demonstration\nGroup dynamics\nReal time consultations",
+          "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+          "references": "",
+          "time_frame": "Weeks 2-4",
+          "_sdgIds": "[\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+          "_rowId": "d6076ea7-9ed3-45d9-bf9b-42095493cbe0",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "d6076ea7-9ed3-45d9-bf9b-42095493cbe0",
+            "rowIndex": 1,
+            "topicField": "content_area",
+            "topicHash": "066f1dc844324f608c44f6fd",
+            "topicText": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                "hash": "066f1dc844324f608c44f6fd",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe the required content and formatting of Chapter 5 of the manuscript.</p>\n<p>Compose recommendations for the further improvement of the developed solution.</p>\n<p>Perform testing procedures and present the results of the prototype evaluation.</p>\n<p>Demonstrate a 100% working system prototype with a logical diagram.</p>",
+          "content_area": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nBuzz session\nCooperative learning\nReal time consultations",
+          "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+          "references": "",
+          "time_frame": "Weeks 5-6",
+          "_sdgIds": "[\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+          "_rowId": "4134dedb-2b53-4f24-9129-86fe2e18051e",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "4134dedb-2b53-4f24-9129-86fe2e18051e",
+            "rowIndex": 2,
+            "topicField": "content_area",
+            "topicHash": "94fcd7c3b296342fca3c5a37",
+            "topicText": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                "hash": "94fcd7c3b296342fca3c5a37",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Examine the alignment of Chapters 1 to 5 with the completed system output.</p>\n<p>Apply the oral presentation guidelines in preparing defense materials.</p>\n<p>Prepare the complete set of deliverables required for the Pre-Oral Defense.</p>",
+          "content_area": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Pre-Oral Defense Rubric</p>\n<p>Turnitin Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nMock presentation\nPeer review\nReal time consultations",
+          "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+          "references": "",
+          "time_frame": "Week 7",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "e3d1035d-8f1f-4090-85d6-f8177efbc35a",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "e3d1035d-8f1f-4090-85d6-f8177efbc35a",
+            "rowIndex": 3,
+            "topicField": "content_area",
+            "topicHash": "2c3bb0288d49a5f85243af82",
+            "topicText": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                "hash": "2c3bb0288d49a5f85243af82",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Present the capstone project output before the panel of evaluators.</p>\n<p>Defend the manuscript and system against panel questions and arguments.</p>\n<p>Apply the recommendations, comments, and suggestions of the panel to the project.</p>",
+          "content_area": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Pre-Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+          "teaching_learning_activities": "Oral examination\nPanel deliberation",
+          "assessment_tasks": "Oral Examination (Pre-Oral Defense)\nMidterm Project",
+          "references": "",
+          "time_frame": "Weeks 8-9",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Pre-Oral Defense</strong></p>\\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "de857734-5cfd-4b92-897d-a8ef1a3ec120",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "de857734-5cfd-4b92-897d-a8ef1a3ec120",
+            "rowIndex": 4,
+            "topicField": "content_area",
+            "topicHash": "7d68be4bde2aa9a272eb5bdc",
+            "topicText": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                "hash": "7d68be4bde2aa9a272eb5bdc",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p><strong>CARE WEEK</strong></p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "",
+          "time_frame": "Week 10",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+          "_rowId": "e80ab21d-a264-404c-baa1-63a535acf06d"
+        },
+        {
+          "desired_learning_outcomes": "<p>Prepare the content and formatting of the preliminary pages, bibliography, and appendices.</p>\n<p>Apply the ACM format to the bibliography and in-text citations.</p>\n<p>Examine the concepts of intellectual property rights as applied to the capstone output.</p>\n<p>Demonstrate the 100% final system prototype with data process model.</p>\n<p>Prepare the complete deliverables for the Final Oral Defense.</p>",
+          "content_area": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nBrainstorming\nGroup dynamics\nCooperative learning\nReal time consultations",
+          "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+          "references": "",
+          "time_frame": "Weeks 11-12",
+          "_sdgIds": "[\"SDG4\",\"SDG11\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG11\"]}",
+          "_rowId": "8ae37f54-fb0c-4708-8c35-bb33668b0b5b",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "8ae37f54-fb0c-4708-8c35-bb33668b0b5b",
+            "rowIndex": 6,
+            "topicField": "content_area",
+            "topicHash": "de52ba6ad62c4fb10ccd54d4",
+            "topicText": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                "hash": "de52ba6ad62c4fb10ccd54d4",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Present the completed capstone project output before the panel of evaluators.</p>\n<p>Defend the manuscript and system to obtain the final verdict of the panel.</p>\n<p>Demonstrate the deployed system in a simulated or actual user environment.</p>",
+          "content_area": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Final Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+          "teaching_learning_activities": "Oral examination\nPanel deliberation",
+          "assessment_tasks": "Oral Examination (Final-Oral Defense)\nFinal Project",
+          "references": "",
+          "time_frame": "Weeks 13-15",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Final Oral Defense</strong></p>\\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "104c593a-9af5-4db8-a00a-9201465de821",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "104c593a-9af5-4db8-a00a-9201465de821",
+            "rowIndex": 7,
+            "topicField": "content_area",
+            "topicHash": "bc566d4c2bb2f1bd10759daa",
+            "topicText": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                "hash": "bc566d4c2bb2f1bd10759daa",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Apply the ACM format to the manuscript for paper publication.</p>\n<p>Prepare the bluebook copy of the full-blown manuscript.</p>\n<p>Present the final hard-bound copy of the manuscript for archival.</p>",
+          "content_area": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Turnitin Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nDocument review\nReal time consultations",
+          "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+          "references": "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659.",
+          "time_frame": "Weeks 16-18",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "e8e4570e-e817-42d1-afd8-2fbf1f689612",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "e8e4570e-e817-42d1-afd8-2fbf1f689612",
+            "rowIndex": 8,
+            "topicField": "content_area",
+            "topicHash": "382cbf82b608d20e15daee87",
+            "topicText": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                "hash": "382cbf82b608d20e15daee87",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                "bookId": "cmtj8vjx000re5v8keikwc8s1",
+                "citationId": "b:32659",
+                "title": "Outcomes based practical guide to thesis and capstone project writing in computing",
+                "identityFingerprint": "ce92e673c6ba02c0eb7377ea",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                "basis": "catalog_contents",
+                "contentHash": "d3e388adeb685535ddf3eedb",
+                "text": "Research and design -- Writing the components of chapter 1 -- Writing the review of literature and studies -- Writing the design and methodology -- Standards, constraints and tradeoffs in software design -- How to write the results and discussion -- How to write the summary, conclusions and recommendations of the study -- How to publish a research output -- The process of submission using the ACM template.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "How to publish a research output -- The process of submission using the ACM template."
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "a9b8bf221ff665de292d2cbf",
+            "renderedCitations": [
+              "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "a6af15017802cc98163f1bfe",
+            "retrievalStatus": {
+              "pathsCompleted": 4,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p><strong>CARE WEEK</strong></p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "",
+          "time_frame": "Week 19",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+          "_rowId": "f1b930d5-fe9a-4880-bad8-2c3a1fe389b8"
+        }
+      ]
+    },
+    "contractVersion": 2,
+    "proposal": {
+      "proposalId": "prop_1764ffdb0c290af5477b4680",
+      "syllabusId": "cmwth3tgf0001c9se8i33ab9q",
+      "actorId": "usr_qa_instructor",
+      "requestId": "dlo-ol-L3-1795451208954",
+      "baseUpdatedAt": "2026-11-23T16:21:35.583Z",
+      "standardsRevision": "bb5838acf49698a0485affd94101103629b5519cb464061522cb7b8cd82925d1",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "c6562e348c7f5407",
+      "contextHash": "9a0b3bea6fe54892",
+      "promptVersion": "2.0",
+      "contractVersion": 2,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REGENERATE",
+          "targetSection": "learning_plan",
+          "authorization": {
+            "mode": "section_rows",
+            "targetSection": "learning_plan",
+            "fields": [
+              "desired_learning_outcomes",
+              "content_area",
+              "resources_materials",
+              "teaching_learning_activities",
+              "assessment_tasks",
+              "references",
+              "time_frame"
+            ]
+          },
+          "changes": [
+            {
+              "_rowId": "ca98ea90-a397-4124-8181-2503110bbbcc",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+              "time_frame": "Week 1",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "Attendance\nParticipation",
+              "resources_materials": "<p>Course Syllabus</p>\n<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Capstone Project 2 Guidelines</p>",
+              "desired_learning_outcomes": "<ol><li>Recognize the institutional VMGO and the policies governing the capstone course.</li><li>Identify the Capstone Project 2 guidelines, deliverables, and grading components.</li><li>Describe the two oral examinations required to complete the capstone project.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nOrientation briefing"
+            },
+            {
+              "_rowId": "35036bfa-435d-446a-9ed3-7a9ec854250e",
+              "_sdgIds": "[\"SDG9\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from </span><span><u>https://www.acm.org/publications/authors/reference-formatting</u></span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods </span><span>Research (Third Edition). SAGE Publications Inc.</span></p>",
+              "time_frame": "Weeks 2-4",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+              "content_area": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+              "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+              "desired_learning_outcomes": "<ol><li>Describe the required content and formatting of Chapter 4 of the manuscript.</li><li>Examine the data process model (logical diagram) as the blueprint of the system.</li><li>Apply the phases of the chosen software development methodology to the prototype build.</li><li>Demonstrate an 80% working system prototype with a logical diagram.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nPrototype demonstration\nGroup dynamics\nReal time consultations"
+            },
+            {
+              "_rowId": "71526433-5aba-4964-beec-3370d6914d3d",
+              "_sdgIds": "[\"SDG9\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.</span></p>",
+              "time_frame": "Weeks 5-6",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+              "content_area": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+              "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+              "desired_learning_outcomes": "<ol><li>Describe the required content and formatting of Chapter 5 of the manuscript.</li><li>Compose recommendations for the further improvement of the developed solution.</li><li>Perform testing procedures and present the results of the prototype evaluation.</li><li>Demonstrate a 100% working system prototype with a logical diagram.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nBuzz session\nCooperative learning\nReal time consultations"
+            },
+            {
+              "_rowId": "fd07cda7-fce3-49c3-987f-2da4eb59cc52",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from </span><span><u>https://www.acm.org/publications/authors/reference-formatting</u></span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.</span></p>",
+              "time_frame": "Week 7",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+              "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Pre-Oral Defense Rubric</p>\n<p>Turnitin Software</p>",
+              "desired_learning_outcomes": "<ol><li>Examine the alignment of Chapters 1 to 5 with the completed system output.</li><li>Apply the oral presentation guidelines in preparing defense materials.</li><li>Prepare the complete set of deliverables required for the Pre-Oral Defense.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nMock presentation\nPeer review\nReal time consultations"
+            },
+            {
+              "_rowId": "3e4f810b-13e2-43f7-9fb2-06cf431a918b",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+              "time_frame": "Weeks 8-9",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Pre-Oral Defense</strong></p>\\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "Oral Examination (Pre-Oral Defense)\nMidterm Project",
+              "resources_materials": "<p>Pre-Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+              "desired_learning_outcomes": "<ol><li>Present the capstone project output before the panel of evaluators.</li><li>Defend the manuscript and system against panel questions and arguments.</li><li>Apply the recommendations, comments, and suggestions of the panel to the project.</li></ol>",
+              "teaching_learning_activities": "Oral examination\nPanel deliberation"
+            },
+            {
+              "_rowId": "85f75978-24f6-4bec-8f1d-d596e278bed6",
+              "_sdgIds": "[]",
+              "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+              "time_frame": "Week 10",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+              "content_area": "<p><strong>CARE WEEK</strong></p>",
+              "assessment_tasks": "<p>N/A</p>",
+              "resources_materials": "<p>N/A</p>",
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "teaching_learning_activities": "<p>N/A</p>"
+            },
+            {
+              "_rowId": "cfb55521-09bd-42c3-abee-7b746572dc8a",
+              "_sdgIds": "[\"SDG4\",\"SDG11\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting</span></p>",
+              "time_frame": "Weeks 11-12",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG11\"]}",
+              "content_area": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+              "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+              "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+              "desired_learning_outcomes": "<ol><li>Prepare the content and formatting of the preliminary pages, bibliography, and appendices.</li><li>Apply the ACM format to the bibliography and in-text citations.</li><li>Examine the concepts of intellectual property rights as applied to the capstone output.</li><li>Demonstrate the 100% final system prototype with data process model.</li><li>Prepare the complete deliverables for the Final Oral Defense.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nBrainstorming\nGroup dynamics\nCooperative learning\nReal time consultations"
+            },
+            {
+              "_rowId": "05adb7ac-a7cf-46fd-98ac-4def3d6e6dca",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+              "time_frame": "Weeks 13-15",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Final Oral Defense</strong></p>\\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "Oral Examination (Final-Oral Defense)\nFinal Project",
+              "resources_materials": "<p>Final Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+              "desired_learning_outcomes": "<ol><li>Present the completed capstone project output before the panel of evaluators.</li><li>Defend the manuscript and system to obtain the final verdict of the panel.</li><li>Demonstrate the deployed system in a simulated or actual user environment.</li></ol>",
+              "teaching_learning_activities": "Oral examination\nPanel deliberation"
+            },
+            {
+              "_rowId": "7e05b5c0-1f6a-4bd9-b11b-22ef4dd4aa94",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659.",
+              "time_frame": "Weeks 16-18",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+              "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Turnitin Software</p>",
+              "desired_learning_outcomes": "<ol><li>Apply the ACM format to the manuscript for paper publication.</li><li>Prepare the bluebook copy of the full-blown manuscript.</li><li>Present the final hard-bound copy of the manuscript for archival.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nDocument review\nReal time consultations"
+            },
+            {
+              "_rowId": "7243537c-d182-4e7a-a3c4-b936a23a8ee2",
+              "_sdgIds": "[]",
+              "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+              "time_frame": "Week 19",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+              "content_area": "<p><strong>CARE WEEK</strong></p>",
+              "assessment_tasks": "<p>N/A</p>",
+              "resources_materials": "<p>N/A</p>",
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "teaching_learning_activities": "<p>N/A</p>"
+            }
+          ],
+          "metadata": {
+            "freshGeneration": true,
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "referenceReview": [
+              {
+                "rowIndex": 0,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 1,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 2,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 3,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 4,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 6,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 7,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 8,
+                "status": "needs_review",
+                "evidenceStatus": "candidate",
+                "advisoryVerdict": "supported",
+                "bookTitle": "Outcomes based practical guide to thesis and capstone project writing in computing",
+                "chunkExcerpt": "Research and design -- Writing the components of chapter 1 -- Writing the review of literature and studies -- Writing the design and methodology -- Standards, constraints and tradeoffs in software design -- How to write the results and discussion -- How to write the summary, conclusions and recommendations of the study -- How to publish a research output -- The process of submission using the ACM ",
+                "uncoveredSubtopics": [],
+                "citationMappingVersion": 5,
+                "rowStatus": "complete"
+              }
+            ],
+            "referenceMapping": [
+              {
+                "rowIndex": 0,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "ca98ea90-a397-4124-8181-2503110bbbcc",
+                "topicField": "content_area",
+                "topicHash": "4276645143f06b6a4c81ce3d",
+                "topicText": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                    "hash": "4276645143f06b6a4c81ce3d",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 1,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "35036bfa-435d-446a-9ed3-7a9ec854250e",
+                "topicField": "content_area",
+                "topicHash": "066f1dc844324f608c44f6fd",
+                "topicText": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                    "hash": "066f1dc844324f608c44f6fd",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 2,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "71526433-5aba-4964-beec-3370d6914d3d",
+                "topicField": "content_area",
+                "topicHash": "94fcd7c3b296342fca3c5a37",
+                "topicText": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                    "hash": "94fcd7c3b296342fca3c5a37",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 3,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "fd07cda7-fce3-49c3-987f-2da4eb59cc52",
+                "topicField": "content_area",
+                "topicHash": "2c3bb0288d49a5f85243af82",
+                "topicText": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                    "hash": "2c3bb0288d49a5f85243af82",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 4,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "3e4f810b-13e2-43f7-9fb2-06cf431a918b",
+                "topicField": "content_area",
+                "topicHash": "7d68be4bde2aa9a272eb5bdc",
+                "topicText": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                    "hash": "7d68be4bde2aa9a272eb5bdc",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 6,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "cfb55521-09bd-42c3-abee-7b746572dc8a",
+                "topicField": "content_area",
+                "topicHash": "de52ba6ad62c4fb10ccd54d4",
+                "topicText": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                    "hash": "de52ba6ad62c4fb10ccd54d4",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 7,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "05adb7ac-a7cf-46fd-98ac-4def3d6e6dca",
+                "topicField": "content_area",
+                "topicHash": "bc566d4c2bb2f1bd10759daa",
+                "topicText": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                    "hash": "bc566d4c2bb2f1bd10759daa",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 8,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "7e05b5c0-1f6a-4bd9-b11b-22ef4dd4aa94",
+                "topicField": "content_area",
+                "topicHash": "382cbf82b608d20e15daee87",
+                "topicText": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                    "hash": "382cbf82b608d20e15daee87",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [
+                  {
+                    "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                    "bookId": "cmtj8vjx000re5v8keikwc8s1",
+                    "citationId": "b:32659",
+                    "title": "Outcomes based practical guide to thesis and capstone project writing in computing",
+                    "identityFingerprint": "ce92e673c6ba02c0eb7377ea",
+                    "role": "credited",
+                    "campus": true,
+                    "inBibliography": false
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                    "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                    "basis": "catalog_contents",
+                    "contentHash": "d3e388adeb685535ddf3eedb",
+                    "text": "Research and design -- Writing the components of chapter 1 -- Writing the review of literature and studies -- Writing the design and methodology -- Standards, constraints and tradeoffs in software design -- How to write the results and discussion -- How to write the summary, conclusions and recommendations of the study -- How to publish a research output -- The process of submission using the ACM template.",
+                    "locator": "tableOfContents[0]"
+                  }
+                ],
+                "assignments": [
+                  {
+                    "componentId": "t1:c1",
+                    "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                    "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                    "basis": "catalog_contents",
+                    "method": "semantic_judgment",
+                    "quote": "How to publish a research output -- The process of submission using the ACM template."
+                  }
+                ],
+                "gaps": [],
+                "status": "complete",
+                "citationCellHash": "a9b8bf221ff665de292d2cbf",
+                "renderedCitations": [
+                  "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659."
+                ],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "a6af15017802cc98163f1bfe",
+                "retrievalStatus": {
+                  "pathsCompleted": 4,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              }
+            ]
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "8febed623afa13a1",
+            "dependencyHashes": {
+              "course_title": "98957854300de1f2",
+              "semester_academic_year": "e1eb1afb01b8eeb7",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "4a73274862cd6212",
+              "course_title_2": "81699c47269b3bfe",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "98089e6d36f78e97",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "prerequisites": "c44e6dd700593104",
+              "course_description": "e4008c1f3f82dff2",
+              "grading_computation": "ea1de38acb2451bf",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "ad7f924c61701c80",
+              "course_outcomes": "335544e7a215f6c8",
+              "course_outline": "941cec6b74cca42d",
+              "course_requirements": "61eddf26c807b548",
+              "grading_system": "5d6f8b84c5e5c1ed",
+              "_courseSdgIds": "082f28849bdd940c"
+            }
+          },
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-23T16:58:00.660Z",
+      "createdAt": "2026-11-23T16:28:00.660Z",
+      "status": "PROPOSED"
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_1764ffdb0c290af5477b4680",
+    "syllabusId": "cmwth3tgf0001c9se8i33ab9q",
+    "actorId": "usr_qa_instructor",
+    "requestId": "dlo-ol-L3-1795451208954",
+    "baseUpdatedAt": "2026-11-23T16:21:35.583Z",
+    "standardsRevision": "bb5838acf49698a0485affd94101103629b5519cb464061522cb7b8cd82925d1",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "c6562e348c7f5407",
+    "contextHash": "9a0b3bea6fe54892",
+    "promptVersion": "2.0",
+    "contractVersion": 2,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REGENERATE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "section_rows",
+          "targetSection": "learning_plan",
+          "fields": [
+            "desired_learning_outcomes",
+            "content_area",
+            "resources_materials",
+            "teaching_learning_activities",
+            "assessment_tasks",
+            "references",
+            "time_frame"
+          ]
+        },
+        "changes": [
+          {
+            "_rowId": "ca98ea90-a397-4124-8181-2503110bbbcc",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+            "time_frame": "Week 1",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "Attendance\nParticipation",
+            "resources_materials": "<p>Course Syllabus</p>\n<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Capstone Project 2 Guidelines</p>",
+            "desired_learning_outcomes": "<ol><li>Recognize the institutional VMGO and the policies governing the capstone course.</li><li>Identify the Capstone Project 2 guidelines, deliverables, and grading components.</li><li>Describe the two oral examinations required to complete the capstone project.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nOrientation briefing"
+          },
+          {
+            "_rowId": "35036bfa-435d-446a-9ed3-7a9ec854250e",
+            "_sdgIds": "[\"SDG9\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from </span><span><u>https://www.acm.org/publications/authors/reference-formatting</u></span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods </span><span>Research (Third Edition). SAGE Publications Inc.</span></p>",
+            "time_frame": "Weeks 2-4",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "content_area": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+            "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+            "desired_learning_outcomes": "<ol><li>Describe the required content and formatting of Chapter 4 of the manuscript.</li><li>Examine the data process model (logical diagram) as the blueprint of the system.</li><li>Apply the phases of the chosen software development methodology to the prototype build.</li><li>Demonstrate an 80% working system prototype with a logical diagram.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nPrototype demonstration\nGroup dynamics\nReal time consultations"
+          },
+          {
+            "_rowId": "71526433-5aba-4964-beec-3370d6914d3d",
+            "_sdgIds": "[\"SDG9\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.</span></p>",
+            "time_frame": "Weeks 5-6",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "content_area": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+            "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+            "desired_learning_outcomes": "<ol><li>Describe the required content and formatting of Chapter 5 of the manuscript.</li><li>Compose recommendations for the further improvement of the developed solution.</li><li>Perform testing procedures and present the results of the prototype evaluation.</li><li>Demonstrate a 100% working system prototype with a logical diagram.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nBuzz session\nCooperative learning\nReal time consultations"
+          },
+          {
+            "_rowId": "fd07cda7-fce3-49c3-987f-2da4eb59cc52",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from </span><span><u>https://www.acm.org/publications/authors/reference-formatting</u></span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland</span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>John W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.</span></p>",
+            "time_frame": "Week 7",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+            "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Pre-Oral Defense Rubric</p>\n<p>Turnitin Software</p>",
+            "desired_learning_outcomes": "<ol><li>Examine the alignment of Chapters 1 to 5 with the completed system output.</li><li>Apply the oral presentation guidelines in preparing defense materials.</li><li>Prepare the complete set of deliverables required for the Pre-Oral Defense.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nMock presentation\nPeer review\nReal time consultations"
+          },
+          {
+            "_rowId": "3e4f810b-13e2-43f7-9fb2-06cf431a918b",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+            "time_frame": "Weeks 8-9",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Pre-Oral Defense</strong></p>\\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "Oral Examination (Pre-Oral Defense)\nMidterm Project",
+            "resources_materials": "<p>Pre-Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+            "desired_learning_outcomes": "<ol><li>Present the capstone project output before the panel of evaluators.</li><li>Defend the manuscript and system against panel questions and arguments.</li><li>Apply the recommendations, comments, and suggestions of the panel to the project.</li></ol>",
+            "teaching_learning_activities": "Oral examination\nPanel deliberation"
+          },
+          {
+            "_rowId": "85f75978-24f6-4bec-8f1d-d596e278bed6",
+            "_sdgIds": "[]",
+            "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+            "time_frame": "Week 10",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+            "content_area": "<p><strong>CARE WEEK</strong></p>",
+            "assessment_tasks": "<p>N/A</p>",
+            "resources_materials": "<p>N/A</p>",
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "teaching_learning_activities": "<p>N/A</p>"
+          },
+          {
+            "_rowId": "cfb55521-09bd-42c3-abee-7b746572dc8a",
+            "_sdgIds": "[\"SDG4\",\"SDG11\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p><p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting</span></p>",
+            "time_frame": "Weeks 11-12",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG11\"]}",
+            "content_area": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+            "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+            "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Assessment Metrics for System Progress</p>\n<p>Turnitin Software</p>",
+            "desired_learning_outcomes": "<ol><li>Prepare the content and formatting of the preliminary pages, bibliography, and appendices.</li><li>Apply the ACM format to the bibliography and in-text citations.</li><li>Examine the concepts of intellectual property rights as applied to the capstone output.</li><li>Demonstrate the 100% final system prototype with data process model.</li><li>Prepare the complete deliverables for the Final Oral Defense.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nBrainstorming\nGroup dynamics\nCooperative learning\nReal time consultations"
+          },
+          {
+            "_rowId": "05adb7ac-a7cf-46fd-98ac-4def3d6e6dca",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Challiz</span><span> D. </span><span>Omorog</span><span>. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  </span></p>",
+            "time_frame": "Weeks 13-15",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Final Oral Defense</strong></p>\\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "Oral Examination (Final-Oral Defense)\nFinal Project",
+            "resources_materials": "<p>Final Oral Defense Rubric</p>\n<p>Manuscript Copy</p>\n<p>System Prototype</p>",
+            "desired_learning_outcomes": "<ol><li>Present the completed capstone project output before the panel of evaluators.</li><li>Defend the manuscript and system to obtain the final verdict of the panel.</li><li>Demonstrate the deployed system in a simulated or actual user environment.</li></ol>",
+            "teaching_learning_activities": "Oral examination\nPanel deliberation"
+          },
+          {
+            "_rowId": "7e05b5c0-1f6a-4bd9-b11b-22ef4dd4aa94",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659.",
+            "time_frame": "Weeks 16-18",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "Deliverables\nParticipation\nAttendance",
+            "resources_materials": "<p>PowerPoint Presentation</p>\n<p>Learning Management System (LeOnS)</p>\n<p>Turnitin Software</p>",
+            "desired_learning_outcomes": "<ol><li>Apply the ACM format to the manuscript for paper publication.</li><li>Prepare the bluebook copy of the full-blown manuscript.</li><li>Present the final hard-bound copy of the manuscript for archival.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nDocument review\nReal time consultations"
+          },
+          {
+            "_rowId": "7243537c-d182-4e7a-a3c4-b936a23a8ee2",
+            "_sdgIds": "[]",
+            "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+            "time_frame": "Week 19",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p><strong>CARE WEEK</strong></p>\",\"ids\":[]}",
+            "content_area": "<p><strong>CARE WEEK</strong></p>",
+            "assessment_tasks": "<p>N/A</p>",
+            "resources_materials": "<p>N/A</p>",
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "teaching_learning_activities": "<p>N/A</p>"
+          }
+        ],
+        "metadata": {
+          "freshGeneration": true,
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceReview": [
+            {
+              "rowIndex": 0,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 1,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 2,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 3,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 4,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 6,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 7,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 8,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Outcomes based practical guide to thesis and capstone project writing in computing",
+              "chunkExcerpt": "Research and design -- Writing the components of chapter 1 -- Writing the review of literature and studies -- Writing the design and methodology -- Standards, constraints and tradeoffs in software design -- How to write the results and discussion -- How to write the summary, conclusions and recommendations of the study -- How to publish a research output -- The process of submission using the ACM ",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            }
+          ],
+          "referenceMapping": [
+            {
+              "rowIndex": 0,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "ca98ea90-a397-4124-8181-2503110bbbcc",
+              "topicField": "content_area",
+              "topicHash": "4276645143f06b6a4c81ce3d",
+              "topicText": "<p><strong>Course Orientation and Capstone Project 2 Guidelines</strong></p>\n<ul><li>Vision, mission, goals, and objectives of the institution and the College of Computer Studies</li><li>Course description, grading system, classroom policies, and consultation hours</li><li>Capstone Project 2 guidelines, deliverables, and submission schedule</li><li>Pre-Oral Defense and Final Oral Defense as the two required oral examinations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                  "hash": "4276645143f06b6a4c81ce3d",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Course Orientation and Capstone Project 2 Guidelines; Vision, mission, goals, and objectives of the institution and the College of Computer Studies; Course description, consultation hours; Capstone Project 2 guidelines, submission schedule; Pre-Oral Defense and Final Oral Defense as the two required oral examinations",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 1,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "35036bfa-435d-446a-9ed3-7a9ec854250e",
+              "topicField": "content_area",
+              "topicHash": "066f1dc844324f608c44f6fd",
+              "topicText": "<p><strong>Chapter 4 Content and Formatting and the 80% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 4</li><li>Data process model (logical diagram) as the system blueprint</li><li>Software development methodology phases applied to prototype construction</li><li>80% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                  "hash": "066f1dc844324f608c44f6fd",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Chapter 4 Content and Formatting and the 80% System Prototype; Required content, structure, and formatting of Chapter 4; Data process model (logical diagram) as the system blueprint; Software development methodology phases applied to prototype construction; % system/software prototype with data process model (logical diagram)",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 2,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "71526433-5aba-4964-beec-3370d6914d3d",
+              "topicField": "content_area",
+              "topicHash": "94fcd7c3b296342fca3c5a37",
+              "topicText": "<p><strong>Chapter 5 Content and Formatting and the 100% System Prototype</strong></p>\n<ul><li>Required content, structure, and formatting of Chapter 5</li><li>Summary of findings, conclusions, and recommendations</li><li>Testing procedures and presentation of evaluation results</li><li>100% system/software prototype with data process model (logical diagram)</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                  "hash": "94fcd7c3b296342fca3c5a37",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Chapter 5 Content and Formatting and the 100% System Prototype; Required content, structure, and formatting of Chapter 5; Summary of findings, conclusions, and recommendations; Testing procedures and presentation of evaluation results; % system/software prototype with data process model (logical diagram)",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 3,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "fd07cda7-fce3-49c3-987f-2da4eb59cc52",
+              "topicField": "content_area",
+              "topicHash": "2c3bb0288d49a5f85243af82",
+              "topicText": "<p><strong>Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation</strong></p>\n<ul><li>Consistency review of Chapters 1 to 5 against the system output</li><li>Guidelines for oral presentation and panel questioning</li><li>Compilation of manuscript and system deliverables for the Pre-Oral Defense</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                  "hash": "2c3bb0288d49a5f85243af82",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Finalizing Chapters 1 to 5 and Pre-Oral Defense Preparation; Consistency review of Chapters 1 to 5 against the system output; Guidelines for oral presentation and panel questioning; Compilation of manuscript and system deliverables for the Pre-Oral Defense",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 4,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "3e4f810b-13e2-43f7-9fb2-06cf431a918b",
+              "topicField": "content_area",
+              "topicHash": "7d68be4bde2aa9a272eb5bdc",
+              "topicText": "<p><strong>Pre-Oral Defense</strong></p>\n<ul><li>Presentation of the 100% working system prototype and Chapters 1 to 5</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Recording of recommendations, comments, and suggestions for revision</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                  "hash": "7d68be4bde2aa9a272eb5bdc",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Pre-Oral Defense; Presentation of the 100% working system prototype and Chapters 1 to 5; Defense of the research project before the Research Panel of Evaluators; Recording of recommendations, comments, and suggestions for revision",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 6,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "cfb55521-09bd-42c3-abee-7b746572dc8a",
+              "topicField": "content_area",
+              "topicHash": "de52ba6ad62c4fb10ccd54d4",
+              "topicText": "<p><strong>Preliminary Pages, Bibliography, Appendices, and Final Prototype</strong></p>\n<ul><li>Content and formatting of the preliminary pages, bibliography, and appendices</li><li>ACM format for citations and references</li><li>Intellectual property rights over the capstone output</li><li>100% final system prototype with data process model</li><li>Final Oral Defense preparation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (11) Sustainable Cities and Communities</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                  "hash": "de52ba6ad62c4fb10ccd54d4",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Preliminary Pages, Bibliography, Appendices, and Final Prototype; Content and formatting of the preliminary pages, bibliography, and appendices; ACM format for citations and references; Intellectual property rights over the capstone output; % final system prototype with data process model; Final Oral Defense preparation",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 7,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "05adb7ac-a7cf-46fd-98ac-4def3d6e6dca",
+              "topicField": "content_area",
+              "topicHash": "bc566d4c2bb2f1bd10759daa",
+              "topicText": "<p><strong>Final Oral Defense</strong></p>\n<ul><li>Presentation of the final manuscript and 100% working system output</li><li>Defense of the research project before the Research Panel of Evaluators</li><li>Validation of the system output by the client representative</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                  "hash": "bc566d4c2bb2f1bd10759daa",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Final Oral Defense; Presentation of the final manuscript and 100% working system output; Defense of the research project before the Research Panel of Evaluators; Validation of the system output by the client representative",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 8,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "7e05b5c0-1f6a-4bd9-b11b-22ef4dd4aa94",
+              "topicField": "content_area",
+              "topicHash": "382cbf82b608d20e15daee87",
+              "topicText": "<p><strong>Paper Publication Preparation and Bluebook Preparation</strong></p>\n<ul><li>ACM format of the manuscript for paper publication</li><li>Bluebook preparation and archival requirements</li><li>Submission of the final hard-bound copy of the full-blown manuscript</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                  "hash": "382cbf82b608d20e15daee87",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Paper Publication Preparation and Bluebook Preparation; ACM format of the manuscript for paper publication; Bluebook preparation and archival requirements; Submission of the final hard-bound copy of the full-blown manuscript",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                  "bookId": "cmtj8vjx000re5v8keikwc8s1",
+                  "citationId": "b:32659",
+                  "title": "Outcomes based practical guide to thesis and capstone project writing in computing",
+                  "identityFingerprint": "ce92e673c6ba02c0eb7377ea",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                  "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                  "basis": "catalog_contents",
+                  "contentHash": "d3e388adeb685535ddf3eedb",
+                  "text": "Research and design -- Writing the components of chapter 1 -- Writing the review of literature and studies -- Writing the design and methodology -- Standards, constraints and tradeoffs in software design -- How to write the results and discussion -- How to write the summary, conclusions and recommendations of the study -- How to publish a research output -- The process of submission using the ACM template.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8vjx000re5v8keikwc8s1",
+                  "evidenceId": "c_cmtj8vjx000re5v8keikwc8s1_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "How to publish a research output -- The process of submission using the ACM template."
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "a9b8bf221ff665de292d2cbf",
+              "renderedCitations": [
+                "Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "a6af15017802cc98163f1bfe",
+              "retrievalStatus": {
+                "pathsCompleted": 4,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "8febed623afa13a1",
+          "dependencyHashes": {
+            "course_title": "98957854300de1f2",
+            "semester_academic_year": "e1eb1afb01b8eeb7",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "4a73274862cd6212",
+            "course_title_2": "81699c47269b3bfe",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "98089e6d36f78e97",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "c44e6dd700593104",
+            "course_description": "e4008c1f3f82dff2",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "ad7f924c61701c80",
+            "course_outcomes": "335544e7a215f6c8",
+            "course_outline": "941cec6b74cca42d",
+            "course_requirements": "61eddf26c807b548",
+            "grading_system": "5d6f8b84c5e5c1ed",
+            "_courseSdgIds": "082f28849bdd940c"
+          }
+        },
+        "contractVersion": 2
+      }
+    ],
+    "expiresAt": "2026-11-23T16:58:00.660Z",
+    "createdAt": "2026-11-23T16:28:00.660Z",
+    "status": "PROPOSED"
+  },
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [
+      "section"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-23T16:26:49.103Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-23T16:28:00.499Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-23T16:28:00.499Z",
+      "type": "citation_reuse",
+      "message": "Tried 15 retained and 15 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-23T16:28:00.500Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 27236ms wall time; assessment model calls: 17541ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 15 summing 98430ms path time (title 22974ms, vector 54880ms, descrip"
+    },
+    {
+      "at": "2026-11-23T16:28:00.500Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 7 uncovered component(s). Searches: 8 campus, 7 backup; 45 evidence pair(s). Assessment calls: 7/32; elapsed 50s/240s."
+    },
+    {
+      "at": "2026-11-23T16:28:02.516Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

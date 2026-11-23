@@ -1,0 +1,18 @@
+{
+  "A": {
+    "sourceId": "cmwtfnz860000g2sen0ghce0n",
+    "cloneId": "cmwth3td80000c9see8ual83z",
+    "academicYear": "2094-2095",
+    "courseCode": "IT 101",
+    "lpRows": 13,
+    "coRows": 1
+  },
+  "C": {
+    "sourceId": "cmws3nac900033wse4p5q2yqk",
+    "cloneId": "cmwth3tgf0001c9se8i33ab9q",
+    "academicYear": "2095-2096",
+    "courseCode": "IT 4113",
+    "lpRows": 10,
+    "coRows": 12
+  }
+}

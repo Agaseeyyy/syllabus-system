@@ -1423,3 +1423,33 @@ leaves all five refs converged there.
   `8ee3e8d2`; VPS via CI/CD. One health check (backend healthz 200, frontend 200).
   No `ai_config`, no migration, no draft change.
 - Rollback: `git revert 8ee3e8d2`; record/handoff commits may stay.
+
+## §98 — Ordered-list formatting for generated topic-outcome cells (2026-11-24)
+
+- Diagnosis: raw §97 DLO values were HTML but inconsistent — IT 101 came back as
+  `<ul>` bullets, some courses as `<ol>`, and the review line diff strips tags, so
+  instructors saw unnumbered lines. No existing-draft migration (out of scope).
+- Fix (one revertible backend code commit, `6db1b8da8e47473e5d79fb0df568841036eda781`): new deterministic
+  `learning-outcome-list.js` converts generated `learning_outcome`-role values with
+  2+ units into one `<ol><li>…</li></ol>`, strips manual `1.`/`1)`/`(1)`/`1 -`
+  prefixes, preserves inline formatting, leaves an existing `<ol>` untouched, and
+  keeps a single outcome a paragraph. Applied in `persistFreshGenerationProposal`
+  before the baseline merge (generated values only, by semantic role). `course_outcome`,
+  `outcome_code` and alignment cells are untouched. New shared
+  `buildTopicOutcomeFormatRule` asks for one unnumbered outcome per line in the main,
+  revision and bounded-operation prompts; the §97 no-CO rule is unchanged.
+- Gates: new converter/prompt tests **20/20**; focused generation suites **188/195**
+  and extra prompt suites **170/172** (all 9 failures reproduce on clean `d163874a`);
+  eslint on 8 changed files exit 0. No full suite, no schema/contract change.
+- Live (fresh clones, no applies, 4 of 6 runs): L1 IT 101 full
+  `cdb35b800367feef8135e8f3` / `prop_d7f6f8257ad86e639ad47e9a`; L2 IT 101 segment
+  `74c471a9a11cad18bd65c5e6` / `prop_9939aaff63d0bf571379001f`; L3 IT 4113 segment
+  `a5a73ae2a6484fdbd02ae251` / `prop_1764ffdb0c290af5477b4680`; L4 IT 4113 full
+  `28bfb0ad8bd16239828ef7ee` / `prop_0cf961184da4f557f50d372c`. All `done`; 38/46
+  DLO rows are numbered `<ol>` and the other 8 are `<p>N/A</p>` care weeks; 0 CO
+  code/statement leaks. L1 review diff showed `<ol>` with 3 `<li>` and computed
+  `list-style-type: decimal`. L4 alignment kept 12/12 exact CO statements. Record and
+  artifacts: `test-records/dlo-ordered-list/RECORD.md`.
+- Deploy: parent main FF'd and pushed without force; four visible refs converge; VPS
+  via CI/CD; one health check. No `ai_config`, no migration, no draft change.
+- Rollback: `git revert 6db1b8da8e47473e5d79fb0df568841036eda781`; record/handoff commits may stay.
