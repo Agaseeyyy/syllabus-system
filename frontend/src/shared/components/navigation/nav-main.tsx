@@ -19,7 +19,7 @@ import {
   CollapsibleTrigger,
 } from "../ui/collapsible";
 import { ChevronRight } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 export type NavItem = {
@@ -28,7 +28,7 @@ export type NavItem = {
   icon?: ReactNode;
   /** Optional count badge displayed on the right of the label. Hidden in icon-collapsed mode. */
   badge?: number;
-  subItems?: { title: string; url: string }[];
+  subItems?: { title: string; url: string; default?: boolean }[];
 };
 
 export type NavGroup = {
@@ -43,6 +43,7 @@ type Props = {
 
 export function NavMain({ items, groups }: Props) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { state, isMobile } = useSidebar();
   // Icon mode cannot show the submenu. The parent navigates to its first child.
   const iconMode = state === "collapsed" && !isMobile;
@@ -52,6 +53,18 @@ export function NavMain({ items, groups }: Props) {
     if (items && items.length > 0) return [{ label: "General", items }];
     return [];
   }, [groups, items]);
+
+  // Sub-items can target a specific view of the same route with a query param
+  // (e.g. the My/All syllabus tabs). Compare the full target, not just the path.
+  function isSubItemActive(url: string) {
+    if (url === "#") return false;
+    const [path, query = ""] = url.split("?");
+    if (path !== pathname) return false;
+    for (const [key, value] of new URLSearchParams(query)) {
+      if (searchParams.get(key) !== value) return false;
+    }
+    return true;
+  }
 
   return (
     <>
@@ -66,9 +79,12 @@ export function NavMain({ items, groups }: Props) {
             <SidebarMenu>
               {group.items.map((item) => {
                 const isActive = item.url !== "#" && item.url === pathname;
-                const hasActiveSubItem = item.subItems?.some(
-                  (sub) => sub.url !== "#" && sub.url === pathname,
-                );
+                const activeSubItem =
+                  item.subItems?.find((sub) => isSubItemActive(sub.url)) ??
+                  item.subItems?.find(
+                    (sub) => sub.default && sub.url.split("?")[0] === pathname,
+                  );
+                const hasActiveSubItem = Boolean(activeSubItem);
 
                 if (item.subItems && item.subItems.length > 0) {
                   if (iconMode) {
@@ -115,9 +131,7 @@ export function NavMain({ items, groups }: Props) {
                               <SidebarMenuSubItem key={subItem.title}>
                                 <SidebarMenuSubButton
                                   asChild
-                                  isActive={
-                                    subItem.url !== "#" && subItem.url === pathname
-                                  }
+                                  isActive={subItem.url === activeSubItem?.url}
                                 >
                                   <Link href={subItem.url}>{subItem.title}</Link>
                                 </SidebarMenuSubButton>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PencilLineIcon } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -72,7 +72,10 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <NavMain items={navItems} groups={navGroups} />
+        {/* NavMain reads search params to mark query-scoped sub-items active. */}
+        <Suspense fallback={null}>
+          <NavMain items={navItems} groups={navGroups} />
+        </Suspense>
       </SidebarContent>
 
       <SidebarFooter>

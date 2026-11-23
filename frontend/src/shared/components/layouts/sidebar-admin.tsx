@@ -33,11 +33,12 @@ const navGroups: NavGroup[] = [
       },
       { title: "Templates", url: "/admin/template-library", icon: <LayoutTemplate /> },
       {
-        title: "My Syllabi",
+        title: "Syllabus",
         url: "/admin/syllabi-list",
         icon: <FileText />,
         subItems: [
-          { title: "Syllabi List", url: "/admin/syllabi-list" },
+          { title: "My syllabi", url: "/admin/syllabi-list?scope=mine", default: true },
+          { title: "All syllabi", url: "/admin/syllabi-list?scope=all" },
           {
             title: "Create Syllabus",
             url: "/admin/syllabi-list/create-syllabus",

@@ -8,11 +8,12 @@ import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/instructors/dashboard", icon: <IconDashboard /> },
   {
-    title: "My Syllabi",
-    url: "/instructors/syllabi",
+    title: "Syllabus",
+    url: "/instructors/syllabi-list",
     icon: <IconChartBar />,
     subItems: [
-      { title: "Syllabi List", url: "/instructors/syllabi-list" },
+      { title: "My syllabi", url: "/instructors/syllabi-list?scope=mine", default: true },
+      { title: "All syllabi", url: "/instructors/syllabi-list?scope=all" },
       { title: "Create Syllabus", url: "/instructors/syllabi-list/create-syllabus" },
     ],
   },

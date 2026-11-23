@@ -128,7 +128,7 @@ export function SyllabiDataTableToolbar({
           className="flex w-fit items-center gap-1 rounded-lg border border-border/70 bg-card/50 p-1"
         >
           <ScopeTab
-            href={buildHref({ scope: undefined, page: undefined })}
+            href={buildHref({ scope: "mine", page: undefined })}
             active={query.scope === "mine"}
             label="My Syllabi"
             count={counts.mine}
