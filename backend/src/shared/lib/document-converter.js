@@ -8,6 +8,7 @@ const { AppError } = require("../utils/AppError");
 const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
 const { normalizeDocxTableBorders } = require("../utils/docx-table-borders");
 const { normalizeDocxJustification } = require("../utils/docx-justification");
+const { normalizeDocxSectionSpacing } = require("../utils/docx-section-spacing");
 
 /**
  * Strip <w:numPr> from paragraphs with synthetic list prefixes.
@@ -92,7 +93,8 @@ async function convertDocxBufferToPdf(buffer) {
     // Keep-together pagination: the properties are standard OOXML and x2t
     // honors them.
     const paginated = applyKeepTogetherPagination(normalizeDocxTableBorders(buffer));
-    const cleaned = normalizeDocxJustification(stripNumPr(paginated));
+    const spaced = normalizeDocxSectionSpacing(stripNumPr(paginated));
+    const cleaned = normalizeDocxJustification(spaced);
     return await convertViaX2t(cleaned);
   } catch (err) {
     throw new AppError(

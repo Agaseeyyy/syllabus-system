@@ -18,6 +18,7 @@ const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 const { neutralizeTableConditionalBold } = require("../../shared/utils/docx-table-plain");
 const { normalizeDocxTableBorders } = require("../../shared/utils/docx-table-borders");
+const { normalizeDocxSectionSpacing } = require("../../shared/utils/docx-section-spacing");
 const { validateSdgContents } = require("../sdg");
 
 // Configure-UI previews compile a mapping that was never saved to disk. It is
@@ -107,7 +108,9 @@ async function generateTemplateDocument(id, data, options = {}) {
     );
 
     return {
-      buffer: normalizeDocxTableBorders(neutralizeTableConditionalBold(buffer)),
+      buffer: normalizeDocxSectionSpacing(
+        normalizeDocxTableBorders(neutralizeTableConditionalBold(buffer)),
+      ),
       template,
     };
   } finally {
