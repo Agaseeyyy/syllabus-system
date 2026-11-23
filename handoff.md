@@ -1515,7 +1515,8 @@ leaves all five refs converged there.
   collided with an existing Week 14 / a preservation-guard bug found and fixed in this
   commit / an honest `ALREADY_SATISFIED` SDG no-op. Record + artifacts:
   `test-records/edit-normalization/RECORD.md`.
-- Deploy: parent main FF'd to `4010b0a4`, pushed without force; backend restarted on :5000
-  and health 200; four visible refs converge; VPS via CI/CD. No `ai_config`, no migration,
-  no draft change.
+- Deploy: four visible refs converge at `f33241b5`; push was a normal FF
+  `fe45b1c7..f33241b5` (no force). Backend restarted on :5000, health 200; VPS via CI/CD.
+  No `ai_config`, no migration, no draft change. Live runs L1–L8 used the build just before
+  the preservation-replay hardening; that fix is deterministic and unit-tested.
 - Rollback: `git revert 4010b0a4`; record/handoff commits may stay.

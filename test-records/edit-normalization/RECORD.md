@@ -139,4 +139,35 @@ remain prompt-only and need a product decision: **Week‑1 orientation on edits*
 
 ## 7. Deploy / convergence / rollback
 
-(To be finalized after push: parent main FF, push, refs, health check.)
+- Backend `f33241b5` is live on :5000 (PID 387929, `node server.js` from the parent
+  checkout after restart). One health check: `GET /api/v1/book-lookup/healthz` → **200**.
+  No `shared/` files changed, so no `shared/dist` rebuild was needed.
+- Parent local `main`, the worktree branch `fix/week1-orientation`, `remotes/Agaseeyyy/main`
+  and GitHub `main` all converge at **`f33241b5`** (verified with `git ls-remote`).
+  Because the code commit was amended before publication, the parent checkout was
+  realigned to the amended commit chain with `git reset --mixed` + a path-scoped
+  `git checkout --` (its unrelated local work was preserved); the **push was a normal
+  fast-forward** `fe45b1c7..f33241b5` — no force push to any ref. VPS relies on the
+  automatic CI/CD pipeline.
+- No force push, no `ai_config`, no migration, no draft change. No existing-draft
+  migration was performed.
+- Rollback: `git revert 4010b0a4`, then fast-forward parent main, push and let CI/CD
+  redeploy. The record/handoff commit `f33241b5` may stay; reverting removes the
+  normalizer and the preservation replay, with the §97/§98 fresh-generation rules
+  unchanged.
+
+## 8. Caveats
+
+- The 8-run live cap was honored. L1 (post-accept GAD) failed on a pre-existing
+  whole-list item-count guard under model variance; the same post-accept edit path
+  succeeded in L2 with RAI. L6's append instruction collided with an existing
+  Weeks 13–14 block; append normalization is covered by unit tests, not live.
+- L7 failed live and exposed a preservation-guard bug, which is fixed and unit-tested
+  in `4010b0a4`; L7 was not re-run to stay within the cap.
+- L8 ended in an honest `ALREADY_SATISFIED` SDG no-op (the clone already carried the
+  requested SDG IDs); SDG/week1/CO-free invariants were asserted on the successful
+  L2–L5 runs instead.
+- Pertaining to the initial live run: the backend was restarted mid-verification to
+  pick up the amended code, so L1–L8 were executed against the pre-preservation-fix
+  build; the fix is deterministic and covered by a regression test, but a fresh
+  end-to-end L7 proof was not captured.
