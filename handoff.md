@@ -1285,3 +1285,49 @@ leaves all five refs converged there.
   `ai_config`, no migration, no applies. Verbatim ref/health checks in
   `test-records/line-diff/DEPLOY-VERIFY.md`.
 - Rollback: `git revert 1b054907`; docs/evidence commits may stay.
+
+## §94 — False-positive apply guard on `grading_system` (2026-11-23)
+
+- Symptom: `Accept edit` on a `learning_plan` proposal returned `Target section
+  or dependent content (grading_system) was modified after this suggestion was
+  generated. Please refresh and review.` although the user changed nothing.
+- Diagnosis (read-only, real draft `cmwryejfv000190sew6arcwh3`, DB
+  `syllabus_catalog_prod_clone_20261103`): draft `updatedAt` equals every
+  proposal's `baseUpdatedAt` (`2026-11-22T14:50:30.638Z`) — no save after
+  generation. Latest PROPOSED `prop_ed4dbea890388cf4ca1652bc` targets
+  `learning_plan` (two `insert_text` ops on `desired_learning_outcomes`),
+  `baseline.dependencyHashes.grading_system = 914cef47d8ec2dbc`.
+  Recomputing with the production functions: raw stored content hashes
+  `119a5d5b12b282b9`; once-resolved (as apply re-reads) `e98b068235acaf25`;
+  **three-times-resolved `914cef47d8ec2dbc` = the stored baseline**. Target and
+  all 18 other dependencies are symmetric.
+- Mechanism: `settings.resolveStandardFields` applies
+  `formatGradingCriteria` (`shared/course-grading-rules.ts`) to grading
+  criteria. The saved Project cell carries a cosmetic unbalanced parenthesis
+  run `(((<span>(</span>…)))`; `isWrappedInParentheses` does not recognize it,
+  so each resolution pass adds a pair: `((((…))))`, `(((((…)))))`, … Generation
+  fingerprinted after more passes than apply; the baseline encodes a
+  normalization pass count, not an edit. `grading_system` is a declared
+  dependency because `contextReadKeys` records the whole document and the role
+  graph maps `learning_plan → [course_outcomes, grading_system]`.
+- Fix (one revertible backend code commit): `proposalService.hashSectionContentVariants`
+  replays the same pure criteria normalization and `verifyBaselines` accepts
+  any reachable pass for **dependencies only**; the target hash remains strict.
+  No guard disabling, no auto-apply, no `ai_config`/migration/draft change.
+- Gates (focused): `backend/tests/ai-update-endpoints-and-versioning.test.js`
+  **53/53 passed** (two new regression tests: cosmetic pass succeeds; real
+  `grading_system` percentage edit still 409). Reverting the guard change
+  makes the regression test fail with the exact reported message. Neighbour
+  baseline tests pass; 2 `ai-update-generation-pipeline` citation-fixture
+  failures are pre-existing on clean HEAD. `npx eslint` on changed files exit 0.
+- Live proof (no writes to the user's draft): read-only replay shows
+  `914cef47d8ec2dbc` in the fixed variant set while a `50%→99%` edit matches no
+  variant. A throwaway DB clone applied the real proposal successfully
+  (`AI update applied successfully`, learning_plan changed); clone dropped.
+  Source draft `updatedAt` and proposal status unchanged afterwards.
+- Deploy: backend-only commit; parent local `main` fast-forwarded, pushed to
+  `Agaseeyyy`; automatic CI/CD. One health check (backend healthz 200,
+  frontend 200). Full ref convergence and rollback in
+  `test-records/stale-guard-fix/DEPLOY-VERIFY.md`; diagnosis in
+  `test-records/stale-guard-fix/DIAGNOSIS.md`.
+- Rollback: `git revert <code-commit>`; records/handoff commits may stay.
