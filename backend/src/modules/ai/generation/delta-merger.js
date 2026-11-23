@@ -9,10 +9,11 @@ const {
 } = require("./html-adapters");
 const { itemFingerprint, rowContentFingerprint } = require("./delta-validator");
 const { learningPlanColumnRoles } = require("../../templates");
-const { sectionRoleOf } = require("./intent-resolver");
+const { sectionRoleOf, findStructureEntry } = require("./intent-resolver");
 const { applyRichtextEdits } = require("./richtext-edit");
 const { applyRubricStructureEdit } = require("./rubric-structure-edit");
 const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = require("./content-edit");
+const { normalizeEditedValue } = require("./learning-outcome-list");
 
 /**
  * Keeps only true additions: rows whose exact content fingerprint is neither
@@ -281,6 +282,21 @@ function applyGroupToContents({ contents, group, structure }) {
     current[targetKey] = changes;
     diffSummary.modifiedCount = 1;
   }
+
+  // §98 — shared post-edit normalization. This is the single merge choke point
+  // invoked by proposal validation (candidate construction) AND by apply, so
+  // the exact bytes normalized here are the ones persisted. It runs AFTER the
+  // operation has produced the candidate cell (the operation value schema
+  // still carries plain replacement text, never markup). Only cells that
+  // changed in this edit are rebuilt into a canonical <ol>; untouched cells
+  // remain byte-identical, and course_outcome/alignment roles are never
+  // selected. New rows (append / new week) have no baseline counterpart and
+  // are normalized in full.
+  current[targetKey] = normalizeEditedValue({
+    value: current[targetKey],
+    baseline: targetCurrentValue,
+    entry: findStructureEntry(structure, targetKey),
+  });
 
   return {
     updatedContents: current,

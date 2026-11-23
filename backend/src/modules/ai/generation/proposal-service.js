@@ -777,6 +777,7 @@ function validateProposal(proposal, currentContents, options = {}) {
         targetSection: group.targetSection,
         targetSections: [...authorizedUnion],
         group,
+        structure,
       });
       if (!presCheck.preserved) errors.push(...presCheck.violations);
     }

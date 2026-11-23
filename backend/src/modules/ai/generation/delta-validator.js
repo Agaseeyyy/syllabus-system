@@ -5,6 +5,8 @@ const { appendRubricCriterion, addRubricLevel, appendReferences } = require("./h
 const { applyRichtextEdits } = require("./richtext-edit");
 const { applyRubricStructureEdit } = require("./rubric-structure-edit");
 const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = require("./content-edit");
+const { normalizeEditedValue } = require("./learning-outcome-list");
+const { findStructureEntry } = require("./intent-resolver");
 
 /**
  * Canonical, deep serialization: sorted object keys, type-tagged leaves,
@@ -477,6 +479,7 @@ function verifyPreservationInvariants({
   targetSection,
   targetSections,
   group,
+  structure = null,
 }) {
   const violations = [];
   const authorizedSections = new Set(
@@ -502,10 +505,16 @@ function verifyPreservationInvariants({
 
   const baseTarget = baselineContents[targetSection];
   const candTarget = candidateContents[targetSection];
+  // The candidate is normalized by delta-merger AFTER the operation. Every
+  // recomputation below must replay the same deterministic post-edit pass or a
+  // legitimate DLO <ol> rebuild would look like an unauthorized cell change.
+  const normalizeExpected = (expected) => normalizeEditedValue({
+    value: expected, baseline: baseTarget, entry: findStructureEntry(structure, targetSection),
+  });
 
   if (group?.authorization?.mode === "document_operations") {
     try {
-      const expected = require("./operation-executor").applyOperationGroup(baseTarget, group.authorization, group.changes);
+      const expected = normalizeExpected(require("./operation-executor").applyOperationGroup(baseTarget, group.authorization, group.changes, structure));
       if (!deepEquals(expected, candTarget)) violations.push(`Changes in "${targetSection}" exceed the authorized operations.`);
     } catch (error) { violations.push(error.message); }
     return { preserved: violations.length === 0, violations };
@@ -513,7 +522,7 @@ function verifyPreservationInvariants({
 
   if (["content_ranges", "content_table_rows", "content_table_columns"].includes(group?.authorization?.mode)) {
     try {
-      const expected = group.authorization.mode === "content_ranges" ? applyContentEdits(baseTarget, group.authorization, group.changes) : applyContentTableEdit(baseTarget, group.authorization, group.changes);
+      const expected = normalizeExpected(group.authorization.mode === "content_ranges" ? applyContentEdits(baseTarget, group.authorization, group.changes) : applyContentTableEdit(baseTarget, group.authorization, group.changes));
       if (!deepEquals(expected, candTarget)) violations.push(`Changes in "${targetSection}" exceed the authorized content targets.`);
     } catch (error) { violations.push(error.message); }
     return { preserved: violations.length === 0, violations };
@@ -560,7 +569,8 @@ function verifyPreservationInvariants({
       } catch (error) {
         violations.push(`Invalid structured append: ${error.message}`);
       }
-      if (expected !== undefined ? candTarget !== expected : typeof candTarget !== "string" || !candTarget.startsWith(baseTarget)) {
+      const normalizedExpected = expected === undefined ? undefined : normalizeExpected(expected);
+      if (normalizedExpected !== undefined ? candTarget !== normalizedExpected : typeof candTarget !== "string" || !candTarget.startsWith(baseTarget)) {
         violations.push(
           `Original content in "${targetSection}" must be preserved verbatim as prefix during APPEND.`,
         );
@@ -588,7 +598,8 @@ function verifyPreservationInvariants({
     } else if (typeof baseTarget === "string") {
       if (group?.authorization?.mode === "html_text_ranges") {
         try {
-          if (candTarget !== applyRichtextEdits(baseTarget, group.authorization, group.changes)) {
+          const expected = normalizeExpected(applyRichtextEdits(baseTarget, group.authorization, group.changes));
+          if (candTarget !== expected) {
             violations.push(`Changes in "${targetSection}" exceed the authorized rich-text ranges.`);
           }
         } catch (error) {
@@ -608,7 +619,7 @@ function verifyPreservationInvariants({
           `REFINE in "${targetSection}" claims a different text than the authorized target; only ${JSON.stringify(authorizedFindText)} may be edited.`,
         );
       } else if (findText !== undefined && typeof group?.changes?.replaceText === "string") {
-        const expected = replaceFirstOccurrence(baseTarget, findText, group?.changes?.replaceText);
+        const expected = normalizeExpected(replaceFirstOccurrence(baseTarget, findText, group?.changes?.replaceText));
         if (expected === undefined) {
           violations.push(
             `REFINE target text not found in "${targetSection}"; nothing may change.`,

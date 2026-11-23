@@ -197,8 +197,59 @@ function normalizeGeneratedValue({ value, entry }) {
   return value;
 }
 
+/**
+ * §98 post-edit normalization. `value` is the candidate section value an edit
+ * has just produced; `baseline` is the same section before the edit; `entry` is
+ * the template entry for that section. Only topic-outcome cells whose value
+ * actually CHANGED in this edit are normalized. Untouched cells keep their
+ * exact bytes, so saved content (including an already-canonical <ol>) is never
+ * rewritten just because a sibling cell was edited. course_outcome/alignment
+ * fields are never selected because they carry a different semantic role.
+ *
+ * This is intentionally separate from `normalizeGeneratedValue`: edits arrive
+ * as plain replacement text (the operation value schema does not accept
+ * markup), so the converter runs on the candidate cell AFTER the operation.
+ */
+function normalizeEditedValue({ value, baseline, entry } = {}) {
+  if (typeof value === "string") {
+    if (!isLearningOutcomeField(entry) || value === baseline) return value;
+    return toOrderedOutcomeList(value);
+  }
+  if (!Array.isArray(value)) return value;
+  const fields = (entry?.fields ?? []).filter(isLearningOutcomeField);
+  if (!fields.length) return value;
+  const baselineById = new Map();
+  (Array.isArray(baseline) ? baseline : []).forEach((row, index) => {
+    if (!row || typeof row !== "object") return;
+    baselineById.set(row._rowId ?? `__index_${index}`, row);
+  });
+  let changed = false;
+  const rows = value.map((row, index) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+    // A new row (append / new week) has no baseline counterpart: all of its
+    // cells are new, so its topic-outcome cell is normalized too.
+    const base = baselineById.get(row._rowId ?? `__index_${index}`);
+    let next = row;
+    for (const field of fields) {
+      if (!Object.hasOwn(next, field.name)) continue;
+      const current = next[field.name];
+      const previous = base ? base[field.name] : undefined;
+      if (current === previous) continue;
+      const converted = toOrderedOutcomeList(current);
+      if (converted !== current) {
+        if (next === row) next = { ...row };
+        next[field.name] = converted;
+      }
+    }
+    if (next !== row) changed = true;
+    return next;
+  });
+  return changed ? rows : value;
+}
+
 module.exports = {
   toOrderedOutcomeList,
   normalizeGeneratedValue,
+  normalizeEditedValue,
   isLearningOutcomeField,
 };

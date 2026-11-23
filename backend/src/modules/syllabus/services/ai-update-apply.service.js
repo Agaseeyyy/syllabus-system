@@ -459,6 +459,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
       targetSection: group.targetSection,
       targetSections: [...authorizedUnion],
       group,
+      structure: syllabus.template?.structure,
     });
     if (!preservation.preserved) {
       throw new AppError(
