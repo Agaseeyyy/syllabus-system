@@ -1,4 +1,3 @@
-import { parseFragment, serialize, type DefaultTreeAdapterMap } from "parse5";
 import { cleanHtmlForDisplay, isHtml } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
@@ -58,33 +57,6 @@ export function isRemovedRow(row: SyllabusLoopRow | undefined): boolean {
   return !!row && Object.keys(row).length === 0;
 }
 
-/**
- * Return the serialized `data-sdg-focus` footer element(s) from a value, in
- * document order. Used only for display so an SDG-only change can show the
- * footer alone instead of striking through the unchanged topic text. The
- * actual suggested/apply value is never modified.
- */
-export function extractMarkedSdgFooter(value: string): string {
-  if (!hasMarkedSdgAnnotation(value)) return "";
-  const root = parseFragment(value);
-  const footers: DefaultTreeAdapterMap["element"][] = [];
-  const visit = (node: DefaultTreeAdapterMap["node"]) => {
-    if ("attrs" in node && node.attrs.some(attribute => attribute.name === "data-sdg-focus")) {
-      footers.push(node as DefaultTreeAdapterMap["element"]);
-      return;
-    }
-    if ("childNodes" in node) node.childNodes.forEach(visit);
-  };
-  visit(root);
-  if (!footers.length) return "";
-  // parse5's serialize() emits only an element's children, so re-parent the
-  // footer(s) into a fragment to keep the data-sdg-focus wrapper itself.
-  const wrapper = parseFragment("");
-  wrapper.childNodes = footers;
-  for (const footer of footers) footer.parentNode = wrapper;
-  return serialize(wrapper);
-}
-
 export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, disabledHint, reviewed, code, reviewFormatting }: {
   reviewFormatting?: boolean;
   current: string;
@@ -104,23 +76,19 @@ export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, 
   </div>;
 
   // An SDG-only change means the topic text behind the footer is identical;
-  // only the server-rendered SDG footer was added or edited. Show the topic
-  // neutrally and diff just the footer, so unchanged text is never struck
-  // through. This is presentation-only: the suggested/apply value is intact.
+  // only the server-rendered SDG footer was added or edited. Show the
+  // suggested cell as one normal field instead of a special two-block diff,
+  // so unchanged text is never struck through and no extra UI layer appears.
+  // This is presentation-only: the suggested/apply value is intact.
   const currentCore = removeMarkedSdgAnnotation(current);
   const suggestedCore = removeMarkedSdgAnnotation(suggested);
   const coreUnchanged = comparableAiFieldContent(currentCore, reviewFormatting) ===
     comparableAiFieldContent(suggestedCore, reviewFormatting);
-  const currentFooter = extractMarkedSdgFooter(current);
-  const suggestedFooter = extractMarkedSdgFooter(suggested);
-  const sdgOnly = hasMarkedSdgAnnotation(suggested) && coreUnchanged && currentFooter !== suggestedFooter;
+  const sdgOnly = hasMarkedSdgAnnotation(suggested) && coreUnchanged;
   if (sdgOnly) {
-    const footerUpdated = hasMarkedSdgAnnotation(current);
     return (
       <div className="flex flex-col gap-2">
-        <DiffRowBlock tone="neutral" label="Topic text unchanged" text={currentCore || current || "—"} code={code} />
-        <DiffRowBlock tone="suggested" label={footerUpdated ? "SDG focus updated" : "SDG focus added"}
-          text={suggestedFooter || "(Removed)"} />
+        <FieldText value={suggested || "—"} />
         {onAccept && onReject ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <Button type="button" size="sm" variant="soft-success" disabled={disabled || Boolean(disabledHint)} onClick={onAccept} title={disabledHint}>
@@ -159,20 +127,17 @@ export function DiffRowBlock({
   tone,
   text,
   code,
-  label,
 }: {
-  tone: "current" | "suggested" | "neutral";
+  tone: "current" | "suggested";
   text: string;
   code?: string;
-  label?: string;
 }) {
   const tones = {
     current:
       "border-destructive/20 bg-destructive/5 text-destructive/90 line-through decoration-destructive/40",
     suggested: "border-success/25 bg-success/5 text-foreground",
-    neutral: "border-border/70 bg-muted/30 text-foreground",
   } as const;
-  const labels = { current: "Current", suggested: "Suggested", neutral: "Unchanged" } as const;
+  const labels = { current: "Current", suggested: "Suggested" } as const;
 
   return (
     <div
@@ -185,10 +150,10 @@ export function DiffRowBlock({
         <span
           className={cn(
             "text-xs font-bold uppercase tracking-wider",
-            tone === "current" ? "text-destructive/80" : tone === "suggested" ? "text-success" : "text-muted-foreground"
+            tone === "current" ? "text-destructive/80" : "text-success"
           )}
         >
-          {label ?? labels[tone]}
+          {labels[tone]}
         </span>
         {code ? (
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
