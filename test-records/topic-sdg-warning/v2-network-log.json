@@ -1,0 +1,309 @@
+[
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/_1x4tone._.css"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1rgi81y._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jm.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-6._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_client_1r99lve._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_next_dist_1e8vcs8._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqw._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_1anvha4._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/turbopack-frontend_0qzinwq._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_0t5bkfa._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_%40aejkatappaja_phantom-ui_dist_phantom-ui_1pz0pf4.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_04ygpxq._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_shared_1epzw4a._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_shared_12tw3hm._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/_1dkn9t1._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_202fxgs._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_shared_components_pdf-viewer_pdf-viewer_tsx_1ps-bsg._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_shared_14-wkhn._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_modules_syllabus_components_1q329wc._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_modules_syllabus_hooks_14-7swh._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_modules_syllabus_185-4ho._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_modules_review_0b8k2lz._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_modules_1hdciof._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/frontend_src_app__components_0bpsxk0._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/shared_dist_index_1phu3wa.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_lucide-react_dist_esm_icons_1fw0_xr._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_zod_v4_06yv92s._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_parse5_dist_057keen._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_react-hook-form_dist_index_esm_mjs_0b0kr13._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_%40tiptap_core_dist_0a7ob22._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_prosemirror-view_dist_index_0a6kikx.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_%40radix-ui_03-g_y6._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_%40tiptap_1oj_i5g._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_0lwuuas._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/media/space-grotesk-latin-400-normal.1c6pcavxma0qq.woff2"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojsay._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/image?url=%2Fimg%2Flogo.png&w=48&q=75"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/media/jetbrains-mono-latin-400-normal.3crsbyy6lh6yf.woff2"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/_next/static/media/jetbrains-mono-latin-400-normal.3crsbyy6lh6yf.woff2"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/_next/static/chunks/node_modules_1id1ssu._.js"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/api/auth/get-session"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/field-lock",
+    "body": "{\"fieldKey\":\"course_outcomes\"}"
+  },
+  {
+    "kind": "REQ",
+    "method": "DELETE",
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/field-lock"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/field-lock",
+    "body": "{\"fieldKey\":\"course_outcomes\"}"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit",
+    "body": "[\"cmw3bfkv70003d7seat5iemp1\"]"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/events"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/field-lock"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/api/v1/syllabus/cmws3nac900033wse4p5q2yqk/field-lock"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit"
+  },
+  {
+    "kind": "REQ",
+    "method": "GET",
+    "url": "http://localhost:3001/__nextjs_font/geist-latin.woff2"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit",
+    "body": "[\"cmws3nac900033wse4p5q2yqk\"]"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit",
+    "body": "[\"cmw3bfkv70003d7seat5iemp1\"]"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit",
+    "body": "[{\"syllabusId\":\"cmws3nac900033wse4p5q2yqk\",\"mode\":\"full\",\"includeKeys\":\"$undefined\",\"auto\":true,\"contextSections\":\"$undefined\",\"currentContents\":{\"course_title\":\"<p><strong>CAPSTONE PROJECT 2</strong></p>\",\"semester_academic_year\":\"1<sup>st</sup> Semester, S/Y 2033-2034\",\"degree_program\":\"Bachelor of Science in Information Technology\",\"course_code\":\"IT 4113\",\"course_title_2\":\"Capstone Project 2\",\"credit_units\":\"3\",\"sdg_focus\":\"(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities\",\"contact_hours_lec\":\"0\",\"contact_hours_lab\":\"0\",\"prerequisites\":\"NONE\",\"consultation_hours\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Baluis – Tuesday, </span><span>8:00 AM – 12:00 NN (by appointment)</span></p>\\n<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Prianes</span><span> – Monday, 8:00 AM – 12:00 NN</span></p>\",\"instructor_email\":\"<p style=\\\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>ichellefigura@cspc.edu.ph</span></p>\\n<p style=\\\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>fprianes@cspc.e</span><span>d</span><span>u.ph</span></p>\",\"course_description\":\"<p style=\\\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>This course is the culmination of the accumulated educational experiences and trainings of the students at C</span><span>CS in a single original research project of their choice, subject to approval and supervision of a faculty mentor. A final course that caps three years of study in form of a capstone relatively topics parallel with the Research cum Extension priorities of </span><span>the department and project agendas indicated in the CMO as Information Technology Major. To complete the course, the students are required to present/defend the full-blown capstone project in a form of two oral examinations, the Pre and Final Oral Defense.</span></p>\",\"suggeste"
+  },
+  {
+    "kind": "RES",
+    "status": 200,
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit"
+  },
+  {
+    "kind": "REQ",
+    "method": "POST",
+    "url": "http://localhost:3001/instructors/syllabi-list/cmws3nac900033wse4p5q2yqk?mode=edit",
+    "body": "[\"883d77c609e0d0a26c39a42a\"]"
+  }
+]

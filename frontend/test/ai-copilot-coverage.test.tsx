@@ -60,6 +60,31 @@ describe("AICopilotPanel term coverage", () => {
     });
   });
 
+  it("runs the SDG-only pipeline straight from the topic SDG warning action", () => {
+    const onInstruction = vi.fn();
+    const onGenerate = vi.fn(async () => true);
+    const instruction = "Add applicable SDGs to every topic in the learning_plan without changing the topic text.";
+    render(
+      <AICopilotPanel
+        {...baseProps}
+        onFullDraftInstructionChange={onInstruction}
+        onGenerateFullDraft={onGenerate}
+        draftWarnings={[{
+          id: "topic_sdgs",
+          title: "No topic SDGs mapped",
+          detail: "2 topics across 1 section have no SDG mapped.",
+          action: { label: "Map SDGs", instruction },
+        }]}
+      />,
+    );
+
+    expect(screen.getByText("No topic SDGs mapped")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Map SDGs" }));
+    expect(onInstruction).toHaveBeenCalledWith(instruction);
+    // No structured request: the existing Auto/Scope routing handles it.
+    expect(onGenerate).toHaveBeenCalledWith(instruction, undefined);
+  });
+
   it("shows no coverage warning when the plan reaches the term", () => {
     render(<AICopilotPanel {...baseProps} draftWarnings={[]} />);
     expect(screen.queryByText("Schedule is short of the term")).toBeNull();

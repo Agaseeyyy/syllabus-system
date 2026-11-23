@@ -116,7 +116,7 @@ export type TerminalClarificationChoice =
 export type AiClarification = Clarification;
 
 export type CopilotWarning = {
-  id: "schedule" | "empty_fields" | "references";
+  id: "schedule" | "empty_fields" | "topic_sdgs" | "references";
   title: string;
   detail: string;
   action?: { label: string; instruction: string; request?: CopilotStructuredRequest };

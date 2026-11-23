@@ -1043,3 +1043,41 @@ tree, pm2 `syllabus-system` id 3 ONLINE (↺ 76), backend health 200, frontend
 200. Verbatim evidence: `test-records/sdg-pin-fix/DEPLOY-VERIFY.md`. This
 records/handoff commit is a final docs-only fast-forward; its automatic deploy
 leaves all five refs converged there.
+
+## §88 — Topic SDG warning card in SAM Assist (2026-11-23)
+
+- Added a single warning to the existing SAM Assist card carousel when a
+  confirmed `learning_plan` has topic cells with no mapped SDGs. Reused the
+  `TriangleAlert` card and `handleWarningAction`; no new UI primitive, no
+  backend/planner/judge/caps/schema change, no `ai_config` or migration.
+- Rule (`frontend/src/modules/syllabus/utils/copilot-warnings.ts`, new
+  `topicSdgStats`): per enabled loop, resolve `getTopicContentField(loop)`;
+  skip `row_type === "care_week"` and blank topic text; mapped means non-empty
+  `readSdgIds(row._sdgIds)` **or** a rendered `data-sdg-focus` footer (both
+  quote styles). Counts unmapped/total/sections/first label. Order is now
+  `schedule -> empty_fields -> topic_sdgs -> references`. `CopilotWarning.id`
+  gained `topic_sdgs`.
+- Copy: all unmapped -> `No topic SDGs mapped` /
+  `N topics across S sections have no SDG mapped.`; partial ->
+  `Topic SDGs are incomplete` / `N of M topics have no SDG mapped.`. Action
+  `Map SDGs` seeds `Add applicable SDGs to every topic in the ${firstLabel}
+  without changing the topic text.` with **no** structured request, so the
+  existing Auto/Scope path runs the tested SDG-only pipeline.
+- Gates: `tsc --noEmit` exit 0; full vitest 1 failed / 282 passed (283) vs the
+  baseline 1 failed / 275 passed (276) captured before the change — the same
+  single pre-existing `topic-sdgs.test.tsx` checkbox failure, **zero new
+  failures**, +7 passing tests; 17/17 focused; eslint exit 0 on the four
+  changed files. No backend tests (no backend change).
+- Live proof (disposable clone `cmws3nac900033wse4p5q2yqk` only, DB
+  `syllabus_catalog_prod_clone_20261103`): V1 card with exact copy (no carousel
+  counter, only warning); V2 job `883d77c609e0d0a26c39a42a` `done`, proposal
+  `prop_fefd1d147778f80904e43ae4`, bounded `learning_plan` REFINE with 8
+  `replace_text`, `sdgIds` populated, reviewable, no conflict/`INVALID_PLAN`;
+  V3 applied -> `incomplete` (2 CARE-WEEK text rows keep `[]`), topic HTML
+  byte-identical after stripping the rendered footer; V4 X dismisses locally
+  and reload re-shows (component state only); V5 synthetic fully-mapped clone
+  shows no card. Note: `:3000` serves the parent main checkout, so browser
+  checks used an isolated dev server on `:3001` from this worktree. Full
+  evidence/screenshots: `test-records/topic-sdg-warning/REPORT.md`.
+- Deploy: recorded in `test-records/topic-sdg-warning/DEPLOY-VERIFY.md`.
+- Rollback: revert the single code commit; docs-only evidence commits may stay.

@@ -1,6 +1,13 @@
-import { isAiEditableTemplateField } from "@syllabus-system/shared";
+import {
+  getTopicContentField,
+  isAiEditableTemplateField,
+  readSdgIds,
+  SDG_FOCUS_ATTRIBUTE,
+  TOPIC_SDG_IDS,
+} from "@syllabus-system/shared";
 
 import type { CopilotWarning, ScheduleCoverage } from "@/modules/syllabus/types/ai";
+import { CARE_WEEK_ROW_TYPE, ROW_TYPE_FIELD } from "@/modules/syllabus/lib/constants";
 import type { SyllabusContents, TemplateLoop, TemplateStructure } from "@/shared/types/syllabus";
 import { computeScheduleCoverage, rowWeekText } from "./schedule-coverage";
 import { plainText } from "./plain-text";
@@ -102,6 +109,45 @@ function emptyCellStats(contents: SyllabusContents | null | undefined, structure
   return { cells, sections, firstLabel };
 }
 
+/**
+ * Topic cells learn their SDGs by a confirmed learning_content field on a
+ * confirmed learning_plan loop. Mapped means either a private row `_sdgIds`
+ * payload or the rendered SDG Focus footer legacy documents still carry.
+ * CARE and blank topic rows are not topics, so they never count here.
+ */
+function topicSdgStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
+  let unmapped = 0;
+  let total = 0;
+  let sections = 0;
+  let firstLabel: string | null = null;
+  for (const loop of structure?.loops ?? []) {
+    if (loop.aiConfig?.enabled === false) continue;
+    const topicField = getTopicContentField(loop);
+    if (!topicField) continue;
+    const rows = contents?.[loop.name];
+    if (!Array.isArray(rows) || rows.length === 0) continue;
+    let loopUnmapped = 0;
+    for (const row of rows) {
+      if (row?.[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE) continue;
+      const rawTopic = row?.[topicField.name];
+      if (!plainText(rawTopic)) continue;
+      total += 1;
+      const hasIds = readSdgIds(row?.[TOPIC_SDG_IDS]).length > 0;
+      const html = typeof rawTopic === "string" ? rawTopic : "";
+      const hasRenderedFooter =
+        html.includes(`${SDG_FOCUS_ATTRIBUTE}="true"`) ||
+        html.includes(`${SDG_FOCUS_ATTRIBUTE}='true'`);
+      if (!hasIds && !hasRenderedFooter) loopUnmapped += 1;
+    }
+    if (loopUnmapped > 0) {
+      unmapped += loopUnmapped;
+      sections += 1;
+      firstLabel ??= loop.label ?? loop.name;
+    }
+  }
+  return { unmapped, total, sections, firstLabel };
+}
+
 function referenceEntry(structure: TemplateStructure | null | undefined) {
   return [...(structure?.loops ?? []), ...(structure?.variables ?? [])].find((entry) =>
     entry.semantic?.confirmed && entry.semantic.role === "references" && entry.aiConfig?.enabled !== false);
@@ -140,6 +186,22 @@ export function computeCopilotWarnings({
       action: {
         label: "Fill empty cells",
         instruction: `Fill every empty cell in ${empty.firstLabel} without changing existing content.`,
+      },
+    });
+  }
+
+  const sdg = topicSdgStats(contents, structure);
+  if (sdg.unmapped > 0 && sdg.firstLabel) {
+    const allUnmapped = sdg.unmapped === sdg.total;
+    warnings.push({
+      id: "topic_sdgs",
+      title: allUnmapped ? "No topic SDGs mapped" : "Topic SDGs are incomplete",
+      detail: allUnmapped
+        ? `${sdg.unmapped} topic${sdg.unmapped === 1 ? "" : "s"} across ${sdg.sections} section${sdg.sections === 1 ? "" : "s"} ${sdg.unmapped === 1 ? "has" : "have"} no SDG mapped.`
+        : `${sdg.unmapped} of ${sdg.total} topics ${sdg.unmapped === 1 ? "has" : "have"} no SDG mapped.`,
+      action: {
+        label: "Map SDGs",
+        instruction: `Add applicable SDGs to every topic in the ${sdg.firstLabel} without changing the topic text.`,
       },
     });
   }
