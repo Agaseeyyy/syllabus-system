@@ -1365,3 +1365,27 @@ leaves all five refs converged there.
   check (backend healthz 200, frontend 200). No `ai_config`, no migration.
 - Rollback: `git revert 668eb631`; docs commit may stay. Fully recorded in
   `test-records/grading-idempotent/RECORD.md`.
+
+## §96 — Line-level review diff font size (2026-11-23)
+
+- User feedback on the §93 line diff: in a fresh-section review the green added
+  text in Desired Learning Outcomes / Content Area / Resources / Activities was
+  visibly larger than normal `FieldText` ("what i meant is the font sizze").
+- Root cause: `renderInlineRichTextDiff` returned a bare fragment. `renderUnit`
+  block units had no `text-xs`, and only the list wrapper carried it, so blocks
+  inherited the larger review-card font. Fix: wrap the whole inline diff in the
+  shared `RICH_TEXT_TYPOGRAPHY_CLASS` (`rich-text-content text-xs` plus the same
+  `[&_p]` / `keep-empty-line` / `[&_ul]` / `[&_ol]` spacing as `FieldText`), and
+  have `FieldText` use the same constant so the two can not drift. The diff
+  algorithm, tones, labels, controls, `code` badge and whole-cell fallback are
+  unchanged.
+- Gates: focused vitest **3 files / 36/36** (two new typography assertions),
+  `npx tsc --noEmit` exit 0, eslint on the three changed frontend files exit 0.
+  No full vitest, browser matrix or VPS SSH (frontend typography only).
+- Deploy: code commit `82652a44` rebased onto the parent local `main` tip
+  `39d81b8b` (which was one commit ahead of remote), then parent main FF'd and
+  pushed to `Agaseeyyy/main` + `Agaseeyyy/feature/user-book-selection` without
+  force. All four visible refs converge; VPS via CI/CD. One health check
+  (backend healthz 200, frontend 200). No `ai_config`, no migration.
+- Rollback: `git revert 82652a44`; docs commits may stay. Verbatim ref/health
+  output and full record in `test-records/line-diff/font-size/`.
