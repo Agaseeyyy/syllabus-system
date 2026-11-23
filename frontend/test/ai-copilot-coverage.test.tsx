@@ -112,8 +112,8 @@ describe("AICopilotPanel term coverage", () => {
     );
 
     expect(screen.queryByText("Thinking")).toBeNull();
-    expect(screen.getByText("Course outcomes")).toBeTruthy();
-    expect(screen.getByText("Library references")).toBeTruthy();
+    expect(screen.getByText("Aligning course and program outcomes")).toBeTruthy();
+    expect(screen.getByText("Verifying library references")).toBeTruthy();
   });
 
   it("drops the review prompt once no suggestions are pending", () => {

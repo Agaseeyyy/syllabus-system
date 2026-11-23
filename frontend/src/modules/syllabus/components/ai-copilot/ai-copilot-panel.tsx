@@ -20,14 +20,17 @@ import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
-// Backend chunk names → human labels. Unknown names fall back to prettified raw.
+// Backend chunk names → what the generator is actually doing. Unknown names
+// fall back to the prettified raw name.
 const CHUNK_LABELS: Record<string, string> = {
-  metadata: "Course metadata",
-  outcomes: "Course outcomes",
-  learning_plan: "Learning plan",
-  assessment: "Assessment and grading",
-  references: "Library references",
-  section: "Updating relevant sections",
+  metadata: "Preparing course details",
+  outcomes: "Aligning course and program outcomes",
+  learning_plan: "Building the weekly learning plan",
+  course_outline: "Building the course outline",
+  assessment: "Balancing assessments and grading",
+  references: "Verifying library references",
+  section: "Updating the selected section",
+  update: "Applying your request",
 };
 
 function prettifyChunk(name: string): string {
