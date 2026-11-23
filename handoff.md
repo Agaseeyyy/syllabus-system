@@ -1175,3 +1175,37 @@ leaves all five refs converged there.
 - Browser evidence: not captured — no fresh unexpired proposal was available, and the draft `:3000` serves the parent `main` checkout; generating one would be a write action. Component tests are sufficient per policy.
 - Deploy: frontend-only fast-forward push of `68e87edc` plus docs/evidence commits; automatic CI/CD. All four directly readable refs (feature worktree, parent local `main`, `Agaseeyyy/main`, `Agaseeyyy/feature/user-book-selection`) converge on the same HEAD; VPS convergence is via the automatic workflow (no SSH / CI API access in this session, so VPS HEAD was not read directly). No force push, no `ai_config`, no migration. Verbatim checks in `test-records/sdg-review-diff/unify/DEPLOY-VERIFY.md`. One health check only: `/api/v1/book-lookup/healthz` 200 + frontend 200.
 - Rollback: `git revert 68e87edc`; docs/evidence commits may stay.
+
+## §91 — SDG-only review cell: standard diff restored (2026-11-23)
+
+- User feedback on the §90 result: the cell showed only the resulting topic +
+  `SDG Focus` footer plus Accept/Reject — "there is no diff now showing here
+  only accept and reject button". Earlier feedback still applies (unify the
+  design; no extra `unchanged` label/UI layer). So they want the normal
+  two-block diff back, but no custom labels and no strikethrough on unchanged
+  text.
+- Fix (presentation-only, one revertible code commit
+  `c9916c8a95852c18cea095b21d4ff7b071efb24b`): for an SDG-only change the
+  standard `Current` / `Suggested` two-block diff renders again. `DiffRowBlock`
+  gained an optional `neutral` prop, used only for the SDG-only `Current` block
+  (`border-border bg-muted/25 text-foreground`, label `text-muted-foreground`,
+  no `line-through` / destructive color). The §90 single-field early return was
+  removed; no custom labels, no component fork, no new card. Suggested block,
+  per-field Accept/Reject controls, disabled hints and reviewed accept/reject
+  states are unchanged. Reword + SDG, formatting, insertions and non-SDG diffs
+  keep the standard destructive `Current` block exactly as before. Applies to
+  every SDG-only cell. No backend/proposal-data/apply-value/`ai_config`/migration
+  change.
+- Gates (focused only): `npx vitest run test/ai-field-diff.test.tsx
+  test/ai-operation-review.test.tsx` → **2 files / 24 tests passed**;
+  `npx tsc --noEmit` exit 0; eslint on both changed files exit 0. Full vitest,
+  browser matrix and VPS/SSH re-verification: not run.
+- Browser evidence: not captured — no fresh unexpired proposal, and `:3000`
+  serves the parent `main` checkout; generating one would be a write action.
+  One health check after CI/CD only (backend healthz 200 + frontend 200).
+- Deploy: frontend-only fast-forward push of the code commit plus docs/evidence
+  commits; automatic CI/CD. No force push, no `ai_config`, no migration, no
+  applies. Verbatim ref/health checks in
+  `test-records/sdg-review-diff/restore-diff/DEPLOY-VERIFY.md`.
+- Rollback: `git revert c9916c8a95852c18cea095b21d4ff7b071efb24b`; docs/evidence
+  commits may stay.
