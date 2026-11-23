@@ -172,6 +172,87 @@ describe("topic SDG warning", () => {
       .toBe("1 topic across 1 section has no SDG mapped.");
   });
 
+  it("excludes a CARE-marked content row from the unmapped topic count", () => {
+    const warnings = computeCopilotWarnings({
+      contents: contents(["Week 1", "Weeks 2-9", "Week 10"], {
+        plan: [
+          topicRow("Week 1", "Topic 1", null),
+          { time_frame_contact_hours: "Week 10", content_area: "<p><strong>CARE WEEK</strong></p>" },
+          topicRow("Weeks 2-9", "Topic 2", null),
+        ],
+      }),
+      structure,
+      termWeeks: 10,
+    });
+    expect(warnings.find((warning) => warning.id === "topic_sdgs")).toEqual({
+      id: "topic_sdgs",
+      title: "No topic SDGs mapped",
+      detail: "2 topics across 1 section have no SDG mapped.",
+      action: mapAction,
+    });
+  });
+
+  it("still skips a row identified only by row_type care_week", () => {
+    const warnings = computeCopilotWarnings({
+      contents: contents(["Week 1", "Weeks 2-19"], {
+        plan: [
+          topicRow("Week 1", "Topic 1", null),
+          { time_frame_contact_hours: "CARE Week", content_area: "Well-being check-in", row_type: "care_week" },
+          topicRow("Weeks 2-19", "Topic 2", null),
+        ],
+      }),
+      structure,
+      termWeeks: 19,
+    });
+    expect(warnings.find((warning) => warning.id === "topic_sdgs")?.detail)
+      .toBe("2 topics across 1 section have no SDG mapped.");
+  });
+
+  it("skips a normal topic row that contains the CARE WEEK marker", () => {
+    const warnings = computeCopilotWarnings({
+      contents: contents(["Week 1", "Week 10"], {
+        plan: [
+          topicRow("Week 1", "Topic 1"),
+          { time_frame_contact_hours: "Week 10", content_area: "<p>CARE WEEK Academic consultation</p>" },
+        ],
+      }),
+      structure,
+      termWeeks: 19,
+    });
+    expect(warnings.some((warning) => warning.id === "topic_sdgs")).toBe(false);
+  });
+
+  it("shows no SDG warning when only CARE rows remain unmapped", () => {
+    const warnings = computeCopilotWarnings({
+      contents: contents(["Week 1", "Weeks 2-9", "Week 19"], {
+        plan: [
+          topicRow("Week 1", "Topic 1"),
+          { time_frame_contact_hours: "Week 10", content_area: "<p><strong>CARE WEEK</strong></p>" },
+          topicRow("Weeks 11-18", "Topic 2"),
+          { time_frame_contact_hours: "Week 19", content_area: "CARE WEEK" },
+        ],
+      }),
+      structure,
+      termWeeks: 19,
+    });
+    expect(warnings.some((warning) => warning.id === "topic_sdgs")).toBe(false);
+  });
+
+  it("does not skip topics that merely mention care or week separately", () => {
+    const warnings = computeCopilotWarnings({
+      contents: contents(["Week 1", "Weeks 2-19"], {
+        plan: [
+          topicRow("Week 1", "<p>Continuity of care planning</p>", null),
+          topicRow("Weeks 2-19", "<p>Weekly seminar schedule</p>", null),
+        ],
+      }),
+      structure,
+      termWeeks: 19,
+    });
+    expect(warnings.find((warning) => warning.id === "topic_sdgs")?.detail)
+      .toBe("2 topics across 1 section have no SDG mapped.");
+  });
+
   it("does not warn when the plan has no topic SDG field", () => {
     const disabled = {
       ...structure,

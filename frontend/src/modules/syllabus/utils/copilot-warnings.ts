@@ -9,7 +9,7 @@ import {
 import type { CopilotWarning, ScheduleCoverage } from "@/modules/syllabus/types/ai";
 import { CARE_WEEK_ROW_TYPE, ROW_TYPE_FIELD } from "@/modules/syllabus/lib/constants";
 import type { SyllabusContents, TemplateLoop, TemplateStructure } from "@/shared/types/syllabus";
-import { computeScheduleCoverage, rowWeekText } from "./schedule-coverage";
+import { computeScheduleCoverage, isCareWeekText, rowWeekText } from "./schedule-coverage";
 import { plainText } from "./plain-text";
 
 function displayLabel(entry: { label?: string; name: string }): string {
@@ -113,7 +113,8 @@ function emptyCellStats(contents: SyllabusContents | null | undefined, structure
  * Topic cells learn their SDGs by a confirmed learning_content field on a
  * confirmed learning_plan loop. Mapped means either a private row `_sdgIds`
  * payload or the rendered SDG Focus footer legacy documents still carry.
- * CARE and blank topic rows are not topics, so they never count here.
+ * CARE and blank topic rows are not topics, so they never count here. CARE
+ * rows are recognised by row_type or by the CARE WEEK text marker in the topic.
  */
 function topicSdgStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
   let unmapped = 0;
@@ -130,7 +131,9 @@ function topicSdgStats(contents: SyllabusContents | null | undefined, structure:
     for (const row of rows) {
       if (row?.[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE) continue;
       const rawTopic = row?.[topicField.name];
-      if (!plainText(rawTopic)) continue;
+      // CARE week rows are non-instructional even when the clone carries the
+      // marker in the topic text instead of a row_type. They never carry SDGs.
+      if (isCareWeekText(rawTopic) || !plainText(rawTopic)) continue;
       total += 1;
       const hasIds = readSdgIds(row?.[TOPIC_SDG_IDS]).length > 0;
       const html = typeof rawTopic === "string" ? rawTopic : "";

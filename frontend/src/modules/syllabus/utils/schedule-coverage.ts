@@ -6,6 +6,15 @@ const WEEK_PATTERN = /\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/i;
 const CARE_PATTERN = /\bcare\s*week\b/i;
 const WEEK_FIELD_NAME = /week|time_frame/i;
 
+/**
+ * True when a cell's plain text declares a CARE week (for example
+ * "CARE WEEK"). Shares the marker used for CARE week cells in the schedule,
+ * so non-instructional rows are recognised the same way everywhere.
+ */
+export function isCareWeekText(value: unknown): boolean {
+  return CARE_PATTERN.test(plainText(value));
+}
+
 export function rowWeekText(row: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(row)) {
     if (key.startsWith("_")) continue;
