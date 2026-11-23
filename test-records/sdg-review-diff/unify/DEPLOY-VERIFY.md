@@ -30,6 +30,18 @@ $ curl -s -o /dev/null -w "frontend=%{http_code}\n" http://localhost:3000/
 frontend=200
 ```
 
+Final re-check after the docs/evidence artifacts commit (`d0d0d4d6`):
+
+```
+$ git rev-parse HEAD
+d0d0d4d6f2b9458a0d7dbb28317099c4f62fdbcc
+$ git -C /home/agaseeyyy/Documents/projects/personal/syllabus-system rev-parse HEAD
+d0d0d4d6f2b9458a0d7dbb28317099c4f62fdbcc
+$ git ls-remote Agaseeyyy refs/heads/main refs/heads/feature/user-book-selection
+d0d0d4d6f2b9458a0d7dbb28317099c4f62fdbcc	refs/heads/feature/user-book-selection
+d0d0d4d6f2b9458a0d7dbb28317099c4f62fdbcc	refs/heads/main
+```
+
 CI/CD is automatic on the `main` push (`.github/workflows/deploy.yml`). No SSH
 to the VPS and no prod browser matrix were performed in this follow-up, so the
 VPS HEAD was not read directly; convergence of the four locally/remotely
