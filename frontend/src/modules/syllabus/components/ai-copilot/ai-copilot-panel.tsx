@@ -34,25 +34,6 @@ function prettifyChunk(name: string): string {
   return CHUNK_LABELS[name] ?? name.replace(/_/g, " ");
 }
 
-const FALLBACK_STEPS = [
-  {
-    label: "Analyzing course scope and outcomes",
-    description: "Aligning learning objectives with selected program outcomes",
-  },
-  {
-    label: "Scanning library references",
-    description: "Matching course topics with library catalog textbooks",
-  },
-  {
-    label: "Generating draft sections",
-    description: "Creating learning plan, outcomes, and assessment rubrics",
-  },
-  {
-    label: "Preparing review cards",
-    description: "Arranging suggestions for your side-by-side review",
-  },
-];
-
 const QUICK_PROMPTS = [
   { label: "OBE alignment", prompt: "Align all content with OBE principles" },
   { label: "Academic tone", prompt: "Use formal academic tone" },
@@ -135,15 +116,16 @@ export function AICopilotPanel({
   );
   const activeWarningIndex = visibleWarnings.length > 0 ? warningIndex % visibleWarnings.length : 0;
   const activeWarning = visibleWarnings[activeWarningIndex];
-  // Real backend progress when available (controlled mode); otherwise fall
-  // back to the generic timed steps. State-based only — never fake percent.
+  // Real backend progress when available (controlled mode). Before the first
+  // status arrives the panel says "Thinking" instead of narrating invented
+  // steps, so the progress surface never claims work the backend did not report.
   const liveSteps =
-    generationProgress && generationProgress.steps.length > 0
-      ? generationProgress.steps.map((name) => ({ label: prettifyChunk(name) }))
-      : null;
-  const liveActiveStep = generationProgress
-    ? Math.min(generationProgress.done.length, (liveSteps?.length ?? 1) - 1)
-    : undefined;
+    generationProgress?.steps.map((name) => ({ label: prettifyChunk(name) })) ?? [];
+  const hasLiveStatus = liveSteps.length > 0;
+  const liveActiveStep =
+    generationProgress && hasLiveStatus
+      ? Math.min(generationProgress.done.length, liveSteps.length - 1)
+      : undefined;
 
   function handleQuickPrompt(prompt: string) {
     const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${prompt}` : prompt;
@@ -387,14 +369,19 @@ export function AICopilotPanel({
                 <ProcessingStepProgress
                   variant="banner"
                   title={
-                    scoped
-                      ? `Generating ${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""}`
-                      : "Generating syllabus update"
+                    hasLiveStatus
+                      ? scoped
+                        ? `Generating ${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""}`
+                        : "Generating syllabus update"
+                      : "Thinking"
                   }
-                  subtitle="SAM creates OBE-aligned content from course details and program outcomes."
-                  steps={liveSteps ?? FALLBACK_STEPS}
+                  subtitle={
+                    hasLiveStatus
+                      ? "SAM creates OBE-aligned content from course details and program outcomes."
+                      : undefined
+                  }
+                  steps={liveSteps}
                   activeStep={liveActiveStep}
-                  stepIntervals={[3000, 6000, 9000, 12000]}
                 />
               ) : null}
 

@@ -36,8 +36,9 @@ export function ProcessingStepProgress({
   const [internalStep, setInternalStep] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
+  const hasSteps = steps.length > 0;
   const isControlled = controlledStep !== undefined;
-  const currentStep = isControlled ? controlledStep : internalStep;
+  const currentStep = hasSteps ? (isControlled ? controlledStep : internalStep) : 0;
 
   // Track elapsed seconds
   useEffect(() => {
@@ -49,7 +50,7 @@ export function ProcessingStepProgress({
 
   // Auto-advance through steps if uncontrolled
   useEffect(() => {
-    if (isControlled) return;
+    if (!hasSteps || isControlled) return;
     if (internalStep >= steps.length - 1) return;
 
     const delay = stepIntervals[internalStep] || 6000;
@@ -58,12 +59,11 @@ export function ProcessingStepProgress({
     }, delay);
 
     return () => clearTimeout(timeout);
-  }, [internalStep, steps.length, isControlled, stepIntervals]);
+  }, [internalStep, steps.length, isControlled, stepIntervals, hasSteps]);
 
-  const progressPercent = Math.min(
-    Math.round(((currentStep + 0.5) / steps.length) * 100),
-    95,
-  );
+  const progressPercent = hasSteps
+    ? Math.min(Math.round(((currentStep + 0.5) / steps.length) * 100), 95)
+    : 0;
 
   if (variant === "compact") {
     return (
@@ -79,7 +79,7 @@ export function ProcessingStepProgress({
             </span>
           ) : null}
         </div>
-        <Progress value={progressPercent} className="h-1" />
+        {hasSteps ? <Progress value={progressPercent} className="h-1" /> : null}
         {steps[currentStep]?.description ? (
           <p className="text-xs text-muted-foreground leading-tight">
             {steps[currentStep]?.description}
@@ -116,34 +116,36 @@ export function ProcessingStepProgress({
           ) : null}
         </div>
 
-        <Progress value={progressPercent} className="h-1.5" />
+        {hasSteps ? <Progress value={progressPercent} className="h-1.5" /> : null}
 
-        <div className="space-y-1 pt-0.5">
-          {steps.map((step, idx) => {
-            const isDone = idx < currentStep;
-            const isCurrent = idx === currentStep;
-            return (
-              <div
-                key={idx}
-                className={cn(
-                  "flex items-center gap-2 text-xs transition-colors",
-                  isDone && "text-muted-foreground",
-                  isCurrent && "text-foreground font-medium",
-                  idx > currentStep && "text-muted-foreground/40",
-                )}
-              >
-                {isDone ? (
-                  <CheckCircle2 className="size-3.5 text-success shrink-0" />
-                ) : isCurrent ? (
-                  <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
-                ) : (
-                  <div className="size-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
-                )}
-                <span className="truncate">{step.label}</span>
-              </div>
-            );
-          })}
-        </div>
+        {hasSteps ? (
+          <div className="space-y-1 pt-0.5">
+            {steps.map((step, idx) => {
+              const isDone = idx < currentStep;
+              const isCurrent = idx === currentStep;
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    "flex items-center gap-2 text-xs transition-colors",
+                    isDone && "text-muted-foreground",
+                    isCurrent && "text-foreground font-medium",
+                    idx > currentStep && "text-muted-foreground/40",
+                  )}
+                >
+                  {isDone ? (
+                    <CheckCircle2 className="size-3.5 text-success shrink-0" />
+                  ) : isCurrent ? (
+                    <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
+                  ) : (
+                    <div className="size-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                  )}
+                  <span className="truncate">{step.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -178,43 +180,45 @@ export function ProcessingStepProgress({
         ) : null}
       </div>
 
-      <Progress value={progressPercent} className="h-1.5" />
+      {hasSteps ? <Progress value={progressPercent} className="h-1.5" /> : null}
 
-      <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-        {steps.map((step, idx) => {
-          const isDone = idx < currentStep;
-          const isCurrent = idx === currentStep;
-          return (
-            <div
-              key={idx}
-              className={cn(
-                "flex items-start gap-2.5 text-xs transition-colors",
-                isDone && "text-muted-foreground",
-                isCurrent && "text-foreground font-medium",
-                idx > currentStep && "text-muted-foreground/40",
-              )}
-            >
-              <div className="mt-0.5 shrink-0">
-                {isDone ? (
-                  <CheckCircle2 className="size-3.5 text-success" />
-                ) : isCurrent ? (
-                  <Loader2 className="size-3.5 animate-spin text-primary" />
-                ) : (
-                  <div className="size-3.5 rounded-full border border-muted-foreground/30" />
+      {hasSteps ? (
+        <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+          {steps.map((step, idx) => {
+            const isDone = idx < currentStep;
+            const isCurrent = idx === currentStep;
+            return (
+              <div
+                key={idx}
+                className={cn(
+                  "flex items-start gap-2.5 text-xs transition-colors",
+                  isDone && "text-muted-foreground",
+                  isCurrent && "text-foreground font-medium",
+                  idx > currentStep && "text-muted-foreground/40",
                 )}
+              >
+                <div className="mt-0.5 shrink-0">
+                  {isDone ? (
+                    <CheckCircle2 className="size-3.5 text-success" />
+                  ) : isCurrent ? (
+                    <Loader2 className="size-3.5 animate-spin text-primary" />
+                  ) : (
+                    <div className="size-3.5 rounded-full border border-muted-foreground/30" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate">{step.label}</div>
+                  {isCurrent && step.description ? (
+                    <div className="text-xs text-muted-foreground font-normal mt-0.5 leading-snug">
+                      {step.description}
+                    </div>
+                  ) : null}
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate">{step.label}</div>
-                {isCurrent && step.description ? (
-                  <div className="text-xs text-muted-foreground font-normal mt-0.5 leading-snug">
-                    {step.description}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

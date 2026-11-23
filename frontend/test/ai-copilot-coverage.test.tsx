@@ -91,6 +91,31 @@ describe("AICopilotPanel term coverage", () => {
     expect(screen.queryByRole("button", { name: /Add Week/i })).toBeNull();
   });
 
+  it("shows Thinking until the backend reports progress", () => {
+    const { rerender } = render(<AICopilotPanel {...baseProps} isGeneratingFull />);
+
+    expect(screen.getByText("Thinking")).toBeTruthy();
+    expect(screen.queryByText("Analyzing course scope and outcomes")).toBeNull();
+    expect(screen.queryByText("Scanning library references")).toBeNull();
+
+    rerender(
+      <AICopilotPanel
+        {...baseProps}
+        isGeneratingFull
+        generationProgress={{
+          steps: ["outcomes", "references"],
+          done: ["metadata"],
+          current: "outcomes",
+          total: 2,
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("Thinking")).toBeNull();
+    expect(screen.getByText("Course outcomes")).toBeTruthy();
+    expect(screen.getByText("Library references")).toBeTruthy();
+  });
+
   it("drops the review prompt once no suggestions are pending", () => {
     const done: GenerationEvent[] = [
       { at: "2026-10-28T00:00:00.000Z", type: "done", message: "done" },
