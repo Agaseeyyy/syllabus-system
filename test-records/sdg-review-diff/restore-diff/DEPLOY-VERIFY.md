@@ -46,12 +46,12 @@ Final re-check after the docs-only evidence commit:
 
 ```
 $ git rev-parse HEAD
-<final-commit>
+fcffaf5b7c40ade27f75644fa32f006f317ce37d
 $ git -C /home/agaseeyyy/Documents/projects/personal/syllabus-system rev-parse HEAD
-<final-commit>
+fcffaf5b7c40ade27f75644fa32f006f317ce37d
 $ git ls-remote Agaseeyyy refs/heads/main refs/heads/feature/user-book-selection
-<final-commit>	refs/heads/feature/user-book-selection
-<final-commit>	refs/heads/main
+fcffaf5b7c40ade27f75644fa32f006f317ce37d	refs/heads/feature/user-book-selection
+fcffaf5b7c40ade27f75644fa32f006f317ce37d	refs/heads/main
 ```
 
 CI/CD is automatic on the `main` push (`.github/workflows/deploy.yml`). No VPS
