@@ -1,0 +1,19 @@
+{
+  "tag": "L6",
+  "label": "append a new week/row — <ol>",
+  "cloneId": "cmwtqq9dr0005ffse22meh65r",
+  "mode": "segment",
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "instruction": "Append a new Week 14 row to the learning plan with a topic and three measurable desired learning outcomes.",
+  "jobId": "9eb704b01da75781083beafc",
+  "submitHttp": 202,
+  "polls": 1,
+  "terminal": "failed",
+  "reasonCode": "CONSTRAINT_VIOLATION",
+  "error": "Week 14 already exists in the learning plan: the row for Weeks 13–14 (row ID 44b4d9f8-0797-4fb0-9b97-b691ac32838a) covers 'Network Communications and Internet Technologies' and spans Week 14. Appending a separate Week 14 row would duplicate that week and overlap the existing block, so the request conflicts with the current schedule. Please confirm whether to (a) split the Weeks 13–14 block into a ",
+  "proposalId": null,
+  "groups": [],
+  "operations": []
+}

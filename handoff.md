@@ -1485,3 +1485,37 @@ leaves all five refs converged there.
 - Remaining: `<ol>` normalization on bounded REFINE and PCW/CHED policy citations are deferred (out
   of scope); SDG-only live wording was refused by the relevance guard (unit-covered).
 - Rollback: `git revert bee11d78 && git revert e1500335`; record/handoff commits may stay.
+
+## §101 — DLO `<ol>` on every edit path + fresh-gen-only rule audit (2026-11-24)
+
+- Diagnosis: `test-records/gad-ai-live/fix/REPORT.md` §5(1) and `test-records/dlo-ordered-list/RECORD.md`.
+  The §98 converter ran only on fresh-generation proposals; bounded edits wrote DLO text
+  into `learning_outcome` cells without rebuilding `<ol>`. One revertible code commit:
+  `4010b0a4`.
+- Fix: new pure `normalizeEditedValue` in `learning-outcome-list.js` rebuilds only the
+  DLO cells that changed in an edit. It is applied in `deltaMerger.applyGroupToContents` —
+  the shared merge choke point used by validation, bounded updates and apply — so every
+  edit implementation (document ops, cells/content ranges/rows, append/new week, replace,
+  regenerate, partial field-review accepts) produces canonical `<ol>` bytes that are then
+  persisted. Untouched cells stay byte-identical; `course_outcome`/alignment are never
+  selected. `verifyPreservationInvariants` now replays the same normalization so a real
+  `<ol>` rebuild is not falsely rejected. No operation schema/executor change.
+- Gates: new focused suite 17/17; focused batch 329 tests / 327 pass / 2 pre-existing
+  citation-policy stub-shape failures (reproduce on clean `fe45b1c7`); eslint exit 0.
+- Audit: `test-records/edit-normalization/AUDIT-MATRIX.md`. SDG scoping, LP→outline
+  reprojection, reference/citation formatting, grading-criteria normalization and
+  HTML/comparable-text preservation are deterministic on edits (no gap). Week‑1
+  orientation and CO-free DLO remain prompt-only on both fresh-gen and edits — options
+  recorded, no rule weakened.
+- Live (8 fresh `EDITNORM-L*` clones, no user drafts): L2 `fb329e2a…`/`prop_3aecd1db…`,
+  L3 `bc098d1b…`/`prop_d1a510be…`, L4 `c27b5cb3…`/`prop_4c62a2b5…`, L5 `e7334d99…`/
+  `prop_dbce3c67…` all `done` + apply 200; DLO `<ol>` grew 3→4 (L2/L4), shrank 3→2 (L5),
+  and stayed byte-identical on a topic-only reword (L3); 11 `<ol>` + 2 care `<p>` and 0 CO
+  codes in every run. L1/L6/L7/L8 failed for model variance / an instruction that
+  collided with an existing Week 14 / a preservation-guard bug found and fixed in this
+  commit / an honest `ALREADY_SATISFIED` SDG no-op. Record + artifacts:
+  `test-records/edit-normalization/RECORD.md`.
+- Deploy: parent main FF'd to `4010b0a4`, pushed without force; backend restarted on :5000
+  and health 200; four visible refs converge; VPS via CI/CD. No `ai_config`, no migration,
+  no draft change.
+- Rollback: `git revert 4010b0a4`; record/handoff commits may stay.

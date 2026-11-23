@@ -1,0 +1,39 @@
+{
+  "id": "9eb704b01da75781083beafc",
+  "status": "failed",
+  "standardsRevision": "02fcfd709263888f3ec7ea41b3bfb6d636e6f39ea1ac9dc61838417060b5c600",
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "update"
+    ],
+    "done": [],
+    "current": "update",
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-23T20:53:38.667Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-23T20:53:41.788Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-23T20:53:43.726Z",
+      "type": "failed",
+      "message": "Week 14 already exists in the learning plan: the row for Weeks 13–14 (row ID 44b4d9f8-0797-4fb0-9b97-b691ac32838a) covers 'Network Communications and Internet Technologies' and spans Week 14. Appending a separate Week 14 row would duplicate that week and overlap the existing block, so the request co"
+    }
+  ],
+  "error": "Week 14 already exists in the learning plan: the row for Weeks 13–14 (row ID 44b4d9f8-0797-4fb0-9b97-b691ac32838a) covers 'Network Communications and Internet Technologies' and spans Week 14. Appending a separate Week 14 row would duplicate that week and overlap the existing block, so the request conflicts with the current schedule. Please confirm whether to (a) split the Weeks 13–14 block into a Week 13 row and a Week 14 row, (b) add the new topic and outcomes to the existing Weeks 13–14 row, or (c) place the new content in a different week.",
+  "reasonCode": "CONSTRAINT_VIOLATION",
+  "requiresClarification": true,
+  "clarificationPrompt": "Week 14 already exists in the learning plan: the row for Weeks 13–14 (row ID 44b4d9f8-0797-4fb0-9b97-b691ac32838a) covers 'Network Communications and Internet Technologies' and spans Week 14. Appending a separate Week 14 row would duplicate that week and overlap the existing block, so the request conflicts with the current schedule. Please confirm whether to (a) split the Weeks 13–14 block into a Week 13 row and a Week 14 row, (b) add the new topic and outcomes to the existing Weeks 13–14 row, or (c) place the new content in a different week.",
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}

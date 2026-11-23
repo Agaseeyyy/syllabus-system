@@ -1,0 +1,19 @@
+{
+  "tag": "L8",
+  "label": "SDG-only + Week 1 + CO-free DLO invariants",
+  "cloneId": "cmwtqq9ji0007ffsetxjizhmr",
+  "mode": "segment",
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "instruction": "In the Introduction to Computing learning plan, set the topic SDGs of Week 6 to SDG4 and SDG8. Keep the existing topic text and every other cell byte-for-byte unchanged.",
+  "jobId": "f5cdc0c4f33474e89260ec3f",
+  "submitHttp": 202,
+  "polls": 2,
+  "terminal": "failed",
+  "reasonCode": "ALREADY_SATISFIED",
+  "error": "The requested SDG metadata is already present on the selected topic. No text change was needed.",
+  "proposalId": null,
+  "groups": [],
+  "operations": []
+}

@@ -1,0 +1,2235 @@
+[
+  {
+    "tag": "L1",
+    "label": "post-accept GAD edit — DLO <ol> preserved",
+    "cloneId": "cmwtqq91f0000ffsew2zwqryj",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Integrate GAD (Gender and Development) perspectives into the learning plan without changing existing topics.",
+    "jobId": "2a87ad802d322bd147bbf25b",
+    "submitHttp": 202,
+    "polls": 5,
+    "terminal": "failed",
+    "reasonCode": "INVALID_GENERATION",
+    "error": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab) (row 11): Whole-list text replacement must preserve its item count and nested structure. Edit individual list items instead.",
+    "proposalId": null,
+    "groups": [],
+    "operations": []
+  },
+  {
+    "tag": "L2",
+    "label": "post-accept Responsible-AI edit — <ol> preserved",
+    "cloneId": "cmwtqq93o0001ffse9hsuhzf9",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Add responsible AI use and AI ethics to the learning plan without changing existing topics.",
+    "jobId": "fb329e2ad9a75c8dccc854d6",
+    "submitHttp": 202,
+    "polls": 5,
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "proposalId": "prop_3aecd1db06cb5544759a3e9e",
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "insert_text",
+              "targetId": "target_9188704daaefe2d714c083204b208c4a",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "after",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Insert a new list item immediately after the existing item \"Ethical and societal impacts of modern computing\" in the Content Area list, reading: \"Responsible AI use and AI ethics in computing practice\". Keep the existing heading, all existing list items, and the SDG Focus line byte-for-byte; do not add SDG annotations to the text.",
+              "id": "op_60760ff5-e73d-41f2-ac10-6cd1005c7113",
+              "dependsOn": []
+            },
+            {
+              "kind": "insert_text",
+              "targetId": "target_dd6e33ca575c2e4c7dab5fcba749651d",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "after",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Insert a new outcome line immediately after the existing outcome \"Examine the ethical and societal impacts of modern computing.\" in the Desired Learning Outcomes cell, reading: \"Apply responsible AI use and AI ethics principles when using computing tools and developing solutions.\" Keep the three existing outcomes unchanged, one outcome per line, with no manual numbering or list markup.",
+              "id": "op_dcec22fc-b3d9-466c-abbe-365655ba00e1",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_60760ff5-e73d-41f2-ac10-6cd1005c7113",
+              "value": "Responsible AI use and AI ethics in computing practice"
+            },
+            {
+              "operationId": "op_dcec22fc-b3d9-466c-abbe-365655ba00e1",
+              "value": "Apply responsible AI use and AI ethics principles when using computing tools and developing solutions."
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "relatedPairsProposed": [
+            {
+              "targetSection": "course_outline",
+              "sourceWeeks": [
+                "Weeks 16-17"
+              ],
+              "targetWeeks": [
+                "Weeks 16–17"
+              ]
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_60760ff5-e73d-41f2-ac10-6cd1005c7113",
+              "kind": "insert_text",
+              "targetId": "target_9188704daaefe2d714c083204b208c4a",
+              "instruction": "Insert a new list item immediately after the existing item \"Ethical and societal impacts of modern computing\" in the Content Area list, reading: \"Responsible AI use and AI ethics in computing practice\". Keep the existing heading, all existing list items, and the SDG Focus line byte-for-byte; do not add SDG annotations to the text.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_60760ff5-e73d-41f2-ac10-6cd1005c7113",
+                "before": {
+                  "rowId": "a873ca71-bf29-4944-97c9-0fbb10635a55",
+                  "field": "content_area",
+                  "path": [
+                    1,
+                    1
+                  ]
+                },
+                "after": {
+                  "rowId": "a873ca71-bf29-4944-97c9-0fbb10635a55",
+                  "field": "content_area",
+                  "path": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            },
+            {
+              "id": "op_dcec22fc-b3d9-466c-abbe-365655ba00e1",
+              "kind": "insert_text",
+              "targetId": "target_dd6e33ca575c2e4c7dab5fcba749651d",
+              "instruction": "Insert a new outcome line immediately after the existing outcome \"Examine the ethical and societal impacts of modern computing.\" in the Desired Learning Outcomes cell, reading: \"Apply responsible AI use and AI ethics principles when using computing tools and developing solutions.\" Keep the three existing outcomes unchanged, one outcome per line, with no manual numbering or list markup.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_dcec22fc-b3d9-466c-abbe-365655ba00e1",
+                "before": {
+                  "rowId": "a873ca71-bf29-4944-97c9-0fbb10635a55",
+                  "field": "desired_learning_outcomes",
+                  "path": [
+                    0,
+                    1
+                  ]
+                },
+                "after": {
+                  "rowId": "a873ca71-bf29-4944-97c9-0fbb10635a55",
+                  "field": "desired_learning_outcomes",
+                  "path": [
+                    0,
+                    2
+                  ]
+                }
+              }
+            }
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "linkedCitationUpdates": [
+            {
+              "rowIndex": 10,
+              "field": "references",
+              "reason": "topic_changed",
+              "message": "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row."
+            }
+          ],
+          "referenceReview": [
+            {
+              "rowIndex": 10,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "message": "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row."
+            }
+          ],
+          "inputHash": "8e83d2114177a3a1",
+          "sdgMappings": [
+            {
+              "section": "learning_plan",
+              "rowIndex": 10,
+              "field": "content_area",
+              "sourceText": "<p><strong>Information Security, Ethics, and Basic Web Development</strong></p><ul><li>Information security concepts and threats</li><li>Ethical and societal impacts of modern computing</li><li>Responsible AI use and AI ethics in computing practice</li><li>Basic web development and web page creation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "content": "<p><strong>Information Security, Ethics, and Basic Web Development</strong></p><ul><li>Information security concepts and threats</li><li>Ethical and societal impacts of modern computing</li><li>Responsible AI use and AI ethics in computing practice</li><li>Basic web development and web page creation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "ids": [
+                "SDG4",
+                "SDG9"
+              ],
+              "metadata": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security, Ethics, and Basic Web Development</strong></p><ul><li>Information security concepts and threats</li><li>Ethical and societal impacts of modern computing</li><li>Responsible AI use and AI ethics in computing practice</li><li>Basic web development and web page creation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "4d22b5339af47dfb",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "d0a8567219963371",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "7a0f1823c4f1f018",
+            "course_outcomes": "bbbba70f14adebf4",
+            "course_outline": "99f1172c1713983c",
+            "course_requirements": "e5abb726abbb0588",
+            "grading_system": "7159ff11696ffc71",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      },
+      {
+        "id": "group_2",
+        "operation": "REFINE",
+        "targetSection": "course_outline",
+        "authorization": {
+          "mode": "cells",
+          "targetSection": "course_outline",
+          "cells": [
+            "10:learning_content"
+          ]
+        },
+        "authorizationSummary": "Reproject Weeks 16-17 from the edited learning plan into the matching course-outline week(s).",
+        "changes": {
+          "10": {
+            "learning_content": "<p><strong>Information Security, Ethics, and Basic Web Development</strong></p><ul><li>Information security concepts and threats</li><li>Ethical and societal impacts of modern computing</li><li>Responsible AI use and AI ethics in computing practice</li><li>Basic web development and web page creation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>"
+          }
+        },
+        "metadata": {
+          "reprojectedFrom": "learning_plan",
+          "sourceWeeks": [
+            "Weeks 16-17"
+          ],
+          "contextReadKeys": [
+            "learning_plan"
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "8e83d2114177a3a1",
+          "sdgMappings": []
+        },
+        "authorizedCells": [
+          "10:learning_content"
+        ],
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "99f1172c1713983c",
+          "dependencyHashes": {
+            "learning_plan": "4d22b5339af47dfb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      }
+    ],
+    "operations": [
+      {
+        "group": "group_1",
+        "section": "learning_plan",
+        "kind": "REFINE",
+        "count": 2,
+        "ids": [
+          "op_60760ff5-e73d-41f2-ac10-6cd1005c7113",
+          "op_dcec22fc-b3d9-466c-abbe-365655ba00e1"
+        ],
+        "kinds": [
+          null,
+          null
+        ]
+      },
+      {
+        "group": "group_2",
+        "section": "course_outline",
+        "kind": "REFINE",
+        "count": 0,
+        "keys": [
+          "10"
+        ]
+      }
+    ],
+    "apply": {
+      "http": 200,
+      "ok": true,
+      "updatedAt": "2026-11-23T20:53:20.831Z",
+      "message": "AI update applied successfully"
+    },
+    "dloBeforeAfter": [
+      {
+        "row": 11,
+        "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+        "rowChanged": true,
+        "beforeHtml": "<ol><li>Describe information security concepts and common threats.</li><li>Examine the ethical and societal impacts of modern computing.</li><li>Apply basic web development techniques to create a web page.</li></ol>",
+        "afterHtml": "<ol><li>Describe information security concepts and common threats.</li><li>Examine the ethical and societal impacts of modern computing.</li><li>Apply responsible AI use and AI ethics principles when using computing tools and developing solutions.</li><li>Apply basic web development techniques to create a web page.</li></ol>",
+        "before": {
+          "hasOl": true,
+          "li": 3
+        },
+        "after": {
+          "hasOl": true,
+          "li": 4
+        },
+        "dloByteIdentical": false
+      }
+    ],
+    "invariantsBefore": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "invariantsAfter": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 1
+      }
+    },
+    "updatedAt": "2026-11-23T20:53:20.831Z"
+  },
+  {
+    "tag": "L3",
+    "label": "reword a topic — DLO byte-identical",
+    "cloneId": "cmwtqq95b0002ffsepc5q74ys",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Reword the Week 2 topic in the learning plan. Leave the desired learning outcomes, every other week, and every other cell byte-for-byte unchanged.",
+    "jobId": "bc098d1bef135314fabcef3b",
+    "submitHttp": 202,
+    "polls": 5,
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "proposalId": "prop_d1a510b54eec9caccf264254",
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "replace_text",
+              "targetId": "target_3ae763e5f93bd3389781a6d625909369",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "end",
+              "findText": "Fundamental Concepts of Computer Systems",
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Replace the Week 2 topic heading with: Core Concepts of Computer Systems. Keep the three bullet items, the SDG Focus paragraph, and every other cell byte-for-byte unchanged.",
+              "id": "op_b89e684b-fb4d-48d3-ad78-68270f713c50",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_b89e684b-fb4d-48d3-ad78-68270f713c50",
+              "value": "Core Concepts of Computer Systems"
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "relatedPairsProposed": [
+            {
+              "targetSection": "course_outline",
+              "sourceWeeks": [
+                "Weeks 2-3"
+              ],
+              "targetWeeks": [
+                "Weeks 2–3"
+              ]
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_b89e684b-fb4d-48d3-ad78-68270f713c50",
+              "kind": "replace_text",
+              "targetId": "target_3ae763e5f93bd3389781a6d625909369",
+              "instruction": "Replace the Week 2 topic heading with: Core Concepts of Computer Systems. Keep the three bullet items, the SDG Focus paragraph, and every other cell byte-for-byte unchanged.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_b89e684b-fb4d-48d3-ad78-68270f713c50",
+                "before": {
+                  "rowId": "fe05b629-7f40-4b45-a765-6684c9c82488",
+                  "field": "content_area",
+                  "path": [
+                    0
+                  ]
+                },
+                "after": {
+                  "rowId": "fe05b629-7f40-4b45-a765-6684c9c82488",
+                  "field": "content_area",
+                  "path": [
+                    0
+                  ]
+                }
+              }
+            }
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "linkedCitationUpdates": [
+            {
+              "rowIndex": 1,
+              "field": "references",
+              "reason": "topic_changed",
+              "message": "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row."
+            }
+          ],
+          "referenceReview": [
+            {
+              "rowIndex": 1,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "message": "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row."
+            }
+          ],
+          "inputHash": "e9bd51c2e27705e9",
+          "sdgMappings": [
+            {
+              "section": "learning_plan",
+              "rowIndex": 1,
+              "field": "content_area",
+              "sourceText": "<p><strong>Core Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "content": "<p><strong>Core Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "ids": [
+                "SDG4",
+                "SDG9"
+              ],
+              "metadata": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Core Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "4d22b5339af47dfb",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "6525cb5820a4bab2",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "7a0f1823c4f1f018",
+            "course_outcomes": "bbbba70f14adebf4",
+            "course_outline": "99f1172c1713983c",
+            "course_requirements": "e5abb726abbb0588",
+            "grading_system": "7159ff11696ffc71",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      },
+      {
+        "id": "group_2",
+        "operation": "REFINE",
+        "targetSection": "course_outline",
+        "authorization": {
+          "mode": "cells",
+          "targetSection": "course_outline",
+          "cells": [
+            "1:learning_content"
+          ]
+        },
+        "authorizationSummary": "Reproject Weeks 2-3 from the edited learning plan into the matching course-outline week(s).",
+        "changes": {
+          "1": {
+            "learning_content": "<p><strong>Core Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>"
+          }
+        },
+        "metadata": {
+          "reprojectedFrom": "learning_plan",
+          "sourceWeeks": [
+            "Weeks 2-3"
+          ],
+          "contextReadKeys": [
+            "learning_plan"
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "e9bd51c2e27705e9",
+          "sdgMappings": []
+        },
+        "authorizedCells": [
+          "1:learning_content"
+        ],
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "99f1172c1713983c",
+          "dependencyHashes": {
+            "learning_plan": "4d22b5339af47dfb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      }
+    ],
+    "operations": [
+      {
+        "group": "group_1",
+        "section": "learning_plan",
+        "kind": "REFINE",
+        "count": 1,
+        "ids": [
+          "op_b89e684b-fb4d-48d3-ad78-68270f713c50"
+        ],
+        "kinds": [
+          null
+        ]
+      },
+      {
+        "group": "group_2",
+        "section": "course_outline",
+        "kind": "REFINE",
+        "count": 0,
+        "keys": [
+          "1"
+        ]
+      }
+    ],
+    "apply": {
+      "http": 200,
+      "ok": true,
+      "updatedAt": "2026-11-23T20:53:47.450Z",
+      "message": "AI update applied successfully"
+    },
+    "dloBeforeAfter": [
+      {
+        "row": 2,
+        "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "rowChanged": true,
+        "beforeHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li><li>Identify the role of the Information Technology profession in organizations.</li></ol>",
+        "afterHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li><li>Identify the role of the Information Technology profession in organizations.</li></ol>",
+        "before": {
+          "hasOl": true,
+          "li": 3
+        },
+        "after": {
+          "hasOl": true,
+          "li": 3
+        },
+        "dloByteIdentical": true
+      }
+    ],
+    "invariantsBefore": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "invariantsAfter": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "updatedAt": "2026-11-23T20:53:47.450Z"
+  },
+  {
+    "tag": "L4",
+    "label": "add an outcome — <ol> grows",
+    "cloneId": "cmwtqq9800003ffseq5eb2abf",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Add one more measurable desired learning outcome to Week 2 of the learning plan. Do not change any other cell.",
+    "jobId": "c27b5cb39c5b5f250d7ce3a9",
+    "submitHttp": 202,
+    "polls": 5,
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "proposalId": "prop_4c62a2b54f1b4e37e9f32da7",
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "insert_text",
+              "targetId": "target_75c82cfa185953b808b4244a6ad04cb1",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "after",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Insert one new measurable desired learning outcome as a new list item after 'Identify the role of the Information Technology profession in organizations.' Ground it in the row's topic (components of a computer system, functional units and their operations, computing industry roles and the IT profession): 'Explain how the functional units of a computer system work together to process data in an organizational setting.' Do not number it manually, do not add CO codes, and do not change any other cell or existing outcome.",
+              "id": "op_9489a374-5bd1-4e4a-bfe5-d9adc52715fe",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_9489a374-5bd1-4e4a-bfe5-d9adc52715fe",
+              "value": "Explain how the functional units of a computer system work together to process data in an organizational setting."
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_9489a374-5bd1-4e4a-bfe5-d9adc52715fe",
+              "kind": "insert_text",
+              "targetId": "target_75c82cfa185953b808b4244a6ad04cb1",
+              "instruction": "Insert one new measurable desired learning outcome as a new list item after 'Identify the role of the Information Technology profession in organizations.' Ground it in the row's topic (components of a computer system, functional units and their operations, computing industry roles and the IT profession): 'Explain how the functional units of a computer system work together to process data in an organizational setting.' Do not number it manually, do not add CO codes, and do not change any other cell or existing outcome.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_9489a374-5bd1-4e4a-bfe5-d9adc52715fe",
+                "before": {
+                  "rowId": "fe05b629-7f40-4b45-a765-6684c9c82488",
+                  "field": "desired_learning_outcomes",
+                  "path": [
+                    0,
+                    2
+                  ]
+                },
+                "after": {
+                  "rowId": "fe05b629-7f40-4b45-a765-6684c9c82488",
+                  "field": "desired_learning_outcomes",
+                  "path": [
+                    0,
+                    3
+                  ]
+                }
+              }
+            }
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "dfd6875b560cb174",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "4d22b5339af47dfb",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "d2e337a9094b6668",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "7a0f1823c4f1f018",
+            "course_outcomes": "bbbba70f14adebf4",
+            "course_outline": "99f1172c1713983c",
+            "course_requirements": "e5abb726abbb0588",
+            "grading_system": "7159ff11696ffc71",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      },
+      {
+        "id": "group_2",
+        "operation": "REFINE",
+        "targetSection": "course_outline",
+        "authorization": {
+          "mode": "cells",
+          "targetSection": "course_outline",
+          "cells": [
+            "1:learning_content"
+          ]
+        },
+        "authorizationSummary": "Reproject Weeks 2-3 from the edited learning plan into the matching course-outline week(s).",
+        "changes": {
+          "1": {
+            "learning_content": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>"
+          }
+        },
+        "metadata": {
+          "reprojectedFrom": "learning_plan",
+          "sourceWeeks": [
+            "Weeks 2-3"
+          ],
+          "contextReadKeys": [
+            "learning_plan"
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "dfd6875b560cb174",
+          "sdgMappings": []
+        },
+        "authorizedCells": [
+          "1:learning_content"
+        ],
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "99f1172c1713983c",
+          "dependencyHashes": {
+            "learning_plan": "4d22b5339af47dfb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      }
+    ],
+    "operations": [
+      {
+        "group": "group_1",
+        "section": "learning_plan",
+        "kind": "REFINE",
+        "count": 1,
+        "ids": [
+          "op_9489a374-5bd1-4e4a-bfe5-d9adc52715fe"
+        ],
+        "kinds": [
+          null
+        ]
+      },
+      {
+        "group": "group_2",
+        "section": "course_outline",
+        "kind": "REFINE",
+        "count": 0,
+        "keys": [
+          "1"
+        ]
+      }
+    ],
+    "apply": {
+      "http": 200,
+      "ok": true,
+      "updatedAt": "2026-11-23T20:52:35.073Z",
+      "message": "AI update applied successfully"
+    },
+    "dloBeforeAfter": [
+      {
+        "row": 2,
+        "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "rowChanged": true,
+        "beforeHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li><li>Identify the role of the Information Technology profession in organizations.</li></ol>",
+        "afterHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li><li>Identify the role of the Information Technology profession in organizations.</li><li>Explain how the functional units of a computer system work together to process data in an organizational setting.</li></ol>",
+        "before": {
+          "hasOl": true,
+          "li": 3
+        },
+        "after": {
+          "hasOl": true,
+          "li": 4
+        },
+        "dloByteIdentical": false
+      }
+    ],
+    "invariantsBefore": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "invariantsAfter": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "updatedAt": "2026-11-23T20:52:35.073Z"
+  },
+  {
+    "tag": "L5",
+    "label": "delete an outcome — <ol> shrinks",
+    "cloneId": "cmwtqq9b60004ffse7wqq6ha8",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Remove the last desired learning outcome from Week 2 of the learning plan. Do not change any other cell.",
+    "jobId": "e7334d998340b0193493b768",
+    "submitHttp": 202,
+    "polls": 3,
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "proposalId": "prop_dbce3c674b0c5b176ef039f0",
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "delete_text",
+              "targetId": "target_75c82cfa185953b808b4244a6ad04cb1",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "end",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Delete this entire list item, the last desired learning outcome in the Week 2–3 row: \"Identify the role of the Information Technology profession in organizations.\" Remove only this item; keep the remaining two outcomes and every other cell byte-for-byte unchanged.",
+              "id": "op_d5d8d2fc-6bb2-4ab1-8b5a-67717993e4d3",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": []
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_d5d8d2fc-6bb2-4ab1-8b5a-67717993e4d3",
+              "kind": "delete_text",
+              "targetId": "target_75c82cfa185953b808b4244a6ad04cb1",
+              "instruction": "Delete this entire list item, the last desired learning outcome in the Week 2–3 row: \"Identify the role of the Information Technology profession in organizations.\" Remove only this item; keep the remaining two outcomes and every other cell byte-for-byte unchanged.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_d5d8d2fc-6bb2-4ab1-8b5a-67717993e4d3",
+                "before": {
+                  "rowId": "fe05b629-7f40-4b45-a765-6684c9c82488",
+                  "field": "desired_learning_outcomes",
+                  "path": [
+                    0,
+                    2
+                  ]
+                },
+                "after": null
+              }
+            }
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "081d0b90215f1eb3",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "4d22b5339af47dfb",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "23482f322c2ecb58",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "7a0f1823c4f1f018",
+            "course_outcomes": "bbbba70f14adebf4",
+            "course_outline": "99f1172c1713983c",
+            "course_requirements": "e5abb726abbb0588",
+            "grading_system": "7159ff11696ffc71",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      },
+      {
+        "id": "group_2",
+        "operation": "REFINE",
+        "targetSection": "course_outline",
+        "authorization": {
+          "mode": "cells",
+          "targetSection": "course_outline",
+          "cells": [
+            "1:learning_content"
+          ]
+        },
+        "authorizationSummary": "Reproject Weeks 2-3 from the edited learning plan into the matching course-outline week(s).",
+        "changes": {
+          "1": {
+            "learning_content": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system</li><li>Functional units and their operations</li><li>Computing industry roles and the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>"
+          }
+        },
+        "metadata": {
+          "reprojectedFrom": "learning_plan",
+          "sourceWeeks": [
+            "Weeks 2-3"
+          ],
+          "contextReadKeys": [
+            "learning_plan"
+          ],
+          "scheduleBundle": [
+            {
+              "sectionKey": "learning_plan"
+            },
+            {
+              "sectionKey": "course_outline"
+            }
+          ],
+          "inputHash": "081d0b90215f1eb3",
+          "sdgMappings": []
+        },
+        "authorizedCells": [
+          "1:learning_content"
+        ],
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "99f1172c1713983c",
+          "dependencyHashes": {
+            "learning_plan": "4d22b5339af47dfb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 2
+      }
+    ],
+    "operations": [
+      {
+        "group": "group_1",
+        "section": "learning_plan",
+        "kind": "REFINE",
+        "count": 0,
+        "ids": [],
+        "kinds": []
+      },
+      {
+        "group": "group_2",
+        "section": "course_outline",
+        "kind": "REFINE",
+        "count": 0,
+        "keys": [
+          "1"
+        ]
+      }
+    ],
+    "apply": {
+      "http": 200,
+      "ok": true,
+      "updatedAt": "2026-11-23T20:53:37.868Z",
+      "message": "AI update applied successfully"
+    },
+    "dloBeforeAfter": [
+      {
+        "row": 2,
+        "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "rowChanged": true,
+        "beforeHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li><li>Identify the role of the Information Technology profession in organizations.</li></ol>",
+        "afterHtml": "<ol><li>Describe the fundamental concepts of computer systems and their components.</li><li>Examine the functional units of a computer and how they operate together.</li></ol>",
+        "before": {
+          "hasOl": true,
+          "li": 3
+        },
+        "after": {
+          "hasOl": true,
+          "li": 2
+        },
+        "dloByteIdentical": false
+      }
+    ],
+    "invariantsBefore": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "invariantsAfter": {
+      "week1": {
+        "present": true,
+        "vmgo": true,
+        "overview": true,
+        "grading": true,
+        "orientation": true
+      },
+      "dlo": {
+        "rows": 13,
+        "withOl": 11,
+        "careParagraphs": 2,
+        "withCoCode": 0
+      },
+      "outline": {
+        "rows": 13,
+        "withGad": 0,
+        "withAi": 0
+      }
+    },
+    "updatedAt": "2026-11-23T20:53:37.868Z"
+  },
+  {
+    "tag": "L6",
+    "label": "append a new week/row — <ol>",
+    "cloneId": "cmwtqq9dr0005ffse22meh65r",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Append a new Week 14 row to the learning plan with a topic and three measurable desired learning outcomes.",
+    "jobId": "9eb704b01da75781083beafc",
+    "submitHttp": 202,
+    "polls": 1,
+    "terminal": "failed",
+    "reasonCode": "CONSTRAINT_VIOLATION",
+    "error": "Week 14 already exists in the learning plan: the row for Weeks 13–14 (row ID 44b4d9f8-0797-4fb0-9b97-b691ac32838a) covers 'Network Communications and Internet Technologies' and spans Week 14. Appending a separate Week 14 row would duplicate that week and overlap the existing block, so the request conflicts with the current schedule. Please confirm whether to (a) split the Weeks 13–14 block into a ",
+    "proposalId": null,
+    "groups": [],
+    "operations": []
+  },
+  {
+    "tag": "L7",
+    "label": "LP + outline edit — outline sync + <ol>",
+    "cloneId": "cmwtqq9gj0006ffsencg3d1dt",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan",
+      "course_outline"
+    ],
+    "instruction": "Integrate responsible AI use into Week 6 of the learning plan and keep the course outline in sync with that week.",
+    "jobId": "73e9a7f1ecce6a6619d493a1",
+    "submitHttp": 202,
+    "polls": 4,
+    "terminal": "failed",
+    "reasonCode": "GENERATION_FAILED",
+    "error": "Generated update failed integrity validation: Changes in \"course_outline\" exceed the authorized operations.",
+    "proposalId": null,
+    "groups": [],
+    "operations": []
+  },
+  {
+    "tag": "L8",
+    "label": "SDG-only + Week 1 + CO-free DLO invariants",
+    "cloneId": "cmwtqq9ji0007ffsetxjizhmr",
+    "mode": "segment",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "instruction": "In the Introduction to Computing learning plan, set the topic SDGs of Week 6 to SDG4 and SDG8. Keep the existing topic text and every other cell byte-for-byte unchanged.",
+    "jobId": "f5cdc0c4f33474e89260ec3f",
+    "submitHttp": 202,
+    "polls": 2,
+    "terminal": "failed",
+    "reasonCode": "ALREADY_SATISFIED",
+    "error": "The requested SDG metadata is already present on the selected topic. No text change was needed.",
+    "proposalId": null,
+    "groups": [],
+    "operations": []
+  }
+]

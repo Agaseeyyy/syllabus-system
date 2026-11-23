@@ -1,0 +1,20 @@
+{
+  "tag": "L7",
+  "label": "LP + outline edit — outline sync + <ol>",
+  "cloneId": "cmwtqq9gj0006ffsencg3d1dt",
+  "mode": "segment",
+  "includeKeys": [
+    "learning_plan",
+    "course_outline"
+  ],
+  "instruction": "Integrate responsible AI use into Week 6 of the learning plan and keep the course outline in sync with that week.",
+  "jobId": "73e9a7f1ecce6a6619d493a1",
+  "submitHttp": 202,
+  "polls": 4,
+  "terminal": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Generated update failed integrity validation: Changes in \"course_outline\" exceed the authorized operations.",
+  "proposalId": null,
+  "groups": [],
+  "operations": []
+}
