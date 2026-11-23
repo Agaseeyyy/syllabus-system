@@ -16,7 +16,7 @@ const { referenceGateTopicLines } = require("./reference-gate-topics");
 const { reconcileCitationRequest } = require("../references/citation-policy");
 const { matchesFormattedCitation, normalizeTitle, joinReferenceLines } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
-const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule } = require("../llm/prompts");
+const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule, buildWeek1OrientationRule } = require("../llm/prompts");
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
@@ -336,6 +336,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             feedback: errors, rules: [
               "Return exactly one value for each operationId in the required order. Addresses, formatting and table structure are server-owned; do not generate them.",
               "Each operation's instruction describes its own requested content. Preserve explicitly supplied wording exactly; supply only the replacement or added text, never unchanged prefix/suffix context.",
+              // Week 1: bounded value writes preserve an existing orientation
+              // row and never introduce a Week 2 topic into Week 1.
+              buildWeek1OrientationRule?.(structure, { mode: "preserve" })?.trim() ?? "",
               // Same role-driven outcome contract as the generation prompts:
               // bounded value writes follow the topic-outcome vs CO-cell rule.
               buildTopicOutcomeRoleRule(structure).trim(),

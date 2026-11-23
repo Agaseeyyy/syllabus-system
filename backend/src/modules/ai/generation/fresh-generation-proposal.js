@@ -6,6 +6,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
+const { enforceWeek1Orientation } = require("./week1-orientation-guard");
 
 // §78/M8 + §79 — a REGENERATE answer must never silently blank a populated
 // academic cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""`
@@ -109,8 +110,18 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", signal, ...context }) {
   signal?.throwIfAborted();
+  // Week-1 orientation is enforced at the single choke point shared by the
+  // chunked/full, single-section and multi-section paths, after generation and
+  // citation assignment but before the proposal is persisted. Only Week-1
+  // learning-plan rows (and the two-column outline projection) may change.
+  const week1 = enforceWeek1Orientation({ suggestion, structure, courseDescription, instruction });
+  suggestion = week1.suggestion;
+  const week1Report = week1.report;
+  if (week1Report.repaired.length || week1Report.issues.length) {
+    console.warn(`[ai/generation] Week-1 orientation guard: ${JSON.stringify(week1Report)}`);
+  }
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
@@ -186,6 +197,10 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
+        // Week-1 repair is recorded on the section that was repaired so the
+        // instructor and the live job trace can see exactly which rule fired.
+        ...(week1Report.repaired.find(item => item.plan === entry.name)
+          ? { week1Orientation: week1Report.repaired.find(item => item.plan === entry.name) } : {}),
         // §66 per-run discovery diagnostics; absent on the kill-switch path.
         ...(Array.isArray(generated) ? generated.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {} : {}),
       },

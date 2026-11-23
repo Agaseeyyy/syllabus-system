@@ -6,7 +6,7 @@ const { DocumentOperationPlanSchema, CitationRequestSchema } = require("@syllabu
 const { AppError } = require("../../../shared/utils/AppError");
 const { buildOperationDocument } = require("./operation-document");
 const { validateOperationTarget } = require("./operation-executor");
-const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule } = require("../llm/prompts");
+const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule, buildWeek1OrientationRule } = require("../llm/prompts");
 
 function failure(message, reasonCode, context = {}) {
   const error = new AppError(message, 422);
@@ -166,6 +166,9 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Unqualified paragraph or field requests refer to the selected editable sections in the catalogue. Course metadata is read-only context, not the target. format_text only ADDS a mark; removing or toggling an existing mark is unsupported and must not be approximated by adding marks. Use a unique exact findText for word-only formatting; null formats the entire target. Preserve punctuation in explicitly supplied exact replacement text, including its final period.",
           "A general request to revise the selected syllabus sections and keep additions aligned authorizes a coherent revision of existing editable academic content using the current course, topic coverage and protected PO/PI context. Inspect those sections and plan specific improvements with synchronized outcome, topic and assessment references. Do not demand an instructor-provided section-by-section specification solely because the request is broad. Preserve existing outcome codes, counts, course coverage, schedules and unrelated content unless their change is explicitly requested. Complete an empty academic field only when needed to support those revisions, not merely because it is empty. An explicit instructor request to fill empty fields is that need: plan completion of every empty editable cell in the selected scope, and leave every populated cell untouched. Never invent personal details, consultation hours, signatories or bibliographic facts, or add external sources without authorization. Clarify only a concrete missing fact or conflicting requirement that prevents a bounded academic revision.",
           "Every targetId, selectionId and anchorId must be copied exactly from the catalogue. Labels explain meaning; they are never identifiers.",
+          // Week 1: edits preserve an existing orientation row; never plan a
+          // new intro topic or a Week 2 topic landing in Week 1.
+          buildWeek1OrientationRule?.(structure, { mode: "preserve" })?.trim() ?? "",
           // Role-driven outcome contract, shared with the generation prompts:
           // planning must never route a CO statement/code into a topic-outcome cell.
           buildTopicOutcomeRoleRule(structure).trim(),

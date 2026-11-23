@@ -563,7 +563,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - CRITICAL: Your weekly matrix array MUST contain between 8 and 14 rows total (including care-week rows). Do NOT exceed 14 rows under any circumstances.
 - You MUST group consecutive weeks together (e.g., "Week 1", "Weeks 2-3", "Weeks 4-5", "Weeks 6-8", etc.) to cover the full Week 1 through Week ${curriculumContext.weeks} term while keeping the row count at 14 or fewer. Never exceed 4 weeks per group. Single-week rows are acceptable when a topic requires focused depth (e.g., standalone labs or exams), but avoid excessive fragmentation. Remember that Week ${midtermWeek} and Week ${curriculumContext.weeks} are care-week rows, so plan instructional rows around them.
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
-- CRITICAL: The first weekly block (Week 1) MUST be reserved for Course Orientation. Include orientation content (grading policies, classroom rules, VMG) alongside the first introductory topic for the course.
+${buildWeek1OrientationRule(structure)}
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
 ${careWeekGuidance}
 
@@ -574,9 +574,9 @@ LEARNING OBJECTIVES (multi-line text fields):
 
 TOPICS / COURSE CONTENT (multi-line text fields):
 - Put the main topic title in a bold paragraph, followed by related subtopics as a semantic bullet list. This applies to Learning Plan Content Area cells and other topic/outline cells. The title describes the actual topic; do not invent extra headings or duplicate the template's section heading.
-- Example:
-  <p><strong>Course Orientation and Introduction to Programming</strong></p>
-  <ul><li>Course requirements and classroom policies</li><li>Development environment and first program</li></ul>
+- Example (format only — the topic shown is illustrative, not a mandated Week-1 topic):
+  <p><strong>Course Orientation</strong></p>
+  <ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li></ul>
 
 ASSESSMENTS & REQUIREMENTS:
 - ROW COUNT FLEXIBILITY (alignment/objective tables like "assessment_tasks"): the row count follows the course topic complexity and the course outcome count. Use one row per course outcome at minimum. Add more rows when the course needs separate tasks for the same outcome. TEMPLATE EXAMPLE ROWS shows the FORMAT only. Do NOT copy the example row count. The template may show 10 or 11 rows. Your output may have fewer or more rows as the course requires.
@@ -981,6 +981,36 @@ function buildTopicOutcomeFormatRule(structure) {
   );
 }
 
+// Week-1 orientation contract. The invariant is that Week 1 ALWAYS contains
+// course orientation; a discipline/profession introduction may accompany it
+// ONLY when the course description explicitly names one. This is role-driven:
+// the learning-plan loop is discovered from its confirmed semantic role, so
+// renaming a loop or column label cannot change the rule. One shared builder
+// feeds the system, generation, revision and scheduled-block prompts so the
+// paths cannot drift back to the old unconditional "introductory topic" text.
+function buildWeek1OrientationRule(structure, { mode = "generate" } = {}) {
+  const planLoops = (structure?.loops ?? []).filter(
+    (loop) => loop?.semantic?.confirmed && loop.semantic.role === "learning_plan"
+  );
+  const discovered = planLoops.length
+    ? ` The learning-plan loop(s) are discovered by template role (here: ${planLoops.map((loop) => `"${loop.name}"`).join(", ")}); a renamed label does not change this rule.`
+    : "";
+  if (mode === "preserve") {
+    return (
+      `\nWEEK 1 ORIENTATION PRESERVATION (role-driven):\n` +
+      `- Keep an existing Week 1 orientation row byte-for-byte unless the instructor explicitly targets that row.${discovered}\n` +
+      `- Never add a substantive introductory topic to Week 1 and never move or copy any Week 2 or later topic into Week 1 while applying an edit.\n`
+    );
+  }
+  return (
+    `\nWEEK 1 ORIENTATION CONTRACT (role-driven):\n` +
+    `- The row whose week range includes Week 1 MUST contain course orientation, using whatever the template and course context support: institutional vision/mission/goals/objectives (VMG/VMGO), course overview, course requirements, grading system and classroom policies.${discovered}\n` +
+    `- Add an introductory discipline/profession topic to Week 1 ONLY IF the Course Description explicitly names an introductory topic for this course. Use only that description's own vocabulary; do not invent a topic.\n` +
+    `- If the Course Description is silent or ambiguous about an introductory topic, Week 1 is orientation only and academic content begins at Week 2.\n` +
+    `- Do NOT move or copy any Week 2 or later topic into Week 1 to fill the row, and do not invent manual topics to pad Week 1.\n`
+  );
+}
+
 // A refine request edits one section in place. Drop the edit-target keys from
 // the canonical CO source before extraction, so the section being rewritten is
 // not echoed back to the model as immutable content, and swap the verbatim-copy
@@ -1175,7 +1205,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 - Onsite activities = face-to-face classroom sessions
 - Offsite activities = self-paced study, module-based learning, virtual consultations
 
-CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
+${buildWeek1OrientationRule(structure)}
 
   MILESTONE ROWS: The plan must also include exactly two milestone assessment rows: one at "Week ${midtermExamWeek}" (midterm examination) and one at "Week ${finalExamWeek}" (final examination or defense). A milestone row's Content Area names the topics from the earlier weeks being assessed or integrated - never the exam event itself; the exam belongs in Assessment Tasks. Its learning content repeats and integrates the earlier weeks' lessons, so the same sources that covered those weeks cover this row.
 CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write ONLY the bare label "CARE WEEK" in the Content Area, "N/A" in the other content cells, and the bare week number in the Time Frame cell (e.g. "Week 10") - never bulleted sub-content and never a contact-hour breakdown.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection, currentContents, scheduledBlocksStage }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
@@ -1250,7 +1280,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 - Onsite activities = face-to-face classroom sessions
 - Offsite activities = self-paced study, module-based learning, virtual consultations
 
-CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
+${buildWeek1OrientationRule(structure)}
 
 CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write ONLY the bare label "CARE WEEK" in the Content Area, "N/A" in the other content cells, and the bare week number in the Time Frame cell (e.g. "Week 10") - never bulleted sub-content and never a contact-hour breakdown.
 
@@ -1371,6 +1401,7 @@ module.exports = {
   getRevisionPrompt,
   buildTopicOutcomeRoleRule,
   buildTopicOutcomeFormatRule,
+  buildWeek1OrientationRule,
   pickFormulaHostKey,
   hasFormulaSignalKeys,
 };
