@@ -13,6 +13,7 @@ const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
 const { selectRelevantCatalogBooks } = require("./catalog-relevance");
 const { parseCatalogEntries } = require("./citation-matching");
+const { containsAuthorizedConcept } = require("../generation/requested-concepts");
 const {
   KOHA_TAG,
   CATALOG_SOURCE_TAGS,
@@ -128,13 +129,21 @@ async function anchoredTopicTexts(topicTexts, subject) {
  * @param {string} topicText - one shipped topic or outline line
  * @param {string} instruction - user optimization instruction
  * @param {string} courseText - lowercase authoritative course text
+ * @param {string[]} authorizedConcepts - instructor-named cross-cutting themes
+ *   that are authoritative content even when the course description is silent
  * @returns {boolean} true when the line contains no instruction bleed
  */
-function isFreeOfInstructionBleed(topicText, instruction, courseText) {
+function isFreeOfInstructionBleed(topicText, instruction, courseText, authorizedConcepts = []) {
   const text = String(topicText ?? "").toLowerCase();
   const instr = String(instruction ?? "").toLowerCase();
   const course = String(courseText ?? "").toLowerCase();
   if (!instr.trim() || !text.trim()) return true;
+  // A theme the instructor explicitly asked to integrate is authorized content,
+  // not bleed. Keep the line when it carries one of those exact phrases; every
+  // other instruction-only word is still stripped by the lexical check below.
+  // Default behavior (no authorized concepts) is byte-identical for all other
+  // callers, including the QA instruction-bleed attack regressions.
+  if (containsAuthorizedConcept(text, authorizedConcepts)) return true;
   const STOP = new Set(["please", "instead", "topics", "weekly", "course", "syllabus", "make", "about", "focus", "prioritize", "references", "readings", "materials", "content", "areas", "subject", "every", "week", "change", "restructure", "around", "should", "teach", "plan", "more", "give", "weight", "hands", "worked", "examples", "topics", "plan", "plans", "weeks", "using", "quizzes", "projects", "activities", "practical", "standard", "textbook", "textbooks", "local", "instead", "engineering", "applications"]);
   // >=5 chars catches "stars"/"crops"; trailing-s stem match catches
   // "planets"->"planet" (course text holding the singular excuses the plural).

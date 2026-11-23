@@ -47,6 +47,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
+const { reprojectOutlineWeeks } = require("./generation/outline-reprojection");
 const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs, hasTeachingChange } = require("./generation/linked-sections");
 const { z } = require("zod");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
@@ -127,6 +128,7 @@ function buildSyllabusPrompt(args) {
     formulaHostKey,
     resolvedLockedFields,
     partialContentKeys,
+    requestedConcepts = [],
   } = args;
   const promptArgs = {
     curriculumContext,
@@ -145,6 +147,7 @@ function buildSyllabusPrompt(args) {
     formulaHostKey,
     lockedFields: resolvedLockedFields,
     partialContentKeys,
+    requestedConcepts,
   };
   return shouldUseRevision
     ? getRevisionPrompt({ ...promptArgs, oldSyllabusContents: revisionBaseContents || currentContents })
@@ -277,6 +280,9 @@ async function runAuthorizedUpdatePath({
   onProgress = null,
   onEvent = null,
   deps = null,
+  requestedConcepts = [],
+  excludedKeys = [],
+  allowOutlineReprojection = true,
 }) {
   const scopedKeys = (
     intent.includeKeys?.length
@@ -333,11 +339,65 @@ async function runAuthorizedUpdatePath({
       minimumAdditions: intent.minimumAdditions,
       onEvent,
       deps,
+      requestedConcepts,
+      excludedKeys,
     }));
   } catch (error) {
     if (!isNoChangeOutcome(error)) throw error;
     onEvent?.("no_changes", NO_CHANGE_MESSAGE);
     return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
+  }
+
+  // P1 — LP -> outline reprojection. When a bounded learning-plan edit changes a
+  // week's teaching content, project only the matching outline week(s) into the
+  // SAME proposal as a separate, labeled, atomically-accepted group. A missing
+  // or complex outline, an excluded section, or an LP-only edit with no outline
+  // impact is a no-op (reprojectOutlineWeeks returns null).
+  if (allowOutlineReprojection && !groupsOnly && groups.length > 0) {
+    try {
+      const candidateCheck = proposalService.validateProposal({ groups }, currentContents ?? {}, { structure, checkPreservation: false });
+      const reprojection = reprojectOutlineWeeks({
+        baselineContents: currentContents ?? {},
+        candidateContents: candidateCheck.candidateContents ?? {},
+        structure,
+        lockedFields: resolvedLockedFields,
+        excludedKeys,
+      });
+      if (reprojection) {
+        const bundle = [...new Set([...reprojection.planKeys, reprojection.outlineKey])].map(sectionKey => ({ sectionKey }));
+        for (const group of groups) {
+          group.metadata = {
+            ...(group.metadata ?? {}),
+            contextReadKeys: [...new Set([...(group.metadata?.contextReadKeys ?? []), reprojection.outlineKey])],
+            scheduleBundle: [...(group.metadata?.scheduleBundle ?? []), ...bundle],
+          };
+        }
+        groups.push({
+          id: `group_${groups.length + 1}`,
+          operation: "REFINE",
+          targetSection: reprojection.outlineKey,
+          authorization: {
+            mode: "cells",
+            targetSection: reprojection.outlineKey,
+            cells: reprojection.rowIndices.map(index => `${index}:${reprojection.topicField}`),
+          },
+          authorizationSummary: `Reproject ${reprojection.sourceWeeks.join(", ")} from the edited learning plan into the matching course-outline week(s).`,
+          constraints: proposalService.deriveSectionConstraints({ targetSection: reprojection.outlineKey, curriculumContext, currentContents, structure }),
+          changes: reprojection.changes,
+          metadata: {
+            reprojectedFrom: "learning_plan",
+            sourceWeeks: reprojection.sourceWeeks,
+            contextReadKeys: [...reprojection.planKeys],
+            scheduleBundle: bundle,
+          },
+        });
+        onEvent?.("outline_reprojection", `Projected ${reprojection.rowIndices.length} learning-plan week change(s) into ${reprojection.sourceWeeks.join(", ")} of ${reprojection.outlineKey}.`);
+      }
+    } catch (error) {
+      // A reprojection is a consistency improvement, never a reason to fail an
+      // otherwise valid edit. The LP group remains reviewable on its own.
+      console.warn("[ai.service] outline reprojection skipped:", String(error?.message ?? error).slice(0, 200));
+    }
   }
 
   // Requested exclusivity is an output constraint, not an injection: it must
@@ -896,8 +956,14 @@ async function runSyllabusSuggestion(params) {
       }
     }
     if (offers.length === 0) offers.push(...detectLinkedDrift({ contents: merged, structure, changedSections: changed }));
+    // A reprojected outline week is already a reviewable group in this proposal;
+    // do not also surface a separate "linked update" card for the same section.
+    const reprojected = new Set((outcome.proposal?.groups ?? [])
+      .filter(group => group.metadata?.reprojectedFrom)
+      .map(group => group.targetSection));
     const seen = new Set();
     const unique = offers.filter(offer => {
+      if (reprojected.has(offer.targetSection)) return false;
       const key = `${offer.targetSection}:${offer.rows.map(row => row.label).join("|")}`;
       if (seen.has(key)) return false;
       seen.add(key);
@@ -946,6 +1012,11 @@ async function runSyllabusSuggestion(params) {
     ?.map(key => intentResolver.normalizeSectionTarget(key, structure) ?? key)
     .filter(Boolean) ?? null;
   let requestStrategy = null;
+  // Instructor-named cross-cutting themes are authoritative content. Carried
+  // from request facts to generation prompts, the instruction scrubber and the
+  // bounded-edit planner so the same theme signal is honored end to end.
+  let requestedConcepts = [];
+  let isSdgRequest = false;
   if (instruction?.trim() && intent && !intent.isEmptySection) {
     try {
       requestStrategy = await resolveRequestStrategy({
@@ -972,6 +1043,9 @@ async function runSyllabusSuggestion(params) {
         console.warn("[ai.service] request strategy unavailable; using document operations:", error.message);
       }
     }
+    requestedConcepts = Array.isArray(requestStrategy?.facts?.requestedConcepts)
+      ? requestStrategy.facts.requestedConcepts : [];
+    isSdgRequest = Boolean(requestStrategy?.facts?.sdgRequest);
     if (requestStrategy?.requiresClarification) {
       onEvent?.("clarification", requestStrategy.clarificationPrompt);
       const error = new AppError(requestStrategy.clarificationPrompt, 422);
@@ -1149,7 +1223,7 @@ async function runSyllabusSuggestion(params) {
   // Scope is the part of routing an instructor can only judge from the result,
   // so record what the plan actually opened: which strategy carried the request,
   // which keys regenerate, which only receive blank-cell completion.
-  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, referenceActions: requestStrategy?.referenceActions, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
+  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, referenceActions: requestStrategy?.referenceActions, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys, requestedConcepts, sdgRequest: isSdgRequest })}`);
   // Ownership vs the single engine this run will actually use. Nothing routes on
   // it yet: the drift is the evidence that a facet is being dropped or an
   // expensive engine is being asked for section-wide work.
@@ -1379,6 +1453,8 @@ async function runSyllabusSuggestion(params) {
       onEvent,
       deps,
       instruction: scopeNote + instruction,
+      requestedConcepts,
+      excludedKeys: requestStrategy?.excludedKeys ?? [],
       groupsOnly: true,
     }),
     });
@@ -1398,6 +1474,11 @@ async function runSyllabusSuggestion(params) {
       signal,
       intent,
       instruction,
+      requestedConcepts,
+      excludedKeys: requestStrategy?.excludedKeys ?? [],
+      // A linked-update follow-up treats the outline as the authoritative
+      // source, not a projection target: never reproject it back.
+      allowOutlineReprojection: !followUp && !structuredRequest,
       syllabusId,
       actorId,
       baseUpdatedAt,
@@ -1462,6 +1543,7 @@ async function runSyllabusSuggestion(params) {
     formulaHostKey,
     resolvedLockedFields,
     partialContentKeys: requestStrategy?.partialContentKeys,
+    requestedConcepts,
   });
 
   // Register the book-lookup tool when any AI-enabled template entry (loop
@@ -1539,6 +1621,7 @@ async function runSyllabusSuggestion(params) {
       semesterContext,
       selectedPO: effectiveSelectedPO,
       guardConflict: !!guardFlag?.offCourse,
+      requestedConcepts,
     };
     const chunkedModel = getVercelModel({});
     const citationPlans = new Map();
@@ -1666,7 +1749,7 @@ async function runSyllabusSuggestion(params) {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  scrubInstructionBleed(result, instruction, courseTextLower, "ai.service (section path)");
+  scrubInstructionBleed(result, instruction, courseTextLower, "ai.service (section path)", requestedConcepts);
 
   // Citation-contract parity (plan §5 phase 4): the same component-level
   // planner the chunked path uses finalizes weekly citations for learning-plan

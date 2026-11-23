@@ -270,6 +270,7 @@ async function runAuthorizedUpdate({
   catalogEvidence,
   priorityBooks = [],
   exclusiveBooks = false,
+  requestedConcepts = [],
 }) {
   const callModel = deps?.callModel ?? defaultCallModel;
   const locked = lockedFieldNames({ lockedFields });
@@ -288,7 +289,7 @@ async function runAuthorizedUpdate({
     }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
     return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
-      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence, priorityBooks, exclusiveBooks });
+      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence, priorityBooks, exclusiveBooks, requestedConcepts });
   }
 
   // One shape-based resolver freezes targets before replacement generation.

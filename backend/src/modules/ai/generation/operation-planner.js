@@ -7,6 +7,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { buildOperationDocument } = require("./operation-document");
 const { validateOperationTarget } = require("./operation-executor");
 const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule, buildWeek1OrientationRule } = require("../llm/prompts");
+const { isExplicitSdgRequest } = require("./requested-concepts");
 
 function failure(message, reasonCode, context = {}) {
   const error = new AppError(message, 422);
@@ -28,7 +29,42 @@ function failure(message, reasonCode, context = {}) {
 function invalidPlanPrompt(sections = []) {
   const keys = [...new Set(sections.filter(Boolean))];
   const scope = keys.length ? ` for ${keys.join(" and ")}` : "";
-  return `The combined request could not be validated${scope}. No content changed. Try one section at a time, or rephrase the instruction.`;
+  // Honest and actionable: a validation/review failure is NOT proof that the
+  // instructor combined too many targets. Naming the frozen section and the
+  // concrete next step keeps the clarification useful without blaming the
+  // request or leaking internal planner prose.
+  return `The requested edits could not be validated${scope}. No content changed. Try one section at a time, or rephrase the instruction.`;
+}
+
+// A cross-cutting theme the instructor explicitly named is a CONTENT edit, not
+// decoration: it must land in the topic/content cell and its topic-outcome cell.
+// Role-driven (learning_content / learning_outcome), bounded by named weeks and
+// the operation budget — never a whole-section rewrite. No theme lexicon.
+function buildThemePlanningRule(requestedConcepts, instruction) {
+  if (isExplicitSdgRequest(instruction) || !Array.isArray(requestedConcepts) || requestedConcepts.length === 0) return "";
+  const themes = requestedConcepts.slice(0, 8).join(", ");
+  return `CROSS-CUTTING THEME REQUEST (explicit instructor-named themes: ${themes}): these are real content edits, not decoration. The plan MUST include at least one edit to the affected week's learning_content (topic/content) cell AND at least one edit to its learning_outcome (topic-outcome) cell. Teaching-activity or assessment edits may accompany them but must NOT be the only placement. When qualifying an existing assessment task or activity, edit that task's exact existing text with replace_text and a unique findText — never append a second line that copies the task label with a theme suffix (no duplicated task lines). Keep every existing on-course topic, Week-1 orientation and unrelated week byte-for-byte; integrate the theme into the narrowest set of weeks that can carry it. If the instruction names a week, bind every theme operation to that week's rows.`;
+}
+
+// Deterministic post-plan shape check for theme requests: the planner prompt is
+// authoritative, but a plan that satisfies a theme only via activity/assessment
+// appends is fed back once through the existing repair path.
+function themePlanShapeGap({ operations, document, concepts, instruction }) {
+  if (isExplicitSdgRequest(instruction) || !Array.isArray(concepts) || concepts.length === 0) return null;
+  const planSection = document.sections.find(section => section.entry?.semantic?.role === "learning_plan");
+  if (!planSection) return null;
+  const roleOf = (operation) => {
+    const target = document.targets.get(operation.targetId);
+    const owner = target?.owner ?? target;
+    const field = planSection.entry.fields?.find(candidate => candidate.name === owner?.field);
+    return field?.semantic?.role ?? field?.binding ?? null;
+  };
+  const inPlan = operations.filter(operation => document.targets.get(operation.targetId)?.key === planSection.key);
+  const hasTopic = inPlan.some(operation => ["learning_content", "learning_content_topic"].includes(roleOf(operation)));
+  const hasOutcome = inPlan.some(operation => ["learning_outcome", "learning_outcomes"].includes(roleOf(operation)));
+  if (hasTopic && hasOutcome) return null;
+  const missing = [!hasTopic && "learning_content (topic/content)", !hasOutcome && "learning_outcome (topic-outcome)"].filter(Boolean).join(" and ");
+  return `A cross-cutting theme was requested, but the plan edits neither ${missing} of the affected week. Add at least one operation on each cell role (replace_text with a unique findText), keeping all existing topics and unrelated weeks unchanged.`;
 }
 
 // §80/M7 — a malformed or rejected plan used to burn 60-168s: two planner
@@ -143,7 +179,7 @@ function operationsOverlap(document, previous, operation) {
   return contains(first.node ?? first.root, second.node ?? second.root) || contains(second.node ?? second.root, first.node ?? first.root);
 }
 
-async function resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext, webReferencesAvailable = false, plannerCallTimeoutMs = PLANNER_CALL_TIMEOUT_MS, plannerPhaseBudgetMs = PLANNER_PHASE_BUDGET_MS }) {
+async function resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext, webReferencesAvailable = false, requestedConcepts = [], plannerCallTimeoutMs = PLANNER_CALL_TIMEOUT_MS, plannerPhaseBudgetMs = PLANNER_PHASE_BUDGET_MS }) {
   const document = buildOperationDocument({ contents: currentContents, structure, keys, locked });
   if (!document.sections.length) throw failure("Select an editable syllabus section.", "UNSUPPORTED_OPERATION");
   const phaseDeadlineAt = Date.now() + plannerPhaseBudgetMs;
@@ -166,6 +202,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Unqualified paragraph or field requests refer to the selected editable sections in the catalogue. Course metadata is read-only context, not the target. format_text only ADDS a mark; removing or toggling an existing mark is unsupported and must not be approximated by adding marks. Use a unique exact findText for word-only formatting; null formats the entire target. Preserve punctuation in explicitly supplied exact replacement text, including its final period.",
           "A general request to revise the selected syllabus sections and keep additions aligned authorizes a coherent revision of existing editable academic content using the current course, topic coverage and protected PO/PI context. Inspect those sections and plan specific improvements with synchronized outcome, topic and assessment references. Do not demand an instructor-provided section-by-section specification solely because the request is broad. Preserve existing outcome codes, counts, course coverage, schedules and unrelated content unless their change is explicitly requested. Complete an empty academic field only when needed to support those revisions, not merely because it is empty. An explicit instructor request to fill empty fields is that need: plan completion of every empty editable cell in the selected scope, and leave every populated cell untouched. Never invent personal details, consultation hours, signatories or bibliographic facts, or add external sources without authorization. Clarify only a concrete missing fact or conflicting requirement that prevents a bounded academic revision.",
           "Every targetId, selectionId and anchorId must be copied exactly from the catalogue. Labels explain meaning; they are never identifiers.",
+          buildThemePlanningRule(requestedConcepts, instruction),
           // Week 1: edits preserve an existing orientation row; never plan a
           // new intro topic or a Week 2 topic landing in Week 1.
           buildWeek1OrientationRule?.(structure, { mode: "preserve" })?.trim() ?? "",
@@ -210,7 +247,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Text findText must be copied verbatim and match exactly once inside the selected target. Choose a smaller cell/block when wording repeats. Use null for insertion at a target's end.",
           "Do not target a complete field when a specific cell or surrounding block is available. Keep requests inside permitted actions. Read-only/default values and unselected sections cannot be changed.",
           "For each operation, instruction contains only that operation's requested content and preservation requirements. Copy explicitly supplied replacement wording exactly. Include all requested actions; do not silently omit one.",
-          "An SDG-only topic request (add/set/clear topic SDGs, 'add topic sdgs', 'tag the topic with SDGs') assigns private row metadata, not new prose. Plan ONE replace_text with findText null on each affected learning_content topic cell — the cell whose sectionId matches a topicFields entry in the shared context (usually labelled Content Area). Its instruction must say to keep the existing topic text and all other cells byte-for-byte and change only the sdgIds structured payload. Never plan insert_text, a new paragraph, or invented SDG-themed topic wording for an SDG-only request, even when the visible topic text will then be unchanged. Never write SDG numbers, labels or footers into the topic text: the server renders them from the IDs.",
+          "An SDG-only topic request is ONLY one that explicitly asks to add/set/change/clear topic SDGs, 'add topic sdgs', 'tag the topic with SDGs', 'sdgIds' or an SDG focus. Narrow the SDG-only contract to those words: plan ONE replace_text with findText null on each affected learning_content topic cell — the cell whose sectionId matches a topicFields entry in the shared context (usually labelled Content Area) — and make its instruction say to keep every other cell byte-for-byte and change only the sdgIds structured payload. Never plan insert_text, a new paragraph, or SDG-themed topic wording for such a request: the server renders the footer from the IDs. A request about AI, ethics, equity, gender or sustainability is a PROSE content edit: plan topic/outcome wording edits and do NOT emit sdgIds unless the instructor explicitly asked to change SDG metadata.",
           "Unused selections are []; anchorId, findText, mark and listType are null when unused; position defaults to end; count defaults to 1.",
           "If a clear request targets a forbidden action, return unsupported with the proposed target/action so the server can explain its actual policy. Ask clarification only for genuinely ambiguous targets or conflicting user requirements, not for an incorrect model plan.",
         ] }),
@@ -272,6 +309,15 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
         if (!groups.has(target.key)) groups.set(target.key, { key: target.key, definition: entry, operations: [] });
         groups.get(target.key).operations.push(operation);
       }
+      // Deterministic theme-shape guard. A first-attempt miss is fed back once
+      // through the existing repair path; attempt 1 is accepted with a warning
+      // rather than failing the whole run over a content-quality nuance.
+      const themeGap = themePlanShapeGap({ operations, document, concepts: requestedConcepts, instruction });
+      if (themeGap && !attempt) {
+        feedback = { error: themeGap, requirement: themeGap };
+        continue;
+      }
+      if (themeGap) console.warn("[ai/planner][theme_shape] theme plan lacked a topic/outcome edit (accepted):", themeGap);
       const reviewSchema = z.object({ approved: z.boolean(), reason: z.enum(["valid", "incorrect_plan", "ambiguous_target", "conflicting_request"]), message: z.string().nullable() }).strict();
       // The reviewer must answer in the strict shape; a prose response is a
       // formatting lapse, not a rejection. Retry the SAME review once with
@@ -293,6 +339,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "The catalogue describes document targets, not book inventory. Reference additions can use lookupBook during value generation to retrieve stored Koha/CSPC_LIBRARY, OpenAlex and OAPEN books. Absence of bibliographic metadata from the document catalogue is not a conflict or ambiguity. A recency requirement such as sources from the last five years is a catalog filter checked in the same value stage, so it never requires web discovery and never makes webReferencesRequested true. Preserve the requested sources, title/topic, count and exclusions in the planned instructions and defer availability checks to the catalog tool.",
           "Adding a selected catalog book to a week or section means citing it in that week's references/resources cell (and listing it in the bibliography when the template requires membership): a plan that inserts the selected book's citation into the requested week's references cell exactly implements 'add the selected book to week N'. In a learning plan with separate references and resources/materials columns, the references cell IS the correct target for a book citation — do not reject because the resources/materials column was not modified. The citation strings in operation instructions are rendered from verified server catalog records; do not reject them as unsupported metadata, and do not demand the book appear in content cells instead.",
           "Verify webReferencesRequested matches the instructor's explicit request for adding online sources, documentation, tutorials or scholarly database services. When available, online discovery is supported in value generation. Adding a scholarly database means linking its service/operator page, not inventing an article. Preserve the requested subgroup and quantity: web insert_text counts sum to the requested source total, or one when unspecified. Reject whole-field rewrites or invented bibliographic facts for additions. For ordinary book edits or formatting alone, webReferencesRequested must be false.",
+          buildThemePlanningRule(requestedConcepts, instruction),
           "Several operations in one section are supported. Cell text insertion, row insertion/deletion/movement, formatting, lists, and permitted embedded-table structure changes are supported.",
           "Approve only the narrowest scope actually requested. Use ambiguous_target only when equally plausible targets remain. Use conflicting_request only when the user's requirements contradict each other.",
           "Check the actual existing codes and rating labels. A request to add an already-used code while preserving all other rows needs clarification; do not approve unrequested renumbering. Do not assume absent existing named levels correspond to numeric columns. However, adding a NEW named performance level is clear and supported even when the old levels are numeric: its requested name is the new column label, and no numeric score is required unless requested.",
@@ -300,7 +347,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "A merge_cells operation preserves existing wording. A requested new merged label requires a following replace_text operation on the retained top-left cell. Reject a merge-only plan that omits that label change.",
           "A replace_text instruction can request text and marks together atomically. When rewriting citations into a named citation style, require the complete style (such as italic book titles and alphabetized APA reference lists); do not require extra format_text operations. An atomic whole-list replacement is valid for reordering, with all sources and item count preserved.",
           "A replace_text operation with findText null is the server-defined complete cell or block replacement and is mechanically valid for an explicitly requested whole-target rewrite. Do not reject it merely because the target currently contains text.",
-          "For an SDG-only topic request, the correct plan is a replace_text with findText null on each affected learning_content cell whose instruction preserves the existing text and changes only the structured sdgIds payload. Reject insert_text, appended SDG paragraphs or invented SDG-themed topic wording for that request: SDGs are private metadata rendered server-side, not content prose.",
+          "Apply the SDG-only shape ONLY when the instruction explicitly asks for SDG metadata (topic SDGs, 'add/set/clear topic SDGs', 'tag the topic with SDGs', sdgIds, SDG focus): the correct plan is a replace_text with findText null on each affected learning_content cell whose instruction preserves the existing text and changes only the structured sdgIds payload. Reject insert_text, appended SDG paragraphs or invented SDG-themed topic wording for those requests: SDGs are private metadata rendered server-side, not content prose. For a prose request about AI, ethics, equity, gender or sustainability, do NOT demand sdgIds; require real topic-content and topic-outcome edits instead.",
           "For converting an existing list between bullets and numbers, set_list on its list block is correct. Do not demand separate operations or targets for its items.",
         ] }),
       }));

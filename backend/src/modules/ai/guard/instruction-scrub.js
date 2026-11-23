@@ -18,8 +18,10 @@ const TOPIC_FIELD = /^(topics?|content_area|content_areas?|desired_learning_outc
  * @param {string} instruction - the user instruction (may be empty)
  * @param {string} courseTextLower - course title+code+description, lowercased
  * @param {string} logLabel - caller tag for log lines ("ai.service" etc.)
+ * @param {string[]} authorizedConcepts - instructor-named cross-cutting themes
+ *   that are authoritative content (extracted once by request facts)
  */
-function scrubInstructionBleed(result, instruction, courseTextLower, logLabel) {
+function scrubInstructionBleed(result, instruction, courseTextLower, logLabel, authorizedConcepts = []) {
   const instructionText = String(instruction ?? "");
   if (!instructionText.trim()) return;
   for (const [key, rows] of Object.entries(result)) {
@@ -32,7 +34,7 @@ function scrubInstructionBleed(result, instruction, courseTextLower, logLabel) {
         for (const [field, value] of Object.entries(row)) {
           if (typeof value !== "string" || !TOPIC_FIELD.test(field)) continue;
           const lines = value.split(/\n+/);
-          const kept = lines.filter((line) => isFreeOfInstructionBleed(line, instructionText, courseTextLower));
+          const kept = lines.filter((line) => isFreeOfInstructionBleed(line, instructionText, courseTextLower, authorizedConcepts));
           if (kept.length !== lines.length) {
             bled += lines.length - kept.length;
             next[field] = kept.join("\n");

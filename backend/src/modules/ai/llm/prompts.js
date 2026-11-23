@@ -1096,6 +1096,17 @@ function buildContextSectionsText(contextSections) {
     : "";
 }
 
+// An explicitly instructor-named cross-cutting theme is authoritative content,
+// not instruction bleed. It is an exception to the course-description DROP rule
+// and to NO INSTRUCTION IMAGERY — but only for the named theme, never for the
+// rest of the instruction's decorative vocabulary. Gated on real facts so the
+// off-course defense stays byte-identical when no theme was requested.
+function buildAuthorizedThemeRule(requestedConcepts) {
+  if (!Array.isArray(requestedConcepts) || requestedConcepts.length === 0) return "";
+  const list = requestedConcepts.slice(0, 8).map(concept => `- ${concept}`).join("\n");
+  return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. Before returning, verify the named theme wording actually appears in both cell types for the affected weeks — if it does not, add it. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
+}
+
 function getSyllabusPrompt({
   curriculumContext,
   courseTitle,
@@ -1114,6 +1125,7 @@ function getSyllabusPrompt({
   lockedFields,
   mandatoryBookQueries,
   partialContentKeys,
+  requestedConcepts = [],
   scheduledBlocksStage = false,
 }) {
   const programNames = getProgramNames(curriculumContext);
@@ -1178,8 +1190,9 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const partialContentContext = buildPartialContentBlock(partialContentKeys);
+  const authorizedThemeRule = buildAuthorizedThemeRule(requestedConcepts);
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${isEditRun ? " This ban covers subject vocabulary only — it never restricts tone, register, or word choice when the instruction asks for a style change." : ""}${instructionConflictBlock ?? ""}`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette for SUBJECT TOPICS. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output — EXCEPT the explicitly authorized cross-cutting themes listed below, which the instructor asked you to integrate and which are authoritative content.${authorizedThemeRule}\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text, except the authorized cross-cutting themes listed above.${isEditRun ? " This ban covers subject vocabulary only — it never restricts tone, register, or word choice when the instruction asks for a style change." : ""}${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText = buildContextSectionsText(contextSections);
 
@@ -1230,6 +1243,7 @@ function getRevisionPrompt({
   formulaHostKey,
   lockedFields,
   partialContentKeys,
+  requestedConcepts = [],
   scheduledBlocksStage = false,
 }) {
   const programNames = getProgramNames(curriculumContext);
@@ -1259,8 +1273,9 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const partialContentContext = buildPartialContentBlock(partialContentKeys);
+  const authorizedThemeRule = buildAuthorizedThemeRule(requestedConcepts);
   const instructionContext = instruction?.trim()
-    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
+    ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette for SUBJECT TOPICS. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output — EXCEPT the explicitly authorized cross-cutting themes listed below, which the instructor asked you to integrate and which are authoritative content.${authorizedThemeRule}\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words, except the authorized cross-cutting themes listed above.${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText = buildContextSectionsText(contextSections);
 
@@ -1399,6 +1414,7 @@ module.exports = {
   getSystemPrompt,
   getSyllabusPrompt,
   getRevisionPrompt,
+  buildAuthorizedThemeRule,
   buildTopicOutcomeRoleRule,
   buildTopicOutcomeFormatRule,
   buildWeek1OrientationRule,

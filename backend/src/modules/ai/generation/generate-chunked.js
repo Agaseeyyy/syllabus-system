@@ -901,7 +901,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const { referencesField } = learningPlanColumnRoles(entryByName.get(key));
       if (referencesField) for (const row of mergedResult[key] ?? []) row[referencesField] = "";
     }
-    if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked");
+    if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked", basePromptArgs.requestedConcepts);
     // Validate the draft's proposals before its blocks become canonical: one
     // unclassified build supplies the content of record the annotations must
     // account for, then the classified rebuild is what the whole rest of the
@@ -1055,7 +1055,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // words survived as metaphor sub-bullets because they reuse in-course
   // words (0.21+ anchors). Strip distinctive instruction words absent from
   // course text, line by line, so one bad bullet does not remove a week.
-  if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked");
+  if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked", basePromptArgs.requestedConcepts);
   validateOutlineSchedule(mergedResult, structure, scheduledBlocks);
   await planSectionReferenceCitations(mergedResult, structure, {
     signal,

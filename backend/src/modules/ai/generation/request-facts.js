@@ -14,6 +14,7 @@ const { weekSpanFrom } = require("./delta-validator");
 const { interpretRequestSemantics, extractWeekReferences, referenceYearWindow } = require("./request-interpretation");
 const { parseRequestedReferenceCount } = require("../references/reference-count");
 const { learningPlanColumnRoles } = require("../../templates");
+const { extractRequestedConcepts, isExplicitSdgRequest } = require("./requested-concepts");
 
 // Section identities named in prose, independent of the classifier. These are
 // the two roles whose wording the feature's own prompts use. A request that
@@ -149,6 +150,11 @@ function extractRequestFacts({ instruction, interpretation, structure, currentCo
     counts: parseRequestedReferenceCount(text),
     yearWindow: referenceYearWindow(text),
     exclusivity: Boolean(exclusiveBooks),
+    // Explicitly instructor-named cross-cutting themes. Additive: the classic
+    // section/week/book facts are unchanged. SDG-metadata requests are not prose
+    // theme requests, so they never authorize theme content edits.
+    requestedConcepts: extractRequestedConcepts(text),
+    sdgRequest: isExplicitSdgRequest(text),
   };
 }
 
