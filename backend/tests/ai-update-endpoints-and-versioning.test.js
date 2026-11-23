@@ -1725,3 +1725,28 @@ test("a real grading_system dependency edit still conflicts after the normalizat
       groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } }), error => error.status === 409);
   } finally { db.restore(); }
 });
+
+// §95: the baseline may have been fingerprinted at FEWER passes than the
+// current draft (the cosmetic run grows on every resolver pass, and the draft
+// can be saved again before apply). The dependency guard must still accept it.
+test("a grading_system baseline from fewer parenthesis passes is still accepted", async () => {
+  const { withGradingCriteriaParenthesisCount } = require("@syllabus-system/shared");
+  const { syllabus, gradingLoop } = gradingDependencyFixture();
+  const cell = syllabus.contents.grading_system[2].criteria;
+  const generationRows = syllabus.contents.grading_system.map((row, index) =>
+    index === 2 ? { ...row, criteria: withGradingCriteriaParenthesisCount(cell, 2) } : row);
+  const generationHash = proposalService.hashSectionContent(generationRows, gradingLoop);
+  const currentRows = syllabus.contents.grading_system.map((row, index) =>
+    index === 2 ? { ...row, criteria: withGradingCriteriaParenthesisCount(cell, 9) } : row);
+  assert.notEqual(proposalService.hashSectionContent(currentRows, gradingLoop), generationHash);
+  assert.ok(proposalService.hashSectionContentVariants(currentRows, gradingLoop).includes(generationHash));
+  syllabus.contents.grading_system = currentRows;
+  const db = withDb(syllabus);
+  try {
+    const { proposal } = await persistGradingDependencyProposal(syllabus, gradingLoop, generationHash, db);
+    const applied = await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(applied.contents.learning_plan[0].topic, "Updated orientation");
+    assert.deepEqual(applied.contents.grading_system, currentRows, "the untouched dependency is preserved verbatim");
+  } finally { db.restore(); }
+});

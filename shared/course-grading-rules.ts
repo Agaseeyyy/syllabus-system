@@ -124,19 +124,92 @@ function removeDescriptionChildren(parent: HtmlParent): void {
   }
 }
 
+/**
+ * True when a criterion's plain text is already enclosed by one outer pair of
+ * parentheses. The strict depth scan covers balanced content (including
+ * internal parentheses). Some saved criteria carry a cosmetic outer run whose
+ * inner text is unbalanced because a literal "(" or ")" is split across inline
+ * markup, e.g. `(((<span>(</span>…)))`. The strict scan rejects that, so every
+ * resolver pass used to append another pair and keep changing the stored
+ * bytes. Recognize such a run as a wrapper when its leading "(" run and
+ * trailing ")" run are equal and the only imbalance is an unmatched "(" in the
+ * inner content.
+ */
 function isWrappedInParentheses(value: string): boolean {
   const text = value.trim();
   if (text[0] !== "(" || text[text.length - 1] !== ")") return false;
   let depth = 0;
+  let closedEarly = false;
   for (let index = 0; index < text.length; index++) {
     if (text[index] === "(") depth++;
     if (text[index] === ")") {
       depth--;
-      if (depth === 0 && index !== text.length - 1) return false;
+      if (depth === 0 && index !== text.length - 1) closedEarly = true;
       if (depth < 0) return false;
     }
   }
-  return depth === 0;
+  if (!closedEarly && depth === 0) return true;
+  // The strict scan can only fail here when the run is unbalanced. As long as
+  // no inner ")" closed the wrapper before the end, the leading "(" is still
+  // an outer wrapper (the missing ")" lives in the inner content), so leave
+  // those bytes alone instead of appending another pair.
+  return !closedEarly && depth > 0;
+}
+
+type OuterParenRun = { first: { value: string }; last: { value: string }; opens: number };
+
+/** Locates the outer "(" / ")" runs of a criteria cell across inline markup. */
+function findOuterParenRun(root: HtmlParent): OuterParenRun | null {
+  let first: { value: string } | undefined;
+  let last: { value: string } | undefined;
+  const walk = (node: HtmlNode) => {
+    if ("value" in node) {
+      if (!first && node.value.trimStart().startsWith("(")) first = node;
+      if (node.value.trimEnd().endsWith(")")) last = node;
+      return;
+    }
+    if ("childNodes" in node) for (const child of node.childNodes) walk(child);
+  };
+  for (const child of root.childNodes) walk(child);
+  if (!first || !last) return null;
+  const opens = /^\s*(\(+)/.exec(first.value)?.[1].length ?? 0;
+  const closes = /(\)+)\s*$/.exec(last.value)?.[1].length ?? 0;
+  if (opens < 1 || opens !== closes) return null;
+  return { first, last, opens };
+}
+
+/** Rewrites the outer paren runs of a parsed tree to exactly `count` pairs. */
+function setOuterParenCount(run: OuterParenRun, count: number): void {
+  run.first.value = run.first.value.replace(/^(\s*)\(+/, (_m, space: string) => `${space}${"(".repeat(count)}`);
+  run.last.value = run.last.value.replace(/\)+(\s*)$/, (_m, space: string) => `${")".repeat(count)}${space}`);
+}
+
+/**
+ * Rewrites a formatted grading-criteria cell to exactly `count` outer
+ * parenthesis pairs, leaving the label, inner text, percentages and markup
+ * untouched. Pure reconstruction used by fingerprint replay; it is never part
+ * of the resolution or save path.
+ */
+export function withGradingCriteriaParenthesisCount(value: string, count: number): string {
+  if (!Number.isInteger(count) || count < 1) return value;
+  const root = parseFragment(value);
+  const run = findOuterParenRun(root);
+  if (!run) return value;
+  setOuterParenCount(run, count);
+  return serialize(root);
+}
+
+/**
+ * Collapses a redundant run of outer parentheses around a criterion's
+ * description to a single pair. Intended as an opt-in, one-time cleanup
+ * helper; it is not called by the resolver or any save path.
+ */
+export function normalizeGradingCriteriaParentheses(value: string): string {
+  const root = parseFragment(value);
+  const run = findOuterParenRun(root);
+  if (!run || run.opens < 2) return value;
+  setOuterParenCount(run, 1);
+  return serialize(root);
 }
 
 function findSimpleHtmlContainer(root: HtmlParent): HtmlParent | undefined {

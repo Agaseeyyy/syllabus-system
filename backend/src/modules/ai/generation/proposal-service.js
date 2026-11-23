@@ -7,6 +7,8 @@ const {
   ClarificationOptionSchema,
   formatGradingCriteria,
   getGradingColumnRole,
+  normalizeGradingCriteriaParentheses,
+  withGradingCriteriaParenthesisCount,
 } = require("@syllabus-system/shared");
 const {
   validateLearningPlanDelta,
@@ -109,6 +111,7 @@ function reformatGradingCriteria(value, entry) {
  * content change is present in every variant and is never hidden by this.
  */
 const MAX_NORMALIZATION_PASSES = 4;
+const MAX_CRITERIA_PAIR_RUN = 64;
 function hashSectionContentVariants(value, entry, maxExtraPasses = MAX_NORMALIZATION_PASSES) {
   const hashes = new Set([hashSectionContent(value, entry)]);
   let current = value;
@@ -117,6 +120,33 @@ function hashSectionContentVariants(value, entry, maxExtraPasses = MAX_NORMALIZA
     if (!next) break;
     current = next;
     hashes.add(hashSectionContent(current, entry));
+  }
+  // `formatGradingCriteria` is now idempotent, so the forward replay above
+  // converges immediately. A dependency baseline may nevertheless have been
+  // fingerprinted at a different (usually lower) pass count than the current
+  // draft, because the cosmetic outer-parenthesis run on a criteria cell grows
+  // on every resolver pass. Reconstruct the same inner content with a different
+  // number of outer pairs so an old baseline still matches. Only that cosmetic
+  // run varies: real edits to criteria text, percentages or any other column
+  // are present in every variant and still conflict. This stays dependency-only
+  // (the target hash is never relaxed).
+  if (Array.isArray(value) && entry && Array.isArray(entry.fields)) {
+    for (const field of entry.fields) {
+      if (getGradingColumnRole(field) !== "criteria") continue;
+      for (let rowIndex = 0; rowIndex < value.length; rowIndex++) {
+        const cell = value[rowIndex]?.[field.name];
+        if (typeof cell !== "string" || !cell.trim()) continue;
+        // Only cosmetic runs of more than one pair need reconstruction. A
+        // single pair is legitimate content and must not be multiplied.
+        if (normalizeGradingCriteriaParentheses(cell) === cell) continue;
+        for (let count = 1; count <= MAX_CRITERIA_PAIR_RUN; count++) {
+          const rebuilt = withGradingCriteriaParenthesisCount(cell, count);
+          if (rebuilt === cell) continue;
+          const rows = value.map((row, i) => i === rowIndex ? { ...row, [field.name]: rebuilt } : row);
+          hashes.add(hashSectionContent(rows, entry));
+        }
+      }
+    }
   }
   return [...hashes];
 }

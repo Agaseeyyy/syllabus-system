@@ -1,6 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { formatGradingCriteria } = require("@syllabus-system/shared");
+const {
+  formatGradingCriteria,
+  normalizeGradingCriteriaParentheses,
+  withGradingCriteriaParenthesisCount,
+} = require("@syllabus-system/shared");
 
 test("grading criteria formatting uses the saved category label and omits empty parentheses", () => {
   assert.equal(formatGradingCriteria("", "classStanding"), "<strong>Class Standing</strong>");
@@ -73,4 +77,67 @@ test("a description insertion keeps only the category bold and preserves other m
   assert.equal(result[0].weight, rows[0].weight);
   assert.deepEqual(result[1], rows[1]);
   assert.equal(rows[0].detail, "<strong>Class Standing</strong>");
+});
+
+// §95 — the formatter must recognize an already-wrapped description (including
+// markup-split, unbalanced cosmetic runs) so repeated resolver passes do not
+// keep appending outer parenthesis pairs and changing the stored bytes.
+const TRIPLE_RUN = "<strong>Project</strong> (((<span></span><span>(</span><span>Project Rubric Rating (</span><span>Output for Midterm and Finals)</span>)))";
+const QUADRUPLE_RUN = "<strong>Project</strong> ((((<span></span><span>(</span><span>Project Rubric Rating (</span><span>Output for Midterm and Finals)</span>))))";
+
+test("formatGradingCriteria is idempotent on plain and marked-up values", () => {
+  for (const value of [
+    "Attendance and participation",
+    "<p><em>Attendance (weekly)</em></p>",
+    TRIPLE_RUN,
+    QUADRUPLE_RUN,
+    "<p><strong>Project</strong> <span>(</span>Inner description<span>)</span></p>",
+  ]) {
+    const once = formatGradingCriteria(value, "project");
+    assert.equal(formatGradingCriteria(once, "project"), once, value);
+  }
+});
+
+test("formatGradingCriteria leaves existing redundant outer parenthesis runs unchanged", () => {
+  assert.equal(formatGradingCriteria(TRIPLE_RUN, "project"), TRIPLE_RUN);
+  assert.equal(formatGradingCriteria(QUADRUPLE_RUN, "project"), QUADRUPLE_RUN);
+});
+
+test("formatGradingCriteria recognizes inline span/strong around the inner opening parenthesis", () => {
+  const span = "<p><strong>Project</strong> ((<span>(</span>Continuous (40%) and exams (60%)))</p>";
+  assert.equal(formatGradingCriteria(span, "project"), span);
+  const strong = "<strong>Project</strong> ((<strong>(</strong>Project Rubric Rating (<strong>Output)</strong>))";
+  assert.equal(formatGradingCriteria(strong, "project"), strong);
+});
+
+test("formatGradingCriteria adds exactly one pair to an unwrapped value and preserves internal parentheses", () => {
+  assert.equal(formatGradingCriteria("Attendance and participation", "classStanding"),
+    "<strong>Class Standing</strong> (Attendance and participation)");
+  assert.equal(formatGradingCriteria("Continuous (40%) and exams (60%)", "project"),
+    "<strong>Project</strong> (Continuous (40%) and exams (60%))");
+});
+
+test("formatGradingCriteria keeps empty and whitespace-only behavior", () => {
+  assert.equal(formatGradingCriteria("", "project"), "<strong>Project</strong>");
+  assert.equal(formatGradingCriteria("   ", "project"), "<strong>Project</strong>");
+});
+
+test("normalizeGradingCriteriaParentheses collapses only redundant outer pairs", () => {
+  const collapsed = "<strong>Project</strong> (<span></span><span>(</span><span>Project Rubric Rating (</span><span>Output for Midterm and Finals)</span>)";
+  assert.equal(normalizeGradingCriteriaParentheses(TRIPLE_RUN), collapsed);
+  assert.equal(normalizeGradingCriteriaParentheses(QUADRUPLE_RUN), collapsed);
+  assert.equal(normalizeGradingCriteriaParentheses(collapsed), collapsed, "collapsed form is stable");
+  assert.equal(normalizeGradingCriteriaParentheses("<strong>Project</strong> (Deliverables)"),
+    "<strong>Project</strong> (Deliverables)", "a single legitimate pair is untouched");
+  assert.equal(normalizeGradingCriteriaParentheses("Continuous (40%) and exams (60%)"),
+    "Continuous (40%) and exams (60%)", "internal parentheses are not touched");
+});
+
+test("withGradingCriteriaParenthesisCount reconstructs exact historical pass counts", () => {
+  const cell = "<p><strong>Project</strong> (((<span>(</span><span>x)</span>)))</p>";
+  assert.equal(withGradingCriteriaParenthesisCount(cell, 1),
+    "<p><strong>Project</strong> (<span>(</span><span>x)</span>)</p>");
+  assert.equal(withGradingCriteriaParenthesisCount(cell, 3), cell);
+  assert.equal(withGradingCriteriaParenthesisCount(cell, 4),
+    "<p><strong>Project</strong> ((((<span>(</span><span>x)</span>))))</p>");
 });
