@@ -734,6 +734,7 @@ function buildGradingAndCqiBlocks(structure, loops) {
 }
 
 function getAcademicQualityBlock(structure, extra = {}) {
+  const topicOutcomeFormatRule = buildTopicOutcomeFormatRule(structure);
   const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
   const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
   const scopedLoops = Array.isArray(scopedKeys) && scopedKeys.length > 0
@@ -797,6 +798,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     `\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - ${hasGradingSystem ? "never output placeholders; an editable grading description may be blank when no course-specific requirements or context supports it" : "never output empty strings or placeholders"}):\n` +
     `- Tabular sections: populate EVERY row and EVERY field with complete, specific content${hasGradingSystem ? ", except leave an editable grading description blank when no course-specific requirements or context supports it" : ""}.\n` +
     "- Learning outcomes/objectives: measurable action verbs (Bloom's taxonomy), numbered.\n" +
+    topicOutcomeFormatRule +
     "- Content areas: specific topics, not generic labels.\n" +
     "- Teaching-learning activities: name established pedagogical strategies (e.g., interactive discussion, case analysis, laboratory work, peer review).\n" +
     "- Assessment tasks: specific, measurable, and aligned with the outcome of the same row (constructive alignment).\n" +
@@ -960,6 +962,22 @@ function buildTopicOutcomeRoleRule(structure) {
     `-${columns} Write measurable, topic-level outcomes for the row's week/block, grounded in the current topic and the weekly outline (knowledge, skills, and observable performance for that topic).\n` +
     `- Do NOT copy, prefix, or restate Course Outcome codes or statements in these cells (for example a leading "CO1:" or a verbatim CO sentence). Course Outcomes may guide WHICH topics and skills belong in the row — that is alignment — but they are context, never the cell text.\n` +
     `- Milestone rows in a topic-outcome column: write topic-level milestone outcomes that integrate the earlier weeks' topics being assessed. Do NOT put CO codes, grouped CO code lists, or CO statements in the topic-outcome cell, unless the template explicitly marks that column as a course-outcome/alignment field.\n`
+  );
+}
+
+// §98 — formatting contract for generated topic-outcome cells. Kept separate
+// from the §97 no-CO rule above so the two can be carried independently by the
+// main generation prompt, the revision prompt and the bounded-value prompts
+// without disturbing the CO-containment wording.
+function buildTopicOutcomeFormatRule(structure) {
+  const { topicOutcome } = collectOutcomeFieldRoles(structure);
+  const columns = topicOutcome.length
+    ? ` (here: ${topicOutcome.map((n) => `"${n}"`).join(", ")})`
+    : "";
+  return (
+    `\nTOPIC-OUTCOME LIST FORMAT:\n` +
+    `- In a topic-outcome column${columns}, write ONE measurable outcome per line or paragraph, with NO manual numbering ("1.", "1)", "(1)", "1 -") and NO list markup.\n` +
+    `- Separate outcomes with a newline or a blank line; keep inline emphasis and links intact. The server renders two or more outcomes as a numbered ordered list (<ol><li>…</li></ol>) automatically — do not number them yourself.\n`
   );
 }
 
@@ -1352,6 +1370,7 @@ module.exports = {
   getSyllabusPrompt,
   getRevisionPrompt,
   buildTopicOutcomeRoleRule,
+  buildTopicOutcomeFormatRule,
   pickFormulaHostKey,
   hasFormulaSignalKeys,
 };

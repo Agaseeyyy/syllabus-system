@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { getSyllabusPrompt, getRevisionPrompt, buildTopicOutcomeRoleRule } = require("../src/modules/ai/llm/prompts");
+const { getSyllabusPrompt, getRevisionPrompt, buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule } = require("../src/modules/ai/llm/prompts");
 
 // Template roles are the contract. A topic-outcome column carries the
 // "learning_outcome" role (the DLO column on the active template); CO statements
@@ -142,5 +142,43 @@ test("bounded operation prompts import the same shared role rule", () => {
   for (const file of ["operation-planner.js", "operation-run.js"]) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
     assert.match(source, /buildTopicOutcomeRoleRule\(structure\)/, `${file} must apply the shared role rule`);
+  }
+});
+
+test("topic-outcome format rule asks for one unnumbered outcome per line and keeps the §97 no-CO rule", () => {
+  const structure = structureWithRoles();
+  const formatRule = buildTopicOutcomeFormatRule(structure);
+  assert.match(formatRule, /TOPIC-OUTCOME LIST FORMAT/);
+  assert.match(formatRule, /ONE measurable outcome per line or paragraph/);
+  assert.match(formatRule, /NO manual numbering/);
+  assert.match(formatRule, /"1\."/);
+  assert.match(formatRule, /"1\)"/);
+  assert.match(formatRule, /"\(1\)"/);
+  assert.match(formatRule, /server renders two or more outcomes as a numbered ordered list/);
+  assert.match(formatRule, /"desired_learning_outcomes"/); // discovered by role
+
+  // The §97 no-CO contract is untouched and still present in the same prompt.
+  const roleRule = buildTopicOutcomeRoleRule(structure);
+  assert.match(roleRule, /Do NOT copy, prefix, or restate Course Outcome codes or statements/);
+  const prompt = getSyllabusPrompt(baseArgs(structure));
+  assert.match(prompt, /TOPIC-OUTCOME LIST FORMAT/);
+  assert.match(prompt, /TOPIC-OUTCOME FIELDS ARE NOT ALIGNMENT CELLS/);
+});
+
+test("revision and bounded operation prompts carry the §98 format rule", () => {
+  const structure = structureWithRoles();
+  const revision = getRevisionPrompt(baseArgs(structure, {
+    oldSyllabusContents: { course_outcomes: [{ course_outcome: "CO1: Explain computing fundamentals." }] },
+    includeKeys: ["learning_plan"],
+    instruction: "Improve the learning plan wording.",
+  }));
+  assert.match(revision, /TOPIC-OUTCOME LIST FORMAT/);
+  assert.match(revision, /NO manual numbering/);
+  assert.match(revision, /Do NOT copy, prefix, or restate Course Outcome codes or statements/);
+
+  const root = path.resolve(__dirname, "..", "src", "modules", "ai", "generation");
+  for (const file of ["operation-planner.js", "operation-run.js"]) {
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    assert.match(source, /buildTopicOutcomeFormatRule\(structure\)/, `${file} must apply the shared format rule`);
   }
 });

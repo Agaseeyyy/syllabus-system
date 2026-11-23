@@ -320,7 +320,13 @@ function buildJsonShapeGuide(structure, options) {
     if (loop.semantic?.confirmed) {
       lines.push(`  Saved section role: ${loop.semantic.role}. Keys are identifiers, not descriptions. Use the saved column roles:`);
       for (const field of loop.fields) {
-        if (field.semantic?.confirmed) lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})`);
+        if (!field.semantic?.confirmed) continue;
+        // §98: topic-outcome cells are line-separated by the model; the server
+        // renders them as an ordered list. Other roles keep the generic hint.
+        const formatHint = field.semantic.role === "learning_outcome"
+          ? " — one measurable outcome per line, no manual numbering or list markup; the server renders the ordered list"
+          : "";
+        lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})${formatHint}`);
       }
     }
     if (getTopicContentField(loop)) lines.push(`  Also return "${TOPIC_SDG_IDS}" as a JSON string containing only applicable allowedCourseSdgs IDs; use [] when none apply. Do not write SDG names, codes, headings or footers in the topic content: the server renders the structured IDs.`);

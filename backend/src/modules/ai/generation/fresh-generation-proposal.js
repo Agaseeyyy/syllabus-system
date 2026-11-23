@@ -5,6 +5,7 @@ const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require(
 const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { learningPlanColumnRoles } = require("../../templates");
+const { normalizeGeneratedValue } = require("./learning-outcome-list");
 
 // §78/M8 + §79 — a REGENERATE answer must never silently blank a populated
 // academic cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""`
@@ -124,7 +125,11 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     if (isLoop ? fields.length === 0 : !isAiEditableTemplateField(entry)) continue;
     const referencesField = isLoop ? learningPlanColumnRoles(entry).referencesField : null;
     const explicitRemoval = requestsExplicitRemoval(instruction);
-    const generated = suggestion[entry.name];
+    // §98: normalize ONLY freshly generated topic-outcome values into a real
+    // ordered list. This runs before the baseline merge so previously saved
+    // content restored from the draft is never touched. Other roles keep their
+    // generated value by identity.
+    const generated = normalizeGeneratedValue({ value: suggestion[entry.name], entry });
     if (isLoop && (!Array.isArray(generated) || generated.length < Math.max(1, entry.minRows ?? 1))) {
       throw new AppError(`Generated table "${entry.name}" is empty or incomplete. Retry generation. Your saved table has not changed.`, 422);
     }

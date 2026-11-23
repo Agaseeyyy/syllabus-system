@@ -6,7 +6,7 @@ const { DocumentOperationPlanSchema, CitationRequestSchema } = require("@syllabu
 const { AppError } = require("../../../shared/utils/AppError");
 const { buildOperationDocument } = require("./operation-document");
 const { validateOperationTarget } = require("./operation-executor");
-const { buildTopicOutcomeRoleRule } = require("../llm/prompts");
+const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule } = require("../llm/prompts");
 
 function failure(message, reasonCode, context = {}) {
   const error = new AppError(message, 422);
@@ -169,6 +169,9 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           // Role-driven outcome contract, shared with the generation prompts:
           // planning must never route a CO statement/code into a topic-outcome cell.
           buildTopicOutcomeRoleRule(structure).trim(),
+          // §98: topic-outcome values are one outcome per line, unnumbered;
+          // the server renders the ordered list.
+          buildTopicOutcomeFormatRule(structure).trim(),
           "The target catalogue lists editable cells only. A protected PO/PI table can have rows with no editable cells while its content is present in the shared read-only context. Use authoritativeFacts and readSyllabusSection to inspect selected outcomes and indicators before asking for their count or text. Reading a section does not authorize editing it. Count POs and their associated PIs separately; do not add their counts together when each PO has one associated PI.",
           "When asked to match an authored outcome count to both selected PO and associated PI counts, and those counts are equal, use that shared count. Do not invent a summed-count interpretation. If the two counts differ and the request requires equality to both, clarify the conflict.",
           "An explicit request to consolidate or reduce authored outcomes and synchronize their alignment/topic references authorizes choosing which existing statements to merge or retain based on the current topic coverage. Plan those requested edits together within the selected editable sections. Do not require the instructor to list every row to keep solely because this is a curriculum edit. Clarify only actual conflicting preservation requirements or missing facts, and never alter protected POs/PIs.",
