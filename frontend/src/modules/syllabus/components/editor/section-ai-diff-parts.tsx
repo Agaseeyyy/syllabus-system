@@ -6,7 +6,7 @@ import { Check, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
-import { renderInlineRichTextDiff } from "./inline-rich-text-diff";
+import { renderInlineRichTextDiff, RICH_TEXT_TYPOGRAPHY_CLASS } from "./inline-rich-text-diff";
 
 // Derive an indicator code label from a row's outcome anchor text
 // ("PO1: Understand…" -> "PI 1:", "CO2: Analyze…" -> "CI 2:") using the same
@@ -38,7 +38,7 @@ export function FieldText({ value }: { value: string }) {
   if (isHtml(value)) {
     return (
       <div
-        className="rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5"
+        className={RICH_TEXT_TYPOGRAPHY_CLASS}
         dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
       />
     );

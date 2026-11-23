@@ -13,6 +13,13 @@ type Element = DefaultTreeAdapterMap["element"];
 
 type Tone = "added" | "removed" | "unchanged";
 
+// The line diff must render at the exact same size and paragraph/list spacing
+// as normal field text (FieldText in section-ai-diff-parts.tsx). Without a
+// shared wrapper, block units and list items inherit the larger review-card
+// font, so added lines look bigger than the surrounding text.
+export const RICH_TEXT_TYPOGRAPHY_CLASS =
+  "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5";
+
 // Display-only tones. `line-through` is kept verbatim so removed lines read as
 // struck through, the same convention as the legacy whole-cell diff.
 const TONE_CLASS: Record<Tone, string> = {
@@ -256,7 +263,7 @@ function renderList(list: Unit, items: Entry<Item>[], key: string): ReactNode {
   }).join("");
   return (
     <div key={key} data-diff-line="list"
-      className="rich-text-content text-xs [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4"
+      className="[&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4"
       dangerouslySetInnerHTML={{ __html: `<${tag}${list.attrs ?? ""}>${inner}</${tag}>` }} />
   );
 }
@@ -277,7 +284,7 @@ export function renderInlineRichTextDiff(
 
   const entries = align(before, after, unit => unit.kind === "list" ? unit.tag : undefined);
   return (
-    <>
+    <div className={RICH_TEXT_TYPOGRAPHY_CLASS}>
       {entries.map((entry, index) => {
         if (entry.before && entry.after) {
           if (entry.before.kind === "list" && entry.after.kind === "list") {
@@ -297,6 +304,6 @@ export function renderInlineRichTextDiff(
         }
         return renderUnit(added, "added", `a-${index}`);
       })}
-    </>
+    </div>
   );
 }

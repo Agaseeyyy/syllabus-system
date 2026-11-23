@@ -18,6 +18,49 @@ function listItems(tone?: "added" | "removed") {
 }
 
 describe("inline rich-text line diff", () => {
+  const TYPOGRAPHY_CLASSES = [
+    "rich-text-content",
+    "text-xs",
+    "keep-empty-line",
+    "[&_p]:m-0",
+    "[&_p]:leading-relaxed",
+    "[&_ul]:list-disc",
+    "[&_ol]:list-decimal",
+  ];
+
+  it("wraps block output in the same typography contract as FieldText", () => {
+    render(<AiFieldDiff
+      current="<p>Keep this line.</p>"
+      suggested="<p>Keep this line.</p><p><strong>Added line.</strong></p>"
+      onAccept={() => {}} onReject={() => {}} />);
+
+    const container = document.querySelector(".rich-text-content.text-xs") as HTMLElement | null;
+    expect(container).toBeTruthy();
+    for (const cls of TYPOGRAPHY_CLASSES) {
+      expect(container!.classList.contains(cls)).toBe(true);
+    }
+    // Block units, including the added <p>, must live inside the wrapper so
+    // they inherit text-xs instead of the review card's larger font.
+    expect(container!.querySelectorAll("[data-diff-line]").length).toBeGreaterThan(0);
+    expect(container!.querySelector("[data-diff-line] p")).toBeTruthy();
+  });
+
+  it("keeps list output inside the same typography wrapper", () => {
+    render(<AiFieldDiff
+      current="<ol><li>Outcome one</li></ol>"
+      suggested="<ol><li>Outcome one</li><li>Outcome two</li></ol>"
+      onAccept={() => {}} onReject={() => {}} />);
+
+    const container = document.querySelector(".rich-text-content.text-xs") as HTMLElement | null;
+    expect(container).toBeTruthy();
+    expect(container!.classList.contains("text-xs")).toBe(true);
+    expect(container!.querySelector("ol")).toBeTruthy();
+    expect(listItems("added").map(item => item.textContent)).toEqual(["Outcome two"]);
+    for (const item of listItems()) {
+      expect(container!.contains(item)).toBe(true);
+    }
+  });
+
   it("shows only added learning outcomes when two are appended to a 2-item list", () => {
     render(<AiFieldDiff
       current="<ol><li>Outcome one</li><li>Outcome two</li></ol>"
