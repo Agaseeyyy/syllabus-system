@@ -5,6 +5,8 @@ const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const {
   ClarificationOptionSchema,
+  formatGradingCriteria,
+  getGradingColumnRole,
 } = require("@syllabus-system/shared");
 const {
   validateLearningPlanDelta,
@@ -54,6 +56,69 @@ function hashSectionContent(value, entry) {
 
 function loopEntryFor(structure, key) {
   return (structure?.loops ?? []).find(loop => loop.name === key) ?? null;
+}
+
+/**
+ * Re-apply the standards resolver's grading-criteria normalization once.
+ *
+ * `formatGradingCriteria` wraps a criterion description in one outer pair of
+ * parentheses. On content that already carries a redundant/cosmetic run of
+ * parentheses (for example a criteria cell saved by a draft PATCH with an
+ * unbalanced `(...))` pair) the helper's `isWrappedInParentheses` check does
+ * not recognize the existing run, so every resolution pass adds another pair.
+ * That makes the fingerprint depend on how many times the content passed through
+ * the resolver, not on what the instructor actually wrote: generation reads a
+ * content snapshot that has been resolved a different number of times than the
+ * snapshot apply re-reads, and a no-op accept is falsely reported as drift.
+ *
+ * This helper replays exactly that pure, synchronous transformation so a
+ * dependency comparison can accept any normalization pass of the same logical
+ * content (see `hashSectionContentVariants`). It never touches percentages,
+ * row identities or any other column: a real edit to a dependency still
+ * changes every fingerprint and still conflicts.
+ */
+function reformatGradingCriteria(value, entry) {
+  if (!Array.isArray(value) || !entry || !Array.isArray(entry.fields)) return null;
+  const bindings = Array.isArray(entry.gradingRowBindings) ? entry.gradingRowBindings : [];
+  const criteriaFields = entry.fields.filter(field => getGradingColumnRole(field) === "criteria");
+  if (!criteriaFields.length) return null;
+  let changed = false;
+  const rows = value.map((row, index) => {
+    if (!row || typeof row !== "object") return row;
+    let next = row;
+    for (const field of criteriaFields) {
+      const raw = row[field.name];
+      if (typeof raw !== "string" || !raw.trim()) continue;
+      const formatted = formatGradingCriteria(raw, bindings[index] ?? "");
+      if (formatted !== raw) {
+        if (next === row) next = { ...row };
+        next[field.name] = formatted;
+        changed = true;
+      }
+    }
+    return next;
+  });
+  return changed ? rows : null;
+}
+
+/**
+ * Fingerprints a dependency at every normalization pass reachable from the
+ * current content. A stored baseline hashed after N resolution passes matches
+ * the same logical content hashed after M passes, as long as the only
+ * difference between passes is the cosmetic parenthesis run above. A real
+ * content change is present in every variant and is never hidden by this.
+ */
+const MAX_NORMALIZATION_PASSES = 4;
+function hashSectionContentVariants(value, entry, maxExtraPasses = MAX_NORMALIZATION_PASSES) {
+  const hashes = new Set([hashSectionContent(value, entry)]);
+  let current = value;
+  for (let pass = 0; pass < maxExtraPasses; pass++) {
+    const next = reformatGradingCriteria(current, entry);
+    if (!next) break;
+    current = next;
+    hashes.add(hashSectionContent(current, entry));
+  }
+  return [...hashes];
 }
 
 function pruneExpiredProposals() {
@@ -1030,6 +1095,7 @@ async function getPendingClarificationForSyllabus({ syllabusId, actorId }) {
 
 module.exports = {
   hashSectionContent,
+  hashSectionContentVariants,
   loopEntryFor,
   PROPOSAL_TTL_MS,
   createProposal,

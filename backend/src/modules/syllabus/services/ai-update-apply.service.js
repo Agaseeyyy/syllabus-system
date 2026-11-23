@@ -44,7 +44,19 @@ function verifyBaselines({ groups, currentContents, structure }) {
       stale.push(group.targetSection);
     }
     for (const [dep, hash] of Object.entries(baseline.dependencyHashes ?? {})) {
-      if (hash != null && fingerprint(dep, currentContents?.[dep]) !== hash) {
+      if (hash == null) continue;
+      // Dependencies are read-only context, not the section being edited. The
+      // standards resolver's grading-criteria normalization can add a cosmetic
+      // parenthesis run on each pass, so generation and apply may fingerprint
+      // the same logical content after a different number of passes. Compare
+      // against every reachable normalization pass; a real edit to the
+      // dependency is present in all of them and still conflicts. Target drift
+      // above stays strict — it is the section the instructor asked to change.
+      const candidates = baseline.hashVersion === 2
+        ? proposalService.hashSectionContentVariants(
+            currentContents?.[dep], proposalService.loopEntryFor(structure, dep))
+        : [hashValue(currentContents?.[dep])];
+      if (!candidates.includes(hash)) {
         stale.push(dep);
       }
     }

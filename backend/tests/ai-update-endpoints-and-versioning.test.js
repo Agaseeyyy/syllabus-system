@@ -1642,3 +1642,86 @@ test("accepting a mixed proposal as sections applies both engines' work", async 
     db.restore();
   }
 });
+
+// §94 regression: the standards resolver's grading-criteria normalization is
+// not idempotent on content that already carries a redundant parenthesis run.
+// A learning_plan proposal read grading_system as context (a dependency, not
+// its target); generation fingerprinted it after one more normalization pass
+// than apply does, so a no-op Accept was falsely reported as drift. The guard
+// must tolerate the cosmetic pass difference while still conflicting on a real
+// grading_system edit.
+function gradingDependencyFixture() {
+  const { formatGradingCriteria } = require("@syllabus-system/shared");
+  const syllabus = createMockSyllabus();
+  const gradingLoop = {
+    name: "grading_system",
+    label: "Grading System",
+    binding: "grading_system",
+    semantic: { id: "grading-id", role: "grading_system", confirmed: true },
+    gradingRowBindings: ["classStanding", "examination", "project", "total"],
+    fields: [
+      { name: "criteria", binding: "grading_criteria", semantic: { role: "grading_criteria", confirmed: true } },
+      { name: "percentage", binding: "grading_percentage", semantic: { role: "grading_percentage", confirmed: true } },
+    ],
+  };
+  syllabus.template.structure.loops.push(gradingLoop);
+  syllabus.contents.grading_system = [
+    { criteria: "<p><strong>Class Standing</strong> ((<span>Deliverables, Participation</span>))</p>", percentage: "<p>50%</p>" },
+    { criteria: "<p><strong>Examination</strong> ((<span>Midterm, Finals</span>))</p>", percentage: "<p>30%</p>" },
+    { criteria: "<p><strong>Project</strong> (((<span></span><span>(</span><span>Project Rubric Rating (</span><span>System Capstone Project Output for Midterm and Finals)</span>)))</p>", percentage: "<p>20%</p>" },
+    { criteria: "<p><strong>TOTAL</strong></p>", percentage: "<p>100%</p>" },
+  ];
+  const normalized = syllabus.contents.grading_system.map((row, index) => {
+    const value = row.criteria;
+    const binding = gradingLoop.gradingRowBindings[index];
+    return [...Object.entries(row), ["criteria", formatGradingCriteria(value, binding)]];
+  }).map(entries => Object.fromEntries(entries));
+  return { syllabus, gradingLoop, normalized };
+}
+
+async function persistGradingDependencyProposal(syllabus, gradingLoop, dependencyHash, db) {
+  const proposal = await proposalService.persistProposal(proposalService.createProposal({
+    syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+    template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+    groups: [
+      { id: "plan", operation: "REFINE", targetSection: "learning_plan",
+        authorization: { mode: "cells", cells: ["0:topic"] },
+        changes: { 0: { topic: "Updated orientation" } },
+        metadata: { contextReadKeys: ["grading_system"] } },
+    ],
+  }));
+  // The proposal was generated against content fingerprinted after one more
+  // normalization pass than apply sees. Overwrite the stored dependency hash
+  // with that generation-time value; apply re-reads the record from the DB.
+  const group = proposal.groups[0];
+  group.baseline.dependencyHashes.grading_system = dependencyHash;
+  const stored = db.aiUpdates.get(proposal.proposalId);
+  stored.groups[0].baseline.dependencyHashes.grading_system = dependencyHash;
+  return { proposal, group };
+}
+
+test("a cosmetic grading-criteria normalization pass does not stale an unrelated learning_plan dependency", async () => {
+  const { syllabus, gradingLoop, normalized } = gradingDependencyFixture();
+  const generationContent = { ...syllabus.contents, grading_system: normalized };
+  const generationHash = proposalService.hashSectionContent(generationContent.grading_system, gradingLoop);
+  const db = withDb(syllabus);
+  try {
+    const { proposal } = await persistGradingDependencyProposal(syllabus, gradingLoop, generationHash, db);
+    const applied = await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(applied.contents.learning_plan[0].topic, "Updated orientation");
+    assert.deepEqual(applied.contents.grading_system, syllabus.contents.grading_system, "the untouched dependency is preserved verbatim");
+  } finally { db.restore(); }
+});
+
+test("a real grading_system dependency edit still conflicts after the normalization fix", async () => {
+  const { syllabus, gradingLoop, normalized } = gradingDependencyFixture();
+  const generationHash = proposalService.hashSectionContent(normalized, gradingLoop);
+  const db = withDb(syllabus);
+  try {
+    const { proposal } = await persistGradingDependencyProposal(syllabus, gradingLoop, generationHash, db);
+    db.state.contents.grading_system[0].percentage = "<p>99%</p>";
+    await assert.rejects(db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } }), error => error.status === 409);
+  } finally { db.restore(); }
+});
