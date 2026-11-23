@@ -1453,3 +1453,35 @@ leaves all five refs converged there.
 - Deploy: parent main FF'd and pushed without force; four visible refs converge; VPS
   via CI/CD; one health check. No `ai_config`, no migration, no draft change.
 - Rollback: `git revert 6db1b8da8e47473e5d79fb0df568841036eda781`; record/handoff commits may stay.
+
+## §100 — Cross-cutting themes (GAD/RAI) + LP→outline reprojection (2026-11-24)
+
+- Diagnosis: `test-records/gad-ai-live/diagnosis/` (DROP prompt rule, instruction scrubber, SDG-only
+  misclassification, outline offered-but-never-written). Two revertible code commits:
+  `e1500335608a9e0ac382c47ade10f1c56a62f736` (main fix),
+  `bee11d784d280c61d90fbfd63e52e34f7cb02eb4` (variance hardening).
+- Fix: new pure `requested-concepts.js` extracts instructor-named themes structurally (no lexicon)
+  into request facts → generation prompts, scrubber allowlist, planner/reviewer and value stage.
+  Generation admits authorized themes in `learning_content` **and** `learning_outcome` while keeping
+  the off-course DROP arm. Planner requires topic+outcome edits for a theme and no duplicated task
+  lines. SDG-only contract is gated on explicit SDG request/instruction; stray `sdgIds` are stripped;
+  INVALID_PLAN wording is honest. New pure `outline-reprojection.js` writes a narrow, labeled,
+  atomic outline group for changed LP weeks only; no outline / excluded / no teaching change / linked
+  follow-up is a no-op.
+- Gates: new focused suite 13/13; SDG pipeline 11/11; combined focused 127/130 (3 pre-existing
+  failures reproduce on clean HEAD); regression batch 94/95 (1 pre-existing failure); eslint exit 0.
+  No full suite; no shared/contract change.
+- Live (10 fresh IT 101 clones, no user drafts): L1 `cd4d7cb4…`/`prop_98211007…`, L3
+  `99c41148…`/`prop_3052c5b2…`, L4 `b56a498b…`/`prop_12222e82…`, L5 `730b0369…`/`prop_67bfcbd2…`,
+  L6 `605c119f…`/`prop_1b281798…`, L7 `d1e52da8…`/`prop_6ffd845a…`, L9 `dff13c4e…`/`prop_cc361b72…`
+  all `done` + apply 200; L2/L8/L10 failed for pre-existing/out-of-scope reasons (recorded in the
+  report). L3/L4/L6 each changed exactly one LP row and one matching outline row with a
+  `reprojectedFrom: learning_plan` group, content retention 1.00/1.00/0.70; GAD/RAI in content_area
+  + DLO + activities/assessment; Week‑1, CO-free DLO and citations/formatting invariants held.
+  Record + artifacts: `test-records/gad-ai-live/fix/REPORT.md`.
+- Deploy: parent main FF'd to `bee11d78`, pushed without force; backend restarted on :5000 and
+  health 200; four visible refs converge; VPS via CI/CD. No `ai_config`, no migration, no draft
+  change.
+- Remaining: `<ol>` normalization on bounded REFINE and PCW/CHED policy citations are deferred (out
+  of scope); SDG-only live wording was refused by the relevance guard (unit-covered).
+- Rollback: `git revert bee11d78 && git revert e1500335`; record/handoff commits may stay.
