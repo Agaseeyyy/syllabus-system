@@ -67,6 +67,17 @@ function themePlanShapeGap({ operations, document, concepts, instruction }) {
   return `A cross-cutting theme was requested, but the plan edits neither ${missing} of the affected week. Add at least one operation on each cell role (replace_text with a unique findText), keeping all existing topics and unrelated weeks unchanged.`;
 }
 
+// A prose request must never be planned as an SDG-metadata edit. Model variance
+// can still produce an sdgIds instruction despite the narrowed prompt; catch it
+// deterministically and steer the planner back to prose edits.
+function sdgOperationOnProseRequest(operations, instruction) {
+  if (isExplicitSdgRequest(instruction)) return null;
+  const offender = operations.find(operation => isExplicitSdgRequest(operation.instruction));
+  return offender
+    ? `The request did not ask to change SDG metadata, but a planned operation does. Replace that sdgIds-only operation with prose edits to the topic/content and topic-outcome cells; never plan SDG payload changes for this request.`
+    : null;
+}
+
 // §80/M7 — a malformed or rejected plan used to burn 60-168s: two planner
 // attempts, each with a plan call plus up to two reviewer calls, all with
 // unbounded provider latency. The budget is now explicit and shared by every
@@ -312,7 +323,8 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       // Deterministic theme-shape guard. A first-attempt miss is fed back once
       // through the existing repair path; attempt 1 is accepted with a warning
       // rather than failing the whole run over a content-quality nuance.
-      const themeGap = themePlanShapeGap({ operations, document, concepts: requestedConcepts, instruction });
+      const themeGap = themePlanShapeGap({ operations, document, concepts: requestedConcepts, instruction })
+        || sdgOperationOnProseRequest(operations, instruction);
       if (themeGap && !attempt) {
         feedback = { error: themeGap, requirement: themeGap };
         continue;

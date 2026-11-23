@@ -241,7 +241,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
       // cell alone used to offer {text, sdgIds} to every prose edit (e.g.
       // "add responsible AI"), which the value model filled with the row's
       // existing IDs and the run ended in a false ALREADY_SATISFIED.
-      const isTopicSdgTarget = Boolean(topicField && owner.field === topicField.name && owner.row && isExplicitSdgRequest(operation.instruction));
+      const isTopicSdgTarget = Boolean(topicField && owner.field === topicField.name && owner.row &&
+        isExplicitSdgRequest(instruction) && isExplicitSdgRequest(operation.instruction));
       const currentText = isTopicSdgTarget ? visibleText(render(target.node ?? target.root)) : undefined;
       const gradingCategory = scope.definition.binding === "grading_system" && field && getGradingColumnRole(field) === "criteria"
         ? GRADING_ROW_LABELS[scope.definition.gradingRowBindings?.[owner.rowIndex]] : undefined;

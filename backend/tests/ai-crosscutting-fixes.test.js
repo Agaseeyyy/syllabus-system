@@ -187,6 +187,29 @@ test("value stage: a prose RAI edit is not an SDG target and a stray sdgIds payl
     "a stray sdgIds payload on a prose edit is stripped before the guard sees it");
 });
 
+test("variance: an SDG-flavored plan for a GAD prose request cannot reach ALREADY_SATISFIED", async () => {
+  const currentContents = { learning_plan: [{ _rowId: "11111111-1111-4111-a111-111111111111", _sdgIds: "[]", time_frame: "<p>Week 1</p>", content_area: "<p>Course Orientation</p>" }] };
+  const callModel = async args => {
+    if (args.systemPrompt.startsWith("Resolve an instructor")) {
+      const input = JSON.parse(args.syllabusPrompt);
+      const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "Content Area");
+      return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{
+        kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end",
+        findText: null, mark: null, listType: null, count: 1,
+        instruction: "Keep the existing topic text byte-for-byte and change only sdgIds to SDG4.",
+      }] };
+    }
+    if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+    const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+    return { values: [{ operationId: input.tasks[0].operation.id,
+      value: { text: "Course Orientation with GAD perspectives", sdgIds: ["SDG4"] } }] };
+  };
+  const result = await runOperationUpdate({ instruction: GAD, keys: ["learning_plan"], currentContents,
+    structure: { variables: [], loops: [planLoop] }, course: {}, curriculumContext: {}, callModel });
+  assert.equal(result.groups[0].changes.values[0].value.sdgIds, undefined);
+  assert.match(result.groups[0].changes.values[0].value.text, /GAD perspectives/);
+});
+
 // ---------------------------------------------------------------------------
 // LP -> outline reprojection — P1
 // ---------------------------------------------------------------------------
