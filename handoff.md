@@ -1209,3 +1209,38 @@ leaves all five refs converged there.
   `test-records/sdg-review-diff/restore-diff/DEPLOY-VERIFY.md`.
 - Rollback: `git revert c9916c8a95852c18cea095b21d4ff7b071efb24b`; docs/evidence
   commits may stay.
+
+## §92 — SDG-only review cell: one cell, footer marked (2026-11-23)
+
+- User feedback on the §91 result: "now it is showing both" — for an SDG-only
+  change they do not want two copies of the cell. Combined with the earlier
+  rounds (no strikethrough on unchanged text, no extra `unchanged` label/UI
+  layer, but a visible diff marker), the target is one normal cell with the
+  added/updated footer visibly highlighted and the topic text shown once.
+- Fix (presentation-only, one revertible code commit `df70bfba`): for an
+  SDG-only change (core topic equal after `removeMarkedSdgAnnotation`, suggested
+  carries `data-sdg-focus`), `AiFieldDiff` now returns a single neutral cell
+  rendering the full suggested value via `FieldText`. The `[data-sdg-focus]`
+  footer is tinted in place through a Tailwind arbitrary selector on the wrapper
+  (`rounded`, `bg-success/10`, `px-2`, `py-1`, `ring-1`, `ring-success/40`); the
+  footer element and apply value are never mutated. Wrapper carries
+  `data-sdg-only-diff="true"`. Removed §91's `neutral` prop from `DiffRowBlock`.
+  `Accept field` / `Reject field`, disabled hints and reviewed accept/reject
+  states are unchanged; applies to every SDG-only cell. Genuine text, reword +
+  footer, formatting, insertions and non-SDG diffs keep the standard
+  destructive `Current` / `Suggested` diff. No backend/proposal-data/apply-value/
+  `ai_config`/migration change.
+- Gates (focused only): `npx vitest run test/ai-field-diff.test.tsx
+  test/ai-operation-review.test.tsx` -> **2 files / 24 tests passed**;
+  `npx tsc --noEmit` exit 0; eslint on both changed files exit 0; Tailwind v4
+  check confirms all six footer-highlight arbitrary variants generate CSS with
+  the success color resolved. Full vitest, browser matrix and VPS/SSH
+  re-verification: not run.
+- Browser evidence: not captured — no fresh unexpired proposal, and `:3000`
+  serves the parent `main` checkout; generating one would be a write action.
+  One health check after CI/CD only (backend healthz 200 + frontend 200).
+- Deploy: frontend-only fast-forward push of the code commit plus docs/evidence
+  commits; automatic CI/CD. No force push, no `ai_config`, no migration, no
+  applies. Verbatim ref/health checks in
+  `test-records/sdg-review-diff/inline/DEPLOY-VERIFY.md`.
+- Rollback: `git revert df70bfba`; docs/evidence commits may stay.
