@@ -7,6 +7,10 @@ import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
 
 afterEach(cleanup);
 
+function diffLines() {
+  return [...document.querySelectorAll("[data-diff-line]")] as HTMLElement[];
+}
+
 it("renders a review card with before/after cells from an ops-shaped proposal (ยง64)", () => {
   const before = "<table><tbody><tr><td>Old criterion</td></tr></tbody></table>";
   const path = [0, 0, 0, 0];
@@ -27,8 +31,8 @@ it("renders a review card with before/after cells from an ops-shaped proposal (ย
   render(<SectionAiDiff section={section} existing={before} pending={pending}
     operations={proposal.groups[0].metadata?.operations as never}
     onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
-  expect(screen.getAllByText("Current").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
+  expect(diffLines().length).toBeGreaterThan(0);
+  expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
   expect(screen.getAllByText("Old criterion").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Accept edit" }));
   expect(review).toHaveBeenCalledWith(0, "op-a", "accept");
@@ -117,8 +121,9 @@ it.each(["format_text", "replace_text"] as const)("shows requested formatting as
     operations={[{ id: "bold", kind, instruction: "Bold Anonymous", dependsOn: [],
       location: { before: { rowId: null, field: null, path: [1] }, after: { rowId: null, field: null, path: [1] } } }]}
     onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
-  expect(screen.getAllByText("Current")).toHaveLength(1);
-  expect(screen.getAllByText("Suggested")).toHaveLength(1);
+  expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
+  expect(screen.queryByText("Current")).toBeNull();
+  expect(screen.queryByText("Suggested")).toBeNull();
   expect(screen.getAllByText("Keep this.")).toHaveLength(1);
   expect(document.querySelector("strong")?.textContent).toBe("Anonymous");
   fireEvent.click(screen.getByRole("button", { name: "Accept edit" }));
@@ -135,7 +140,7 @@ it.each(["grid", "stepper"] as const)("regular cell block targets have individua
     operations={[{ id: "italic", kind: "format_text", instruction: "Italicize first topic", dependsOn: [],
       location: { before: { rowId: "a", field: "topic", path: [0] }, after: { rowId: "a", field: "topic", path: [0] } } }]}
     onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
-  expect(screen.getAllByText("Current")).toHaveLength(1);
+  expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
   expect(screen.getAllByRole("button", { name: "Accept edit" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Reject edit" }));
   expect(review).toHaveBeenCalledWith(0, "italic", "reject");
@@ -165,7 +170,7 @@ it("reviews changed list entries independently with native list structure", () =
     onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
   expect(document.querySelectorAll("ul > li")).toHaveLength(3);
   expect(document.querySelector("ul > div")).toBeNull();
-  expect(screen.getAllByText("Current")).toHaveLength(2);
+  expect(diffLines().length).toBeGreaterThanOrEqual(2);
   expect(screen.getAllByText("Keep B")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Accept edits" }));
   expect(review).toHaveBeenCalledWith(0, "rewrite", "accept", undefined, ["rewrite", "italic"]);
@@ -185,7 +190,7 @@ it("marks a deleted table row as removed instead of an unchanged row with an edi
     onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
   const button = screen.getByRole("button", { name: "Delete row" });
   expect(button.closest("tr")?.textContent).toContain("Operating systems");
-  expect(screen.getAllByText("(Removed)")).toHaveLength(2);
+  expect(diffLines().filter(line => line.getAttribute("data-diff-line") === "removed")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Keep row" }));
   expect(review).toHaveBeenCalledWith(0, "del", "reject");
 });

@@ -5,6 +5,11 @@ import { richTextReviewUnits } from "@syllabus-system/shared";
 import { RichTextAiDiff } from "@/modules/syllabus/components/editor/rich-text-ai-diff";
 
 afterEach(cleanup);
+
+function diffLines() {
+  return [...document.querySelectorAll("[data-diff-line]")] as HTMLElement[];
+}
+
 const html = '<h4>Rubric</h4><table><tr><th>Criterion</th><th>Rating</th></tr><tr><td>Accuracy</td><td><strong>Original A</strong></td></tr><tr><td>Organization</td><td>Keep B</td></tr></table><p>Keep note.</p>';
 describe("embedded table AI review", () => {
   it("preserves native column groups during a same-shape cell edit", () => {
@@ -15,7 +20,7 @@ describe("embedded table AI review", () => {
     expect(document.querySelectorAll("table > colgroup > col")).toHaveLength(2);
     expect(document.querySelector("col")?.style.width).toBe("30%");
     expect(document.querySelector("table > caption")?.textContent).toBe("Rubric");
-    expect(screen.getAllByText("Current")).toHaveLength(1);
+    expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
   });
   it("preserves text-align from a cell's inline style in the suggestion preview", () => {
     const current = '<table><thead><tr><th style="text-align:center">Criteria</th><th colspan="2" style="text-align: center">Rating</th></tr><tr><th style="text-align:center">20</th><th style="text-align:center">15</th></tr></thead><tbody><tr><td>Accuracy</td><td style="width: 20px; text-align:center">Original</td><td>Keep</td></tr></tbody></table>';
@@ -32,8 +37,7 @@ describe("embedded table AI review", () => {
     const unit = richTextReviewUnits(html).find(unit => unit.html.includes("Original A"))!;
     const review = vi.fn();
     render(<RichTextAiDiff current={html} suggested={html.replace("Original A", "New A")} authorizedNodeIds={unit.nodeIds} onReview={review} />);
-    expect(screen.getAllByText("Current")).toHaveLength(1);
-    expect(screen.getAllByText("Suggested")).toHaveLength(1);
+    expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
     expect(screen.getAllByText("Keep B")).toHaveLength(1);
     expect(screen.getAllByText("Rubric")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Accept field" }));
@@ -48,7 +52,7 @@ describe("embedded table AI review", () => {
   });
   it("keeps structural changes at section level", () => {
     render(<RichTextAiDiff current={html} suggested={html.replace('</table>', '<tr><td>New row</td><td>New value</td></tr></table>')} onReview={vi.fn()} />);
-    expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
+    expect(diffLines().length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
   });
   it("keeps an appended rubric row scoped to its table in a multi-table field", () => {
@@ -56,7 +60,7 @@ describe("embedded table AI review", () => {
     const suggested = current.replace('<tr><td>Research design</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>____ / 20</td></tr>', '<tr><td>Research design</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>____ / 20</td></tr><tr><td>Timeliness</td><td>On time</td><td>One day late</td><td>Two days late</td><td>More than two days late</td><td>____ / 20</td></tr>');
     render(<RichTextAiDiff current={current} suggested={suggested} />);
     expect(screen.queryAllByText("Current")).toHaveLength(0);
-    expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
+    expect(diffLines().length).toBeGreaterThan(0);
     expect(screen.getAllByText("Project level one")).toHaveLength(4);
     expect(screen.getByText("Midterm only")).toBeTruthy();
     expect(screen.getByText("Final only")).toBeTruthy();
@@ -73,7 +77,7 @@ describe("embedded table AI review", () => {
     const unit = richTextReviewUnits(wrapped).find(unit => unit.html.includes("Original A"))!;
     render(<RichTextAiDiff current={wrapped} suggested={wrapped.replace("Original A", "New A")}
       authorizedNodeIds={unit.nodeIds} onReview={vi.fn()} />);
-    expect(screen.getAllByText("Current")).toHaveLength(1);
+    expect(diffLines().length).toBeGreaterThan(0);
     expect(screen.getAllByText("Rubric")).toHaveLength(1);
     expect(screen.getAllByText("Keep B")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Accept field" })).toHaveLength(1);

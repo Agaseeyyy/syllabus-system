@@ -6,7 +6,7 @@ import { Check, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
-import { hasMarkedSdgAnnotation, removeMarkedSdgAnnotation } from "@syllabus-system/shared";
+import { renderInlineRichTextDiff } from "./inline-rich-text-diff";
 
 // Derive an indicator code label from a row's outcome anchor text
 // ("PO1: Understand…" -> "PI 1:", "CO2: Analyze…" -> "CI 2:") using the same
@@ -75,43 +75,27 @@ export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, 
     <Badge variant="outline">{reviewed === "accept" ? "Selected" : "Rejected"} · apply section to save</Badge>
   </div>;
 
-  // An SDG-only change means the topic text behind the footer is identical;
-  // only the server-rendered SDG footer was added or edited. Show the full
-  // suggested value once in a neutral cell and tint just the marked footer, so
-  // the change is visible without duplicate blocks, strikethrough or labels.
-  // This is presentation-only: the suggested/apply value is intact.
-  const currentCore = removeMarkedSdgAnnotation(current);
-  const suggestedCore = removeMarkedSdgAnnotation(suggested);
-  const coreUnchanged = comparableAiFieldContent(currentCore, reviewFormatting) ===
-    comparableAiFieldContent(suggestedCore, reviewFormatting);
-  const sdgOnly = hasMarkedSdgAnnotation(suggested) && coreUnchanged;
-
-  if (sdgOnly) {
-    return (
-      <div
-        data-sdg-only-diff="true"
-        className="flex flex-col gap-2 rounded-md border border-border bg-muted/25 px-3 py-2 transition-colors [&_[data-sdg-focus]]:rounded [&_[data-sdg-focus]]:bg-success/10 [&_[data-sdg-focus]]:px-2 [&_[data-sdg-focus]]:py-1 [&_[data-sdg-focus]]:ring-1 [&_[data-sdg-focus]]:ring-success/40"
-      >
-        <FieldText value={suggested || "—"} />
-        {onAccept && onReject && !reviewed ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button type="button" size="sm" variant="soft-success" disabled={disabled || Boolean(disabledHint)} onClick={onAccept} title={disabledHint}>
-              <Check data-icon="inline-start" />Accept field
-            </Button>
-            <Button type="button" size="sm" variant="quiet-destructive" disabled={disabled || Boolean(disabledHint)} onClick={onReject} title={disabledHint}>
-              <X data-icon="inline-start" />Reject field
-            </Button>
-          </div>
-        ) : null}
-        {disabledHint && onAccept && !reviewed ? <p className="text-xs text-muted-foreground">{disabledHint}</p> : null}
-      </div>
-    );
-  }
+  // One unified, line-level view: unchanged lines render once, added lines are
+  // green, removed lines are red/struck, and a changed line shows old then new.
+  // Unsupported structures (tables, ambiguous nesting) fall back to the legacy
+  // two-block diff so nothing regresses.
+  const inlineDiff = renderInlineRichTextDiff(current, suggested, Boolean(reviewFormatting));
 
   return (
     <div className="flex flex-col gap-2">
-      {current ? <DiffRowBlock tone="current" text={current} /> : null}
-      <DiffRowBlock tone="suggested" text={suggested || "(Removed)"} code={code} />
+      {inlineDiff !== null ? (
+        <>
+          {code ? (
+            <span className="w-fit rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{code}</span>
+          ) : null}
+          {inlineDiff}
+        </>
+      ) : (
+        <>
+          {current ? <DiffRowBlock tone="current" text={current} /> : null}
+          <DiffRowBlock tone="suggested" text={suggested || "(Removed)"} code={code} />
+        </>
+      )}
       {onAccept && onReject && !reviewed ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" size="sm" variant="soft-success" disabled={disabled || Boolean(disabledHint)} onClick={onAccept} title={disabledHint}>

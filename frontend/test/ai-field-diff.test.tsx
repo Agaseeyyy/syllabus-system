@@ -9,36 +9,27 @@ const TOPIC = "<p>Analyze scheduling algorithms and evaluate their performance.<
 const footer = (labels: string) =>
   `<p data-sdg-focus="true"><strong>SDG Focus:</strong><br>${labels}</p>`;
 
-function assertSdgOnlyDiff(expectedFooter: RegExp) {
-  expect(screen.queryByText("Current")).toBeNull();
-  expect(screen.queryByText("Suggested")).toBeNull();
-  expect(screen.queryByText("Topic text unchanged")).toBeNull();
-  expect(screen.queryByText("SDG focus added")).toBeNull();
-  expect(screen.queryByText("SDG focus updated")).toBeNull();
-  expect(document.querySelector(".line-through")).toBeNull();
-  const wrapper = document.querySelector('[data-sdg-only-diff="true"]');
-  expect(wrapper).toBeTruthy();
-  expect(wrapper!.querySelector("[data-sdg-focus]")).toBeTruthy();
-  expect(screen.getAllByText(/Analyze scheduling algorithms/)).toHaveLength(1);
-  expect(screen.getByText(expectedFooter)).toBeTruthy();
+function diffLines() {
+  return [...document.querySelectorAll("[data-diff-line]")] as HTMLElement[];
 }
 
 describe("AI field content review", () => {
   it("renders equal visible text neutrally despite imported styles and different markup", () => {
     render(<AiFieldDiff current={'<p style="text-align:left"><strong><em>Week 2 - 3</em></strong></p>'}
       suggested="<div><b><i>Week&nbsp;2 - 3</i></b></div>" onAccept={() => {}} onReject={() => {}} />);
-    expect(screen.queryByText("Current")).toBeNull();
-    expect(screen.queryByText("Suggested")).toBeNull();
+    expect(diffLines()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
     expect(screen.getByText("Week 2 - 3")).toBeTruthy();
   });
 
-  it("still shows changed content and field actions", () => {
+  it("shows a one-line change as old red then new green with field actions", () => {
     render(<AiFieldDiff current="Week 2 - 3" suggested="Week 4 - 5"
       onAccept={() => {}} onReject={() => {}} />);
-    expect(screen.getByText("Current")).toBeTruthy();
-    expect(screen.getByText("Suggested")).toBeTruthy();
+    expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added"]);
+    expect(screen.queryByText("Current")).toBeNull();
+    expect(screen.queryByText("Suggested")).toBeNull();
     expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reject field" })).toBeTruthy();
   });
 
   it("decodes entities and ignores serialization whitespace", () => {
@@ -54,16 +45,21 @@ describe("AI field content review", () => {
       .not.toBe(comparableAiFieldContent("<ol><li>A</li></ol>"));
   });
 
-  describe("SDG-only review diffs", () => {
-    it("renders an added SDG footer as one normal cell with only the footer marked", () => {
+  describe("general line-level diffs", () => {
+    it("renders an added SDG footer as one normal topic line plus one added footer line", () => {
       render(<AiFieldDiff current={TOPIC} suggested={TOPIC + footer("(3) Good Health and Well-being")}
         onAccept={() => {}} onReject={() => {}} />);
-      assertSdgOnlyDiff(/Good Health and Well-being/);
+      expect(document.querySelector("[data-sdg-only-diff]")).toBeNull();
+      expect(screen.getAllByText(/Analyze scheduling algorithms/)).toHaveLength(1);
+      expect(screen.getByText(/Good Health and Well-being/)).toBeTruthy();
+      expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["unchanged", "added"]);
+      expect(screen.queryByText("Topic text unchanged")).toBeNull();
+      expect(screen.queryByText("SDG focus added")).toBeNull();
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Reject field" })).toBeTruthy();
     });
 
-    it("renders every SDG-only cell the same way, not just the first row", () => {
+    it("renders every cell the same way, not just the first row", () => {
       const topics = [
         "<p>Analyze scheduling algorithms.</p>",
         "<p>Evaluate database indexes.</p>",
@@ -76,46 +72,38 @@ describe("AI field content review", () => {
             onAccept={() => {}} onReject={() => {}} />
         ))}
       </div>);
-      expect(screen.queryByText("Current")).toBeNull();
-      expect(screen.queryByText("Suggested")).toBeNull();
-      expect(screen.queryByText("Topic text unchanged")).toBeNull();
-      expect(screen.queryByText("SDG focus added")).toBeNull();
-      expect(screen.queryByText("SDG focus updated")).toBeNull();
-      expect(document.querySelector(".line-through")).toBeNull();
-      expect(document.querySelectorAll('[data-sdg-only-diff="true"]')).toHaveLength(3);
-      expect(document.querySelectorAll("[data-sdg-focus]")).toHaveLength(3);
+      expect(document.querySelectorAll("[data-sdg-only-diff]")).toHaveLength(0);
+      expect(document.querySelectorAll("[data-diff-line]")).toHaveLength(6);
+      expect(document.querySelectorAll(".line-through")).toHaveLength(0);
       labels.forEach(label => expect(screen.getByText(label)).toBeTruthy());
       expect(screen.getAllByRole("button", { name: "Accept field" })).toHaveLength(3);
       expect(screen.getAllByRole("button", { name: "Reject field" })).toHaveLength(3);
     });
 
-    it("keeps the destructive Current/Suggested diff when the topic is reworded as well as annotated", () => {
+    it("diffs a reworded topic and an added footer line by line", () => {
       render(<AiFieldDiff current={TOPIC} suggested={"<p>Analyze and compare scheduling algorithms.</p>" + footer("(3) Good Health and Well-being")}
         onAccept={() => {}} onReject={() => {}} />);
-      expect(screen.getByText("Current")).toBeTruthy();
-      expect(screen.getByText("Suggested")).toBeTruthy();
-      expect(screen.queryByText("Topic text unchanged")).toBeNull();
-      expect(screen.queryByText("SDG focus added")).toBeNull();
-      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
-      expect(document.querySelector(".line-through")).toBeTruthy();
+      expect(screen.queryByText("Current")).toBeNull();
+      expect(screen.queryByText("Suggested")).toBeNull();
+      expect(document.querySelector("[data-sdg-only-diff]")).toBeNull();
+      expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["removed", "added", "added"]);
+      expect(screen.getByText(/Good Health and Well-being/)).toBeTruthy();
     });
 
-    it("renders a changed footer as the same one-cell marked display", () => {
+    it("diffs a changed footer as old red and new green without duplicating the topic", () => {
       render(<AiFieldDiff current={TOPIC + footer("(3) Good Health and Well-being")}
         suggested={TOPIC + footer("(4) Quality Education")}
         onAccept={() => {}} onReject={() => {}} />);
-      assertSdgOnlyDiff(/Quality Education/);
+      expect(document.querySelector("[data-sdg-only-diff]")).toBeNull();
+      expect(screen.getAllByText(/Analyze scheduling algorithms/)).toHaveLength(1);
+      expect(diffLines().map(line => line.getAttribute("data-diff-line"))).toEqual(["unchanged", "removed", "added"]);
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
     });
 
     it("stays neutral when the core and the footer are both equal", () => {
       const value = TOPIC + footer("(3) Good Health and Well-being");
       render(<AiFieldDiff current={value} suggested={value} onAccept={() => {}} onReject={() => {}} />);
-      expect(screen.queryByText("Current")).toBeNull();
-      expect(screen.queryByText("Suggested")).toBeNull();
-      expect(screen.queryByText("Topic text unchanged")).toBeNull();
-      expect(screen.queryByText("SDG focus added")).toBeNull();
-      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
+      expect(diffLines()).toHaveLength(0);
       expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
       expect(screen.getByText(/Analyze scheduling algorithms/)).toBeTruthy();
     });
@@ -132,20 +120,17 @@ describe("AI field content review", () => {
 
       render(<AiFieldDiff current={TOPIC} suggested={withFooter}
         reviewed="reject" onAccept={() => {}} onReject={() => {}} />);
-      expect(screen.queryByText("Topic text unchanged")).toBeNull();
-      expect(screen.queryByText("SDG focus added")).toBeNull();
       expect(document.querySelector("[data-sdg-focus]")).toBeNull();
       expect(screen.getByText(/Analyze scheduling algorithms/)).toBeTruthy();
       expect(screen.getByText(/Rejected/)).toBeTruthy();
     });
 
-    it("leaves non-SDG diffs unchanged", () => {
-      render(<AiFieldDiff current="<p>Old criterion</p>" suggested="<p>New criterion</p>"
+    it("falls back to the two-block diff for non-SDG table changes", () => {
+      render(<AiFieldDiff current="<p>Old criterion</p>" suggested="<table><tr><td>New criterion</td></tr></table>"
         onAccept={() => {}} onReject={() => {}} />);
       expect(screen.getByText("Current")).toBeTruthy();
       expect(screen.getByText("Suggested")).toBeTruthy();
-      expect(screen.queryByText("Topic text unchanged")).toBeNull();
-      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
+      expect(document.querySelector("[data-sdg-only-diff]")).toBeNull();
       expect(document.querySelector(".line-through")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
     });
