@@ -16,6 +16,7 @@ const { referenceGateTopicLines } = require("./reference-gate-topics");
 const { reconcileCitationRequest } = require("../references/citation-policy");
 const { matchesFormattedCitation, normalizeTitle, joinReferenceLines } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
+const { buildTopicOutcomeRoleRule } = require("../llm/prompts");
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
@@ -335,6 +336,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             feedback: errors, rules: [
               "Return exactly one value for each operationId in the required order. Addresses, formatting and table structure are server-owned; do not generate them.",
               "Each operation's instruction describes its own requested content. Preserve explicitly supplied wording exactly; supply only the replacement or added text, never unchanged prefix/suffix context.",
+              // Same role-driven outcome contract as the generation prompts:
+              // bounded value writes follow the topic-outcome vs CO-cell rule.
+              buildTopicOutcomeRoleRule(structure).trim(),
               "Each requiredMarkedPhrases text must appear verbatim exactly once in its replacement. The server will apply those marks afterward. Preserve source facts; never invent missing authors, dates or publication details to complete a citation style.",
               "For replace_text or insert_text return a plain string when only wording changes, or {text, marks:[{findText,mark}]} when the requested style needs marks. text and findText are plain text, never HTML/Markdown. Each marked phrase must occur verbatim exactly once in the supplied text and resulting target. Use supported marks bold, italic, underline or strike; the server applies them atomically with the text.",
               "For a task whose isTopicSdgTarget is true and whose instruction asks to add, set or change topic SDGs, return {text, sdgIds}: copy the task's currentText verbatim into text (never rewrite the topic) and put only an applicable subset of allowedCourseSdgs, as official catalog ID strings, in sdgIds. Use [] only when the instruction says to clear topic SDGs. SDG IDs belong in sdgIds alone: never write SDG numbers, labels, footers or prose into text, and never add an SDG outside the course selection. The server writes sdgIds to private row metadata and renders the SDG footer, so an SDG-only request must leave the topic text unchanged.",

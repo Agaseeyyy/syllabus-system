@@ -672,7 +672,7 @@ function buildOutcomeAndRubricBlocks(structure, loops) {
   const outcomeStatementBlock = hasOutcomeSignal
     ? ("\nOUTCOME STATEMENTS (STRICT OBE STANDARDS):\n" +
         "- In Course Outcomes definition tables (e.g. course_outcomes_loop): Every outcome cell MUST be ONE complete, verb-prefixed outcome statement, measurable, phrased with an active Bloom's-taxonomy verb (Applying, Analyzing, Evaluating, Creating: Apply, Analyze, Design, Implement, Evaluate, Formulate, Develop, Synthesize). Avoid passive or unmeasurable verbs (Understand, Know, Learn, Appreciate, Familiarize). Use the outcome-code punctuation shown in TEMPLATE EXAMPLE ROWS.\n" +
-        "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements.\n")
+        "- In Alignment / Assessment tables (e.g. assessment_tasks, alignment_course_outcomes_assessment): For formative tasks (quizzes, labs, exercises), copy the EXACT VERBATIM Course Outcome statement from the defined outcomes. For milestone/summative exams (Midterm Exam, Final Exam, Projects), list the exact aligned CO codes (e.g. \"CO1, CO2, CO3\"). Do NOT invent new objective statements. Apply verbatim CO statements and CO code lists only to genuine course-outcome/alignment cells — never to a topic-outcome column (template role \"learning_outcome\"), which holds measurable topic-level outcomes and must not restate CO codes or statements.\n")
     : "";
 
   const hasRubricSignal =
@@ -800,7 +800,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     "- Content areas: specific topics, not generic labels.\n" +
     "- Teaching-learning activities: name established pedagogical strategies (e.g., interactive discussion, case analysis, laboratory work, peer review).\n" +
     "- Assessment tasks: specific, measurable, and aligned with the outcome of the same row (constructive alignment).\n" +
-    "- Assessment names and descriptions state a concrete student task, performance, or deliverable — never the outcome statement restated (verbatim outcome text belongs only in the designated outcome/alignment cells).\n" +
+    "- Assessment names and descriptions state a concrete student task, performance, or deliverable — never the outcome statement restated (verbatim outcome text belongs only in cells whose template role is a course outcome or an alignment cell, never in a topic-outcome column).\n" +
     "- Sequence teaching and practice before the assessment that measures them; every generated outcome has meaningful assessment evidence.\n" +
     (extra.scheduledBlocksStage ? "" : "- Resources/references: real, verifiable materials with author, year, title, publisher.\n") +
     "- Time frames: week ranges relative to the term (e.g., Week 1, Week 2-4).\n" +
@@ -917,6 +917,52 @@ function extractKnownCourseOutcomes(contextSections, currentContents) {
   return Array.from(new Set(outcomes));
 }
 
+// Role-driven outcome-field classification. The template declares each column's
+// semantic role, so the generation contract keys off that role — never a literal
+// column label, section name, course code, or copied CO list. Renaming a column
+// or using a different template therefore cannot change which rule applies.
+//   "learning_outcome"           -> topic-level weekly/block objective (e.g. DLO)
+//   "course_outcome"/"outcome_code" -> canonical CO statement/code (verbatim)
+//   alignment loops ("alignment") -> genuine CO/assessment alignment cells
+function collectOutcomeFieldRoles(structure) {
+  const topicOutcome = new Set();
+  const coFields = new Set();
+  const alignmentSections = new Set();
+  const collectField = (entry) => {
+    const role = entry?.semantic?.role;
+    const name = entry?.name;
+    if (!name) return;
+    if (role === "learning_outcome") topicOutcome.add(name);
+    else if (role === "course_outcome" || role === "outcome_code") coFields.add(name);
+  };
+  for (const loop of structure?.loops ?? []) {
+    if (loop?.semantic?.role === "alignment" && loop.name) alignmentSections.add(loop.name);
+    for (const field of loop?.fields ?? []) collectField(field);
+  }
+  for (const variable of structure?.variables ?? []) collectField(variable);
+  return {
+    topicOutcome: [...topicOutcome],
+    coFields: [...coFields],
+    alignmentSections: [...alignmentSections],
+  };
+}
+
+// One shared rule fragment, used by both the main generation/revision prompts
+// and the bounded operation prompts, so the two paths cannot drift apart.
+// It is stated generically by role; discovered field names are examples only.
+function buildTopicOutcomeRoleRule(structure) {
+  const { topicOutcome } = collectOutcomeFieldRoles(structure);
+  const columns = topicOutcome.length
+    ? ` Columns with the template role "learning_outcome" (here: ${topicOutcome.map((n) => `"${n}"`).join(", ")}) are topic-outcome columns.`
+    : ` Columns whose template role is "learning_outcome" are topic-outcome columns.`;
+  return (
+    `\nTOPIC-OUTCOME FIELDS ARE NOT ALIGNMENT CELLS:\n` +
+    `-${columns} Write measurable, topic-level outcomes for the row's week/block, grounded in the current topic and the weekly outline (knowledge, skills, and observable performance for that topic).\n` +
+    `- Do NOT copy, prefix, or restate Course Outcome codes or statements in these cells (for example a leading "CO1:" or a verbatim CO sentence). Course Outcomes may guide WHICH topics and skills belong in the row — that is alignment — but they are context, never the cell text.\n` +
+    `- Milestone rows in a topic-outcome column: write topic-level milestone outcomes that integrate the earlier weeks' topics being assessed. Do NOT put CO codes, grouped CO code lists, or CO statements in the topic-outcome cell, unless the template explicitly marks that column as a course-outcome/alignment field.\n`
+  );
+}
+
 // A refine request edits one section in place. Drop the edit-target keys from
 // the canonical CO source before extraction, so the section being rewritten is
 // not echoed back to the model as immutable content, and swap the verbatim-copy
@@ -925,6 +971,7 @@ function buildCourseOutcomeAlignmentBlock({
   contextSections,
   currentContents,
   editKeys = null,
+  structure = null,
 }) {
   const editing = editKeys instanceof Set ? editKeys : new Set(editKeys ?? []);
   const dropEdited = (src) =>
@@ -934,22 +981,34 @@ function buildCourseOutcomeAlignmentBlock({
   const knownCOs = extractKnownCourseOutcomes(dropEdited(contextSections), dropEdited(currentContents));
   if (knownCOs.length === 0) return "";
 
+  const { coFields, alignmentSections } = collectOutcomeFieldRoles(structure);
   const coLines = knownCOs.map((co) => `  * ${co}`).join("\n");
   const maxCoNum = knownCOs.length;
+  // Genuine CO/alignment targets are discovered by semantic role. Without a
+  // role-carrying structure, fall back to the generic alignment-table examples;
+  // a topic-outcome column is never included here.
+  const discoveredTargets = [...alignmentSections, ...coFields];
+  const alignmentTargets = discoveredTargets.length
+    ? `columns with the template role "course_outcome" or "outcome_code", or alignment tables (here: ${discoveredTargets.map((n) => `"${n}"`).join(", ")})`
+    : `columns with the template role "course_outcome" or "outcome_code", or genuine alignment/assessment tables such as "assessment_tasks"`;
 
+  // Verbatim/code rules are scoped to CO/alignment cells only. On edit runs the
+  // wording is relaxed for those cells alone; a topic-outcome column always
+  // follows the topic-level rule below, on fresh and edit runs alike.
   const verbatimRule = editing.size > 0
-    ? `- ALIGN BY CODE: Reference Course Outcomes by their code (CO1, CO2, …). The wording of the section being rewritten is NOT locked — follow the instructor instruction for it. For rows you are not rewriting, keep the statement currently established for that code. Do NOT invent new outcomes.\n`
-    : `- VERBATIM STATEMENTS FOR FORMATIVE TASKS: For task-specific rows (such as Quizzes, Lab Exercises, Problem Sets, and Individual Assignments), the objective/outcome cell MUST copy the EXACT, VERBATIM statement of the corresponding Course Outcome listed above (e.g., "${knownCOs[0]}"). Do NOT invent new objective statements, do NOT rephrase or shorten them, and do NOT alter the words.\n`;
+    ? `- ALIGN BY CODE (CO/ALIGNMENT CELLS ONLY): In a course-outcome or alignment cell, reference Course Outcomes by their code (CO1, CO2, …). The wording of a course-outcome field being rewritten is NOT locked — follow the instructor instruction for it. For course-outcome fields you are not rewriting, keep the statement currently established for that code. Do NOT invent new outcomes.\n`
+    : `- VERBATIM STATEMENTS (CO/ALIGNMENT CELLS ONLY): In a course-outcome or alignment cell, copy the EXACT, VERBATIM statement of the corresponding Course Outcome listed above (e.g., "${knownCOs[0]}"). Do NOT invent, rephrase, shorten, or alter the words there.\n`;
 
   return (
     `\nCOURSE OUTCOME ALIGNMENT & ASSESSMENT RULES (STRICT):\n` +
     `The canonical Course Outcomes established for this syllabus are:\n` +
     `${coLines}\n\n` +
-    `When generating alignment tables (such as "assessment_tasks", "alignment_course_outcomes_assessment", or any table containing fields like "course_objective", "course_outcome", or "desired_learning_outcomes"):\n` +
+    `When generating genuine CO/alignment cells (${alignmentTargets}):\n` +
     verbatimRule +
-    `- GROUPED CO CODES FOR MILESTONE TASKS: For comprehensive exams or major milestone projects that assess multiple outcomes collectively (e.g., Midterm Examination, Midterm Project, Final Examination, Final Project), list ONLY the aligned outcome codes (e.g., "CO1, CO2, CO3" or "CO4, CO5, CO6, CO7").\n` +
+    `- GROUPED CO CODES FOR MILESTONE TASKS IN AN ALIGNMENT CELL: For a milestone alignment cell that assesses several outcomes collectively (e.g. a Midterm/Final alignment row), list ONLY the aligned outcome codes (e.g., "CO1, CO2, CO3" or "CO4, CO5, CO6, CO7"). This code-list rule is for alignment cells only — never for a topic-outcome column.\n` +
     `- NO PHANTOM OUTCOMES: Only reference outcomes that exist in the canonical list above (CO1 through CO${maxCoNum}). NEVER invent non-existent outcome codes (such as CO${maxCoNum + 1}).\n` +
-    `- FULL COVERAGE: Ensure every defined Course Outcome (CO1 through CO${maxCoNum}) is aligned with at least one assessment task.\n`
+    `- FULL COVERAGE: Ensure every defined Course Outcome (CO1 through CO${maxCoNum}) is aligned with at least one assessment task.\n` +
+    buildTopicOutcomeRoleRule(structure)
   );
 }
 
@@ -983,7 +1042,7 @@ function buildContextSectionsText(contextSections) {
     ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
         .map(([k, v]) => `### ${k}\n${typeof v === "string" ? v : JSON.stringify(stripCitationWorkingState(v), null, 2)}`)
         .join("\n\n")}
-- Reuse the EXACT course outcome codes, numbering, and wording when building alignment matrices, assessment tables, or learning-plan outcomes.
+- Reuse the EXACT course outcome codes, numbering, and wording in course-outcome cells, alignment matrices, and assessment tables. Topic-outcome columns (template role "learning_outcome") carry topic-level outcomes, not CO codes or statements.
 - Reuse the EXACT grading components and percentage weights when building assessment measures or grading sections.
 - Reuse the EXACT assessment task names/labels from these sections. Never renumber, rename, contradict, or invent competing values.`
     : "";
@@ -1047,6 +1106,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     contextSections,
     currentContents,
     editKeys: alignmentEditKeys,
+    structure,
   });
   const gradingAlignmentBlock = buildGradingAlignmentBlock({
     contextSections,
@@ -1137,6 +1197,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
     currentContents,
+    structure,
   });
   const gradingAlignmentBlock = buildGradingAlignmentBlock({
     contextSections,
@@ -1290,6 +1351,7 @@ module.exports = {
   getSystemPrompt,
   getSyllabusPrompt,
   getRevisionPrompt,
+  buildTopicOutcomeRoleRule,
   pickFormulaHostKey,
   hasFormulaSignalKeys,
 };
