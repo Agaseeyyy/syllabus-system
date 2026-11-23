@@ -51,3 +51,35 @@ frontend=200
 no new migration. This records/handoff artifact is a final docs-only
 fast-forward on the same line; its automatic deploy leaves all five refs
 converged on the final HEAD.
+
+## Final docs-only fast-forward (verbatim)
+
+```
+$ git add handoff.md test-records/sdg-pin-fix
+$ git commit -m "docs(ai): record SDG text-pin fix, gates, clone live proof and rollback (§87)"
+[feature/user-book-selection d7fa6c01] docs(ai): record SDG text-pin fix, gates, clone live proof and rollback (§87)
+$ git -C /home/agaseeyyy/Documents/projects/personal/syllabus-system merge --ff-only feature/user-book-selection
+$ git push Agaseeyyy main:main
+   9f9be195..d7fa6c01  main -> main
+$ git push Agaseeyyy feature/user-book-selection:feature/user-book-selection
+   9f9be195..d7fa6c01  feature/user-book-selection -> feature/user-book-selection
+
+$ git rev-parse HEAD
+d7fa6c01d0561b9824c96bf66fce6e0a8c297030
+$ git -C /home/agaseeyyy/Documents/projects/personal/syllabus-system rev-parse HEAD
+d7fa6c01d0561b9824c96bf66fce6e0a8c297030
+$ git rev-parse Agaseeyyy/main Agaseeyyy/feature/user-book-selection
+d7fa6c01d0561b9824c96bf66fce6e0a8c297030
+d7fa6c01d0561b9824c96bf66fce6e0a8c297030
+
+$ ssh my-oracle-vps ...
+HEAD=d7fa6c01d0561b9824c96bf66fce6e0a8c297030 BRANCH=main
+TRACKED_DIRTY=0
+│ 3 │ syllabus-system │ default │ 0.40.7 │ fork │ 2061230 │ 108s │ ↺ 77 │ online │
+backend-health=200
+frontend=200
+```
+
+All five refs (feature, parent local `main`, `Agaseeyyy/main`,
+`Agaseeyyy/feature/user-book-selection`, VPS HEAD) are converged on
+`d7fa6c01d0561b9824c96bf66fce6e0a8c297030` with pm2 ONLINE and health 200.

@@ -172,9 +172,9 @@ Automatic `.github/workflows/deploy.yml` deployed on the push to `main`.
 
 Verbatim verification is in `DEPLOY-VERIFY.md`. At verification,
 feature worktree = parent local `main` = `Agaseeyyy/main` =
-`Agaseeyyy/feature/user-book-selection` = VPS HEAD (all `9f9be195…`);
+`Agaseeyyy/feature/user-book-selection` = VPS HEAD (code deploy verified at `9f9be195…`, final docs FF converged at `d7fa6c01…`);
 VPS branch `main`, clean tracked tree, pm2 `syllabus-system` id 3 ONLINE
-(↺ 76), backend health 200, frontend 200. No `ai_config`, no migration, no
+(↺ 77), backend health 200, frontend 200. No `ai_config`, no migration, no
 apply, no history rewrite, no force push; pre-existing unrelated user work
 was left untouched.
 
