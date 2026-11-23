@@ -1,0 +1,122 @@
+[
+  {
+    "tag": "L1",
+    "terminal": "done",
+    "mode": "full",
+    "course": "IT 101",
+    "jobId": "dfcc4a0c63fc16629973e129",
+    "proposalId": "prop_a5724afcf04e86352fc7b61b",
+    "dloRows": 13,
+    "dloRowsWithCode": 0,
+    "dloRowsWithVerbatimCo": 0,
+    "dloSamples": [
+      "row 1: Recognize the institutional VMG and the course grading policies. Describe the scope of the computing industry and the IT profession. Identify personal baseline skills and knowledge gaps in computing.",
+      "row 2: Identify the functional units of a computer system. Describe the hardware architecture of a personal computer. Examine industry standards applied to computing equipment.",
+      "row 3: Apply number-system conversion rules to binary, octal, decimal, and hexadecimal values. Describe character, image, and numeric encoding schemes. Perform bit and byte arithmetic with correct notation."
+    ],
+    "remainingMatches": [],
+    "coSectionRows": 8,
+    "coSectionSample": "CO1: Apply recognized computing standards and best practices in documenting computer systems and laboratory outputs. CO2: Apply number-system, encoding, and file-size computation principles to solve data representation problems. CO3: Analyze organizational problems to identify and define functional and non-functional computing requirements. CO4: Analyze user needs to select and specify appropriate",
+    "alignmentRows": 8,
+    "alignmentHasCoCode": true,
+    "alignmentHasCoStatement": true,
+    "reasonCode": null,
+    "error": ""
+  },
+  {
+    "tag": "L2",
+    "terminal": "done",
+    "mode": "segment",
+    "course": "IT 101",
+    "jobId": "9d227e39cdd1e769b3e7e2c8",
+    "proposalId": "prop_3debd23569f6499b21eb3a33",
+    "dloRows": 13,
+    "dloRowsWithCode": 0,
+    "dloRowsWithVerbatimCo": 0,
+    "dloSamples": [
+      "row 1: Recognize the institutional VMG and the course grading policies. Describe the scope of the computing industry and the IT profession. Identify personal baseline skills and knowledge gaps in computing.",
+      "row 2: Identify the functional units of a computer system. Describe the hardware architecture of a personal computer. Examine industry standards applied to computing equipment.",
+      "row 3: Apply number-system conversion rules to binary, octal, decimal, and hexadecimal values. Describe character, image, and numeric encoding schemes. Perform bit and byte arithmetic with correct notation."
+    ],
+    "remainingMatches": [],
+    "coSectionRows": null,
+    "coSectionSample": "",
+    "alignmentRows": 0,
+    "alignmentHasCoCode": false,
+    "alignmentHasCoStatement": false,
+    "reasonCode": null,
+    "error": ""
+  },
+  {
+    "tag": "L3",
+    "terminal": "done",
+    "mode": "segment",
+    "course": "ITA 315",
+    "jobId": "d7731514424beebac82bd4a6",
+    "proposalId": "prop_5253e6a7965de7288a74bfaa",
+    "dloRows": 13,
+    "dloRowsWithCode": 0,
+    "dloRowsWithVerbatimCo": 0,
+    "dloSamples": [
+      "row 1: Week 1 objectives: Recognize the institutional VMG, course policies, grading system, and consultation schedule. Describe the purpose and products of research in computing. Identify the phases of the research process. Recognize the responsibilities of a computi",
+      "row 2: Weeks 2-3 objectives: Examine the phases of the research process and the paradigms behind them. Identify organizational processes that can be investigated through computing research. Apply ethical principles to scenarios involving human participants. Describe ",
+      "row 3: Weeks 4-5 objectives: Analyze organizational problems to define researchable computing requirements. Formulate a statement of the problem with scope and delimitation. Apply the SMART criteria in writing research objectives. Identify variables and their operati"
+    ],
+    "remainingMatches": [],
+    "coSectionRows": null,
+    "coSectionSample": "",
+    "alignmentRows": 0,
+    "alignmentHasCoCode": false,
+    "alignmentHasCoStatement": false,
+    "reasonCode": null,
+    "error": ""
+  },
+  {
+    "tag": "L4",
+    "terminal": "done",
+    "mode": "segment",
+    "course": "IT 4113",
+    "jobId": "de4e4521cd54a38d3b649883",
+    "proposalId": "prop_20aa10672b6a3aab6b9694e4",
+    "dloRows": 10,
+    "dloRowsWithCode": 0,
+    "dloRowsWithVerbatimCo": 0,
+    "dloSamples": [
+      "row 1: Recognize the institutional VMGO and the CCS computing program objectives. Identify the Capstone Project 2 guidelines, deliverables, and grading system. Describe the two oral examinations required to complete the capstone project. Examine the approved capstone",
+      "row 2: Describe the required content and formatting of Chapter 4. Apply the software development methodology phases in documenting the implementation. Construct the data process model using a logical diagram. Demonstrate an 80% working system prototype. Examine testi",
+      "row 3: Compose recommendations for further improvement of the developed software solution. Adopt the standard chapter formatting as per guidelines. Present the system prototype at 100% completion with a logical diagram. Analyze the alignment of implemented features w"
+    ],
+    "remainingMatches": [],
+    "coSectionRows": null,
+    "coSectionSample": "",
+    "alignmentRows": 0,
+    "alignmentHasCoCode": false,
+    "alignmentHasCoStatement": false,
+    "reasonCode": null,
+    "error": ""
+  },
+  {
+    "tag": "L5",
+    "terminal": "done",
+    "mode": "full",
+    "course": "IT 4113",
+    "jobId": "9e99541449d57d6de496d019",
+    "proposalId": "prop_fba4e9af768399171f552f8d",
+    "dloRows": 10,
+    "dloRowsWithCode": 0,
+    "dloRowsWithVerbatimCo": 0,
+    "dloSamples": [
+      "row 1: Recognize the VMGO of the institution and the policies governing Capstone Project 2. Identify the required deliverables and milestones of the course. Describe the two oral examinations that complete the capstone project. Examine the manuscript chapter structur",
+      "row 2: Describe the required content and formatting of Chapter 4. Apply the software development methodology phases to the capstone project. Construct data and process models as the logical diagram of the system. Present the system prototype at 80% completion with it",
+      "row 3: Describe the required content and formatting of Chapter 5. Compose recommendations for further improvement of the developed solution. Present the system prototype at 100% completion with its logical diagram. Apply the standard chapter formatting prescribed by "
+    ],
+    "remainingMatches": [],
+    "coSectionRows": 12,
+    "coSectionSample": "CO1. Apply appropriate IT standards and best practices in the design and development of the capstone project. CO2. Analyze a real-world problem and formulate detailed system requirements aligned with user and community needs. CO3. Gather and interpret user requirements to inform system design, development, and testing. CO4. Design and implement a functional IT-based solution, and evaluate its effe",
+    "alignmentRows": 12,
+    "alignmentHasCoCode": true,
+    "alignmentHasCoStatement": true,
+    "reasonCode": null,
+    "error": ""
+  }
+]

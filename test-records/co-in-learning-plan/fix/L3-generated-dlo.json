@@ -1,0 +1,93 @@
+[
+  {
+    "row": 1,
+    "timeFrame": "Week 1",
+    "dlo": "<p><strong>Week 1 objectives:</strong></p><ul><li>Recognize the institutional VMG, course policies, grading system, and consultation schedule.</li><li>Describe the purpose and products of research in computing.</li><li>Identify the phases of the research process.</li><li>Recognize the responsibilities of a computing researcher.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 2,
+    "timeFrame": "Weeks 2-3",
+    "dlo": "<p><strong>Weeks 2-3 objectives:</strong></p><ul><li>Examine the phases of the research process and the paradigms behind them.</li><li>Identify organizational processes that can be investigated through computing research.</li><li>Apply ethical principles to scenarios involving human participants.</li><li>Describe data privacy, intellectual property, and inclusive research obligations.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 3,
+    "timeFrame": "Weeks 4-5",
+    "dlo": "<p><strong>Weeks 4-5 objectives:</strong></p><ul><li>Analyze organizational problems to define researchable computing requirements.</li><li>Formulate a statement of the problem with scope and delimitation.</li><li>Apply the SMART criteria in writing research objectives.</li><li>Identify variables and their operational definitions.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 4,
+    "timeFrame": "Weeks 6-7",
+    "dlo": "<p><strong>Weeks 6-7 objectives:</strong></p><ul><li>Apply needs assessment techniques and instruments in an organizational setting.</li><li>Analyze user needs to derive requirements and evaluation criteria.</li><li>Examine published computing studies to assess their quality and relevance.</li><li>Describe how critical appraisal informs the selection of a solution.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 5,
+    "timeFrame": "Week 8",
+    "dlo": "<p><strong>Week 8 objectives:</strong></p><ul><li>Apply citation standards in documenting scholarly computing sources.</li><li>Analyze themes and gaps across reviewed literature.</li><li>Compose a thematic synthesis with extracted insights.</li><li>Apply institutional manuscript format to the review.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 6,
+    "timeFrame": "Week 9",
+    "dlo": "<p><strong>Week 9 objectives:</strong></p><ul><li>Integrate research process, ethics, problem formulation, and literature review concepts.</li><li>Demonstrate mastery of research foundations in a written examination.</li><li>Present the concept paper draft before evaluators.</li><li>Respond to panel feedback on the problem statement and review.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 7,
+    "timeFrame": "Week 10",
+    "dlo": "<p>N/A</p>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 8,
+    "timeFrame": "Weeks 11-12",
+    "dlo": "<p><strong>Weeks 11-12 objectives:</strong></p><ul><li>Examine quantitative, qualitative, and mixed methods designs for computing problems.</li><li>Analyze the fit between a research design and the stated objectives.</li><li>Justify a selected design against alternative approaches.</li><li>Describe constraints that shape methodological choices.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 9,
+    "timeFrame": "Weeks 13-14",
+    "dlo": "<p><strong>Weeks 13-14 objectives:</strong></p><ul><li>Apply sampling techniques and sample size determination to a computing study.</li><li>Examine the construction of questionnaire, interview, and observation instruments.</li><li>Apply validity, reliability, and pilot testing procedures.</li><li>Describe consent, confidentiality, and secure data handling practices.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 10,
+    "timeFrame": "Weeks 15-16",
+    "dlo": "<p><strong>Weeks 15-16 objectives:</strong></p><ul><li>Apply data management planning and documentation procedures.</li><li>Apply descriptive statistics to summarize and present research data.</li><li>Examine inferential statistics and hypothesis testing for stated research questions.</li><li>Interpret and report analysis results in relation to the research problem.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 11,
+    "timeFrame": "Week 17",
+    "dlo": "<p><strong>Week 17 objectives:</strong></p><ul><li>Demonstrate integration of research findings into the intended user environment.</li><li>Compose an implementation and adoption plan for the proposed solution.</li><li>Apply institutional format and ethical standards to the concept paper.</li><li>Demonstrate self-directed learning through consultation records.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 12,
+    "timeFrame": "Week 18",
+    "dlo": "<p><strong>Week 18 objectives:</strong></p><ul><li>Integrate research design, instruments, data management, and analysis concepts.</li><li>Demonstrate mastery of applied research methods in a written examination.</li><li>Present and defend the complete concept paper before evaluators.</li><li>Respond to panel questions on ethics, privacy, intellectual property, and inclusion.</li></ul>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 13,
+    "timeFrame": "Week 19",
+    "dlo": "<p>N/A</p>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  }
+]

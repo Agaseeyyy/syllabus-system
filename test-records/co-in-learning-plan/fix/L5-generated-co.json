@@ -1,0 +1,50 @@
+[
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO1.</strong></span><span> </span><span>Apply appropriate IT standards and best practices in the design and development of the capstone project.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI1:</strong></span><span> </span><span>System design follows specific software engineering principles, coding standards, and documentation guidelines.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO2.</strong></span><span> </span><span>Analyze a real-world problem and formulate detailed system requirements aligned with user and community needs.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI2:</strong></span><span> </span><span>Refined problem analysis and system requirements validated by stakeholder feedback; objectives are 100% SMART.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO3.</strong></span><span> </span><span>Gather and interpret user requirements to inform system design, development, and testing.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI3:</strong></span><span> </span><span>Finalized requirements, architecture, and database designs demonstrate direct alignment with stakeholder needs.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO4.</strong></span><span> </span><span>Design and implement a functional IT-based solution, and evaluate its effectiveness in addressing identified problems.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI4:</strong></span><span> </span><span>Delivery of all major modules and features defined in the system diagram; system is functional and largely free of bugs.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO5.</strong></span><span> </span><span>Demonstrate effective deployment or integration of the developed system in a simulated or real user environment.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI5:</strong></span><span> </span><span>System integration, usability, and reliability demonstrated in a live or simulated environment with client validation.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO6.</strong></span><span> </span><span>Utilize modern development tools, platforms, and techniques in the implementation and testing of the capstone system.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI6:</strong></span><span> </span><span>Documented use of specific frameworks, version control, and modern software tools in Chapter 3 and 4 of the manuscript.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO7.</strong></span><span> </span><span>Collaborate effectively within a team, demonstrating leadership or active participation to accomplish project milestones.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI7:</strong></span><span> </span><span>Equitable task distribution and active, coordinated participation during oral presentations and defenses.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO8.</strong></span><span> </span><span>Develop and maintain a comprehensive project plan including timelines, roles, deliverables, and risk management.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI8:</strong></span><span> </span><span>Presentation of updated project management plans including task assignments and risk mitigation strategies.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO9.</strong></span><span> </span><span>Present project outputs clearly and logically in both oral defenses and written documentation, tailored to technical and non-technical audiences.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI9:</strong></span><span> </span><span>Professional manuscript formatting (ACM style) and confident delivery during oral examinations.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO10.</strong></span><span> </span><span>Analyze and reflect on the societal relevance and impact of the capstone solution on stakeholders.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI10:</strong></span><span> </span><span>Documented significance, community benefits, and sustainability of the system for intended users.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO11.</strong></span><span> </span><span>Demonstrate awareness of ethical, legal, and social considerations in the development and proposed use of the system.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI11:</strong></span><span> </span><span>Discussion of compliance with IP rights, Data Privacy Act, and cybersecurity practices during the defense.</span></p>"
+  },
+  {
+    "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO12.</strong></span><span> </span><span>Demonstrate initiative and independence in learning new tools or knowledge necessary for completing the capstone project.</span></p>",
+    "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI12:</strong></span><span> </span><span>Competence in resolving \"planted bugs\" and independence in acquiring necessary technical skills for completion.</span></p>"
+  }
+]

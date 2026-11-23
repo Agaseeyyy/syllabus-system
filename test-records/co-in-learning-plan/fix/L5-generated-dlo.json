@@ -1,0 +1,72 @@
+[
+  {
+    "row": 1,
+    "timeFrame": "Week 1",
+    "dlo": "<ol><li>Recognize the VMGO of the institution and the policies governing Capstone Project 2.</li><li>Identify the required deliverables and milestones of the course.</li><li>Describe the two oral examinations that complete the capstone project.</li><li>Examine the manuscript chapter structure required by the capstone guidelines.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 2,
+    "timeFrame": "Week 2-4",
+    "dlo": "<ol><li>Describe the required content and formatting of Chapter 4.</li><li>Apply the software development methodology phases to the capstone project.</li><li>Construct data and process models as the logical diagram of the system.</li><li>Present the system prototype at 80% completion with its logical diagram.</li><li>Compose the evaluation and testing discussion following the prescribed structure.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 3,
+    "timeFrame": "Week 5-6",
+    "dlo": "<ol><li>Describe the required content and formatting of Chapter 5.</li><li>Compose recommendations for further improvement of the developed solution.</li><li>Present the system prototype at 100% completion with its logical diagram.</li><li>Apply the standard chapter formatting prescribed by the guidelines.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 4,
+    "timeFrame": "Week 7",
+    "dlo": "<ol><li>Examine Chapters 1 to 5 for consistency with the system output.</li><li>Identify remaining gaps in the manuscript and the system.</li><li>Observe the guidelines for oral presentation.</li><li>Prepare the required deliverables for the Pre-Oral Defense.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 5,
+    "timeFrame": "Week 8-9",
+    "dlo": "<ol><li>Present the capstone project output before the panel of evaluators.</li><li>Defend the project against panel arguments using documented evidence.</li><li>Demonstrate the functional system during the oral examination.</li><li>Respond to panel questions and recommendations.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 6,
+    "timeFrame": "Week 10",
+    "dlo": "<p>N/A</p>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 7,
+    "timeFrame": "Week 11-12",
+    "dlo": "<ol><li>Prepare the content of the preliminary pages.</li><li>Apply the prescribed formatting to the bibliography and appendices.</li><li>Present the final system prototype at 100% with its data process model.</li><li>Discuss intellectual property rights applicable to the capstone project.</li><li>Prepare the required deliverables for the Final Oral Defense.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 8,
+    "timeFrame": "Week 13-15",
+    "dlo": "<ol><li>Present the completed capstone project before the panel of evaluators.</li><li>Defend the manuscript and system output for the final verdict.</li><li>Demonstrate the deployed system and its readiness for use.</li><li>Explain the significance of the project to its intended users.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 9,
+    "timeFrame": "Week 16-18",
+    "dlo": "<ol><li>Prepare the manuscript following the ACM format for paper publication.</li><li>Assemble the bluebook compilation of the capstone project.</li><li>Submit the final hardbound copy of the full-blown manuscript.</li><li>Verify completeness of all archival requirements.</li></ol>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  },
+  {
+    "row": 10,
+    "timeFrame": "Week 19",
+    "dlo": "<p>N/A</p>",
+    "hasCode": false,
+    "coStatementsInDlo": []
+  }
+]

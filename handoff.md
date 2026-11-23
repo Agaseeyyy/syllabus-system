@@ -1389,3 +1389,37 @@ leaves all five refs converged there.
   (backend healthz 200, frontend 200). No `ai_config`, no migration.
 - Rollback: `git revert 82652a44`; docs commits may stay. Verbatim ref/health
   output and full record in `test-records/line-diff/font-size/`.
+
+## §97 — Role-driven separation of CO text from learning-plan outcomes (2026-11-23)
+
+- Diagnosis (`test-records/co-in-learning-plan/REPORT.md`): the prompt named
+  `desired_learning_outcomes` as an "alignment table" field and required verbatim CO
+  statements / CO codes there (including milestone rows and "learning-plan outcomes");
+  existing drafts additionally reproduced their own CO-prefixed DLOs via preservation.
+  Existing drafts are explicitly out of scope — no migration.
+- Fix (one revertible backend code commit, prompt strings + tests only): the rule is now
+  keyed to the template's semantic field roles, not labels or a fixed CO list.
+  `learning_outcome` columns get measurable topic-level outcomes grounded in the current
+  topic and must not restate CO codes/statements; `course_outcome`/`outcome_code` and
+  alignment cells keep the exact CO statement/code; milestone CO-code lists are
+  alignment-only. One shared rule fragment is used by fresh/revision generation and by
+  the bounded operation planner/value prompts. No post-processing sanitizer was needed.
+- Gates: new prompt tests **6/6**; focused backend suites **112/114** (the 2 citation
+  fixture failures reproduce on clean parent `main`); extra generation suites **66/68**
+  (same 2 pre-existing); eslint on changed files exit 0. No full suite.
+- Live (fresh clean-baseline clones, no applies): L1 IT 101 full/auto
+  `dfcc4a0c63fc16629973e129` / `prop_a5724afcf04e86352fc7b61b`, L2 IT 101 segment
+  `9d227e39cdd1e769b3e7e2c8` / `prop_3debd23569f6499b21eb3a33`, L3 ITA 315
+  `d7731514424beebac82bd4a6` / `prop_5253e6a7965de7288a74bfaa`, L4 IT 4113
+  `de4e4521cd54a38d3b649883` / `prop_20aa10672b6a3aab6b9694e4`, L5 IT 4113 full
+  `9e99541449d57d6de496d019` / `prop_fba4e9af768399171f552f8d`: all `done`,
+  **0/59 DLO rows** with a CO code or verbatim CO statement; CO sections still
+  populated. L6 verified inside L1/L5 proposals: genuine alignment table keeps CO
+  codes and verbatim statements. Details and samples in
+  `test-records/co-in-learning-plan/fix/RECORD.md`.
+- Deploy: code commit `8ee3e8d2` rebased onto parent local `main` tip `9fbd41db`;
+  parent main FF'd and pushed without force to `Agaseeyyy/main` +
+  `Agaseeyyy/feature/user-book-selection`. All four visible refs converge on
+  `8ee3e8d2`; VPS via CI/CD. One health check (backend healthz 200, frontend 200).
+  No `ai_config`, no migration, no draft change.
+- Rollback: `git revert 8ee3e8d2`; record/handoff commits may stay.
