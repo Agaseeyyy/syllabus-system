@@ -1122,3 +1122,46 @@ leaves all five refs converged there.
   `c55d1831`, VPS tracked tree clean, pm2 `syllabus-system` id 3 ONLINE,
   healthz 200, frontend 200. Rollback: `git revert c55d1831`; docs-only
   evidence commits may stay.
+
+## §89 — SDG-only topic changes no longer look like text rewrites (2026-11-23)
+
+- Exact cause: `AiFieldDiff` treated any difference in `comparableAiFieldContent` as a
+  content rewrite and rendered the destructive `line-through` `Current` block. For the
+  user's SDG run the backend `suggestion` is `resolvedTopicContents`, i.e. the candidate
+  learning-plan rows after `resolveTopicSdgs` appended the
+  `<p data-sdg-focus="true"><strong>SDG Focus:</strong><br>…</p>` footer. The proposal's
+  `changes.values[].value.text` is the unchanged cell text and `sdgIds` is private
+  metadata, so the ONLY visible per-cell change was the added footer. The renderer could
+  not tell "footer added" from "topic reworded" and struck through identical text.
+- Fix (presentation-only, single code commit
+  `c68287744e09ab5b347b1af3371774753ba6b856`): `AiFieldDiff` detects SDG-only changes via
+  `removeMarkedSdgAnnotation` + core equality + a differing `data-sdg-focus` footer, then
+  renders a neutral `Topic text unchanged` block and a success-tone `SDG focus added` /
+  `SDG focus updated` block containing only the extracted footer. Added
+  `extractMarkedSdgFooter` (parse5, shared `hasMarkedSdgAnnotation`); `DiffRowBlock` gained
+  `tone="neutral"` and an optional label. General Current/Suggested, reword+footer,
+  formatting and non-SDG diffs are unchanged; the apply value is never stripped.
+- Gates: `tsc --noEmit` exit 0; full vitest **1 failed / 292 passed (293)** vs the
+  pre-change **1 failed / 287 passed (288)** — same pre-existing
+  `topic-sdgs.test.tsx` failure, zero new failures, +5 passing; focused
+  `ai-field-diff` + `ai-operation-review` + `ai-copilot-coverage` 27/27; eslint on both
+  changed files exit 0.
+- Live proof (read-only; draft `cmwryejfv000190sew6arcwh3`, V. LEARNING PLAN, SAM review):
+  before screenshot showed red struck-through unchanged topic + `SDG Focus` in green;
+  after screenshot showed neutral `TOPIC TEXT UNCHANGED`, green `SDG FOCUS ADDED` with only
+  the footer, no `.line-through` element, and `Accept edit`/`Reject edit` plus
+  `Accept section`/`Reject section` still present. Nothing was accepted/rejected/applied
+  or saved. `:3000` serves the parent main checkout, so captures used an isolated `:3001`
+  dev server from this checkout. The real proposal `prop_b842aa7077e018278a6ec674` expired
+  mid-verification; the after capture used a client-side-only canned proposal with the real
+  texts/row IDs and a temporary preview-footer injection. All temporary local patches were
+  reverted before commit; no server/DB/proposal/draft write. Evidence:
+  `test-records/sdg-review-diff/REPORT.md` with before/after screenshots.
+- Deploy: parent local `main` fast-forwarded before push; no force push, no `ai_config`,
+  no migration. Automatic CI/CD deploys on the `main` push. All five refs (feature
+  worktree, parent local `main`, `Agaseeyyy/main`,
+  `Agaseeyyy/feature/user-book-selection`, VPS HEAD) converge on the final docs/evidence
+  commit after its automatic deploy. Verbatim checks in
+  `test-records/sdg-review-diff/DEPLOY-VERIFY.md`.
+- Rollback: `git revert c68287744e09ab5b347b1af3371774753ba6b856`; the docs/evidence
+  commit may stay.
