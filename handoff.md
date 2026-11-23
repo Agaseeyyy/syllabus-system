@@ -1165,3 +1165,13 @@ leaves all five refs converged there.
   `test-records/sdg-review-diff/DEPLOY-VERIFY.md`.
 - Rollback: `git revert c68287744e09ab5b347b1af3371774753ba6b856`; the docs/evidence
   commit may stay.
+
+## §90 — SDG-only review cell unified with the normal field display (2026-11-23)
+
+- User feedback: "why the diff for this sdg is different from the others unify the design approach also no need for unchange or something like that, it just add extra UI layer when u can just display it normally". The §89 special two-block presentation (`Topic text unchanged` neutral block + `SDG focus added` green block) was itself the extra UI layer.
+- Fix (presentation-only, one revertible code commit `68e87edc`): for an SDG-only change (core topic equal after `removeMarkedSdgAnnotation`, suggested carries `data-sdg-focus`), `AiFieldDiff` now renders the full suggested value through `FieldText` as one normal field, with the existing Accept field / Reject field controls and the existing reviewed accept/reject display (accepted → suggested, rejected → current). No `Current`/`Suggested`, no special labels, no line-through, no extra wrapper blocks. Applies to every SDG-only cell, not just the first row. Genuine reword + SDG, formatting, insertions and non-SDG diffs keep the standard Current/Suggested diff exactly as before.
+- Cleanup: removed `extractMarkedSdgFooter` (and its parse5 import), `DiffRowBlock` `tone="neutral"` and the `label` override. No backend, proposal-data, apply-value, `ai_config` or migration change.
+- Gates (focused only, per the user's new policy): `npx vitest run test/ai-field-diff.test.tsx test/ai-operation-review.test.tsx` → **2 files / 24 tests passed**; `npx tsc --noEmit` exit 0; eslint on both changed files exit 0. Full vitest suite, browser matrix, VPS/SSH re-verification: not run.
+- Browser evidence: not captured — no fresh unexpired proposal was available, and the draft `:3000` serves the parent `main` checkout; generating one would be a write action. Component tests are sufficient per policy.
+- Deploy: frontend-only fast-forward push of `68e87edc` plus this docs/evidence commit; automatic CI/CD. All five refs (feature worktree, parent local `main`, `Agaseeyyy/main`, `Agaseeyyy/feature/user-book-selection`, VPS HEAD via CI status) converge; no force push, no `ai_config`, no migration. Verbatim checks in `test-records/sdg-review-diff/unify/DEPLOY-VERIFY.md`. One health check only: `/api/v1/book-lookup/healthz` 200 + frontend 200.
+- Rollback: `git revert 68e87edc`; docs/evidence commits may stay.
