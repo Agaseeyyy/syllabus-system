@@ -34,6 +34,17 @@ function visibleText(value) {
     .trim();
 }
 
+// Whitespace-insensitive view of visible text: drops every whitespace run so a
+// missing/extra space at an HTML block boundary is seen as the same text. Only
+// whitespace is ignored — a genuine reword, insertion or deletion changes a
+// non-whitespace character and still compares unequal. Used as a fallback to
+// the verbatim equivalence check so a value model that echoes the topic but
+// drops a `</p>` boundary space is treated as "unchanged" and never triggers a
+// whole-cell rewrite (SDG-only edits).
+function normalizedVisibleText(value) {
+  return visibleText(value).replace(/\s+/g, "");
+}
+
 // Swap the cell's text while keeping every wrapper (p style, span style,
 // strong/em, ...) in place. The first text run absorbs the replacement; the
 // others are emptied. render() reads _replacement for text nodes, while value
@@ -165,7 +176,15 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
     && (!preserveInlineFormatting || ["ul", "ol"].includes(node.nodeName))) {
     // A re-emitted cell with the same visible text is not an edit. Skipping it
     // avoids flattening DOCX inline markup into a cosmetic "topic changed" diff.
-    if (preserveFormatting && visibleText(render(node)) === visibleText(replacement)) return;
+    // Verbatim fast path first; the normalized fallback only treats a
+    // whitespace-only echo (e.g. a dropped `</p>` boundary space) as equivalent,
+    // and is gated off when marks must be anchored to the exact replacement text.
+    if (preserveFormatting) {
+      const currentVisible = visibleText(render(node));
+      const proposedVisible = visibleText(replacement);
+      if (currentVisible === proposedVisible) return;
+      if (!hasMarks && normalizedVisibleText(currentVisible) === normalizedVisibleText(proposedVisible)) return;
+    }
     const hasBlocks = node.childNodes?.some(child => ["p", "div", "ul", "ol", "table"].includes(child.nodeName));
     const paragraphs = replacement.split(/\n\s*\n/u);
     if (["ul", "ol"].includes(node.nodeName)) {
@@ -246,4 +265,4 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
   }
 }
 
-module.exports = { applyTextOperation, setChildren, visibleText, ReplacementTextSchema };
+module.exports = { applyTextOperation, setChildren, visibleText, normalizedVisibleText, ReplacementTextSchema };
