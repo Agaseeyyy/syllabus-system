@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { writeFileSync } from "node:fs";
+
+import { computeCopilotWarnings } from "@/modules/syllabus/utils/copilot-warnings";
+import type { SyllabusContents, TemplateStructure } from "@/shared/types/syllabus";
+import unmapped from "../../test-records/topic-sdg-warning/clone-v4-unmapped.json";
+import mapped from "../../test-records/topic-sdg-warning/clone-final.json";
+
+const replay = (draft: typeof unmapped) =>
+  computeCopilotWarnings({
+    contents: draft.contents as unknown as SyllabusContents,
+    structure: draft.template.structure as unknown as TemplateStructure,
+    termWeeks: 19,
+  });
+
+describe("CARE follow-up live-state replay", () => {
+  it("State A: unmapped clone reports 8 topics, not 10", () => {
+    const warnings = replay(unmapped);
+    const sdg = warnings.find((warning) => warning.id === "topic_sdgs");
+    writeFileSync("/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/test-records/topic-sdg-warning/care-followup/state-a-computed.json", JSON.stringify(warnings, null, 2));
+    expect(sdg?.title).toBe("No topic SDGs mapped");
+    expect(sdg?.detail).toBe("8 topics across 1 section have no SDG mapped.");
+  });
+
+  it("State B: mapped clone (8 mapped, 2 CARE empty) shows no topic_sdgs card", () => {
+    const warnings = replay(mapped);
+    writeFileSync("/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/test-records/topic-sdg-warning/care-followup/state-b-computed.json", JSON.stringify(warnings, null, 2));
+    expect(warnings.some((warning) => warning.id === "topic_sdgs")).toBe(false);
+  });
+});

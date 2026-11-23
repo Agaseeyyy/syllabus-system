@@ -1,0 +1,9 @@
+
+ RUN  v5.0.2 /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  10:30:42
+   Duration  3.79s (environment 74%, transform 13%, import 10%, tests 1%, worker 1%, setup 1%)
+

@@ -1090,3 +1090,35 @@ leaves all five refs converged there.
   records/handoff commit is a final docs-only fast-forward; its automatic
   deploy leaves all five refs converged there.
 - Rollback: revert the single code commit; docs-only evidence commits may stay.
+
+### §88 addendum — CARE-week text rows (2026-11-23)
+
+- Follow-up code commit `c55d1831b696f6796cec3c9a2e9b12b43a29577a`:
+  `isCareWeekText(value)` exported from `schedule-coverage.ts` reuses the
+  existing `CARE_PATTERN` (`/\bcare\s*week\b/i`) + `plainText`; `topicSdgStats`
+  now also skips a topic row whose topic text matches that marker, in addition
+  to `row_type === "care_week"`. No copy/action/order/id, backend, pipeline,
+  planner, `ai_config` or migration change.
+- Why: the real clone's two CARE rows have no `row_type` and carry
+  `<p><strong>CARE WEEK</strong></p>` in `content_area` (weeks 10 / 19). They
+  keep `_sdgIds="[]"`, so after mapping the card never cleared. Generic rule:
+  any topic cell declaring `CARE WEEK` is non-instructional; mentioning "care"
+  or "week" separately does not qualify (`CARE WEEK Academic consultation` is
+  skipped by design).
+- Gates: `tsc --noEmit` exit 0; full vitest 1 failed / 287 passed (288) vs the
+  pre-change 1 failed / 282 passed (283) — same single pre-existing
+  `topic-sdgs.test.tsx` failure, zero new failures, +5 passing; focused
+  `copilot-warnings.test.ts` 17/17; eslint on 3 changed files exit 0.
+- State replay on the real clone JSON (no browser proof; `:3000` serves parent
+  main and no session cookies were available): unmapped clone →
+  `No topic SDGs mapped` / `8 topics across 1 section have no SDG mapped.`
+  (**8, not 10**); previously mapped clone (8 mapped, 2 CARE empty) → no
+  `topic_sdgs` warning (card gone, not `2 of 10 ...`). Evidence:
+  `test-records/topic-sdg-warning/care-followup/REPORT.md`.
+- Deploy: parent local `main` fast-forwarded before push; pushes
+  `739ebbdd..c55d1831` to both `main` and `feature/user-book-selection`;
+  all five refs (feature worktree, parent local `main`, `Agaseeyyy/main`,
+  `Agaseeyyy/feature/user-book-selection`, VPS HEAD branch `main`) equal
+  `c55d1831`, VPS tracked tree clean, pm2 `syllabus-system` id 3 ONLINE,
+  healthz 200, frontend 200. Rollback: `git revert c55d1831`; docs-only
+  evidence commits may stay.

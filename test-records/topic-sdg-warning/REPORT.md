@@ -145,7 +145,18 @@ Scripts and raw evidence are in this directory: `v1-panel.png`,
 `clone-final.json`, `restore-result.json`, plus the probe/verify scripts.
 Session cookie files are deliberately not committed.
 
+## §88 follow-up — CARE-week text rows
+
+V3 above was correct for the original rule but left the two CARE-week **text**
+rows (no `row_type`) counted as topics, so the card became a permanent false
+positive after mapping. Follow-up code commit `c55d1831` reuses the existing
+`CARE_PATTERN` via a new `isCareWeekText` helper and skips those rows. On the
+same clone the unmapped card now reads **8 topics** (not 10), and the mapped
+state shows **no card**. Full diff, gates, replay evidence and rollback:
+`care-followup/REPORT.md`.
+
 ## Rollback
 
 Revert the single code commit; no data migration or backend state to undo.
-The handoff/deploy evidence commits are docs-only.
+The handoff/deploy evidence commits are docs-only. For the follow-up, revert
+`c55d1831` instead (see `care-followup/REPORT.md`).
