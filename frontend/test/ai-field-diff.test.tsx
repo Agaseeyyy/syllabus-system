@@ -10,14 +10,16 @@ const footer = (labels: string) =>
   `<p data-sdg-focus="true"><strong>SDG Focus:</strong><br>${labels}</p>`;
 
 function assertSdgOnlyDiff(expectedFooter: RegExp) {
-  expect(screen.getByText("Current")).toBeTruthy();
-  expect(screen.getByText("Suggested")).toBeTruthy();
+  expect(screen.queryByText("Current")).toBeNull();
+  expect(screen.queryByText("Suggested")).toBeNull();
   expect(screen.queryByText("Topic text unchanged")).toBeNull();
   expect(screen.queryByText("SDG focus added")).toBeNull();
   expect(screen.queryByText("SDG focus updated")).toBeNull();
   expect(document.querySelector(".line-through")).toBeNull();
-  expect(document.querySelector("[data-sdg-focus]")).toBeTruthy();
-  expect(screen.getAllByText(/Analyze scheduling algorithms/).length).toBeGreaterThan(0);
+  const wrapper = document.querySelector('[data-sdg-only-diff="true"]');
+  expect(wrapper).toBeTruthy();
+  expect(wrapper!.querySelector("[data-sdg-focus]")).toBeTruthy();
+  expect(screen.getAllByText(/Analyze scheduling algorithms/)).toHaveLength(1);
   expect(screen.getByText(expectedFooter)).toBeTruthy();
 }
 
@@ -53,7 +55,7 @@ describe("AI field content review", () => {
   });
 
   describe("SDG-only review diffs", () => {
-    it("renders an added SDG footer as a normal Current/Suggested diff without striking through unchanged text", () => {
+    it("renders an added SDG footer as one normal cell with only the footer marked", () => {
       render(<AiFieldDiff current={TOPIC} suggested={TOPIC + footer("(3) Good Health and Well-being")}
         onAccept={() => {}} onReject={() => {}} />);
       assertSdgOnlyDiff(/Good Health and Well-being/);
@@ -74,12 +76,13 @@ describe("AI field content review", () => {
             onAccept={() => {}} onReject={() => {}} />
         ))}
       </div>);
-      expect(screen.getAllByText("Current")).toHaveLength(3);
-      expect(screen.getAllByText("Suggested")).toHaveLength(3);
+      expect(screen.queryByText("Current")).toBeNull();
+      expect(screen.queryByText("Suggested")).toBeNull();
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
       expect(screen.queryByText("SDG focus added")).toBeNull();
       expect(screen.queryByText("SDG focus updated")).toBeNull();
       expect(document.querySelector(".line-through")).toBeNull();
+      expect(document.querySelectorAll('[data-sdg-only-diff="true"]')).toHaveLength(3);
       expect(document.querySelectorAll("[data-sdg-focus]")).toHaveLength(3);
       labels.forEach(label => expect(screen.getByText(label)).toBeTruthy());
       expect(screen.getAllByRole("button", { name: "Accept field" })).toHaveLength(3);
@@ -93,10 +96,11 @@ describe("AI field content review", () => {
       expect(screen.getByText("Suggested")).toBeTruthy();
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
       expect(screen.queryByText("SDG focus added")).toBeNull();
+      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
       expect(document.querySelector(".line-through")).toBeTruthy();
     });
 
-    it("renders a changed footer with the same neutral current and success suggested blocks", () => {
+    it("renders a changed footer as the same one-cell marked display", () => {
       render(<AiFieldDiff current={TOPIC + footer("(3) Good Health and Well-being")}
         suggested={TOPIC + footer("(4) Quality Education")}
         onAccept={() => {}} onReject={() => {}} />);
@@ -111,6 +115,7 @@ describe("AI field content review", () => {
       expect(screen.queryByText("Suggested")).toBeNull();
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
       expect(screen.queryByText("SDG focus added")).toBeNull();
+      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
       expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
       expect(screen.getByText(/Analyze scheduling algorithms/)).toBeTruthy();
     });
@@ -140,6 +145,7 @@ describe("AI field content review", () => {
       expect(screen.getByText("Current")).toBeTruthy();
       expect(screen.getByText("Suggested")).toBeTruthy();
       expect(screen.queryByText("Topic text unchanged")).toBeNull();
+      expect(document.querySelector('[data-sdg-only-diff="true"]')).toBeNull();
       expect(document.querySelector(".line-through")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Accept field" })).toBeTruthy();
     });
