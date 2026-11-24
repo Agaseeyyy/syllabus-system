@@ -1173,9 +1173,14 @@ async function planSectionReferenceCitations(result, structure, { course = null,
     // output stays byte-identical.
     const hasWeekGap = Boolean(outcome.summary?.weekGapDiscovery);
     const hasRelaxed = Boolean(outcome.summary?.relaxedSecondPass);
-    const citationDiagnostics = hasWeekGap || hasRelaxed ? {
+    const hasAssume = Boolean(outcome.summary?.assumeContext);
+    const citationDiagnostics = hasWeekGap || hasRelaxed || hasAssume ? {
       ...(hasWeekGap ? { weekGapDiscovery: outcome.summary.weekGapDiscovery } : {}),
       ...(hasRelaxed ? { relaxedSecondPass: outcome.summary.relaxedSecondPass } : {}),
+      // §115 — durable, honest audit of every env-gated term-claim acceptance.
+      // Row mappings stay zod-strict (shared/ untouched); the markings ride on
+      // the existing proposal-diagnostics channel, not on the saved cell.
+      ...(hasAssume ? { assumeContext: outcome.summary.assumeContext } : {}),
       searchStats: outcome.summary.searchStats,
     } : null;
     if (citationDiagnostics) for (const row of working[loop.name]) row.citationDiagnostics = citationDiagnostics;
