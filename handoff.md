@@ -1606,8 +1606,9 @@ leaves all five refs converged there.
 - **Deploy:** feature branch and `Agaseeyyy/main` fast-forwarded from `8c973cf0` to the docs tip after fetch (clean FF, no force); parent checkout `main` merged (regular merge, user commits preserved); backend `:5000` not restarted (frontend-only); one health check `/api/v1/book-lookup/healthz` → HTTP 200; CI/CD deploys main.
 - **Rollback:** `git revert a1c02d07` restores the import, derivations, render and both deleted files. Docs commits may stay. Caveat: the sheet is now unreachable; unmapped excerpts remain in `_importMeta` for any future recovery path.
 
-## §109 — Redundant in-cell "Content Area" label removed from Learning Plan editor grid (2026-11-25)
+## §110 — Redundant in-cell "Content Area" label removed from Learning Plan editor grid (2026-11-25)
 
+- §108 and §109 were both taken by concurrent work before this entry; §110 is the next free number.
 - One revertible code+tests commit **`0b4976c6`** on `fix/empty-warning-all-sections`, based on the converged line `f1078bf5` (feature worktree and parent checkout both verified; initial `git fetch Agaseeyyy` = `f1078bf5`). Concurrent `82707be4`/`8c973cf0` (§108) and `a1c02d07` landed mid-task; none touched this task's four files, and the code commit was made on the latest fetched/integrated tip. Full record: `test-records/grid-label-fix/REPORT.md`.
 - Screenshot disambiguation: draft **editor loop grid** (Learning Plan), not AI review grid — the in-cell card carries the Topic SDGs picker, which only `TopicSdgField` renders. Redundancy = per-row in-cell card heading "Content Area" above the value, duplicating the grid's "Content Area" column header.
 - **FIX (display-only):** `ClickToEditField` gains an opt-in `hideFieldLabel`; the header block (label + divider) is skipped when the label is hidden and there is no other header content. `TopicSdgField` forwards the flag, and `paginated-loop-grid.tsx:138` passes it **only** at the Learning Plan grid's topic-content cell. Column header, value, "Topic SDGs" footer, stepper/fields-view labels and all other sections/columns untouched. No data/schema/template/`ai_config`/migration change.
