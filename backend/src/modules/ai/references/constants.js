@@ -40,7 +40,17 @@ const TOPIC_DESCRIPTION_LIMIT = 10;
 const TOPIC_SEARCH_CONCURRENCY = 4;
 const TOPIC_MATCH_MIN_SIMILARITY = 0.3;
 
+// §117 — judge-time oracle evidence basis names. They are data labels only:
+// the planner's BASIS_RANK, admissibleEvidence and the §112 judge are unchanged.
+const ORACLE_BASIS = Object.freeze({
+  ZENODO_TOC: "oracle_oa_toc",
+  OL_SNIPPET: "oracle_ocr_snippet",
+  GOOGLE_SNIPPET: "oracle_google_snippet",
+  PUBLISHER_TOC: "oracle_publisher_toc",
+});
+
 module.exports = {
+  ORACLE_BASIS,
   KOHA_TAG,
   CATALOG_SOURCE_TAGS,
   KOHA_MIN_CITES,
