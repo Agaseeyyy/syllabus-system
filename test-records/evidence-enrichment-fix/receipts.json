@@ -1,0 +1,967 @@
+{
+  "generatedAt": "2026-11-24T20:58:07.720Z",
+  "runs": {
+    "K1": {
+      "cloneId": "ee_k1_web3_20261125",
+      "jobId": "09dd460adf20f763d5f5c5ab",
+      "proposalId": "prop_acd77e5e6ff2e6c5d4bad20f",
+      "status": "done",
+      "reasonCode": null,
+      "instruction": "Fill every empty cell in Course Outcomes and Learning Plan without changing existing content.",
+      "includeKeys": [
+        "course_outcomes",
+        "learning_plan"
+      ],
+      "planLine": "Component-level citation planning: 7 complete, 0 partial, 0 without support, 3 uncovered component(s). Searches: 4 campus, 3 backup; 92 evidence pair(s). Assessment calls: 24/32; elapsed 59s/240s.",
+      "terminalEvents": [
+        {
+          "at": "2026-11-24T20:53:50.583Z",
+          "type": "done",
+          "message": "Draft completed."
+        }
+      ],
+      "judgeEvents": [
+        {
+          "type": "citation_reuse",
+          "message": "Tried 8 retained and 7 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+        },
+        {
+          "type": "citation_reuse",
+          "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 44503ms; 0 timeout(s). No prompt, policy or grading rule changed."
+        },
+        {
+          "type": "citation_reuse",
+          "message": "Adaptive relaxed second pass (§113): 4 still-empty week(s) given one deeper/lower-floor discovery, 20 additional judgeable candidate(s) replayed through the same reviewer in 13699ms. No judge criterion, cap or verdict class changed."
+        },
+        {
+          "type": "citation_plan",
+          "message": "Component-level citation planning: 7 complete, 0 partial, 0 without support, 3 uncovered component(s). Searches: 4 campus, 3 backup; 92 evidence pair(s). Assessment calls: 24/32; elapsed 59s/240s."
+        }
+      ],
+      "sourceUnchanged": true,
+      "rows": [
+        {
+          "rowIndex": 0,
+          "week": "Week 1",
+          "refsBefore": "",
+          "refsAfter": "Stanley, Todd. 2022. A teacher's toolbox for gifted education. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30625.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "A teacher's toolbox for gifted education"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent pro"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1l0h5602jkf18k1x7tm0zd",
+              "evidenceId": "m_c_cmu1l0h5602jkf18k1x7tm0zd_0_d_cmu1l0h5602jkf18k1x7tm0zd_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Pre-assessment -- Performance assessments -- STEM design challenges"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent projects -- Pre-assessment -- Performance assessments -- STEM design challenges -- Creative thinking -- Depth and complexity -- Student choice/choice boards -- Stu",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 1,
+          "week": "Week 2 – 3",
+          "refsBefore": "",
+          "refsAfter": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "text": "6.2 Understanding NPM & Packages"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtyr3mfv01bx0g8kat1zmoo7",
+              "evidenceId": "c_cmtyr3mfv01bx0g8kat1zmoo7_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "6.2 Understanding NPM & Packages"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "6.2 Understanding NPM & Packages",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 2,
+          "week": "Week 4",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": "unavailable",
+          "reason": null,
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+              "status": "unavailable",
+              "reason": "shortlist_truncated"
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": "unsupported",
+          "rowStatus": "unavailable",
+          "anchoredQuote": null,
+          "uncoveredSubtopics": [
+            "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics"
+          ]
+        },
+        {
+          "rowIndex": 3,
+          "week": "Week 5 – 6",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": "unavailable",
+          "reason": null,
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Advanced Routing & Middleware; Route parameters and query strings; Middleware concepts; Built-in and custom middleware; Error handling middleware",
+              "status": "unavailable",
+              "reason": "shortlist_truncated"
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": "unsupported",
+          "rowStatus": "unavailable",
+          "anchoredQuote": null,
+          "uncoveredSubtopics": [
+            "Advanced Routing & Middleware; Route parameters and query strings; Middleware concepts; Built-in and custom middleware; Error handling middleware"
+          ]
+        },
+        {
+          "rowIndex": 4,
+          "week": "Week 7 – 8",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": "unavailable",
+          "reason": null,
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Introduction to EJS Templating; What is EJS; EJS syntax (<%= %>, <% %>); Passing data to views; Layouts and partials",
+              "status": "unavailable",
+              "reason": "shortlist_truncated"
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": "unsupported",
+          "rowStatus": "unavailable",
+          "anchoredQuote": null,
+          "uncoveredSubtopics": [
+            "Introduction to EJS Templating; What is EJS; EJS syntax (<%= %>, <% %>); Passing data to views; Layouts and partials"
+          ]
+        },
+        {
+          "rowIndex": 5,
+          "week": "Week 9",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": null,
+          "reason": null,
+          "gaps": [],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": null,
+          "rowStatus": null,
+          "anchoredQuote": null,
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 6,
+          "week": "Week 10 - 11",
+          "refsBefore": "",
+          "refsAfter": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.\n\nDeinum, Martin. 2021. Pro spring MVC with WebFlux. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29293.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "React application architecture for production",
+            "Pro spring MVC with WebFlux"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:1600",
+              "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implemen"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Setting up a local development environment -- Spring framework fundamentals -- Web application architecture -- Spring MVC architecture -- implementing controller -- implementing controllers advanced -- Rest and ajax -- Resolving and impleme"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1j145x01939g8kh8ly6jfx",
+              "evidenceId": "m_c_cmu1j145x01939g8kh8ly6jfx_0_d_cmu1j145x01939g8kh8ly6jfx_1600",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Setup and project structure overview"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m33v9059lf18kcjpmj2ob",
+              "evidenceId": "m_c_cmu1m33v9059lf18kcjpmj2ob_0_d_cmu1m33v9059lf18kcjpmj2ob_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Spring MVC architecture -- implementing controller"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentication and global notifications -- Testing -- Configuring CI/CD for testing and deployment -- Going beyond. Use a good project structure that ",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 7,
+          "week": "Week 12",
+          "refsBefore": "",
+          "refsAfter": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "React application architecture for production"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implemen"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1j145x01939g8kh8ly6jfx",
+              "evidenceId": "m_c_cmu1j145x01939g8kh8ly6jfx_0_d_cmu1j145x01939g8kh8ly6jfx_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentication and global notifications -- Testing -- Configuring CI/CD for testing and deployment -- Going beyond. \" A hands-on guide to help you dev",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 8,
+          "week": "Week 13 – 14",
+          "refsBefore": "",
+          "refsAfter": "Powers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.\n\nYadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "PHP 8 solutions",
+            "PHP & MySQL",
+            "Fundamentals of web technology"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files --"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaScript -- Introduction to XML -- Introduction to PHP -- PHP with MySQL -- Introduction to web to Phyton. \"Provides students and web developers with an u"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading fil"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrwr005lcz8kyyxcgti4",
+              "evidenceId": "m_c_cmtsgcrwr005lcz8kyyxcgti4_0_d_cmtsgcrwr005lcz8kyyxcgti4_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Section C. Database driven websites -- Structured query language -- Get & show data from a database"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcs9g008lcz8kyksga4lj",
+              "evidenceId": "m_c_cmtsgcs9g008lcz8kyksga4lj_0_d_cmtsgcs9g008lcz8kyksga4lj_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Introduction to PHP -- PHP with MySQL"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrmo003icz8kx7xau6ak",
+              "evidenceId": "m_c_cmtsgcrmo003icz8kx7xau6ak_0_d_cmtsgcrmo003icz8kx7xau6ak_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Getting started with a database -- Connecting to a database with PHP and SQL"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Cookies & sessions -- Error handling -- Section C. Database driven websites -- Structured query language -- Get & show data from a database --",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 9,
+          "week": "Week 15 – 16",
+          "refsBefore": "",
+          "refsAfter": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nPowers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "The MySQL workshop",
+            "PHP 8 solutions",
+            "PHP & MySQL"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files --"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading fil"
+            },
+            {
+              "basis": "catalog_title",
+              "locator": "title+tableOfContents[0]",
+              "text": "The MySQL workshop: a practical guide to working with data and managing databases with MySQL Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrwr005lcz8kyyxcgti4",
+              "evidenceId": "m_c_cmtsgcrwr005lcz8kyyxcgti4_0_d_cmtsgcrwr005lcz8kyyxcgti4_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Section C. Database driven websites -- Structured query language -- Get & show data from a database -- Updating data in a database"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrmo003icz8kx7xau6ak",
+              "evidenceId": "m_c_cmtsgcrmo003icz8kx7xau6ak_0_d_cmtsgcrmo003icz8kx7xau6ak_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Connecting to a database with PHP and SQL -- Creating a dynamic photo gallery -- Managing content"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrk4002ycz8ksfs3bl4s",
+              "evidenceId": "m_t_cmtsgcrk4002ycz8ksfs3bl4s_c_cmtsgcrk4002ycz8ksfs3bl4s_0",
+              "basis": "catalog_title",
+              "method": "semantic_judgment",
+              "quote": "Run SQL queries to create, retrieve, and manipulate data"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Cookies & sessions -- Error handling -- Section C. Database driven websites -- Structured query language -- Get & show data from a database --",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 10,
+          "week": "Weeks 17 – 18",
+          "refsBefore": "",
+          "refsAfter": "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543.\n\nHaber, Cristine S. 2023. Metasys 4.0. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29280.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "Database systems",
+            "Metasys 4.0"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_title",
+              "locator": "title+tableOfContents[0]",
+              "text": "Database systems: design and management Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Contents: Introduction -- Concepts and elements -- Data models -- Databas"
+            },
+            {
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "text": "Tabulation is a methodical process including systematic recording, tallying, computation of scores, and organization of data in a structured format. Further, three different versions of the METaSys have been created. The study of Raymon V. "
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+              "evidenceId": "m_t_cmu1m26pk0585f18kmerkqwr3_c_cmu1m26pk0585f18kmerkqwr3_0",
+              "basis": "catalog_title",
+              "method": "semantic_judgment",
+              "quote": "equips you with a solid foundation in database design and implementation"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m3jsx05a9f18k0kfty7uv",
+              "evidenceId": "d_cmu1m3jsx05a9f18k0kfty7uv_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "serves as a basis for the system design and database improvement"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Database systems: design and management Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Contents: Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Description: \"Database skills are among the most in-demand IT skills. With its practical, access",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 11,
+          "week": "Week 19",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": null,
+          "reason": null,
+          "gaps": [],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": null,
+          "rowStatus": null,
+          "anchoredQuote": null,
+          "uncoveredSubtopics": []
+        }
+      ]
+    },
+    "K2": {
+      "cloneId": "ee_k2_web3_20261125",
+      "jobId": "22c5edbb107e229d7df7705a",
+      "proposalId": "prop_cd81ac68d765e01ec6f22688",
+      "status": "done",
+      "reasonCode": null,
+      "instruction": "Fill every empty cell in Course Outcomes and Learning Plan without changing existing content.",
+      "includeKeys": [
+        "course_outcomes",
+        "learning_plan"
+      ],
+      "planLine": "Component-level citation planning: 8 complete, 0 partial, 0 without support, 2 uncovered component(s). Searches: 3 campus, 2 backup; 81 evidence pair(s). Assessment calls: 23/32; elapsed 55s/240s.",
+      "terminalEvents": [
+        {
+          "at": "2026-11-24T20:56:42.508Z",
+          "type": "done",
+          "message": "Draft completed."
+        }
+      ],
+      "judgeEvents": [
+        {
+          "type": "citation_reuse",
+          "message": "Tried 6 retained and 5 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+        },
+        {
+          "type": "citation_reuse",
+          "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 46890ms; 0 timeout(s). No prompt, policy or grading rule changed."
+        },
+        {
+          "type": "citation_reuse",
+          "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 10707ms. No judge criterion, cap or verdict class changed."
+        },
+        {
+          "type": "citation_plan",
+          "message": "Component-level citation planning: 8 complete, 0 partial, 0 without support, 2 uncovered component(s). Searches: 3 campus, 2 backup; 81 evidence pair(s). Assessment calls: 23/32; elapsed 55s/240s."
+        }
+      ],
+      "sourceUnchanged": true,
+      "rows": [
+        {
+          "rowIndex": 0,
+          "week": "Week 1",
+          "refsBefore": "",
+          "refsAfter": "Stanley, Todd. 2022. A teacher's toolbox for gifted education. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30625.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "A teacher's toolbox for gifted education"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent pro"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1l0h5602jkf18k1x7tm0zd",
+              "evidenceId": "m_c_cmu1l0h5602jkf18k1x7tm0zd_0_d_cmu1l0h5602jkf18k1x7tm0zd_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Pre-assessment -- Performance assessments -- STEM design challenges"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent projects -- Pre-assessment -- Performance assessments -- STEM design challenges -- Creative thinking -- Depth and complexity -- Student choice/choice boards -- Stu",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 1,
+          "week": "Week 2 – 3",
+          "refsBefore": "",
+          "refsAfter": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "text": "6.2 Understanding NPM & Packages"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtyr3mfv01bx0g8kat1zmoo7",
+              "evidenceId": "c_cmtyr3mfv01bx0g8kat1zmoo7_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "6.2 Understanding NPM & Packages"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "6.2 Understanding NPM & Packages",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 2,
+          "week": "Week 4",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": "unavailable",
+          "reason": null,
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+              "status": "unavailable",
+              "reason": "shortlist_truncated"
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": "unsupported",
+          "rowStatus": "unavailable",
+          "anchoredQuote": null,
+          "uncoveredSubtopics": [
+            "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics"
+          ]
+        },
+        {
+          "rowIndex": 3,
+          "week": "Week 5 – 6",
+          "refsBefore": "",
+          "refsAfter": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044.\n\nMehdia Ajana El Khaddar. 2021. Middleware Architecture. IntechOpen eBooks. https://doi.org/10.5772/intechopen.92536.\n\nMarcus Handte et al. 2022. Adaptive Middleware for the Internet of Things. River Publishers eBooks. https://api.taylorfrancis.com/content/books/oa-mono/download?identifierName=doi&identifierValue=10.1201/9781003336952&type=webpdf.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "Pro react 16",
+            "Middleware Architecture",
+            "Adaptive Middleware for the Internet of Things"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Part I: Getting started with react -- Your first react application -- Understanding react -- HTML, JSX, and CSS primer -- Java script primer -- SportsStore: a real application -- SportsStore: rest and checkout -- SportsStore: administration"
+            },
+            {
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "text": "Middleware refers to the intermediate software layer that bridges the gap between the heterogeneous hardware platforms and the backend applications requirements. It allows providing common services and programming abstractions and hiding th"
+            },
+            {
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "text": "Over the past years, a considerable amount of effort has been devoted, both in industry and academia, towards the development of basic technology as well as innovative applications for the Internet of Things. Adaptive Middleware for the Int"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1iwuqe015g9g8kwnbzqjju",
+              "evidenceId": "m_c_cmu1iwuqe015g9g8kwnbzqjju_0_d_cmu1iwuqe015g9g8kwnbzqjju_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Using URL routing -- Advanced URL routing"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmuvx2xpv0ftspy8klwimex6c",
+              "evidenceId": "d_cmuvx2xpv0ftspy8klwimex6c_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "Middleware refers to the intermediate software layer that bridges the gap between the heterogeneous hardware platforms and the backend applications requirements."
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmuvx2xq30ftupy8k61w40ipy",
+              "evidenceId": "d_cmuvx2xq30ftupy8k61w40ipy_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "discusses abstractions and mechanisms at the middleware level that simplify the realization of services"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Part I: Getting started with react -- Your first react application -- Understanding react -- HTML, JSX, and CSS primer -- Java script primer -- SportsStore: a real application -- SportsStore: rest and checkout -- SportsStore: administration -- SportsStore: authentication and deployment -- Part II: Working with react -- Understanding react projects -- Components and props -- Stateful components -- ",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 4,
+          "week": "Week 7 – 8",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": "unavailable",
+          "reason": null,
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Introduction to EJS Templating; What is EJS; EJS syntax (<%= %>, <% %>); Passing data to views; Layouts and partials",
+              "status": "unavailable",
+              "reason": "shortlist_truncated"
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": "unsupported",
+          "rowStatus": "unavailable",
+          "anchoredQuote": null,
+          "uncoveredSubtopics": [
+            "Introduction to EJS Templating; What is EJS; EJS syntax (<%= %>, <% %>); Passing data to views; Layouts and partials"
+          ]
+        },
+        {
+          "rowIndex": 5,
+          "week": "Week 9",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": null,
+          "reason": null,
+          "gaps": [],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": null,
+          "rowStatus": null,
+          "anchoredQuote": null,
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 6,
+          "week": "Week 10 - 11",
+          "refsBefore": "",
+          "refsAfter": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.\n\nDeinum, Martin. 2021. Pro spring MVC with WebFlux. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29293.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "React application architecture for production",
+            "Pro spring MVC with WebFlux"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:1600",
+              "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implemen"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Setting up a local development environment -- Spring framework fundamentals -- Web application architecture -- Spring MVC architecture -- implementing controller -- implementing controllers advanced -- Rest and ajax -- Resolving and impleme"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1j145x01939g8kh8ly6jfx",
+              "evidenceId": "m_c_cmu1j145x01939g8kh8ly6jfx_0_d_cmu1j145x01939g8kh8ly6jfx_1600",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Setup and project structure overview"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m33v9059lf18kcjpmj2ob",
+              "evidenceId": "m_c_cmu1m33v9059lf18kcjpmj2ob_0_d_cmu1m33v9059lf18kcjpmj2ob_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Spring MVC architecture -- implementing controller"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentication and global notifications -- Testing -- Configuring CI/CD for testing and deployment -- Going beyond. Use a good project structure that ",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 7,
+          "week": "Week 12",
+          "refsBefore": "",
+          "refsAfter": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "React application architecture for production"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implemen"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1j145x01939g8kh8ly6jfx",
+              "evidenceId": "m_c_cmu1j145x01939g8kh8ly6jfx_0_d_cmu1j145x01939g8kh8ly6jfx_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentication and global notifications -- Testing -- Configuring CI/CD for testing and deployment -- Going beyond. \" A hands-on guide to help you dev",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 8,
+          "week": "Week 13 – 14",
+          "refsBefore": "",
+          "refsAfter": "Powers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.\n\nYadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "PHP 8 solutions",
+            "PHP & MySQL",
+            "Fundamentals of web technology"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files --"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaScript -- Introduction to XML -- Introduction to PHP -- PHP with MySQL -- Introduction to web to Phyton. \"Provides students and web developers with an u"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading fil"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrwr005lcz8kyyxcgti4",
+              "evidenceId": "m_c_cmtsgcrwr005lcz8kyyxcgti4_0_d_cmtsgcrwr005lcz8kyyxcgti4_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Section C. Database driven websites -- Structured query language -- Get & show data from a database"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcs9g008lcz8kyksga4lj",
+              "evidenceId": "m_c_cmtsgcs9g008lcz8kyksga4lj_0_d_cmtsgcs9g008lcz8kyksga4lj_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Introduction to PHP -- PHP with MySQL"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrmo003icz8kx7xau6ak",
+              "evidenceId": "m_c_cmtsgcrmo003icz8kx7xau6ak_0_d_cmtsgcrmo003icz8kx7xau6ak_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Getting started with a database -- Connecting to a database with PHP and SQL"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Cookies & sessions -- Error handling -- Section C. Database driven websites -- Structured query language -- Get & show data from a database --",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 9,
+          "week": "Week 15 – 16",
+          "refsBefore": "",
+          "refsAfter": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nPowers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "The MySQL workshop",
+            "PHP 8 solutions",
+            "PHP & MySQL"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files --"
+            },
+            {
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading fil"
+            },
+            {
+              "basis": "catalog_title",
+              "locator": "title+tableOfContents[0]",
+              "text": "The MySQL workshop: a practical guide to working with data and managing databases with MySQL Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrwr005lcz8kyyxcgti4",
+              "evidenceId": "m_c_cmtsgcrwr005lcz8kyyxcgti4_0_d_cmtsgcrwr005lcz8kyyxcgti4_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Structured query language -- Get & show data from a database -- Updating data in a database"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrmo003icz8kx7xau6ak",
+              "evidenceId": "m_c_cmtsgcrmo003icz8kx7xau6ak_0_d_cmtsgcrmo003icz8kx7xau6ak_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Connecting to a database with PHP and SQL -- Creating a dynamic photo gallery -- Managing content"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtsgcrk4002ycz8ksfs3bl4s",
+              "evidenceId": "m_t_cmtsgcrk4002ycz8ksfs3bl4s_c_cmtsgcrk4002ycz8ksfs3bl4s_0",
+              "basis": "catalog_title",
+              "method": "semantic_judgment",
+              "quote": "Run SQL queries to create, retrieve, and manipulate data"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Cookies & sessions -- Error handling -- Section C. Database driven websites -- Structured query language -- Get & show data from a database --",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 10,
+          "week": "Weeks 17 – 18",
+          "refsBefore": "",
+          "refsAfter": "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543.\n\nHaber, Cristine S. 2023. Metasys 4.0. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29280.",
+          "mappingStatus": "complete",
+          "reason": null,
+          "gaps": [],
+          "sources": [
+            "Database systems",
+            "Metasys 4.0"
+          ],
+          "evidence": [
+            {
+              "basis": "catalog_title",
+              "locator": "title+tableOfContents[0]",
+              "text": "Database systems: design and management Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Contents: Introduction -- Concepts and elements -- Data models -- Databas"
+            },
+            {
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "text": "Tabulation is a methodical process including systematic recording, tallying, computation of scores, and organization of data in a structured format. Further, three different versions of the METaSys have been created. The study of Raymon V. "
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+              "evidenceId": "m_t_cmu1m26pk0585f18kmerkqwr3_c_cmu1m26pk0585f18kmerkqwr3_0",
+              "basis": "catalog_title",
+              "method": "semantic_judgment",
+              "quote": "equips you with a solid foundation in database design and implementation"
+            },
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m3jsx05a9f18k0kfty7uv",
+              "evidenceId": "d_cmu1m3jsx05a9f18k0kfty7uv_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "serves as a basis for the system design and database improvement"
+            }
+          ],
+          "advisoryVerdict": "supported",
+          "rowStatus": "complete",
+          "anchoredQuote": "Database systems: design and management Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Contents: Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems. Description: \"Database skills are among the most in-demand IT skills. With its practical, access",
+          "uncoveredSubtopics": []
+        },
+        {
+          "rowIndex": 11,
+          "week": "Week 19",
+          "refsBefore": "",
+          "refsAfter": "",
+          "mappingStatus": null,
+          "reason": null,
+          "gaps": [],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "advisoryVerdict": null,
+          "rowStatus": null,
+          "anchoredQuote": null,
+          "uncoveredSubtopics": []
+        }
+      ]
+    }
+  }
+}
