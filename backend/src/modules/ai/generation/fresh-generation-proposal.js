@@ -329,17 +329,26 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: the request produced no new reference entry, so nothing was saved. The book is not already listed, and no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
       : null;
     const reason = dropReasons[0]?.reason ?? DROP_REASONS.NO_REVIEWABLE_CHANGES;
-    // Honest no-op: every generated section was compared against the durable
+    // Honest no-op: every GENERATED section was compared against the durable
     // baseline and matched byte-for-byte, and no bounded group was lost. That
     // is the fully-cited bulk case (S2) — a truthful no_changes terminal that
-    // names what was checked, never a failed GENERATION. A selected-book add
-    // is NOT a no-op (B3): its named refusal below is preserved verbatim.
-    if (!selectedAddReason && dropReasons.length > 0 &&
-      dropReasons.every(item => item.reason === DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE) &&
-      priorGroups.length === 0) {
-      const message = `${NO_CHANGE_MESSAGE} Checked ${echoed.join(", ")} against the saved draft: every generated section already matched (${DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE}).`;
+    // names what was checked, never a failed GENERATION. A narrow answer leaves
+    // other template entries ungenerated (NO_SECTIONS_GENERATED); those were
+    // never edited and must not turn the honest zero into the misleading
+    // "made no edits" 422. Only that one extra reason is tolerated, so §104's
+    // other semantics (selected-book add, excluded sections, prior groups)
+    // stay exactly as they were. A selected-book add is NOT a no-op (B3): its
+    // named refusal below is preserved verbatim.
+    const anyUnchanged = dropReasons.some(item => item.reason === DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE);
+    const onlyUntouched = dropReasons.every(item =>
+      item.reason === DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE || item.reason === DROP_REASONS.NO_SECTIONS_GENERATED);
+    if (!selectedAddReason && anyUnchanged && onlyUntouched && priorGroups.length === 0) {
+      const mixed = dropReasons.some(item => item.reason === DROP_REASONS.NO_SECTIONS_GENERATED);
+      const message = mixed
+        ? "No additional references could be verified for the remaining weeks; existing citations were preserved."
+        : `${NO_CHANGE_MESSAGE} Checked ${echoed.join(", ")} against the saved draft: every generated section already matched (${DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE}).`;
       noteDrop(DROP_REASONS.NO_CHANGES, { sections: echoed, reason });
-      return { noChanges: true, message, reasonCode: DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE };
+      return { noChanges: true, message, reasonCode: mixed ? DROP_REASONS.NO_CHANGES : DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE };
     }
     const message = selectedAddReason ?? echoReason ?? unfulfilledFacets?.[0]?.reason ??
       `The request produced no reviewable changes (reason: ${reason}). Nothing was saved.`;
