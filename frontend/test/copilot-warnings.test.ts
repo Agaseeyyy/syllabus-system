@@ -105,6 +105,91 @@ describe("computeCopilotWarnings", () => {
   });
 });
 
+describe("empty-cells instruction names every affected section", () => {
+  /** Labeled loops in template order; no confirmed plan/SDG semantics, so only empty_fields fires. */
+  const sectionsStructure = {
+    loops: [
+      { name: "course_outcomes", label: "Course Outcomes", fields: [{ name: "indicator" }] },
+      { name: "learning_plan", label: "Learning Plan", fields: [{ name: "topic" }] },
+      { name: "grading_system", label: "Grading System", fields: [{ name: "scheme" }] },
+      { name: "extra_section", label: "Extra Section", fields: [{ name: "value" }] },
+      { name: "clean_section", label: "Clean Section", fields: [{ name: "value" }] },
+    ],
+  } as unknown as TemplateStructure;
+
+  const emptyRows = (count: number, field: string) =>
+    Array.from({ length: count }, () => ({ [field]: "" }));
+
+  const warn = (draft: SyllabusContents) =>
+    computeCopilotWarnings({ contents: draft, structure: sectionsStructure, termWeeks: null });
+
+  it("keeps the exact single-section instruction (regression)", () => {
+    const warnings = warn({ course_outcomes: emptyRows(1, "indicator") } as SyllabusContents);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      id: "empty_fields",
+      detail: "1 empty cell across 1 section.",
+      action: {
+        label: "Fill empty cells",
+        instruction: "Fill every empty cell in Course Outcomes without changing existing content.",
+      },
+    });
+  });
+
+  it("names both sections in template order for the live 7 + 28 case", () => {
+    const warnings = warn({
+      course_outcomes: emptyRows(7, "indicator"),
+      learning_plan: emptyRows(28, "topic"),
+    } as SyllabusContents);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      id: "empty_fields",
+      detail: "35 empty cells across 2 sections.",
+      action: {
+        label: "Fill empty cells",
+        instruction: "Fill every empty cell in Course Outcomes and Learning Plan without changing existing content.",
+      },
+    });
+  });
+
+  it("names all three sections naturally", () => {
+    const warnings = warn({
+      course_outcomes: emptyRows(1, "indicator"),
+      learning_plan: emptyRows(1, "topic"),
+      grading_system: emptyRows(1, "scheme"),
+    } as SyllabusContents);
+    expect(warnings[0].action?.instruction).toBe(
+      "Fill every empty cell in Course Outcomes, Learning Plan and Grading System without changing existing content.",
+    );
+  });
+
+  it("caps at three sections and summarises the rest", () => {
+    const warnings = warn({
+      course_outcomes: emptyRows(1, "indicator"),
+      learning_plan: emptyRows(1, "topic"),
+      grading_system: emptyRows(1, "scheme"),
+      extra_section: emptyRows(1, "value"),
+    } as SyllabusContents);
+    expect(warnings[0].detail).toBe("4 empty cells across 4 sections.");
+    expect(warnings[0].action?.instruction).toBe(
+      "Fill every empty cell in Course Outcomes, Learning Plan, Grading System and 1 other section without changing existing content.",
+    );
+  });
+
+  it("does not name sections whose cells are all filled", () => {
+    const warnings = warn({
+      course_outcomes: emptyRows(1, "indicator"),
+      learning_plan: [{ topic: "Week 1 lecture" }],
+      grading_system: emptyRows(1, "scheme"),
+      clean_section: [{ value: "Done" }],
+    } as SyllabusContents);
+    expect(warnings[0].detail).toBe("2 empty cells across 2 sections.");
+    expect(warnings[0].action?.instruction).toBe(
+      "Fill every empty cell in Course Outcomes and Grading System without changing existing content.",
+    );
+  });
+});
+
 describe("topic SDG warning", () => {
   it("stays quiet when every topic already has an SDG", () => {
     const warnings = computeCopilotWarnings({

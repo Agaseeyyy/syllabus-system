@@ -39,6 +39,18 @@ function describeList(labels: string[]): string {
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
 
+/**
+ * Bounded variant for copilot instructions: name at most three sections, then
+ * summarise the rest. A single section keeps the original wording byte-exact.
+ */
+function describeSectionList(labels: string[]): string {
+  if (labels.length > 3) {
+    const rest = labels.length - 3;
+    return `${labels.slice(0, 3).join(", ")} and ${rest} other section${rest === 1 ? "" : "s"}`;
+  }
+  return describeList(labels);
+}
+
 function scheduleWarning(
   coverage: ScheduleCoverage | null,
   contents: SyllabusContents | null | undefined,
@@ -85,8 +97,7 @@ function describeWeeks(weeks: number[]): string {
 
 function emptyCellStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
   let cells = 0;
-  let sections = 0;
-  let firstLabel: string | null = null;
+  const labels: string[] = [];
   for (const loop of structure?.loops ?? []) {
     if (loop.aiConfig?.enabled === false) continue;
     if (loop.semantic?.confirmed && loop.semantic.role === "references") continue;
@@ -102,11 +113,10 @@ function emptyCellStats(contents: SyllabusContents | null | undefined, structure
     }
     if (empty > 0) {
       cells += empty;
-      sections += 1;
-      firstLabel ??= loop.label ?? loop.name;
+      labels.push(loop.label ?? loop.name);
     }
   }
-  return { cells, sections, firstLabel };
+  return { cells, sections: labels.length, firstLabel: labels[0] ?? null, labels };
 }
 
 /**
@@ -188,7 +198,7 @@ export function computeCopilotWarnings({
       detail: `${empty.cells} empty cell${empty.cells === 1 ? "" : "s"} across ${empty.sections} section${empty.sections === 1 ? "" : "s"}.`,
       action: {
         label: "Fill empty cells",
-        instruction: `Fill every empty cell in ${empty.firstLabel} without changing existing content.`,
+        instruction: `Fill every empty cell in ${describeSectionList(empty.labels)} without changing existing content.`,
       },
     });
   }
