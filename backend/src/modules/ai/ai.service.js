@@ -1850,11 +1850,16 @@ async function runSyllabusSuggestion(params) {
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
     exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
     scopedRowIndices: requestStrategy?.scopedRowIndices ?? null,
-    // §102 / GLM M2: a scoped (non-full) regeneration with no instruction and
-    // no book selection derives its own empty-row week scope inside the
-    // postprocessor. Full-mode and instructed/selected runs keep their paths.
-    ...(mode !== "full" && !instruction?.trim() && !singleCallPriorityIds.length &&
-      !exclusiveBooks ? { emptyInstructionSegment: true } : {}),
+    // §102 / GLM M2 / §114: a scoped (non-full) regeneration with no instruction
+    // derives its own empty-row week scope inside the postprocessor. §114 adds
+    // the §108 card's fill-missing prose facet: same derived scope, same shared
+    // rescue chain. A non-fill instructed section regeneration keeps its
+    // proven replacement path; full/selected runs keep theirs.
+    ...(mode !== "full" && !singleCallPriorityIds.length && !exclusiveBooks && !instruction?.trim()
+      ? { emptyInstructionSegment: true }
+      : mode !== "full" && !singleCallPriorityIds.length && !exclusiveBooks && requestStrategy?.fillMissingRequested
+        ? { fillMissingSegment: true }
+        : {}),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

@@ -1,0 +1,279 @@
+{
+  "label": "U3",
+  "base": "http://127.0.0.1:5001",
+  "clone": "cu_u4_it101",
+  "instruction": "Fill every empty cell in Learning Plan without changing existing content.",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "bookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "jobId": "e39edb449374db228237e766",
+  "proposalId": "prop_286068b1ae0b3d84dd26ac31",
+  "status": "done",
+  "reasonCode": null,
+  "noChanges": null,
+  "resultMessage": null,
+  "error": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-24T19:52:05.272Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "allEvents": [
+    {
+      "at": "2026-11-24T19:51:35.457Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-24T19:52:05.272Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REGENERATE",
+      "changeCount": 13,
+      "authorizationMode": "section_rows",
+      "mappingCount": 0,
+      "diagnostics": null,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "week1Orientation"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Course Orientation and the Computing Profession Course overview, grading system, classroom policies, and VMG Computing disciplines and IT career paths Baseline skills self-assessment and learning log setup SDG Focus: (4) Quality Education; ",
+      "care": false,
+      "refsLen": 176,
+      "refs": "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268."
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Computer Systems and Hardware Architecture Functional units: input, processing, storage, output Processor, memory hierarchy, and peripherals Hardware standards and compatibility considerations SDG Focus: (9) Industry, Innovation and Infrast",
+      "care": false,
+      "refsLen": 336,
+      "refs": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.\n\nRevano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Data Representation and Number Systems Positional number systems and conversion procedures Character encoding and file size computation Integer and floating-point representation basics SDG Focus: (4) Quality Education",
+      "care": false,
+      "refsLen": 444,
+      "refs": "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942.\n\nMaynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.\n\n3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Operating Systems and Productivity Tools Operating system functions, file systems, and user accounts Word processing and document formatting standards Spreadsheet formulas, functions, and charts SDG Focus: (8) Decent Work and Economic Growt",
+      "care": false,
+      "refsLen": 135,
+      "refs": "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942."
+    },
+    {
+      "i": 4,
+      "week": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Requirements Analysis and Needs Assessment Problem analysis and requirement classification User needs interviews and specification writing Hardware and software selection criteria SDG Focus: (8) Decent Work and Economic Growth; (9) Industry",
+      "care": false,
+      "refsLen": 164,
+      "refs": "Laplante, Phillip A. 2022. Requirements engineering for software and systems. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236."
+    },
+    {
+      "i": 5,
+      "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Midterm Integration: Computing Fundamentals and Requirements Analysis Computer systems, hardware architecture, and standards Data representation and number systems Operating systems, productivity tools, and requirements analysis SDG Focus: ",
+      "care": false,
+      "refsLen": 151,
+      "refs": "Jain, Nishita. 2022. Operating system concepts. Universal Publishing House. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29857."
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Network Communications and Internet Technologies Network types, topologies, and media Network devices and reference models Internet protocols, addressing, and web services SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 463,
+      "refs": "3G E.-Learning. 2021. Foundation course for computer network architect. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28354.\n\nKuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580.\n\nTomsho, Greg. 2020. Guide to networking essentials. Cengage Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26252."
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Basic Web Development Page structure and semantic markup Styling fundamentals and layout Publishing and validating a simple website SDG Focus: (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 470,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.\n\nYadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.\n\nBansal, S.K. 2023. Internet and web designing. APH Publishing Corporation. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31317."
+    },
+    {
+      "i": 9,
+      "week": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Basic Database Concepts Database, table, record, and field concepts Simple queries and report generation Data integrity and access control basics SDG Focus: (8) Decent Work and Economic Growth",
+      "care": false,
+      "refsLen": 279,
+      "refs": "3G E.-Learning. 2023. Database systems. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29228.\n\n3G E.-Learning. 2019. Core concepts in computer science. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11310."
+    },
+    {
+      "i": 10,
+      "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Information Security, Ethics, and Solution Integration Security threats, safeguards, and access controls Ethical and societal impacts of computing Deployment and integration in a simulated office environment SDG Focus: (8) Decent Work and E",
+      "care": false,
+      "refsLen": 296,
+      "refs": "3G E.-Learning. 2020. Information security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26317.\n\nRevano, Teodoro Jr. F. 2019. Information systems fundamentals. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26290."
+    },
+    {
+      "i": 11,
+      "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Final Integration: Networks, Web, Databases, and Security Network communications and internet technologies Basic web development and database concepts Information security, ethics, and solution evaluation SDG Focus: (4) Quality Education; (",
+      "care": false,
+      "refsLen": 311,
+      "refs": "Zubair, Hamza. 2024. Principles of internet technologies. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32432.\n\nKuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580."
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Course Orientation Course overview, grading system, classroom policies, and VMG SDG Focus: (4) Quality Education; (8) Decent Work and Economic Growth",
+      "care": false,
+      "refsLen": 176,
+      "refs": "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268."
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Computer Systems and Hardware Architecture Functional units: input, processing, storage, output Processor, memory hierarchy, and peripherals Hardware standards and compatibility considerations SDG Focus: (9) Industry, Innovation and Infrast",
+      "care": false,
+      "refsLen": 336,
+      "refs": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.\n\nRevano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Data Representation and Number Systems Positional number systems and conversion procedures Character encoding and file size computation Integer and floating-point representation basics SDG Focus: (4) Quality Education",
+      "care": false,
+      "refsLen": 444,
+      "refs": "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942.\n\nMaynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.\n\n3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Operating Systems and Productivity Tools Operating system functions, file systems, and user accounts Word processing and document formatting standards Spreadsheet formulas, functions, and charts SDG Focus: (8) Decent Work and Economic Growt",
+      "care": false,
+      "refsLen": 135,
+      "refs": "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942."
+    },
+    {
+      "i": 4,
+      "week": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Requirements Analysis and Needs Assessment Problem analysis and requirement classification User needs interviews and specification writing Hardware and software selection criteria SDG Focus: (8) Decent Work and Economic Growth; (9) Industry",
+      "care": false,
+      "refsLen": 164,
+      "refs": "Laplante, Phillip A. 2022. Requirements engineering for software and systems. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29236."
+    },
+    {
+      "i": 5,
+      "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Midterm Integration: Computing Fundamentals and Requirements Analysis Computer systems, hardware architecture, and standards Data representation and number systems Operating systems, productivity tools, and requirements analysis SDG Focus: ",
+      "care": false,
+      "refsLen": 151,
+      "refs": "Jain, Nishita. 2022. Operating system concepts. Universal Publishing House. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29857."
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Network Communications and Internet Technologies Network types, topologies, and media Network devices and reference models Internet protocols, addressing, and web services SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 463,
+      "refs": "3G E.-Learning. 2021. Foundation course for computer network architect. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28354.\n\nKuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580.\n\nTomsho, Greg. 2020. Guide to networking essentials. Cengage Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26252."
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Basic Web Development Page structure and semantic markup Styling fundamentals and layout Publishing and validating a simple website SDG Focus: (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 470,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.\n\nYadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.\n\nBansal, S.K. 2023. Internet and web designing. APH Publishing Corporation. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31317."
+    },
+    {
+      "i": 9,
+      "week": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Basic Database Concepts Database, table, record, and field concepts Simple queries and report generation Data integrity and access control basics SDG Focus: (8) Decent Work and Economic Growth",
+      "care": false,
+      "refsLen": 279,
+      "refs": "3G E.-Learning. 2023. Database systems. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29228.\n\n3G E.-Learning. 2019. Core concepts in computer science. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11310."
+    },
+    {
+      "i": 10,
+      "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Information Security, Ethics, and Solution Integration Security threats, safeguards, and access controls Ethical and societal impacts of computing Deployment and integration in a simulated office environment SDG Focus: (8) Decent Work and E",
+      "care": false,
+      "refsLen": 296,
+      "refs": "3G E.-Learning. 2020. Information security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26317.\n\nRevano, Teodoro Jr. F. 2019. Information systems fundamentals. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26290."
+    },
+    {
+      "i": 11,
+      "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Final Integration: Networks, Web, Databases, and Security Network communications and internet technologies Basic web development and database concepts Information security, ethics, and solution evaluation SDG Focus: (4) Quality Education; (",
+      "care": false,
+      "refsLen": 311,
+      "refs": "Zubair, Hamza. 2024. Principles of internet technologies. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32432.\n\nKuzmiakova, Adele. 2021. Computer networks and communications. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28580."
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [],
+  "perWeekReview": [],
+  "citationPlan": [],
+  "citationReuse": [],
+  "groundingGap": [],
+  "weekGap": [],
+  "judgeEvents": [],
+  "dropReasons": [],
+  "durationMs": 32256
+}

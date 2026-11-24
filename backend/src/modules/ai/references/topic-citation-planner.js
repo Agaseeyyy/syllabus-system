@@ -68,6 +68,16 @@ const RELAXED_SECOND_PASS_POOL_DEPTH = 20;
 // Bounded weeks per request (0 disables). One batched judge call per week keeps
 // the worst case inside the shared 32-call / 4-minute allowance.
 const RELAXED_SECOND_PASS_MAX_WEEKS = 8;
+// §114 — unified rescue chain. A fill-missing run can scope every empty week of
+// a multi-section request in one job; the §66 default covers only three. Scale
+// the WEEK count (not the judge criteria, K or caps) to every in-scope week,
+// bound it to a 19-week plan, and scale the discovery wall budget with it. The
+// shared 32-call / 4-minute allowance stays the hard cap: the unified route
+// batches a week's staged cases into ONE judge call (as §113 already does), so
+// worst case is 19 (week-gap) + 8 (relaxed) = 27 <= 32. Kill switch:
+// CITATION_UNIFIED_CHAIN=false restores the §66 defaults byte-for-byte.
+const UNIFIED_RESCUE_MAX_WEEKS = 19;
+const UNIFIED_RESCUE_DISCOVERY_BUDGET_MS = 60000;
 // The per-week fan-out constant now lives in ./constants so the selector and
 // this planner share one source of truth. Week scope keeps up to three verified
 // sources per week; component scope stays one-per-component.
@@ -433,7 +443,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // the strict assessor still decides which of them actually supports a week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
   const exclusiveBooks = options.exclusiveBooks === true;
-  const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
+  const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
   // Number of week-bearing rows in the TARGET section, not the template's
@@ -622,6 +632,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // Filled inside reviewRetainedRound's existing assessNextRound (no new call),
   // read back after the round to describe which staged book was actually judged.
   const weekGapJudgedByStage = new Map();
+  // §114 — a week the shared rescue judge actually assessed. A retrieval-path
+  // "truncated" flag must not relabel such a week as unavailable/search_truncated:
+  // its own verdict (support or honest refusal) is the auditable outcome.
+  const rescueJudgedItems = new Set();
   const repairedRows = new Set();
   const SUITABILITY_RANK = { suitable_reading: 2, not_suitable: 1, unavailable: 0 };
   // The reviewer's own graded relation decides whether a source that failed to
@@ -826,6 +840,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       item.assessedBooksByStage.get(stageKey).add(next.book.id);
       const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
       signal?.throwIfAborted();
+      // §114 — remember that the shared reviewer actually reached this week.
+      // Track the component itself: that is the key the mapping loop looks up.
+      if (round === "weekgap" && decision && decision.reason !== "budget_exhausted" && decision.verdict !== "unavailable") rescueJudgedItems.add(item.component);
       // §68 instrumentation only: record the verdict/reason the SAME reviewer
       // already returned for a week-gap candidate. No new assessment, and the
       // decision itself is untouched.
@@ -841,9 +858,15 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       }
       if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
       if (decision.verdict === "supported") {
-        item.supported.push({ ...next, decision });
-        if (round === "weekgap") searchStats.weekGapComponents = (searchStats.weekGapComponents ?? 0) + 1;
-        else searchStats[`${counter}Components`]++;
+        // §114 — a batched wave can return several verdicts after the cap was
+        // already reached (all cases were admitted before any landed). Enforce
+        // the SAME per-week cap at the point of acceptance; no new cap, no
+        // new verdict class, just the existing one applied to concurrent cases.
+        if (!supportCapReached(item)) {
+          item.supported.push({ ...next, decision });
+          if (round === "weekgap") searchStats.weekGapComponents = (searchStats.weekGapComponents ?? 0) + 1;
+          else searchStats[`${counter}Components`]++;
+        }
         return;
       }
       if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, next, decision, "unavailable"); return; }
@@ -1129,12 +1152,35 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const weekGapApplicable = (catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd;
   if (weekScope && weekGapApplicable && !annotationTransportMissing &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
-    const maxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
+    const configuredMaxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
+    // §114 — scale the COVERAGE, never the machinery. A fill-missing job scopes
+    // every saved-empty, non-CARE week of the request in one pass; the §66
+    // default of three would silently starve the later weeks. Scope comes from
+    // the caller's in-scope requirements (the derived empty-row set when it
+    // narrowed writes), not from the route's prose or from a section count.
+    // 0 remains a hard kill switch.
+    const unifiedChainEnabled = unifiedRescue === true &&
+      String(weekGapEnv("CITATION_UNIFIED_CHAIN", "true")).toLowerCase() !== "false";
+    // writableRequirements is the true in-scope set: it is the writableRowIndices
+    // narrowing when the caller derived one, otherwise the whole plan section.
+    const scopeWeekCount = writableRequirements.length;
+    const maxWeeks = unifiedChainEnabled && configuredMaxWeeks > 0 && scopeWeekCount
+      ? Math.min(UNIFIED_RESCUE_MAX_WEEKS, Math.max(configuredMaxWeeks, scopeWeekCount))
+      : configuredMaxWeeks;
+    // One judge call per staged week on the unified route (the §113 batchWave
+    // mechanic). §66/§70 keep their wave-of-2 overlap contract unchanged.
+    const batchedWeekGap = unifiedChainEnabled;
     // §102 (FIX 1): default judge pool widened 3 -> 5. Operators can still
     // override with the env var (0 disables, as before).
     const topK = weekGapEnv("WEEK_GAP_TOP_K", CANDIDATE_JUDGE_POOL_SIZE, { integer: true });
     const timeoutMs = weekGapEnv("WEEK_GAP_TIMEOUT_MS", 8000, { integer: true });
-    const totalBudgetMs = weekGapEnv("WEEK_GAP_TOTAL_BUDGET_MS", 20000, { integer: true });
+    const configuredBudgetMs = weekGapEnv("WEEK_GAP_TOTAL_BUDGET_MS", 20000, { integer: true });
+    // Discovery wall time scales linearly with the weeks in scope (from the
+    // three-week baseline), bounded so a 19-week plan stays inside the 4-minute
+    // request allowance. Judge calls remain bounded by the shared 32-call cap.
+    const totalBudgetMs = unifiedChainEnabled && maxWeeks > 3
+      ? Math.min(UNIFIED_RESCUE_DISCOVERY_BUDGET_MS, Math.max(configuredBudgetMs, Math.ceil(configuredBudgetMs * maxWeeks / 3)))
+      : configuredBudgetMs;
     // A zero cap is the same as the kill switch: no work AND no new output.
     // Diagnostics are attached only on the running path, so the disabled path
     // stays byte-identical to the legacy proposal.
@@ -1277,7 +1323,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // §69 — hand the FULL staged set to the week-gap replay; the round
           // keeps its own limit/per-week isolation and uses the same assessor.
           const fixed = new Map([[round.item.topic.annotationKey, { stageKey: round.stageKey, book: round.books[0], books: round.books, limit: round.limit }]]);
-          await reviewRetainedRound({ stageTags: [round.stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([round.item]) });
+          await reviewRetainedRound({ stageTags: [round.stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([round.item]), batchWave: batchedWeekGap });
           if (round.weekEntry) {
             const assessed = weekGapJudgedByStage.get(round.stageKey) ?? [];
             const judgedIds = new Set(assessed.map(entry => entry.bookId));
@@ -1720,12 +1766,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             : annotationTransportMissing ? "annotation_transport_missing"
             : annotationTopicKeys(topic).some(key => declaredProposalKeys.has(key)) && !sawCandidate ? "proposed_source_unresolved"
             : assistedPoolEmpty ? null : "no_proposal";
-          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || componentRetrieval.truncated || shortlistTruncated;
+          // §114 — a broad-sweep path truncation is a property of that path.
+          // Once the shared rescue judge has actually assessed this week, the
+          // honest verdict/no-support reason supersedes the path flag; a week
+          // that was never searched or judged keeps its truncation label.
+          const truncatedWithoutRescueJudgment = componentRetrieval.truncated && !rescueJudgedItems.has(component);
+          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || truncatedWithoutRescueJudgment || shortlistTruncated;
           gaps.push({
             componentId: component.id,
             phrase: component.phrase,
             status: unavailable ? "unavailable" : "unsupported",
-            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : componentRetrieval.truncated ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : truncatedWithoutRescueJudgment ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
           });
         }
       }

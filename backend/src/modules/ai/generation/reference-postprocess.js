@@ -975,7 +975,7 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -1083,14 +1083,15 @@ async function planSectionReferenceCitations(result, structure, { course = null,
     const columns = learningPlanColumnRoles(loop);
     const requirements = scheduledBlocks.find(schedule => schedule.planKey === loop.name)?.requirements ?? buildTopicRequirements(working[loop.name], columns);
     assertTopicRequirementsCurrent(requirements, working[loop.name], columns);
-    // §102 / GLM M2: an explicit named-week scope always wins. Otherwise, a
-    // scoped no-selection regeneration with an empty instruction derives the
-    // same empty-row bound the full path uses, so the week-gap replay reaches
-    // the rows the user asked to regenerate. Guard is learning-plan-only.
+    // §102 / GLM M2 / §114: an explicit named-week scope always wins. Otherwise
+    // a scoped no-selection regeneration derives the saved-empty, non-CARE row
+    // bound whether its instruction is literally empty (§103) or a fill-empty
+    // prose facet (§108 card). Scope only decides WHICH weeks; the rescue chain
+    // itself is shared. Guard is learning-plan-only.
     const explicitScopedRows = scopedRowIndices?.[loop.name];
     const effectiveScopedRows = Array.isArray(explicitScopedRows) && explicitScopedRows.length
       ? explicitScopedRows
-      : emptyInstructionSegment && loop.semantic?.role === "learning_plan" &&
+      : (emptyInstructionSegment || fillMissingSegment) && loop.semantic?.role === "learning_plan" &&
         !exclusiveBooks && priorityBookIds.length === 0
         ? deriveEmptyInstructionSegmentRows({ columns, planRows: working[loop.name],
           currentRows: currentContents?.[loop.name] ?? [] })
@@ -1147,11 +1148,15 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         ...(priorityBookIds.length ? { priorityBookIds } : {}),
         ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
-        // §77 B: only a named/scoped week add (or the §102 derived empty-row
-        // scope) on the non-catalog-assisted path opts into the week-gap
-        // replay; full passes keep their legacy flow.
+        // §77 B / §114: only a named/scoped week add (or the derived empty-row
+        // scope from §103/§108) on the non-catalog-assisted path opts into the
+        // shared week-gap -> sweep -> §113 chain; full passes keep their flow.
         noSelectionWeekAdd: !catalogAssisted && !exclusiveBooks && priorityBookIds.length === 0 &&
           Boolean(effectiveScopedRows?.length),
+        // §114 — the fill-missing facet carries scope only. It scales the shared
+        // chain to every in-scope week; section-regeneration runs stay on their
+        // proven replacement path (no fill facet, no unified flag).
+        unifiedRescue: fillMissingSegment === true,
         protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
         courseSubject,
         callModel,

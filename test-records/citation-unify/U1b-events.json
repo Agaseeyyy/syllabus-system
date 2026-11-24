@@ -1,0 +1,52 @@
+[
+  {
+    "at": "2026-11-24T19:45:10.521Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T19:46:37.749Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 2 – 3: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T19:46:41.569Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 4: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T19:46:44.744Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T19:47:05.423Z",
+    "type": "citation_reuse",
+    "message": "Tried 6 retained and 6 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T19:47:05.423Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 58510ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-24T19:47:05.423Z",
+    "type": "citation_reuse",
+    "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 12660ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-24T19:47:05.423Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 2628ms wall time; assessment model calls: 65572ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 6 summing 7749ms path time (title 3104ms, vector 4550ms, description "
+  },
+  {
+    "at": "2026-11-24T19:47:05.423Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 7 complete, 0 partial, 0 without support, 3 uncovered component(s). Searches: 3 campus, 3 backup; 83 evidence pair(s). Assessment calls: 22/32; elapsed 74s/240s."
+  },
+  {
+    "at": "2026-11-24T19:47:08.669Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]
