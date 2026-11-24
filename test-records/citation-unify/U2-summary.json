@@ -1,0 +1,735 @@
+{
+  "label": "U2",
+  "base": "http://127.0.0.1:5001",
+  "clone": "cu_u2_web3",
+  "instruction": "Regenerate the learning plan section with references.",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "bookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "jobId": "906808314cbac9aaf0a28d93",
+  "proposalId": "prop_cc16f03250aa22d96e175249",
+  "status": "done",
+  "reasonCode": null,
+  "noChanges": null,
+  "resultMessage": null,
+  "error": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-24T19:49:33.598Z",
+      "type": "clarification",
+      "message": "4 candidate books could not be supported by the evidence review and are carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-24T19:49:33.710Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "allEvents": [
+    {
+      "at": "2026-11-24T19:48:50.012Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7007ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:48:50.012Z",
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 3039ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-24T19:48:50.012Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 25718ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:48:50.012Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 13/32; elapsed 32s/240s."
+    },
+    {
+      "at": "2026-11-24T19:48:50.013Z",
+      "type": "evidence_gate",
+      "message": "Week 4 (row 3): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Rege"
+    },
+    {
+      "at": "2026-11-24T19:49:00.074Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:00.074Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:00.074Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 9716ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:49:00.074Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 33912ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:00.074Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 5 evidence pair(s). Assessment calls: 17/32; elapsed 43s/240s."
+    },
+    {
+      "at": "2026-11-24T19:49:06.745Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5287ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 2780ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 39251ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:08.289Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 21/32; elapsed 51s/240s."
+    },
+    {
+      "at": "2026-11-24T19:49:08.290Z",
+      "type": "evidence_gate",
+      "message": "Week 7-8 (row 5): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Re"
+    },
+    {
+      "at": "2026-11-24T19:49:18.225Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:18.225Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:18.225Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7634ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:49:18.225Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 47439ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:18.225Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 7 evidence pair(s). Assessment calls: 26/32; elapsed 61s/240s."
+    },
+    {
+      "at": "2026-11-24T19:49:18.228Z",
+      "type": "over_match_notice",
+      "message": "Week 10-11 (row 7): 2 catalog sources were verified for 1 requested citation. Exactly 1 is proposed (deterministic, requested-first rank pick); 1 additional verified source was not added: Pro spring MVC with WebFlux. The proposal can be accepted as-is; ask for more if wanted."
+    },
+    {
+      "at": "2026-11-24T19:49:25.068Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 12: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5090ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 5117ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 54511ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 30/32; elapsed 71s/240s."
+    },
+    {
+      "at": "2026-11-24T19:49:28.642Z",
+      "type": "evidence_gate",
+      "message": "Week 12 (row 8): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Reg"
+    },
+    {
+      "at": "2026-11-24T19:49:32.987Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:32.987Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:32.987Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 4027ms; 0 timeout(s); stopped: assessment_budget_exhausted. No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T19:49:32.987Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 57207ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:32.987Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 4 evidence pair(s). Assessment calls: 32/32; elapsed 75s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "at": "2026-11-24T19:49:32.988Z",
+      "type": "evidence_gate",
+      "message": "Week 13-14 (row 9): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: budget exhausted call l"
+    },
+    {
+      "at": "2026-11-24T19:49:33.327Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:33.327Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:33.327Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 57207ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:33.327Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 1 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "at": "2026-11-24T19:49:33.328Z",
+      "type": "evidence_gate",
+      "message": "Week 15-16 (row 10): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: budget exhausted call "
+    },
+    {
+      "at": "2026-11-24T19:49:33.596Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T19:49:33.596Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T19:49:33.596Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 57207ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "at": "2026-11-24T19:49:33.596Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "at": "2026-11-24T19:49:33.597Z",
+      "type": "evidence_gate",
+      "message": "Weeks 17-18 (row 11): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence"
+    },
+    {
+      "at": "2026-11-24T19:49:33.598Z",
+      "type": "clarification",
+      "message": "4 candidate books could not be supported by the evidence review and are carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-24T19:49:33.710Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 2,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REFINE",
+      "changeCount": 0,
+      "authorizationMode": "document_operations",
+      "mappingCount": 3,
+      "diagnostics": null,
+      "metadataKeys": [
+        "citationRequest",
+        "contextReadKeys",
+        "operations",
+        "scheduleBundle",
+        "overMatchNotice",
+        "referenceMapping",
+        "referenceReview",
+        "clarification",
+        "inputHash",
+        "sdgMappings"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "course_outline",
+      "operation": "REFINE",
+      "changeCount": 0,
+      "authorizationMode": "cells",
+      "mappingCount": 0,
+      "diagnostics": null,
+      "metadataKeys": [
+        "reprojectedFrom",
+        "sourceWeeks",
+        "contextReadKeys",
+        "scheduleBundle",
+        "inputHash",
+        "sdgMappings"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images)",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Project Development System planning and design Database schema design Feature implementation",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "A teacher's toolbox for gifted education"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent projects -- Pre-assessm"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro react 16"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Part I: Getting started with react -- Your first react application -- Understanding react -- HTML, JSX, and CSS primer -- Java script primer -- SportsStore: a real application -- SportsStore: rest and checkout -- SportsStore: administration -- SportsStore: aut"
+        }
+      ]
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentica"
+        }
+      ]
+    }
+  ],
+  "perWeekReview": [
+    {
+      "rowIndex": 0,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 3,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 6,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 13/32; elapsed 32s/240s.",
+    "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 5 evidence pair(s). Assessment calls: 17/32; elapsed 43s/240s.",
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 21/32; elapsed 51s/240s.",
+    "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 7 evidence pair(s). Assessment calls: 26/32; elapsed 61s/240s.",
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 30/32; elapsed 71s/240s.",
+    "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 4 evidence pair(s). Assessment calls: 32/32; elapsed 75s/240s; budget exhausted (call_limit).",
+    "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 1 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit).",
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit)."
+  ],
+  "citationReuse": [
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7007ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 3039ms. No judge criterion, cap or verdict class changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 9716ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5287ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 2780ms. No judge criterion, cap or verdict class changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7634ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5090ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 5117ms. No judge criterion, cap or verdict class changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 4027ms; 0 timeout(s); stopped: assessment_budget_exhausted. No prompt, policy or grading rule changed.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  ],
+  "groundingGap": [
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 12: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    }
+  ],
+  "weekGap": [
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7007ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 3039ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 9716ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5287ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 2780ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7634ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 12: 5 additional candidate(s)."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5090ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 5117ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 4027ms; 0 timeout(s); stopped: assessment_budget_exhausted. No prompt, policy or grading rule changed."
+    }
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7007ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 3039ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 13/32; elapsed 32s/240s."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Week 4 (row 3): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Rege"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 9716ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 5 evidence pair(s). Assessment calls: 17/32; elapsed 43s/240s."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5287ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 2780ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 21/32; elapsed 51s/240s."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Week 7-8 (row 5): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Re"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 7634ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 7 evidence pair(s). Assessment calls: 26/32; elapsed 61s/240s."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 5090ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 5117ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 10 evidence pair(s). Assessment calls: 30/32; elapsed 71s/240s."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Week 12 (row 8): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Reg"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 4027ms; 0 timeout(s); stopped: assessment_budget_exhausted. No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 4 evidence pair(s). Assessment calls: 32/32; elapsed 75s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Week 13-14 (row 9): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: budget exhausted call l"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 1 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Week 15-16 (row 10): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: budget exhausted call "
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 32/32; elapsed 76s/240s; budget exhausted (call_limit)."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Weeks 17-18 (row 11): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence"
+    },
+    {
+      "type": "clarification",
+      "message": "4 candidate books could not be supported by the evidence review and are carried as a question on the proposal. The supported citations are proposed as normal."
+    }
+  ],
+  "dropReasons": [],
+  "durationMs": 125951
+}
