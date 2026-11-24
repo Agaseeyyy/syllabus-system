@@ -12,7 +12,7 @@
 // evidence, policy) within the request, and every uncovered component is
 // reported as an explicit gap instead of being hidden behind a row anchor.
 
-const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK } = require("./constants");
+const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK, ORACLE_BASIS } = require("./constants");
 const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
 const { createCitationAssessmentRun, MAX_CONCURRENT_CITATION_CALLS } = require("./citation-assessment-run");
@@ -430,7 +430,32 @@ function namesSubtopicTier(record, item) {
   return 0;
 }
 
-const EXCERPT_BASIS_PREFERENCE = { catalog_contents: 0, catalog_description: 1 };
+// §117 — oracle lines are NEW evidence, never re-ranked legacy text. Giving the
+// four oracle bases the top deterministic preference only affects records that
+// did not exist before this change; catalog_contents/catalog_description keep
+// their exact 0/1 ordering, the §76 tier test and the rank tie-break unchanged.
+const EXCERPT_BASIS_PREFERENCE = {
+  [ORACLE_BASIS.ZENODO_TOC]: -1, [ORACLE_BASIS.OL_SNIPPET]: -1,
+  [ORACLE_BASIS.GOOGLE_SNIPPET]: -1, [ORACLE_BASIS.PUBLISHER_TOC]: -1,
+  catalog_contents: 0, catalog_description: 1,
+};
+const basisRank = basis => (String(basis ?? "").startsWith("oracle_") ? 4 : (BASIS_RANK[basis] ?? 0));
+// §117 — the persisted mapping contract (shared/zod, strict) enumerates only
+// the legacy bases and has no provenance key. External ToC/index/OCR text is
+// CONTENTS of the cited book, so it is persisted in that existing vocabulary,
+// with its source URL/licence/date written into the evidence text itself.
+// Nothing about the judge, the verdict classes or the quote anchor changes.
+const persistedBasis = basis => (String(basis ?? "").startsWith("oracle_") ? "catalog_contents" : basis);
+function persistedEvidenceRecord(record) {
+  if (!record?.provenance) return record;
+  const { provenance, ...rest } = record;
+  return {
+    ...rest,
+    basis: persistedBasis(rest.basis),
+    text: collapseSpaces(`${rest.text}\nExternal evidence: ${provenance.sourceUrl ?? "unknown"} (${provenance.method ?? "external"}, ${provenance.license ?? "license unknown"}, retrieved ${provenance.retrievedAt ?? "unknown"}, identity ${provenance.matchedIdentity?.via ?? "unknown"}=${provenance.matchedIdentity?.value ?? "unknown"}).`),
+    locator: `${rest.locator ?? "external"} @ ${provenance.sourceUrl ?? "unknown"}`,
+  };
+}
 
 function selectExcerptRecords(bundle, limit, item, weekScope) {
   const records = bundle.evidence.slice(0, limit);
@@ -647,6 +672,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       return decision;
     }
     if (!callModel) return { verdict: "unavailable", reason: "model_unavailable" };
+    // §117 — data only: where retrieved text came from. This is appended to the
+    // reviewer's bookContext, NEVER to the §112 criteria, the verdict schema,
+    // the quote guard or the cap. Local chunks have no provenance field, so the
+    // ordinary catalog path stays byte-identical.
+    const oracleNote = book.kind === "web" || !evidenceRecord.provenance ? "" :
+      `\nExternal evidence: ${evidenceRecord.provenance.sourceUrl ?? "unknown"} (${evidenceRecord.provenance.method ?? "external"}, ${evidenceRecord.provenance.license ?? "license unknown"}, retrieved ${evidenceRecord.provenance.retrievedAt ?? "unknown"}, identity ${evidenceRecord.provenance.matchedIdentity?.via ?? "unknown"}=${evidenceRecord.provenance.matchedIdentity?.value ?? "unknown"}).`;
     // Cache the pending decision too: concurrent rows cannot rejudge it.
     const pending = assessmentRun.assess({
       topic: phrase,
@@ -656,8 +687,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
         JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
       ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
-      bookContext: book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
-        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000),
+      bookContext: (book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
+        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000)) + oracleNote,
       evidenceBasis: evidenceRecord.basis,
     }, callModel, { scope: weekScope ? "week" : "component" }).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
     decisionCache.set(key, pending);
@@ -716,7 +747,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         reason: `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
       : { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
         componentId: item.component.id, phrase: item.component.phrase, verdict,
-        evidence: { basis: support.evidenceRecord.basis, text: support.evidenceRecord.text.slice(0, 600),
+        evidence: { basis: persistedBasis(support.evidenceRecord.basis), text: support.evidenceRecord.text.slice(0, 600),
           locator: support.evidenceRecord.locator ?? null, contentHash: support.evidenceRecord.contentHash },
         reason: `reviewed as ${basis}${explanation ? `: ${explanation}` : ""}`.slice(0, 350) };
     const previous = readings.get(key);
@@ -848,13 +879,18 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // byte-identical (their stored evidence/golden contracts are pinned).
           const withEvidence = evidenceRecord => round === "weekgap" ? enrichJudgeRecord(evidenceRecord, bundle.book, item) : evidenceRecord;
           if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord: withEvidence(evidenceRecord) }));
+          // §117 — carry the provenance block of an external record through the
+          // merge, so the reviewer's bookContext can name its source. Local
+          // records have no provenance: their merged shape stays byte-identical.
+          const provenanceRecord = records.find(record => record.provenance);
           const merged = {
             evidenceId: `m_${records.map(record => record.evidenceId).join("_")}`,
             sourceId: records[0].sourceId,
-            basis: records[0].basis,
+            basis: provenanceRecord?.basis ?? records[0].basis,
             contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
             text: records.map(record => record.text).join("\n"),
             locator: records.map(record => record.locator).join("+"),
+            ...(provenanceRecord ? { provenance: provenanceRecord.provenance } : {}),
           };
           return [{ book: bundle.book, evidenceRecord: withEvidence(merged) }];
         });
@@ -1764,6 +1800,133 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (failure) throw failure.reason;
     }
   }
+  // ---- §117 judge-time evidence oracle ------------------------------------
+  // Runs AFTER the §66/§113/ordinary rounds, only on a week they left empty.
+  // It can only ADD text: candidates are thin records (title + description,
+  // no ToC/chunks) resolved to a verified external identity; every retrieved
+  // line goes through the very same admissibleEvidence -> §76 -> decide() ->
+  // §112 judge path as a local chunk. The judge, its criteria, the caps and
+  // the verdict classes are not touched. Flag off => no require, no call,
+  // no event, no diagnostic: byte-identical legacy output.
+  const oracleEnabled = weekScope && String(weekGapEnv("EVIDENCE_ORACLE_ENABLED", "false")).toLowerCase() !== "false";
+  let evidenceOracleDiag = null;
+  if (oracleEnabled && !assessmentExhausted()) {
+    const oracleModule = require("./evidence-oracle");
+    const oracle = options.evidenceOracle ?? oracleModule.createEvidenceOracle({ client: options.client ?? prisma });
+    const maxOracleWeeks = Math.min(
+      weekGapEnv("EVIDENCE_ORACLE_MAX_WEEKS", 19, { integer: true }),
+      Math.max(0, assessmentRun.stats.maxCalls - assessmentRun.stats.calls),
+    );
+    if (maxOracleWeeks > 0) {
+      evidenceOracleDiag = { enabled: true, weeksAttempted: 0, fetches: 0, cacheHits: 0, linesRetrieved: 0, elapsedMs: 0, skippedReason: null, weeks: [] };
+      const oracleStartedAt = Date.now();
+      const oracleTotalBudgetMs = weekGapEnv("EVIDENCE_ORACLE_TOTAL_BUDGET_MS", 60000, { integer: true });
+      const perWeekLimit = weekGapEnv("EVIDENCE_ORACLE_FETCHES_PER_WEEK", 2, { integer: true });
+      const retainedForOracle = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags, yearFloor });
+      const oracleEligible = [...componentResults.values()].filter(item =>
+        !item.supported.length && item.requirement.classification === "instructional" && item.topic.annotationKey &&
+        contentTokens(item.topic.text).length >= 2 && !item.budgetExhausted && !item.sawUnavailable &&
+        !item.retrievalStatus.unavailable && !item.policyBlocked);
+      // Truncation is NOT a reason to skip the oracle: it means normal search
+      // was cut short, which is exactly when an additive external source can
+      // help. The oracle never relabels the gap — it can only resolve it.
+      for (const item of oracleEligible.slice(0, maxOracleWeeks)) {
+        signal?.throwIfAborted();
+        if (assessmentExhausted()) { evidenceOracleDiag.skippedReason = "assessment_budget_exhausted"; break; }
+        if (Date.now() - oracleStartedAt >= oracleTotalBudgetMs) { evidenceOracleDiag.skippedReason = "total_budget_exhausted"; break; }
+        const weekRef = weekGapWeekRef(item.requirement);
+        const weekKey = `oracle_${item.requirement.rowIndex}`;
+        // Pools this request already touched; no new catalog discovery.
+        const byId = new Map();
+        const remember = book => {
+          if (!book?.id || !book.title) return;
+          if (exclusiveBooks && !priorityBookIds.has(book.id)) return;
+          byId.set(book.id, book);
+        };
+        (retainedForOracle?.candidates ?? []).forEach(remember);
+        (options.selectedBooks ?? []).forEach(remember);
+        bibliographyBooks.forEach(remember);
+        for (const stage of [`week_gap_discovery_${item.requirement.rowIndex}`, `week_relaxed_discovery_${item.requirement.rowIndex}`]) {
+          (stageContexts.get(stage)?.pool ?? []).forEach(remember);
+        }
+        // §79 — selected/proposed snapshots are citation-shaped. Resolve the
+        // VERIFIED catalog record once so DOI/ISBN identity and thin-record
+        // detection read the fields the rest of the planner fingerprints.
+        const oracleCandidates = [...byId.values()];
+        const oracleVerified = await loadCatalogRecordsById(oracleCandidates, options.client);
+        const oracleAuthors = await loadAuthors([...byId.keys()], options.client);
+        const externalByBook = new Map();
+        const attempts = [];
+        let fetched = 0;
+        let cacheHits = 0;
+        let lines = 0;
+        for (const candidate of oracleCandidates.slice(0, Math.max(2, perWeekLimit * 2))) {
+          const chunks = retainedForOracle?.chunksByBookId?.get(candidate.id) ?? [];
+          const verified = mergeVerifiedCatalogFields(candidate, oracleVerified.get(candidate.id));
+          if (oracleModule.isThinRecord && oracle.isThinRecord && !oracle.isThinRecord(verified, chunks)) continue;
+          const withAuthors = { ...verified, authors: verified.authors?.length ? verified.authors : oracleAuthors.get(candidate.id) ?? [] };
+          const outcome = await oracle.collect({ book: withAuthors, topic: item.component.phrase, weekRef, weekKey, chunks, signal });
+          attempts.push(...(outcome?.attempts ?? []).map(attempt => ({ ...attempt, bookId: withAuthors.id, title: withAuthors.title })));
+          fetched += outcome?.fetches ?? 0;
+          if (outcome?.fromCache) cacheHits += 1;
+          if (outcome?.records?.length) {
+            externalByBook.set(withAuthors.id, { book: withAuthors, records: outcome.records, source: outcome.sources?.[0] ?? "unknown", identity: outcome.identity });
+            lines += outcome.records.length;
+          }
+          if (externalByBook.size >= Math.max(1, perWeekLimit)) break;
+        }
+        evidenceOracleDiag.weeksAttempted += 1;
+        evidenceOracleDiag.fetches += fetched;
+        evidenceOracleDiag.cacheHits += cacheHits;
+        evidenceOracleDiag.linesRetrieved += lines;
+        for (const entry of externalByBook.values()) {
+          try { onEvent?.("grounding_gap", `Evidence oracle (${entry.source}): retrieved ${entry.records.length} evidence line(s) for «${entry.book.title}».`); } catch (_) {}
+        }
+        const weekEntry = { weekRef, staged: 0, judged: 0, sources: [...new Set([...externalByBook.values()].map(entry => entry.source))], lines,
+          fromCache: cacheHits > 0, verdicts: [], attempts: attempts.slice(0, 6) };
+        evidenceOracleDiag.weeks.push(weekEntry);
+        if (!externalByBook.size) {
+          try { onEvent?.("grounding_gap", `Evidence oracle: no admissible external evidence for ${weekRef}.`); } catch (_) {}
+          continue;
+        }
+        const stageKey = `week_oracle_${item.requirement.rowIndex}`;
+        const oracleBundleFor = (book, targetItem) => {
+          const chunks = retainedForOracle?.chunksByBookId?.get(book.id) ?? [];
+          const withAuthors = { ...book, authors: book.authors?.length ? book.authors : oracleAuthors.get(book.id) ?? [] };
+          const local = buildEvidenceForBook(withAuthors, chunks, targetItem.component.phrase).evidence;
+          const external = externalByBook.get(book.id)?.records ?? [];
+          const evidence = [...local, ...external].filter(record => admissibleEvidence(withAuthors, record, targetItem))
+            .sort((left, right) => Number(containsPhrase(right.text, targetItem.component.phrase)) - Number(containsPhrase(left.text, targetItem.component.phrase)) ||
+              basisRank(right.basis) - basisRank(left.basis));
+          if (!evidence.length || targetItem.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
+          const contextTokens = contentTokens([targetItem.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+          const tokens = new Set(contentTokens([withAuthors.title, withAuthors.subtitle, withAuthors.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+          const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+          return { stageKey, book: withAuthors, evidence,
+            score: Number(containsPhrase(evidence[0].text, targetItem.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) };
+        };
+        stageContexts.set(stageKey, { stageKey, stageTags: [stageKey], pool: [...externalByBook.values()].map(entry => entry.book),
+          bundleFor: oracleBundleFor, assessedForStage: targetItem => targetItem.assessedBooksByStage.get(stageKey) ?? new Set() });
+        const ranked = [...externalByBook.values()].map(entry => oracleBundleFor(entry.book, item)).filter(Boolean).sort(rankBundles).slice(0, CANDIDATE_JUDGE_POOL_SIZE);
+        if (!ranked.length) {
+          try { onEvent?.("grounding_gap", `Evidence oracle: no admissible external evidence for ${weekRef}.`); } catch (_) {}
+          continue;
+        }
+        weekEntry.staged = ranked.length;
+        const fixed = new Map([[item.topic.annotationKey, { stageKey, book: ranked[0].book, books: ranked.map(bundle => bundle.book), limit: ranked.length }]]);
+        await reviewRetainedRound({ stageTags: [stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([item]), batchWave: true });
+        const judged = weekGapJudgedByStage.get(stageKey) ?? [];
+        weekEntry.judged = judged.length;
+        weekEntry.verdicts = judged.map(entry => ({ title: ranked.find(bundle => bundle.book.id === entry.bookId)?.book.title ?? entry.bookId, verdict: entry.verdict, reason: entry.reason })).slice(0, WEEK_GAP_DIAG_MAX_ENTRIES);
+      }
+      evidenceOracleDiag.elapsedMs = Date.now() - oracleStartedAt;
+      try { onEvent?.("citation_reuse", `Evidence oracle (§117): ${evidenceOracleDiag.weeksAttempted} week(s), ${evidenceOracleDiag.fetches} fetch(es), ${evidenceOracleDiag.cacheHits} cache hit(s), ${evidenceOracleDiag.linesRetrieved} line(s) in ${evidenceOracleDiag.elapsedMs}ms${evidenceOracleDiag.skippedReason ? `; stopped: ${evidenceOracleDiag.skippedReason}` : ""}. No judge criterion, cap or verdict class changed.`); } catch (_) {}
+      // Same pattern as §68 week_gap_diagnostics: structured detail for a run
+      // that ends after planning, carried as a bounded JSON string event.
+      try { onEvent?.("evidence_oracle_diagnostics", JSON.stringify(evidenceOracleDiag)); } catch (_) {}
+    }
+  }
+
   // ---- §115 assumed-context term claims (LAST resort, default OFF) -------
   // Every normal evidence round above has finished. A week that is still empty
   // may now accept a book whose title/description/retained chunk literally
@@ -1828,7 +1991,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const summary = { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0, searchStats,
     ...(weekGapDiscovery.enabled ? { weekGapDiscovery } : {}),
     ...(relaxedSecondPass?.enabled ? { relaxedSecondPass } : {}),
-    ...(assumeContext?.entries.length ? { assumeContext } : {}) };
+    ...(assumeContext?.entries.length ? { assumeContext } : {}),
+    ...(evidenceOracleDiag?.enabled ? { evidenceOracle: evidenceOracleDiag } : {}) };
   const sourceRegistry = new Map(); // bookId -> composed citation line
   const protectedCitationIds = new Set([...(options.protectedCitationIds ?? []), ...planRows.flatMap(row =>
     String(row[referencesField] ?? "").split("\n").map(extractCatalogLinkId).filter(Boolean))]);
@@ -1882,13 +2046,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             sourceRegistry.set(book.id, citation);
           }
           if (!evidenceRecords.has(support.evidenceRecord.evidenceId)) {
-            evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
+            evidenceRecords.set(support.evidenceRecord.evidenceId, persistedEvidenceRecord(support.evidenceRecord));
           }
           assignments.push({
             componentId: component.id,
             sourceId: book.id,
             evidenceId: support.evidenceRecord.evidenceId,
-            basis: support.evidenceRecord.basis,
+            basis: persistedBasis(support.evidenceRecord.basis),
             method: support.decision.method ?? "semantic_judgment",
             quote: support.decision.quote,
           });

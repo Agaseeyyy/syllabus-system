@@ -16,6 +16,7 @@
 // the judge's strict criteria — it only makes the evidence actually visible.
 
 const { composeCatalogCitation } = require("./catalog-format");
+const { createHash } = require("node:crypto");
 
 const EVIDENCE_BOUNDS = Object.freeze({
   tocLineMax: 240,
@@ -140,10 +141,42 @@ function buildEvidenceAddendum(book, topic) {
   return { tocLine, descriptionWindow, citationLine: citation, lines };
 }
 
+// §117 — judge-time oracle evidence. This is the ONLY place a retrieved
+// external line is shaped into a judge-readable record: the verbatim text, a
+// deterministic id/content hash and the structured provenance block travel
+// together. The §112 criteria, the evidence gate and the §76 selector are not
+// touched; an oracle record is an ordinary evidence record with a `provenance`
+// field the reviewer can display and the judge can read as data.
+function oracleEvidenceId(provenance, text) {
+  return `o_${createHash("sha256").update(`${provenance?.sourceUrl ?? ""}\u0000${String(text ?? "").slice(0, 400)}`)
+    .digest("hex").slice(0, 16)}`;
+}
+
+function withOracleProvenance(record, provenance) {
+  if (!record || !provenance) return record;
+  return {
+    ...record,
+    evidenceId: record.evidenceId ?? oracleEvidenceId(provenance, record.text),
+    contentHash: createHash("sha256").update(`oracle\u0000${provenance.sourceUrl ?? ""}\u0000${String(record.text ?? "")}`)
+      .digest("hex").slice(0, 24),
+    provenance: {
+      sourceUrl: provenance.sourceUrl ?? null,
+      method: provenance.method ?? null,
+      license: provenance.license ?? null,
+      retrievedAt: provenance.retrievedAt ?? null,
+      matchedIdentity: provenance.matchedIdentity ?? null,
+      pageIdentity: provenance.pageIdentity ?? null,
+      checksum: provenance.checksum ?? null,
+    },
+  };
+}
+
 module.exports = {
   EVIDENCE_BOUNDS,
   buildEvidenceAddendum,
   selectBestTocLine,
   selectDescriptionWindow,
   citationLine,
+  oracleEvidenceId,
+  withOracleProvenance,
 };

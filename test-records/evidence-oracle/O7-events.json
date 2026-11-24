@@ -1,0 +1,112 @@
+[
+  {
+    "at": "2026-11-24T21:28:31.909Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T21:28:50.114Z",
+    "type": "citation_selection",
+    "message": "1 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+  },
+  {
+    "at": "2026-11-24T21:28:54.329Z",
+    "type": "citation_selection",
+    "message": "Instructor-selected books were prioritized: 1 supported candidate(s), 7 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+  },
+  {
+    "at": "2026-11-24T21:28:59.009Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:28:59.010Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 1."
+  },
+  {
+    "at": "2026-11-24T21:28:59.014Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:00.165Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:01.090Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:01.922Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:02.732Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:02.735Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 10 - 11."
+  },
+  {
+    "at": "2026-11-24T21:29:02.746Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:03.488Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:03.492Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 13 – 14."
+  },
+  {
+    "at": "2026-11-24T21:29:03.503Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle (zenodo_oai_pdf): retrieved 12 evidence line(s) for «Databases and SQL: From 0 to 100»."
+  },
+  {
+    "at": "2026-11-24T21:29:04.292Z",
+    "type": "citation_reuse",
+    "message": "Evidence oracle (§117): 9 week(s), 0 fetch(es), 9 cache hit(s), 108 line(s) in 5296ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-24T21:29:04.292Z",
+    "type": "evidence_oracle_diagnostics",
+    "message": "{\"enabled\":true,\"weeksAttempted\":9,\"fetches\":0,\"cacheHits\":9,\"linesRetrieved\":108,\"elapsedMs\":5296,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[\"zenodo_oai_pdf\"],\"lines\":12,\"fromCache\":true,\"verdicts\":[],\"attempts\":[{\"source\":\"cache\",\"status\":\"hit\",\"lines\":12,\"b"
+  },
+  {
+    "at": "2026-11-24T21:29:04.318Z",
+    "type": "grounding_gap",
+    "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+    "at": "2026-11-24T21:29:04.319Z",
+    "type": "citation_reuse",
+    "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T21:29:04.319Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 4620ms wall time; assessment model calls: 8732ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 18 summing 15190ms path time (title 6074ms, vector 9225ms, description"
+  },
+  {
+    "at": "2026-11-24T21:29:04.319Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 1 complete, 0 partial, 6 without support, 9 uncovered component(s). Searches: 9 campus, 9 backup; 13 evidence pair(s). Assessment calls: 7/32; elapsed 14s/240s."
+  },
+  {
+    "at": "2026-11-24T21:29:06.173Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]
