@@ -125,7 +125,11 @@ bibliography-count soft event, not an evidence refusal.
 
 ## Deploy state
 
-Pending commit/push — see `DEPLOY-VERIFY.md` (written after push; this line updated then).
+Code commit `db69b03b9ecb071ca9aab7632e9f6f169b198a25` on
+`fix/lp-empty-refs-topk-evidence`; `Agaseeyyy/main` fast-forwarded `a61494f8..db69b03b`
+(clean FF, only this change). Local `main` left untouched at `8603e43d` (five unrelated
+unpushed commits); no merge/force push. Backend restarted from this worktree, healthz 200;
+VPS via automatic CI/CD. Verbatim refs and push output: `DEPLOY-VERIFY.md`.
 
 ## Rollback
 
