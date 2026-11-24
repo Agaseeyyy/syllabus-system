@@ -1,0 +1,267 @@
+{
+  "syllabusId": "ar_l1b_web3_relaxed",
+  "mode": "full",
+  "auto": false,
+  "currentContents": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(9) Industry, Innovation and Infrastructure; (4) Quality Education",
+    "course_code": "ITEC 321",
+    "prepared_by": "<p><strong>AGASSI BUSTARGA</strong></p><p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "course_title": "<p><strong>WEB SYSTEM AND TECHNOLOGIES 3</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG9\",\"SDG4\"]",
+    "learning_plan": [
+      {
+        "_rowId": "a86038d9-2fdc-4e11-ba1a-251b218d25b0",
+        "_sdgIds": "[\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 1",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Midterm and final project milestones and consultation arrangements</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+        "content_area": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Midterm and final project milestones and consultation arrangements</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+        "assessment_tasks": "Attendance\nParticipation",
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<ol><li>Recognize the institutional vision, mission, goals and objectives as they apply to the BSIT program.</li><li>Describe the course requirements, grading system and classroom policies for the term.</li><li>Identify the expected project deliverables and milestone reviews for the midterm and final periods.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nOrientation briefing\nReal Time Consultations"
+      },
+      {
+        "_rowId": "50feaa69-dc80-4fbc-a1a3-e2445eae1bd5",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "Yadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.\n\n3G E.-Learning. 2020. Web engineering. 3G E-Learning LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25930.",
+        "time_frame": "Weeks 2-3",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Server-Side Architecture and Modular JavaScript</strong></p><ul><li>Client-side and server-side responsibilities in a data-driven application</li><li>Modular functions, control structures and asynchronous flow</li><li>Project structure, naming conventions and configuration files</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Server-Side Architecture and Modular JavaScript</strong></p><ul><li>Client-side and server-side responsibilities in a data-driven application</li><li>Modular functions, control structures and asynchronous flow</li><li>Project structure, naming conventions and configuration files</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Quiz 1: Server Logic and Data Modeling\nActivity 1: Code Review Checklist",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCode Editor and Runtime Environment\nCode Review Checklist Rubric",
+        "desired_learning_outcomes": "<ol><li>Explain the role of server-side logic in a data-driven web application.</li><li>Identify the components of a full-stack application architecture and how they communicate.</li><li>Apply modular JavaScript constructs to organize server code into reusable units.</li><li>Recognize professional coding conventions for naming, structure and configuration.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nLive coding demonstration\nHands-on laboratory work\nBuzz Session\nReal Time Consultations"
+      },
+      {
+        "_rowId": "3beb33ff-acfc-46c1-b695-bc55d4971257",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044.",
+        "time_frame": "Weeks 4-5",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Server Routing and Middleware</strong></p><ul><li>Request-response cycle and HTTP methods</li><li>Route handlers, parameters and query strings</li><li>Middleware chains, static assets and environment configuration</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Server Routing and Middleware</strong></p><ul><li>Request-response cycle and HTTP methods</li><li>Route handlers, parameters and query strings</li><li>Middleware chains, static assets and environment configuration</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 1: Routing and Middleware\nParticipation",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCode Editor and Runtime Environment\nLaboratory Exercise Rubric",
+        "desired_learning_outcomes": "<ol><li>Describe the request-response cycle and routing conventions of a server application.</li><li>Apply routing and middleware patterns to handle requests and responses.</li><li>Examine how static assets and configuration settings are served and managed.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nPair programming\nPeer review\nReal Time Consultations"
+      },
+      {
+        "_rowId": "53b96c02-5720-4134-9f5b-980340d97dd5",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Weeks 6-7",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Dynamic Templating and View Composition</strong></p><ul><li>Template syntax, data binding and control blocks</li><li>Layouts, partials and reusable view components</li><li>Output escaping, form handling and input validation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Dynamic Templating and View Composition</strong></p><ul><li>Template syntax, data binding and control blocks</li><li>Layouts, partials and reusable view components</li><li>Output escaping, form handling and input validation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise 2: Dynamic Templates\nQuiz 2: Templating and Validation",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCode Editor and Runtime Environment\nSample Template Repository",
+        "desired_learning_outcomes": "<ol><li>Explain how dynamic templates render server data into interface views.</li><li>Apply template partials and layouts to reuse interface components.</li><li>Apply output escaping and validation rules to protect rendered content.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nLive coding demonstration\nHands-on laboratory work\nGroup Dynamics\nReal Time Consultations"
+      },
+      {
+        "_rowId": "2822703f-103a-4768-80a1-6a1528afcbc6",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.",
+        "time_frame": "Week 8",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Relational Data Modeling and Database Connectivity</strong></p><ul><li>Entities, relationships, keys and normalization</li><li>Schema definition, constraints and data integrity</li><li>Connection configuration and parameterized queries</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Relational Data Modeling and Database Connectivity</strong></p><ul><li>Entities, relationships, keys and normalization</li><li>Schema definition, constraints and data integrity</li><li>Connection configuration and parameterized queries</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Quiz 1: Server Logic and Data Modeling\nLaboratory Exercise 3: Schema Design",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nDatabase Server and Client Tools\nSchema Design Rubric",
+        "desired_learning_outcomes": "<ol><li>Describe relational data modeling concepts and normalization rules.</li><li>Apply schema design and integrity constraints to represent application data.</li><li>Examine how application modules connect to and query a relational database.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nCase analysis\nHands-on laboratory work\nCooperative Learning\nReal Time Consultations"
+      },
+      {
+        "_rowId": "fa8a6f89-e9bc-40c2-9d68-c0359a3edc67",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 9",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Server Architecture, Templating and Data Modeling</strong></p><ul><li>Server logic, routing and middleware reviewed as one architecture</li><li>Templating and relational schema integrated into a design package</li><li>Functional, data and performance specifications traceable to modules</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Integration of Server Architecture, Templating and Data Modeling</strong></p><ul><li>Server logic, routing and middleware reviewed as one architecture</li><li>Templating and relational schema integrated into a design package</li><li>Functional, data and performance specifications traceable to modules</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Midterm Examination\nMidterm Project: Requirements and Design Package",
+        "resources_materials": "Midterm Examination Questionnaire\nMidterm Project Rubric\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<ol><li>Analyze the requirements, architecture and data models covered in Weeks 2 to 8.</li><li>Examine user needs and translate them into interface, data and access-control specifications.</li><li>Demonstrate a consolidated requirements and design package in a milestone review.</li></ol>",
+        "teaching_learning_activities": "Written examination\nProject milestone presentation\nOral defense\nReal Time Consultations"
+      },
+      {
+        "_rowId": "2ffa4a8c-1466-4613-a207-5eda5c545717",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 10",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "teaching_learning_activities": "N/A"
+      },
+      {
+        "_rowId": "e7b6ad3c-e745-4417-8bdf-705947275568",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.",
+        "time_frame": "Weeks 11-12",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Operations and Relational Queries</strong></p><ul><li>Create, read, update and delete operations through modules</li><li>Joins, aggregation and reporting views</li><li>Transactions and consistency handling</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Data Operations and Relational Queries</strong></p><ul><li>Create, read, update and delete operations through modules</li><li>Joins, aggregation and reporting views</li><li>Transactions and consistency handling</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 4: Data Operations\nParticipation",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nDatabase Server and Client Tools\nLaboratory Exercise Rubric",
+        "desired_learning_outcomes": "<ol><li>Apply create, read, update and delete operations through application modules.</li><li>Examine how related records are joined and aggregated for reporting views.</li><li>Apply transaction handling to preserve data consistency across operations.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nHands-on laboratory work\nProblem-based learning\nPeer review\nReal Time Consultations"
+      },
+      {
+        "_rowId": "5eeb4b15-12a9-4a5d-8eb6-a05c3e108d12",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "Duckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.",
+        "time_frame": "Weeks 13-14",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Access Control and Secure Data Handling</strong></p><ul><li>Authentication flows and role-based authorization</li><li>Session management and input sanitization</li><li>Common vulnerabilities and mitigation practices</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Access Control and Secure Data Handling</strong></p><ul><li>Authentication flows and role-based authorization</li><li>Session management and input sanitization</li><li>Common vulnerabilities and mitigation practices</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise 5: Access Control\nQuiz 3: Secure Data Handling",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCode Editor and Runtime Environment\nSecurity Checklist",
+        "desired_learning_outcomes": "<ol><li>Apply authentication and role-based access control to application routes.</li><li>Apply session handling and input sanitization to protect user data.</li><li>Examine common web vulnerabilities and the practices that mitigate them.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nCase analysis\nHands-on laboratory work\nGroup Dynamics\nReal Time Consultations"
+      },
+      {
+        "_rowId": "30557bcf-de2e-48ac-aa98-bc1629a747ac",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Hinkula, Juha. 2022. Full stack development with spring boot and react. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30271.",
+        "time_frame": "Weeks 15-16",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Version Control and Testing Practices</strong></p><ul><li>Branching, commits and peer review workflows</li><li>Unit and integration test cases for modules and routes</li><li>Test documentation and defect reporting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Version Control and Testing Practices</strong></p><ul><li>Branching, commits and peer review workflows</li><li>Unit and integration test cases for modules and routes</li><li>Test documentation and defect reporting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 6: Test Cases\nActivity 1: Code Review Checklist",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nVersion Control Repository\nTest Case Documentation Template",
+        "desired_learning_outcomes": "<ol><li>Apply version control workflows to manage and review component changes.</li><li>Apply unit and integration test cases to verify module behavior.</li><li>Examine test results and document defects for correction.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nDemonstration of workflows\nHands-on laboratory work\nPeer review\nReal Time Consultations"
+      },
+      {
+        "_rowId": "44102dca-a1db-4234-ba00-34866d4928ee",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.",
+        "time_frame": "Week 17",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Deployment Planning and Environment Integration</strong></p><ul><li>Environment configuration and release preparation</li><li>Data migration and rollback procedures</li><li>User acceptance testing and integration feedback</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Deployment Planning and Environment Integration</strong></p><ul><li>Environment configuration and release preparation</li><li>Data migration and rollback procedures</li><li>User acceptance testing and integration feedback</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Final Project: Deployed Web Solution\nParticipation",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nDeployment Environment and Configuration Files\nFinal Project Rubric",
+        "desired_learning_outcomes": "<ol><li>Describe deployment preparation steps for a data-driven web solution.</li><li>Apply configuration and data migration procedures in a simulated environment.</li><li>Examine user acceptance results and integration feedback for final adjustments.</li></ol>",
+        "teaching_learning_activities": "Interactive discussion\nGuided deployment walkthrough\nHands-on laboratory work\nUser acceptance simulation\nReal Time Consultations"
+      },
+      {
+        "_rowId": "406cb5b0-1a71-4d40-9347-7e2d673edf45",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 18",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Data Operations, Testing and Deployment</strong></p><ul><li>Data operations and access control consolidated into a working solution</li><li>Test results and version-controlled components reviewed</li><li>Deployment and integration plan executed in a simulated environment</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Integration of Data Operations, Testing and Deployment</strong></p><ul><li>Data operations and access control consolidated into a working solution</li><li>Test results and version-controlled components reviewed</li><li>Deployment and integration plan executed in a simulated environment</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Final Examination\nFinal Project: Deployed Web Solution",
+        "resources_materials": "Final Examination Questionnaire\nFinal Project Rubric\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<ol><li>Analyze the data operations, security, testing and deployment practices covered in Weeks 11 to 17.</li><li>Demonstrate a working data-driven web solution with documented test results.</li><li>Demonstrate the executed deployment and integration plan in a final milestone review.</li></ol>",
+        "teaching_learning_activities": "Written examination\nProject demonstration\nOral defense\nReal Time Consultations"
+      },
+      {
+        "_rowId": "7c65d2e6-c8b5-4b9f-90a4-29785cb194a1",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 19",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "teaching_learning_activities": "N/A"
+      }
+    ],
+    "prerequisites": "NONE",
+    "course_outline": [
+      {
+        "week_range": "",
+        "learning_content": ""
+      }
+    ],
+    "course_title_2": "Web System and Technologies 3",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "grading_system": [
+      {
+        "criteria": "<strong>Class Standing</strong>",
+        "percentage": "<p style=\"text-align:center\">50%</p>"
+      },
+      {
+        "criteria": "<strong>Examination</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>Project</strong>",
+        "percentage": "<p style=\"text-align:center\">20%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "",
+        "course_indicator": ""
+      }
+    ],
+    "instructor_email": "agbustarga@my.cspc.edu.ph, qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(9) Industry, Innovation and Infrastructure; (4) Quality Education\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+    "contact_hours_lab": "0",
+    "contact_hours_lec": "0",
+    "consultation_hours": "",
+    "course_description": "<p style=\"margin-top: 0pt; margin-bottom: 0pt; line-height: normal; text-align: justify;\"><span style=\"font-size: 10.5pt; font-family: Arial; color: rgb(0, 0, 0);\">This course provides a comprehensive dive into building data-driven, full-stack JavaScript applications that bridge the gap between client-side interfaces and complex server-side logic. Students will master the core components of modern development by utilizing Node.js and Express for server architecture, EJS for dynamic front-end templating, and MySQL for robust relational database management. Students will design, develop, and deploy data-driven web solutions that integrate EJS templating and relational databases while following professional best practices in modern JavaScript development.</span></p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.50) + Midterm Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.50) + Final Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 9999-CLONE-1795544593220",
+    "alignment_assessment_tasks": [
+      {
+        "details": "",
+        "course_objective": "",
+        "summative_assessment_task": ""
+      }
+    ],
+    "course_assessment_measures": "",
+    "suggested_additional_references": "",
+    "continuous_quality_improvement_measures": ""
+  },
+  "instruction": "Add reference citations for every week in the learning plan.",
+  "withBookLookup": true,
+  "requestId": "ar-L1b-1795544594164",
+  "baseUpdatedAt": "2026-11-24T18:23:13.262Z",
+  "standardsRevision": "b64bc099f80a724272d6fca9032eb5d4ee452517d975d5d85d201e2da64665d9"
+}

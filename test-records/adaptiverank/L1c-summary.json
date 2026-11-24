@@ -1,0 +1,243 @@
+{
+  "label": "L1c",
+  "base": "http://127.0.0.1:5001",
+  "clone": "ar_l1c_web3_relaxed",
+  "jobId": "4f950437cc060e52f6028ef7",
+  "proposalId": "prop_b3194a1cb3c3a4601b625d2f",
+  "status": "done",
+  "reasonCode": null,
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-24T18:27:53.898Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "content": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies Midterm and final project milestones and consulta",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "content": "Server-Side Architecture and Modular JavaScript Client-side and server-side responsibilities in a data-driven application Modular functions, control structures and asynchronous flow Project structure,",
+      "care": false,
+      "refsLen": 281,
+      "refs": "Yadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.\n\n3G E.-Learning. 2020. Web engineering. 3G E-Learning LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25930."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "content": "Server Routing and Middleware Request-response cycle and HTTP methods Route handlers, parameters and query strings Middleware chains, static assets and environment configuration SDG Focus: (9) Industr",
+      "care": false,
+      "refsLen": 118,
+      "refs": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "content": "Dynamic Templating and View Composition Template syntax, data binding and control blocks Layouts, partials and reusable view components Output escaping, form handling and input validation SDG Focus: (",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "content": "Relational Data Modeling and Database Connectivity Entities, relationships, keys and normalization Schema definition, constraints and data integrity Connection configuration and parameterized queries ",
+      "care": false,
+      "refsLen": 135,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "content": "Integration of Server Architecture, Templating and Data Modeling Server logic, routing and middleware reviewed as one architecture Templating and relational schema integrated into a design package Fun",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "content": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "content": "Data Operations and Relational Queries Create, read, update and delete operations through modules Joins, aggregation and reporting views Transactions and consistency handling SDG Focus: (9) Industry, ",
+      "care": false,
+      "refsLen": 135,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508."
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "content": "Access Control and Secure Data Handling Authentication flows and role-based authorization Session management and input sanitization Common vulnerabilities and mitigation practices SDG Focus: (9) Indus",
+      "care": false,
+      "refsLen": 132,
+      "refs": "Duckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320."
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "content": "Version Control and Testing Practices Branching, commits and peer review workflows Unit and integration test cases for modules and routes Test documentation and defect reporting SDG Focus: (9) Industr",
+      "care": false,
+      "refsLen": 165,
+      "refs": "Hinkula, Juha. 2022. Full stack development with spring boot and react. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30271."
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "content": "Deployment Planning and Environment Integration Environment configuration and release preparation Data migration and rollback procedures User acceptance testing and integration feedback SDG Focus: (9)",
+      "care": false,
+      "refsLen": 163,
+      "refs": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973."
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "content": "Integration of Data Operations, Testing and Deployment Data operations and access control consolidated into a working solution Test results and version-controlled components reviewed Deployment and in",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "content": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "content": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies Midterm and final project milestones and consulta",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "content": "Server-Side Architecture and Modular JavaScript Client-side and server-side responsibilities in a data-driven application Modular functions, control structures and asynchronous flow Project structure,",
+      "care": false,
+      "refsLen": 386,
+      "refs": "Yadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032.\n\n3G E.-Learning. 2020. Web engineering. 3G E-Learning LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25930.\n\nChitra Ravi, S. Mohan Kumar. 2023. WEB PROGRAMMING. http://dx.doi.org/10.47716/mts.b.978-93-92090-16-5."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "content": "Server Routing and Middleware Request-response cycle and HTTP methods Route handlers, parameters and query strings Middleware chains, static assets and environment configuration SDG Focus: (9) Industr",
+      "care": false,
+      "refsLen": 118,
+      "refs": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "content": "Dynamic Templating and View Composition Template syntax, data binding and control blocks Layouts, partials and reusable view components Output escaping, form handling and input validation SDG Focus: (",
+      "care": false,
+      "refsLen": 118,
+      "refs": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044."
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "content": "Relational Data Modeling and Database Connectivity Entities, relationships, keys and normalization Schema definition, constraints and data integrity Connection configuration and parameterized queries ",
+      "care": false,
+      "refsLen": 281,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nThompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "content": "Integration of Server Architecture, Templating and Data Modeling Server logic, routing and middleware reviewed as one architecture Templating and relational schema integrated into a design package Fun",
+      "care": false,
+      "refsLen": 150,
+      "refs": "Taylor, Allen G. 2019. SQL all-in-one for dummies. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26299."
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "content": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "content": "Data Operations and Relational Queries Create, read, update and delete operations through modules Joins, aggregation and reporting views Transactions and consistency handling SDG Focus: (9) Industry, ",
+      "care": false,
+      "refsLen": 287,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nTaylor, Allen G. 2019. SQL all-in-one for dummies. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26299."
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "content": "Access Control and Secure Data Handling Authentication flows and role-based authorization Session management and input sanitization Common vulnerabilities and mitigation practices SDG Focus: (9) Indus",
+      "care": false,
+      "refsLen": 132,
+      "refs": "Duckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320."
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "content": "Version Control and Testing Practices Branching, commits and peer review workflows Unit and integration test cases for modules and routes Test documentation and defect reporting SDG Focus: (9) Industr",
+      "care": false,
+      "refsLen": 165,
+      "refs": "Hinkula, Juha. 2022. Full stack development with spring boot and react. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30271."
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "content": "Deployment Planning and Environment Integration Environment configuration and release preparation Data migration and rollback procedures User acceptance testing and integration feedback SDG Focus: (9)",
+      "care": false,
+      "refsLen": 163,
+      "refs": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973."
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "content": "Integration of Data Operations, Testing and Deployment Data operations and access control consolidated into a working solution Test results and version-controlled components reviewed Deployment and in",
+      "care": false,
+      "refsLen": 118,
+      "refs": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044."
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "content": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "relaxedEvents": [],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 14 retained and 10 post-block shared candidate/component pair(s); 4 and 2 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    }
+  ],
+  "weekGap": [],
+  "relaxedDiagnostics": null,
+  "weekGapDiagnostics": null,
+  "citationPlan": [
+    "Component-level citation planning: 9 complete, 0 partial, 0 without support, 2 uncovered component(s). Searches: 5 campus, 3 backup; 32 evidence pair(s). Assessment calls: 11/32; elapsed 24s/240s."
+  ],
+  "durationMs": 116979
+}
