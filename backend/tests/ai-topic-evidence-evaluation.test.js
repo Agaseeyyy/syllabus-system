@@ -388,3 +388,50 @@ test("a re-quote that still fails stays quote_unverified; clean quotes never tri
   assert.deepEqual(clean, [{ verdict: "supported", quote: SUPPORTED_QUOTE }]);
   assert.equal(calls, 1, "no re-quote call when every quote anchors");
 });
+
+// Concept-match tier (compound weeks). A candidate is supported when it
+// substantively shares a constituent concept of the week, even through a
+// different named technology; broad-field adjacency alone stays refused.
+test("concept-match: different technology with a shared constituent concept is supported, broad-field-only is refused", async () => {
+  const scope = "HTML/CSS/EJS templates; Node.js and Express server-side app; MySQL integration";
+  const cases = [
+    { topic: scope, headingContext: "Web Systems and Technologies",
+      bookContext: "PHP & MySQL: web applications using PHP and MySQL",
+      evidence: "This chapter covers server-side dynamic pages generated from templates and database CRUD with SQL, including getting and updating data in a MySQL database." },
+    { topic: scope, headingContext: "Web Systems and Technologies", bookContext: "Web development: a broad survey",
+      evidence: "This book is a broad survey of web development topics." },
+  ];
+  const results = await evaluateTopicEvidence(cases, async ({ syllabusPrompt, systemPrompt }) => {
+    assert.match(systemPrompt, /shared constituent concept/);
+    assert.match(systemPrompt, /Broader field adjacency is not concept overlap/);
+    const input = JSON.parse(syllabusPrompt).cases;
+    return { decisions: input.map(item => item.id === 0 ? {
+      id: item.id, verdict: "supported", quote: "server-side dynamic pages generated from templates and database CRUD with SQL",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "partial_component",
+      reason: "Evidences server-side dynamic pages with SQL database CRUD; uses PHP rather than Node/Express.",
+    } : {
+      id: item.id, verdict: "supported", quote: "broad survey of web development topics",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "related_only",
+      reason: "Only broad web-development field adjacency; no EJS, Express or MySQL constituent concept is evidenced.",
+    }) };
+  }, { termGate: false, scope: "week" });
+  assert.equal(results[0].verdict, "supported");
+  assert.match(results[0].quote, /server-side dynamic pages generated from templates and database CRUD with SQL/);
+  assert.equal(results[1].verdict, "unsupported");
+  assert.equal(results[1].reason, "related_only");
+});
+
+test("concept-match keeps adjacent-only research/needs-assessment candidates refused", async () => {
+  const scope = "Evaluating research and critical appraisal of scholarly works; stakeholder needs assessment instrumentation";
+  const evidence = "This book teaches research design, sampling and measurement for scholarly studies and reviews literature on evaluation practice.";
+  const results = await evaluateTopicEvidence([{ topic: scope, evidence }], async ({ systemPrompt }) => {
+    assert.match(systemPrompt, /broad discipline title/);
+    assert.match(systemPrompt, /Researching information systems and computing/);
+    return { decisions: [{ id: 0, verdict: "supported", quote: "research design, sampling and measurement",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "related_only",
+      reason: "Broad research-field adjacency: reviews literature; no needs-assessment instrumentation or critical appraisal is evidenced." }] };
+  }, { termGate: false, scope: "week" });
+  assert.equal(results[0].verdict, "unsupported");
+  assert.equal(results[0].reason, "related_only");
+  assert.equal(results[0].coverageRelation, "related_only");
+});

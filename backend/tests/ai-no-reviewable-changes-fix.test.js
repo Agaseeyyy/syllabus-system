@@ -208,3 +208,35 @@ test("a selected-book add with no reviewable group keeps its named refusal", asy
     return true;
   });
 });
+
+test("mixed drop reasons (unchanged LP + untouched template section) give the honest no_changes terminal", async () => {
+  const saved = baseline();
+  const mixedStructure = {
+    variables: [{ name: "course_outline", semantic: { role: "course_outline", confirmed: true }, binding: "section_text" }],
+    loops: STRUCTURE.loops,
+  };
+  const outcome = await persist({
+    structure: mixedStructure, suggestion: structuredClone(saved), currentContents: saved,
+    excludeSections: [], priorGroups: [],
+    instruction: "Add reference citations for every week in the learning plan.",
+  });
+  assert.equal(outcome.noChanges, true);
+  assert.equal(outcome.message, "No additional references could be verified for the remaining weeks; existing citations were preserved.");
+  assert.equal(outcome.reasonCode, DROP_REASONS.NO_CHANGES);
+  assert.doesNotMatch(outcome.message, /made no edits/);
+});
+
+test("an excluded section in the mixed reasons still keeps the original 422 semantics", async () => {
+  const saved = baseline();
+  const mixedStructure = {
+    variables: [{ name: "course_outline", semantic: { role: "course_outline", confirmed: true }, binding: "section_text" }],
+    loops: STRUCTURE.loops,
+  };
+  await assert.rejects(persist({
+    structure: mixedStructure, suggestion: { ...structuredClone(saved), course_outline: "unchanged" },
+    currentContents: saved, excludeSections: ["course_outline"], priorGroups: [],
+  }), error => {
+    assert.match(error.message, /made no edits/);
+    return true;
+  });
+});
