@@ -1520,3 +1520,45 @@ leaves all five refs converged there.
   No `ai_config`, no migration, no draft change. Live runs L1–L8 used the build just before
   the preservation-replay hardening; that fix is deterministic and unit-tested.
 - Rollback: `git revert 4010b0a4`; record/handoff commits may stay.
+
+## §102 — LP empty references: top-K judge pool + evidence handoff (2026-11-24)
+
+- Base HEAD `a61494f8`, diagnosis `test-records/lp-empty-refs/REPORT.md` (verified, not
+  re-derived). One revertible code commit (hash + deploy evidence in
+  `test-records/lp-empty-refs/fix/DEPLOY-VERIFY.md`). DB
+  `syllabus_catalog_prod_clone_20261103`, backend :5000. No `ai_config`, prompt, judge
+  criteria, policy, migration, template, user-draft write or apply.
+- **FIX 1:** new named constant `CANDIDATE_JUDGE_POOL_SIZE = 5` in
+  `topic-citation-planner.js` (display/shortlist constant stays 3). `WEEK_GAP_TOP_K`
+  default and empty-week discovery `limitPerPool` follow K; all staged week-gap candidates
+  reach the judge in ranked order on the existing batched judge path (2 cases/call, 32-call
+  / 4-minute allowance unchanged). Week-gap pools are no longer mislabeled
+  `shortlist_truncated`. One constant to tune; reverting the commit restores 3.
+- **FIX 2:** new pure `evidence-bundle.js` appends three deterministic, bounded labeled
+  lines to the week-gap judge record: best-matching ToC/section heading (<=240 chars),
+  best-matching 400-char description window (200-char step), and the pre-composed citation
+  line (<=240 chars). Selection is token-overlap with earliest-index tie-break — no model
+  call. §76 title-first order, basis, dedup fingerprints, quote anchoring and all strict
+  criteria unchanged; kill-switch/legacy/selected-book paths remain byte-identical.
+- Gates: new focused suite 10/10; week-gap 29/29; 17 focused suites 324/324 pass after
+  creating one pre-existing `/tmp` fixture directory; eslint on 3 changed files exit 0.
+  No full suite (no shared contract change).
+- Live (6/6 runs, fresh `lpfclone_l*` clones, no applies): L1 full/auto empty instruction
+  job `0a5aab940e4a042a73bce389` / `prop_cacce5899227b8353e4eb6a8`, cited **9 → 11/13**
+  (Week 1, Weeks 6-7 filled; Week 17 224 chars retained byte-identically; both CARE rows
+  untouched; 5/5 staged judged; 13/32 calls; 110 s vs baseline 124 s). L4 IT 101
+  `6d4e7e6249ad7a439c8da80c` / `prop_2ba387c1d4d0f84e31a498b0`, **8 → 11/13** (3 weeks,
+  15 staged, 14 judged, rank-5 support found, Week 11-12 stopped at per-week cap 3).
+  L5 edit path `7b2c62e7c147ca6388208700` / `prop_2037e3156a48bc8399a3f3d7` inserted one
+  verified Weeks 6-7 citation with Week 17/CARE untouched. L3 `c51c018344ee64089eef8dfe`
+  (variance) failed on the pre-existing bibliography-cap defect but still replayed 15
+  candidates in 19/32 calls. L2 (section path, gate not applicable) unchanged; L6
+  `7ace6546853839b527b7c232` explicit “every week” still fails with “no reviewable changes”
+  despite 9 complete components — the R3/R4 scope/no-diff defect is **out of scope**.
+- Deploy: feature branch pushed; remote `Agaseeyyy/main` fast-forwarded from `a61494f8` over
+  this commit only. Local `main` (`8603e43d`, five unrelated unpushed commits from
+  `e61f6a7e`/`148dbc40` onward) was deliberately **not** touched, merged or pushed — it
+  cannot be FF'd to this line without including those commits. No force push.
+- Rollback: `git revert <commit>` restores `WEEK_GAP_TOP_K = 3` and the old §76-only evidence
+  payload; both changes are in the same commit. Full evidence:
+  `test-records/lp-empty-refs/fix/REPORT.md`.

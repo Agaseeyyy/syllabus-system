@@ -1,0 +1,230 @@
+{
+  "label": "L5",
+  "note": "Edit path + Week-17 retention + CARE untouched",
+  "jobId": "7b2c62e7c147ca6388208700",
+  "proposalId": "prop_2037e3156a48bc8399a3f3d7",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarification": {
+    "prompt": null,
+    "kind": null
+  },
+  "durationMs": 40731,
+  "submitted": {
+    "mode": "segment",
+    "auto": false,
+    "instruction": "Add a citation to Week 6-7 of the learning plan.",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "clone": "lpfclone_l5",
+    "requestId": "L5-lpf-1795509161043"
+  },
+  "citedRows": {
+    "before": 9,
+    "after": 10,
+    "beforeRows": [
+      {
+        "week": "Week 1",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 2-3",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Weeks 4-5",
+        "refs": 315,
+        "care": false
+      },
+      {
+        "week": "Weeks 6-7",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Week 8",
+        "refs": 296,
+        "care": false
+      },
+      {
+        "week": "Week 9",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Week 10",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 11-12",
+        "refs": 479,
+        "care": false
+      },
+      {
+        "week": "Weeks 13-14",
+        "refs": 432,
+        "care": false
+      },
+      {
+        "week": "Weeks 15-16",
+        "refs": 406,
+        "care": false
+      },
+      {
+        "week": "Week 17",
+        "refs": 224,
+        "care": false
+      },
+      {
+        "week": "Week 18",
+        "refs": 523,
+        "care": false
+      },
+      {
+        "week": "Week 19",
+        "refs": 0,
+        "care": false
+      }
+    ],
+    "afterRows": [
+      {
+        "i": 0,
+        "week": "row_0",
+        "refs": 121,
+        "status": null,
+        "gaps": [],
+        "sources": [],
+        "rowStatus": null
+      }
+    ]
+  },
+  "editPath": {
+    "targetRowIndex": 3,
+    "targetWeek": "Weeks 6-7",
+    "insertedCitation": [
+      "Dane, F. C. (2023). Evaluating research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29283"
+    ],
+    "otherRowsUntouched": true
+  },
+  "judge": {
+    "weekGapDiscovery": {
+      "enabled": true,
+      "weeksAttempted": 1,
+      "candidatesAdded": 5,
+      "elapsedMs": 6931,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Weeks 6-7",
+          "topicSnippet": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into req",
+          "query": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+          "staged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.596843481063847
+            },
+            {
+              "bookId": "cmu1p9hez0bhkf18kwi7opz92",
+              "title": "Introduction to research in the health sciences",
+              "year": 2020,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "year": 2023,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5395050531183233
+            },
+            {
+              "bookId": "cmu1lmb9l03rif18kb1yxb4v1",
+              "title": "Designing and evaluation of research in library",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5383094549179115
+            },
+            {
+              "bookId": "cmu1mlkwd069rf18klxy9o4jf",
+              "title": "Doing research in the real world",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5244767324072238
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "verdict": "unavailable",
+              "reason": "invalid_decision"
+            },
+            {
+              "bookId": "cmu1p9hez0bhkf18kwi7opz92",
+              "title": "Introduction to research in the health sciences",
+              "verdict": "unavailable",
+              "reason": "invalid_decision"
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmu1lmb9l03rif18kb1yxb4v1",
+              "title": "Designing and evaluation of research in library",
+              "verdict": "unsupported",
+              "reason": "The book concerns library science research and digital resource selection/evaluation, not stakeholder needs assessment, translating user needs into requirements, or critical appraisal of computing scholarly works. Adjacent evaluation topic only."
+            },
+            {
+              "bookId": "cmu1mlkwd069rf18klxy9o4jf",
+              "title": "Doing research in the real world",
+              "verdict": "unsupported",
+              "reason": "Catalog contents list only general research stages (planning, methodology, data collection, analysis/report writing). No needs assessment, requirements translation, or appraisal of computing scholarly works is named or taught."
+            }
+          ],
+          "notJudged": []
+        }
+      ]
+    },
+    "searchStats": null,
+    "assessmentBudget": null,
+    "judgedCandidates": 5,
+    "notJudgedCandidates": 0
+  },
+  "events": [
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 6931ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 4499ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 5 evidence pair(s). Assessment calls: 3/32; elapsed 5s/240s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

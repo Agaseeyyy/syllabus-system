@@ -1,0 +1,417 @@
+{
+  "label": "L1",
+  "note": "Full/auto, empty instruction — the user's failing mode (candidate clone)",
+  "jobId": "0a5aab940e4a042a73bce389",
+  "proposalId": "prop_cacce5899227b8353e4eb6a8",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarification": {
+    "prompt": null,
+    "kind": null
+  },
+  "durationMs": 110127,
+  "submitted": {
+    "mode": "full",
+    "auto": true,
+    "instruction": "",
+    "includeKeys": null,
+    "clone": "lpfclone_l1",
+    "requestId": "L1-lpf-1795509158318"
+  },
+  "citedRows": {
+    "before": 9,
+    "after": 11,
+    "beforeRows": [
+      {
+        "week": "Week 1",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 2-3",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Weeks 4-5",
+        "refs": 315,
+        "care": false
+      },
+      {
+        "week": "Weeks 6-7",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Week 8",
+        "refs": 296,
+        "care": false
+      },
+      {
+        "week": "Week 9",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Week 10",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 11-12",
+        "refs": 479,
+        "care": false
+      },
+      {
+        "week": "Weeks 13-14",
+        "refs": 432,
+        "care": false
+      },
+      {
+        "week": "Weeks 15-16",
+        "refs": 406,
+        "care": false
+      },
+      {
+        "week": "Week 17",
+        "refs": 224,
+        "care": false
+      },
+      {
+        "week": "Week 18",
+        "refs": 523,
+        "care": false
+      },
+      {
+        "week": "Week 19",
+        "refs": 0,
+        "care": false
+      }
+    ],
+    "afterRows": [
+      {
+        "i": 0,
+        "week": "Week 1",
+        "refs": 151,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 1,
+        "week": "Weeks 2-3",
+        "refs": 489,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing",
+          "Research design",
+          "Research Ethics and Data Privacy"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 2,
+        "week": "Weeks 4-5",
+        "refs": 287,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Research methodology and quantitative techniques",
+          "Research design"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 3,
+        "week": "Weeks 6-7",
+        "refs": 151,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 4,
+        "week": "Week 8",
+        "refs": 417,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Social research methods",
+          "Introduction to research methods",
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 5,
+        "week": "Week 9",
+        "refs": 496,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Social research methods",
+          "Researching information systems and computing",
+          "Research Ethics and Data Privacy"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 6,
+        "week": "Week 10",
+        "refs": 0,
+        "status": null,
+        "gaps": [],
+        "sources": [],
+        "rowStatus": null
+      },
+      {
+        "i": 7,
+        "week": "Weeks 11-12",
+        "refs": 406,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Social research methods",
+          "Researching information systems and computing",
+          "Research design"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 8,
+        "week": "Weeks 13-14",
+        "refs": 475,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Understanding research design and methods",
+          "Social research methods",
+          "Introduction to research methods"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 9,
+        "week": "Weeks 15-16",
+        "refs": 491,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "A practical introduction to real-world research",
+          "Learning research the easy way",
+          "Managing and sharing research data"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 10,
+        "week": "Week 17",
+        "refs": 224,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Research Ethics, Integrity, and Transparency"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 11,
+        "week": "Week 18",
+        "refs": 373,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "How to design studies and write research proposals",
+          "Research Ethics and Data Privacy"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 12,
+        "week": "Week 19",
+        "refs": 0,
+        "status": null,
+        "gaps": [],
+        "sources": [],
+        "rowStatus": null
+      }
+    ]
+  },
+  "editPath": null,
+  "judge": {
+    "weekGapDiscovery": {
+      "enabled": true,
+      "weeksAttempted": 1,
+      "candidatesAdded": 5,
+      "elapsedMs": 8252,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Weeks 6-7",
+          "topicSnippet": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into req",
+          "query": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+          "staged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.596843481063847
+            },
+            {
+              "bookId": "cmu1p9hez0bhkf18kwi7opz92",
+              "title": "Introduction to research in the health sciences",
+              "year": 2020,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "year": 2023,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5395050531183233
+            },
+            {
+              "bookId": "cmu1lmb9l03rif18kb1yxb4v1",
+              "title": "Designing and evaluation of research in library",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5383094549179115
+            },
+            {
+              "bookId": "cmu1mlkwd069rf18klxy9o4jf",
+              "title": "Doing research in the real world",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5244767324072238
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmu1p9hez0bhkf18kwi7opz92",
+              "title": "Introduction to research in the health sciences",
+              "verdict": "unsupported",
+              "reason": "Health-sciences research text includes 'Critical evaluation of published research,' an adjacent appraisal topic, but it is not computing scholarly works and no needs assessment or requirements translation is covered."
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "verdict": "unsupported",
+              "reason": "Catalog title/contents describe a general guide to reading and evaluating research (sampling, measurement, experimental/survey/qualitative methods). It does not teach needs assessment techniques, translating user needs into requirements, or evaluating computing scholarly works specifically; only adj"
+            },
+            {
+              "bookId": "cmu1lmb9l03rif18kb1yxb4v1",
+              "title": "Designing and evaluation of research in library",
+              "verdict": "unsupported",
+              "reason": "Catalog contents cover library networking, library data, library research trends, and selection/evaluation of digital research in a library-science context. No needs assessment techniques, user-needs-to-requirements translation, or computing scholarly evaluation is established; only adjacent evaluat"
+            },
+            {
+              "bookId": "cmu1mlkwd069rf18klxy9o4jf",
+              "title": "Doing research in the real world",
+              "verdict": "unsupported",
+              "reason": "Catalog contents list only general research stages (planning, methodology, data collection, analysis/report writing). No needs assessment, requirements translation, or appraisal of computing scholarly works is established."
+            }
+          ],
+          "notJudged": []
+        }
+      ]
+    },
+    "searchStats": {
+      "campusQueries": 0,
+      "backupQueries": 0,
+      "evidencePairs": 42,
+      "retainedCandidates": 0,
+      "retainedComponents": 0,
+      "blockQueries": 0,
+      "sharedCandidates": 0,
+      "sharedComponents": 0,
+      "proposedCandidates": 36,
+      "proposedComponents": 24,
+      "proposedItems": 11,
+      "repairCandidates": 1,
+      "repairComponents": 0,
+      "replacementItems": 1,
+      "replacementRecords": 1,
+      "namedExcludedNoEvidence": 2,
+      "discoveryWallMs": 0,
+      "pathMetrics": {
+        "requests": 0,
+        "totalMs": 0,
+        "pathMs": {},
+        "chunkOnlyCandidates": 0,
+        "chunkOnlyWithChunks": 0,
+        "candidates": 0
+      },
+      "weekGapCandidates": 5,
+      "weekGapComponents": 1
+    },
+    "assessmentBudget": null,
+    "judgedCandidates": 5,
+    "notJudgedCandidates": 0
+  },
+  "events": [
+    {
+      "type": "chunk_done",
+      "message": "Generated \"outcomes\" in 12s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"scheduled_blocks\" in 35s (6 library lookups)."
+    },
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 164 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 36 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (24 component(s) supported; 2 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 1 short content item(s) - 1 distinct record(s), 1 pair(s), "
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 8252ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 30745ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 42 evidence pair(s). Assessment calls: 13/32; elapsed 32s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"learning_plan_detail\" in 9s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 7s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}
