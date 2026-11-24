@@ -528,7 +528,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
   try {
     const { generateText, streamText } = require("ai");
     const model = await getDatabaseConfiguredModel({
-      extraBody: { reasoning_effort: "low" },
+      extraBody: { reasoning_effort: "high" },
     });
     const options = {
       model,
