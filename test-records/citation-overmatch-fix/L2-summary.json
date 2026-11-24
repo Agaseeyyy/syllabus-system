@@ -1,0 +1,147 @@
+{
+  "label": "L2",
+  "note": "variance repeat of L1 on a fresh clone — identical deterministic pick",
+  "jobId": "72e545022c3f25221dba1caa",
+  "proposalId": "prop_43bc6775e9b893a3a9687fc3",
+  "terminalStatus": "done",
+  "reasonCode": null,
+  "failureMessage": null,
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REFINE",
+      "changeCount": 0,
+      "hasMapping": 0
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 7 evidence pair(s). Assessment calls: 5/32; elapsed 9s/240s."
+  ],
+  "weekGapEvents": [
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 8305ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 7 evidence pair(s). Assessment calls: 5/32; elapsed 9s/240s."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. R"
+    },
+    {
+      "type": "clarification",
+      "message": "1 candidate book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    }
+  ],
+  "groundingEvents": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota.",
+    "1 candidate book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+  ],
+  "overMatchNotice": null,
+  "weekGapDiscovery": null,
+  "searchStats": null,
+  "clarification": null,
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "refsLen": 0,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "refsLen": 365,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "refsLen": 315,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "refsLen": 0,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "refsLen": 296,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "refsLen": 365,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "refsLen": 0,
+      "care": true,
+      "hasMapping": false
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "refsLen": 479,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "refsLen": 432,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "refsLen": 406,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "refsLen": 224,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "refsLen": 523,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "refsLen": 0,
+      "care": true,
+      "hasMapping": false
+    }
+  ],
+  "afterRows": [],
+  "mappingStatuses": [],
+  "durationMs": 55578
+}

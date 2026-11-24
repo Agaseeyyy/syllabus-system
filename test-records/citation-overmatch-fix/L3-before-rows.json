@@ -1,0 +1,93 @@
+[
+  {
+    "i": 0,
+    "week": "Week 1",
+    "refsLen": 0,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 1,
+    "week": "Weeks 2-3",
+    "refsLen": 365,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 2,
+    "week": "Weeks 4-5",
+    "refsLen": 315,
+    "care": false,
+    "hasMapping": false
+  },
+  {
+    "i": 3,
+    "week": "Weeks 6-7",
+    "refsLen": 0,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 4,
+    "week": "Week 8",
+    "refsLen": 296,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 5,
+    "week": "Week 9",
+    "refsLen": 365,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 6,
+    "week": "Week 10",
+    "refsLen": 0,
+    "care": true,
+    "hasMapping": false
+  },
+  {
+    "i": 7,
+    "week": "Weeks 11-12",
+    "refsLen": 479,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 8,
+    "week": "Weeks 13-14",
+    "refsLen": 432,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 9,
+    "week": "Weeks 15-16",
+    "refsLen": 406,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 10,
+    "week": "Week 17",
+    "refsLen": 224,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 11,
+    "week": "Week 18",
+    "refsLen": 523,
+    "care": false,
+    "hasMapping": true
+  },
+  {
+    "i": 12,
+    "week": "Week 19",
+    "refsLen": 0,
+    "care": true,
+    "hasMapping": false
+  }
+]

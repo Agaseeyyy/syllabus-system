@@ -1,0 +1,163 @@
+{
+  "label": "L3",
+  "note": "R10 exact phrasing over-match retry on final code (L2 already served as the honest zero-match control)",
+  "jobId": "cfb9019e189f894543ba4e8e",
+  "proposalId": "prop_d5e90ef0828cf6cd2d6ef7d2",
+  "terminalStatus": "done",
+  "reasonCode": null,
+  "failureMessage": null,
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REFINE",
+      "changeCount": 1,
+      "hasMapping": 1
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 6 evidence pair(s). Assessment calls: 5/32; elapsed 7s/240s."
+  ],
+  "weekGapEvents": [
+    "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 5 top-ranked candidate(s) replayed through the existing reviewer in 6950ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 6 evidence pair(s). Assessment calls: 5/32; elapsed 7s/240s."
+    }
+  ],
+  "groundingEvents": [
+    "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+  ],
+  "overMatchNotice": null,
+  "weekGapDiscovery": null,
+  "searchStats": null,
+  "clarification": null,
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "refsLen": 0,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "refsLen": 365,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "refsLen": 315,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "refsLen": 0,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "refsLen": 296,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "refsLen": 365,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "refsLen": 0,
+      "care": true,
+      "hasMapping": false
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "refsLen": 479,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "refsLen": 432,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "refsLen": 406,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "refsLen": 224,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "refsLen": 523,
+      "care": false,
+      "hasMapping": true
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "refsLen": 0,
+      "care": true,
+      "hasMapping": false
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "",
+      "refsLen": 0
+    }
+  ],
+  "mappingStatuses": [
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "sources": [
+        "Case studies in needs assessment"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_title",
+          "len": 32,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Case studies in needs assessment"
+        }
+      ]
+    }
+  ],
+  "durationMs": 45372
+}
