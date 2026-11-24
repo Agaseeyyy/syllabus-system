@@ -1832,6 +1832,11 @@ async function runSyllabusSuggestion(params) {
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
     exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
     scopedRowIndices: requestStrategy?.scopedRowIndices ?? null,
+    // §102 / GLM M2: a scoped (non-full) regeneration with no instruction and
+    // no book selection derives its own empty-row week scope inside the
+    // postprocessor. Full-mode and instructed/selected runs keep their paths.
+    ...(mode !== "full" && !instruction?.trim() && !singleCallPriorityIds.length &&
+      !exclusiveBooks ? { emptyInstructionSegment: true } : {}),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

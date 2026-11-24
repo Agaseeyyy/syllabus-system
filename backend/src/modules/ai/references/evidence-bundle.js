@@ -32,6 +32,28 @@ function collapse(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim();
 }
 
+// §102 / GLM M4+M5 — bounded, boundary-respecting trim. A cut never lands
+// mid-word or mid-URL: when a URL would cross the cap it is dropped as a whole
+// (the identity link is never shown broken), and every remaining cut backs up
+// to the last word boundary and carries a visible ellipsis. Pure/deterministic.
+function boundedText(value, max, { dropCutUrl = false } = {}) {
+  const text = collapse(value);
+  if (text.length <= max) return text;
+  let source = text;
+  if (dropCutUrl) {
+    const url = text.match(/https?:\/\/\S+/);
+    if (url && url.index + url[0].length > max) {
+      source = text.slice(0, url.index).replace(/[\s,;:]+$/, "").trimEnd();
+    }
+  }
+  const budget = Math.max(1, max - 1); // room for the ellipsis
+  if (source.length <= budget) return `${source}…`;
+  const head = source.slice(0, budget);
+  const boundary = Math.max(head.lastIndexOf(" "), head.lastIndexOf("/"));
+  const body = (boundary > 0 ? head.slice(0, boundary) : head).trimEnd();
+  return `${body || head.trimEnd()}…`;
+}
+
 function stem(word) {
   const base = String(word).replace(/'s$/, "");
   const pluralEs = base.match(/(?:s|x|z|ch|sh)es$/);
@@ -68,7 +90,7 @@ function selectBestTocLine(book, topic) {
   const terms = topicTokens(topic);
   let best = null;
   toc.forEach((entry, index) => {
-    const text = collapse(entry).slice(0, EVIDENCE_BOUNDS.tocLineMax);
+    const text = boundedText(entry, EVIDENCE_BOUNDS.tocLineMax);
     if (text.length < 6) return;
     const score = relevance(text, terms);
     if (!best || score > best.score || (score === best.score && index < best.index)) best = { text, score, index };
@@ -86,7 +108,7 @@ function selectDescriptionWindow(book, topic) {
   const { descriptionWindow, descriptionStep } = EVIDENCE_BOUNDS;
   let best = null;
   for (let start = 0; start < description.length; start += descriptionStep) {
-    const text = description.slice(start, start + descriptionWindow);
+    const text = boundedText(description.slice(start, start + descriptionWindow), descriptionWindow);
     const score = relevance(text, terms);
     if (!best || score > best.score || (score === best.score && start < best.start)) best = { text, score, start };
   }
@@ -97,7 +119,7 @@ function selectDescriptionWindow(book, topic) {
 // (catalog-format.js); the judge sees it as data, never as an instruction.
 function citationLine(book) {
   if (!book) return null;
-  return collapse(composeCatalogCitation(book)).slice(0, EVIDENCE_BOUNDS.citationLineMax) || null;
+  return boundedText(composeCatalogCitation(book), EVIDENCE_BOUNDS.citationLineMax, { dropCutUrl: true }) || null;
 }
 
 /**
