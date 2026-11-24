@@ -21,15 +21,13 @@ One revertible code commit `58f4f36f` on `fix/concept-match-judge-tier` + this d
 - Instant kill switch (default-on): set `CITATION_UNIFIED_CHAIN=false` and restart the backend. The §66 defaults (3 weeks / 20 s / wave-of-2) return; §102/§113, §112 criteria and the 32-call cap are untouched.
 - `WEEK_GAP_MAX_WEEKS=0` independently disables the whole week-gap/relaxed phase, as before §66.
 
-## Deploy checklist (filled on completion)
+## Deploy — completed and verified
 
-1. `git fetch Agaseeyyy`; integrate fetched tip (FF/rebase, never force); path-scoped `git add`.
-2. Push `fix/concept-match-judge-tier` and `Agaseeyyy/main` clean FF.
-3. Regular merge into local parent `/home/agaseeyyy/Documents/projects/personal/syllabus-system` `main` (preserve user commits/uncommitted work).
-4. Stop `:5001` candidate; kill backend `:5000` PID `115140` (verify with `lsof -nP -iTCP:5000`); restart from the **parent** backend dir:
-   `cd /home/agaseeyyy/Documents/projects/personal/syllabus-system/backend && setsid node server.js > /tmp/opencode/backend-main.log 2>&1 &`
-   Verify `/proc/<pid>/fd/{1,2}` both point at the log; ONE `/api/v1/book-lookup/healthz` → 200.
-5. No migrations, no `ai_config` changes, no user-draft writes.
+1. `git fetch Agaseeyyy` before each commit and before push; fetched tip `4ba79453` each time, nothing to integrate. Path-scoped `git add` only.
+2. Feature branch and `Agaseeyyy/main` pushed clean FF `4ba79453..def252da`, **no force**; `ls-remote` confirms both at `def252da`.
+3. Local parent `main` regular (non-FF) merge → `bdd8e540`; pre-existing user changes untouched. Worktree `def252da` / remote `def252da` / parent `bdd8e540` (extra merge commit).
+4. `:5001` candidate (PID 153196) stopped. `:5000` PID `115140` verified via `lsof`, killed, restarted from the **parent** backend dir as PID **158815**; `/proc/158815/fd/{1,2}` both → `/tmp/opencode/backend-main.log`; ONE `/api/v1/book-lookup/healthz` → **200**.
+5. No migrations, no `ai_config`, schema or template writes; no applies; no user-draft writes.
 
 ## Demo guidance
 
