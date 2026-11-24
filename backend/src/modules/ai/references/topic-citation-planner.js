@@ -66,6 +66,13 @@ const CANDIDATE_JUDGE_POOL_SIZE = 5;
 // its §112 criteria, K=5, the evidence gate and every cap stay identical.
 const RELAXED_SECOND_PASS_MIN_SIMILARITY = 0.18;
 const RELAXED_SECOND_PASS_POOL_DEPTH = 20;
+// §118 — a compound week phrase is ANDed by websearch_to_tsquery, so one
+// 70-char index line can never match the whole phrase (contents path = 0 rows)
+// and the vector pool can rank a specific book below depth 20. The relaxed
+// pass therefore also discovers each authored constituent line, bounded to
+// five. Retrieval-only: the judge, its §112 criteria, K, evidence gate and caps
+// stay identical. Fan-out runs in parallel inside the SAME per-week timeout.
+const RELAXED_COMPOUND_MAX_UNITS = 5;
 // Bounded weeks per request (0 disables). One batched judge call per week keeps
 // the worst case inside the shared 32-call / 4-minute allowance.
 const RELAXED_SECOND_PASS_MAX_WEEKS = 8;
@@ -134,6 +141,34 @@ function weekGapWeekRef(requirement) {
 }
 function weekGapTopicSnippet(topic) {
   return String(topic?.text ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+}
+// §118 — split a compound week phrase into its authored constituent lines.
+// Non-compound weeks return null so their retrieval path stays byte-identical.
+function compoundQueryUnits(phrase) {
+  const units = String(phrase ?? "").split(";").map(unit => unit.trim())
+    .filter(unit => unit.length >= 6 && contentTokens(unit).length >= 2);
+  return units.length >= 2 ? units.slice(0, RELAXED_COMPOUND_MAX_UNITS) : null;
+}
+// §118 — merge the bounded parallel discovery results into one relaxed pool.
+// Highest similarity wins for a duplicate id; chunk arrays and path statuses
+// are unioned. No judge-visible field is synthesized.
+function mergeRelaxedDiscoveries(results = []) {
+  const byId = new Map();
+  const chunksByBookId = new Map();
+  const status = {};
+  for (const result of results) {
+    for (const candidate of result?.candidates ?? []) {
+      if (!candidate?.id) continue;
+      const previous = byId.get(candidate.id);
+      if (!previous || Number(candidate.similarity) > Number(previous.similarity)) byId.set(candidate.id, candidate);
+    }
+    for (const [id, chunks] of result?.chunksByBookId ?? []) chunksByBookId.set(id, [...(chunksByBookId.get(id) ?? []), ...chunks]);
+    for (const [key, value] of Object.entries(result?.status ?? {})) {
+      if (value === "unavailable" || value === "truncated") status[key] = value;
+      else status[key] ??= value;
+    }
+  }
+  return { candidates: [...byId.values()], chunksByBookId, status };
 }
 
 function normalizeText(value) {
@@ -1214,7 +1249,18 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         !item.retrievalStatus.unavailable && !item.retrievalStatus.truncated && !item.shortlistTruncated && !item.policyBlocked &&
         item.requirement.classification === "instructional" && item.topic.annotationKey &&
         contentTokens(item.topic.text).length >= 2);
-      if (!gapWeeks.length) {
+      // §118 — the staging-shortfall class (ranked candidates existed but
+      // overflowed the 3-per-pool shortlist) is a bounded-but-healthy retrieval
+      // gap, not a provider/budget/policy failure. It keeps its own terminal
+      // `shortlist_truncated` reason; it merely also reaches the SAME relaxed
+      // pass with the SAME transparent event. §66 eligibility is untouched.
+      const stagingShortfallWeeks = [...componentResults.values()].filter(item =>
+        item.shortlistTruncated && !gapWeeks.includes(item) &&
+        !item.supported.length && (noSelectionWeekAdd || item.sawCandidate) && !item.budgetExhausted && !item.sawUnavailable &&
+        !item.retrievalStatus.unavailable && !item.retrievalStatus.truncated && !item.policyBlocked &&
+        item.requirement.classification === "instructional" && item.topic.annotationKey &&
+        contentTokens(item.topic.text).length >= 2);
+      if (!gapWeeks.length && !stagingShortfallWeeks.length) {
         weekGapDiscovery.skippedReason = "no_eligible_weeks";
       } else {
         const startedAt = Date.now();
@@ -1371,9 +1417,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         // admissibleEvidence gate, the same §76 excerpt selector, the same
         // decide()/§112 judge, the same K=5 and the same caps apply. Weeks that
         // found a citation in the first pass are excluded here; provider,
-        // budget, policy, shortlist and CARE/orientation gaps are excluded by
-        // the §66 gapWeeks eligibility already. Nothing is silently widened:
-        // every attempted week emits a grounding_gap event with its count.
+        // budget, policy and CARE/orientation gaps are excluded by the shared
+        // eligibility above. §118 also admits the staging-shortfall class with
+        // its own reason untouched. Nothing is silently widened: every
+        // attempted week emits a grounding_gap event with its count.
         const relaxedFlag = weekGapEnv("REFERENCE_RELAXED_SECOND_PASS", "true");
         const relaxedMaxWeeks = weekGapEnv("RELAXED_SECOND_PASS_MAX_WEEKS", RELAXED_SECOND_PASS_MAX_WEEKS, { integer: true });
         const relaxedTotalBudgetMs = weekGapEnv("RELAXED_SECOND_PASS_TOTAL_BUDGET_MS", 20000, { integer: true });
@@ -1382,9 +1429,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         if (String(relaxedFlag).toLowerCase() !== "false" && relaxedMaxWeeks && relaxedTotalBudgetMs &&
           totalBudgetMs - (Date.now() - startedAt) > 0 &&
           weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted()) {
-          const stillEmpty = gapWeeks.filter(item => !item.supported.length && item.sawCandidate &&
+          const stillEmpty = [...gapWeeks, ...stagingShortfallWeeks].filter(item => !item.supported.length && item.sawCandidate &&
             !item.budgetExhausted && !item.sawUnavailable && !item.retrievalStatus.unavailable &&
-            !item.retrievalStatus.truncated && !item.shortlistTruncated && !item.policyBlocked);
+            !item.retrievalStatus.truncated && !item.policyBlocked);
           if (stillEmpty.length) {
             relaxedSecondPass = { enabled: true, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, skippedReason: null, weeks: [] };
             const relaxedStartedAt = Date.now();
@@ -1401,10 +1448,21 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               relaxedSecondPass.weeksAttempted++;
               let result = null;
               let timer = null;
+              // §118 — a compound week phrase is ANDed by websearch_to_tsquery,
+              // so its contents path is empty and its vector pool can rank a
+              // specific index-backed book below depth 20. Discover each
+              // authored constituent line in parallel, bounded to five, inside
+              // the SAME per-week timeout; non-compound weeks keep the single
+              // call byte-for-byte.
+              const units = compoundQueryUnits(item.component.phrase);
+              const compound = Boolean(units);
+              const queries = units ?? [item.component.phrase];
               try {
-                result = await Promise.race([
-                  discoverCandidates(item.component.phrase, {
-                    contextQuery: item.contextQuery,
+                const discovered = await Promise.race([
+                  Promise.all(queries.map(query => discoverCandidates(query, {
+                    contextQuery: compound
+                      ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ")
+                      : item.contextQuery,
                     sourceTags,
                     excludeBookIds: options.citationPolicy?.excludedBookIds ?? [],
                     // §113 — the decisive widening: 5 -> 20 per source tag, with
@@ -1415,10 +1473,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
                     vectorSearch: (queryVector, vectorOptions) => findBooksByVectorSimilarity(queryVector, {
                       ...vectorOptions, minSimilarity: RELAXED_SECOND_PASS_MIN_SIMILARITY,
                     }),
-                  }),
+                  }))),
                   new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("relaxed discovery timeout")), relaxedCallBudget); }),
                 ]);
                 signal?.throwIfAborted();
+                result = mergeRelaxedDiscoveries(discovered);
               } catch (error) {
                 if (error?.name === "AbortError") throw error;
                 // A failed search is not evidence the catalog is empty. Keep the
@@ -1470,7 +1529,18 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               stageContexts.set(stageKey, { stageKey, stageTags: [stageKey], pool, bundleFor: relaxedBundleFor,
                 assessedForStage: targetItem => targetItem.assessedBooksByStage.get(stageKey) ?? new Set() });
               // §102 K=5 — unchanged. Only the pool feeding the ranking widened.
-              const ranked = pool.map(candidate => relaxedBundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, CANDIDATE_JUDGE_POOL_SIZE);
+              // §118 — for a compound week the old exact-phrase score is
+              // degenerate (no ToC line contains the whole joined phrase), so
+              // campus-first ranking let broad field adjacency crowd out a
+              // specific ToC match. Rank evidence score first for compound
+              // weeks only; campus stays a tie-break. Judge, criteria, K and
+              // every cap remain identical. Non-compound weeks use rankBundles.
+              const rankRelaxed = compound
+                ? (left, right) => Number(isPriorityBook(right.book)) - Number(isPriorityBook(left.book)) ||
+                    right.score - left.score ||
+                    Number(isCampusBook(right.book)) - Number(isCampusBook(left.book))
+                : rankBundles;
+              const ranked = pool.map(candidate => relaxedBundleFor(candidate, item)).filter(Boolean).sort(rankRelaxed).slice(0, CANDIDATE_JUDGE_POOL_SIZE);
               if (!ranked.length) { emitRelaxed(weekRef, 0); continue; }
               relaxedSecondPass.candidatesAdded += ranked.length;
               emitRelaxed(weekRef, ranked.length);
@@ -1478,6 +1548,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               await reviewRetainedRound({ stageTags: [stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([item]), batchWave: true });
               const judged = weekGapJudgedByStage.get(stageKey) ?? [];
               relaxedSecondPass.weeks.push({ weekRef, staged: ranked.length, judged: judged.length,
+                ...(compound ? { compoundQueries: queries.length } : {}),
                 verdicts: judged.map(entry => ({ title: ranked.find(bundle => bundle.book.id === entry.bookId)?.book.title ?? entry.bookId, verdict: entry.verdict })) });
             }
             relaxedSecondPass.elapsedMs = Date.now() - relaxedStartedAt;
@@ -2047,4 +2118,5 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
 }
 
 module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, CANDIDATE_SHORTLIST_SIZE, CANDIDATE_JUDGE_POOL_SIZE, selectExcerptRecords,
-  RELAXED_SECOND_PASS_MIN_SIMILARITY, RELAXED_SECOND_PASS_POOL_DEPTH, RELAXED_SECOND_PASS_MAX_WEEKS };
+  RELAXED_SECOND_PASS_MIN_SIMILARITY, RELAXED_SECOND_PASS_POOL_DEPTH, RELAXED_SECOND_PASS_MAX_WEEKS,
+  RELAXED_COMPOUND_MAX_UNITS };
