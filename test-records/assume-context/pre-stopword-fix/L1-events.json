@@ -1,0 +1,82 @@
+[
+  {
+    "at": "2026-11-24T20:41:36.866Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T20:43:22.540Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.540Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.540Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.591Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.591Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.591Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.652Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"Getting the Most out of Node.js Frameworks\" matched on \"what\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.652Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"React application architecture for production\" matched on \"what\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.652Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:43:22.684Z",
+    "type": "citation_reuse",
+    "message": "Tried 7 retained and 7 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T20:43:22.684Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 61048ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-24T20:43:22.684Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 9 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-24T20:43:22.684Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 3440ms wall time; assessment model calls: 57843ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 11878ms path time (title 3843ms, vector 7775ms, description"
+  },
+  {
+    "at": "2026-11-24T20:43:22.684Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 4 campus, 3 backup; 71 evidence pair(s). Assessment calls: 22/32; elapsed 63s/240s."
+  },
+  {
+    "at": "2026-11-24T20:43:24.936Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

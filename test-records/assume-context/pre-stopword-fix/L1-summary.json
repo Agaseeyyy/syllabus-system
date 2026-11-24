@@ -1,0 +1,731 @@
+{
+  "label": "L1",
+  "base": "http://127.0.0.1:5001",
+  "clone": "assume_l1_web3",
+  "instruction": "Fill every empty cell in Course Outcomes and Learning Plan without changing existing content.",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "course_outcomes",
+    "learning_plan"
+  ],
+  "bookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "jobId": "a0e405f427447ed5667b8aca",
+  "proposalId": "prop_ea2c6c54571a961e9e3b64ec",
+  "status": "done",
+  "reasonCode": null,
+  "noChanges": null,
+  "resultMessage": null,
+  "error": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-24T20:43:24.936Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "allEvents": [
+    {
+      "at": "2026-11-24T20:41:36.866Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-24T20:43:22.540Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.540Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.540Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.591Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.591Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.591Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.652Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Getting the Most out of Node.js Frameworks\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.652Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"React application architecture for production\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.652Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-24T20:43:22.684Z",
+      "type": "citation_reuse",
+      "message": "Tried 7 retained and 7 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T20:43:22.684Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 61048ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-24T20:43:22.684Z",
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 9 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "at": "2026-11-24T20:43:22.684Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 3440ms wall time; assessment model calls: 57843ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 11878ms path time (title 3843ms, vector 7775ms, description"
+    },
+    {
+      "at": "2026-11-24T20:43:22.684Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 4 campus, 3 backup; 71 evidence pair(s). Assessment calls: 22/32; elapsed 63s/240s."
+    },
+    {
+      "at": "2026-11-24T20:43:24.936Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 2,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "course_outcomes",
+      "operation": "REGENERATE",
+      "changeCount": 7,
+      "authorizationMode": "section_rows",
+      "mappingCount": 0,
+      "diagnostics": null,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "learning_plan",
+      "operation": "REGENERATE",
+      "changeCount": 12,
+      "authorizationMode": "section_rows",
+      "mappingCount": 10,
+      "diagnostics": null,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "week1Orientation",
+        "weekGapDiscovery",
+        "assumeContext",
+        "searchStats"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images)",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Project Development System planning and design Database schema design Feature implementation",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview and requirements Grading system and classroom policies Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 149,
+      "refs": "Stanley, Todd. 2022. A teacher's toolbox for gifted education. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30625."
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 650,
+      "refs": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670.\n\nSufyan bin Uzayr. 2022. Getting the Most out of Node.js Frameworks. CRC Press eBooks. https://doi.org/10.1201/9781003203711.\n\nAlexandre Malavasi. 2025. Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks. https://portal.igpublish.com/iglibrary/search/PACKT0007766.html."
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 682,
+      "refs": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670.\n\nGuillermo Augusto Bocangel Weydert et al. 2024. Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL. https://doi.org/10.22533/at.ed.077242009.\n\nAlexandre Malavasi. 2025. Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks. https://portal.igpublish.com/iglibrary/search/PACKT0007766.html."
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 348,
+      "refs": "Mehdia Ajana El Khaddar. 2021. Middleware Architecture. IntechOpen eBooks. https://doi.org/10.5772/intechopen.92536.\n\nMarcus Handte et al. 2022. Adaptive Middleware for the Internet of Things. River Publishers eBooks. https://api.taylorfrancis.com/content/books/oa-mono/download?identifierName=doi&identifierValue=10.1201/9781003336952&type=webpdf."
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 461,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.\n\nAlickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.\n\nSufyan bin Uzayr. 2022. Getting the Most out of Node.js Frameworks. CRC Press eBooks. https://doi.org/10.1201/9781003203711."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 299,
+      "refs": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.\n\nDeinum, Martin. 2021. Pro spring MVC with WebFlux. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29293."
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images)",
+      "care": false,
+      "refsLen": 163,
+      "refs": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973."
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 302,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nPahayahay, Alexander B. 2024. Web applications using PHP and MYSQL. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33152."
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS",
+      "care": false,
+      "refsLen": 392,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nPowers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320."
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Project Development System planning and design Database schema design Feature implementation",
+      "care": false,
+      "refsLen": 144,
+      "refs": "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543."
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "A teacher's toolbox for gifted education"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction - the secret sauce for teaching gifted students -- Bulletin board enrichment -- Board games that enrich -- Makerspace -- Four corners -- Enrichment clubs -- Bonus opportunities -- 20time -- Mentors/mentorship -- Independent projects -- Pre-assessm"
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Getting the Most out of Node.js Frameworks",
+        "Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "The rapid evolution of digital technologies has transformed web development into a dynamic, essential field that bridges user experience, backend logic, cloud infrastructure, and modern application deployment. This multi-author book, “Full-Stack Web Developmen"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Master APIs, authentication, cloud deployment, and DevOps processes to create full-stack web apps with ASP.NET Core, Blazor, React, Angular, and Vue Key Features • Integrate Angular, Vue.js, and React frameworks into ASP.NET Core projects following frontend de"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Getting the Most out of Node.js Frameworks"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+        "Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "The rapid evolution of digital technologies has transformed web development into a dynamic, essential field that bridges user experience, backend logic, cloud infrastructure, and modern application deployment. This multi-author book, “Full-Stack Web Developmen"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Master APIs, authentication, cloud deployment, and DevOps processes to create full-stack web apps with ASP.NET Core, Blazor, React, Angular, and Vue Key Features • Integrate Angular, Vue.js, and React frameworks into ASP.NET Core projects following frontend de"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Middleware Architecture",
+        "Adaptive Middleware for the Internet of Things"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "Middleware refers to the intermediate software layer that bridges the gap between the heterogeneous hardware platforms and the backend applications requirements. It allows providing common services and programming abstractions and hiding the low-level manageme"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Over the past years, a considerable amount of effort has been devoted, both in industry and academia, towards the development of basic technology as well as innovative applications for the Internet of Things. Adaptive Middleware for the Internet of Things intr"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Learn enough HTML, CSS and layout to be dangerous",
+        "React application architecture for production",
+        "Getting the Most out of Node.js Frameworks"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "ABOUT THE BOOK Gain the knowledge you need to navigate your way confidently through the ever-expanding landscape of modern JavaScript technologies. With more than 100 Node.js frameworks available and the number rising every month, it is becoming increasingly d"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "\" A hands-on guide to help you develop skills and confidence in building and structuring React applications in a well-organized way using the best tools in the React ecosystem Key Features Discover solutions to complex problems faced while creating production-"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Learn enough HTML, CSS and layout to be dangerous an introduction to modern website creation and templating systems"
+        }
+      ]
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production",
+        "Pro spring MVC with WebFlux"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentica"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Setting up a local development environment -- Spring framework fundamentals -- Web application architecture -- Spring MVC architecture -- implementing controller -- implementing controllers advanced -- Rest and ajax -- Resolving and implementing views -- intro"
+        }
+      ]
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Understanding the architecture of react applications -- Setup and project structure overview -- Building and documenting components -- Building and configuring pages -- Mocking the API -- Integrating the API into the application -- Implementing user authentica"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop",
+        "Web applications using PHP and MYSQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Web applications overview -- Hypertext markup language -- PHP: hypertext preprocessor -- Basic PHP and variables -- PHP string and common functions -- PHP numbers and common functions -- PHP: selection statements -- PHP: repetition statements -- PHP: array -- "
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions -- Section 2: Managing your database -- Correlating data across tables -- Stored procedures a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop",
+        "PHP 8 solutions",
+        "PHP & MySQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Co"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading files -- Generating thu"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "The MySQL workshop: a practical guide to working with data and managing databases with MySQL Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions "
+        }
+      ]
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Database systems"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Database systems: design and management"
+        }
+      ]
+    }
+  ],
+  "perWeekReview": [
+    {
+      "rowIndex": 0,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 1,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 2,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 3,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 4,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 6,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 7,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 8,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 9,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 10,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 10 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 4 campus, 3 backup; 71 evidence pair(s). Assessment calls: 22/32; elapsed 63s/240s."
+  ],
+  "citationReuse": [
+    "Tried 7 retained and 7 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 61048ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 9 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  ],
+  "groundingGap": [
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Getting the Most out of Node.js Frameworks\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"React application architecture for production\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    }
+  ],
+  "weekGap": [
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Modern Full-Stack Web Development with ASP.NET Core a project-based guide to building web applications with ASP.NET Core 9 and JavaScript frameworks\" matched on \"js\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Getting the Most out of Node.js Frameworks\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"React application architecture for production\" matched on \"what\" (evidence floor relaxed)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 61048ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    }
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 7 retained and 7 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 61048ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 9 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 4 campus, 3 backup; 71 evidence pair(s). Assessment calls: 22/32; elapsed 63s/240s."
+    }
+  ],
+  "dropReasons": [],
+  "durationMs": 112069
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "at": "2026-11-24T20:47:47.970Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T20:48:57.160Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 2 – 3: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T20:49:00.186Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 4: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T20:49:05.238Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.275Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.275Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Modern Full-Stack Development\" matched on \"node\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.275Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.335Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.335Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.335Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Learn react with TypeScript a beginner's guide to building real-world, production-ready web apps with react 19 and TypeScript, third edition\" matched on \"routing\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.369Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_reuse",
+    "message": "Tried 6 retained and 6 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) replayed through the existing reviewer in 40979ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_reuse",
+    "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 12361ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 7 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 4735ms wall time; assessment model calls: 47291ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 6 summing 13823ms path time (title 6287ms, vector 9242ms, description"
+  },
+  {
+    "at": "2026-11-24T20:49:28.410Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 3 campus, 3 backup; 83 evidence pair(s). Assessment calls: 22/32; elapsed 58s/240s."
+  },
+  {
+    "at": "2026-11-24T20:49:31.996Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]
