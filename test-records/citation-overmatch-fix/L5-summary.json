@@ -1,0 +1,682 @@
+{
+  "label": "L5",
+  "note": "BUG B on a second course (IT4113)",
+  "jobId": "ee8ceb93af7ab97ba1ffe4fb",
+  "proposalId": "prop_a940b840dc4f231222441def",
+  "terminalStatus": "done",
+  "reasonCode": null,
+  "failureMessage": null,
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REFINE",
+      "changeCount": 13,
+      "hasMapping": 11
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 10 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 6 campus, 1 backup; 40 evidence pair(s). Assessment calls: 17/32; elapsed 41s/240s."
+  ],
+  "weekGapEvents": [
+    "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 19406ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 10 retained and 10 post-block shared candidate/component pair(s); 0 and 3 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 6 campus, 1 backup; 40 evidence pair(s). Assessment calls: 17/32; elapsed 41s/240s."
+    }
+  ],
+  "groundingEvents": [],
+  "overMatchNotice": null,
+  "weekGapDiscovery": {
+    "enabled": true,
+    "weeksAttempted": 3,
+    "candidatesAdded": 15,
+    "elapsedMs": 19406,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Week 1",
+        "topicSnippet": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG/VMGO, policies, consultation schedule; Purpose and prod",
+        "query": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG/VMGO, policies, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice",
+        "staged": [
+          {
+            "bookId": "cmu1p5le40ba0f18k16ky34mt",
+            "title": "Capstone project and thesis class information management system",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5545390944595154
+          },
+          {
+            "bookId": "cmu1mm7n906axf18k02qlh59m",
+            "title": "Thesis & capstone project guide book",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5162649731320321
+          },
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5309587047198561
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "year": 2020,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmuvx2acv09a1py8kwzgl3mms",
+            "title": "Undertaking Capstone Projects in Education: A Practical Guide for Students",
+            "year": 2021,
+            "source": "OPEN_ALEX",
+            "similarity": 0.6116438010375953
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1p5le40ba0f18k16ky34mt",
+            "title": "Capstone project and thesis class information management system",
+            "verdict": "unsupported",
+            "reason": "The excerpt is a catalog description of a capstone/thesis management system study; it does not teach course orientation, VMG/VMGO, research process phases, or researcher ethics."
+          },
+          {
+            "bookId": "cmu1mm7n906axf18k02qlh59m",
+            "title": "Thesis & capstone project guide book",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          }
+        ],
+        "notJudged": [
+          {
+            "bookId": "cmuvx2acv09a1py8kwzgl3mms",
+            "title": "Undertaking Capstone Projects in Education: A Practical Guide for Students"
+          }
+        ],
+        "notJudgedReason": "source_cap_reached"
+      },
+      {
+        "weekRef": "Weeks 2-3",
+        "topicSnippet": "Research Process, Ethics, and Legal Responsibilities; Research process phases and research paradigms; Organizational problems as research op",
+        "query": "Research Process, Ethics, and Legal Responsibilities; Research process phases and research paradigms; Organizational problems as research opportunities in computing; Ethical principles, informed consent, and confidentiality; Data privacy, intellectual property, and inclusive research practice",
+        "staged": [
+          {
+            "bookId": "cmu1mm7n906axf18k02qlh59m",
+            "title": "Thesis & capstone project guide book",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5000672340473216
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "year": 2020,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "year": 2022,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1m135w0561f18kvwtmg7bw",
+            "title": "Research design and methods",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5208803986453683
+          },
+          {
+            "bookId": "cmu1mkd2a0676f18kyz20871m",
+            "title": "The ethics of research with children and young people",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5117763890953528
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1mm7n906axf18k02qlh59m",
+            "title": "Thesis & capstone project guide book",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "title": "Researching information systems and computing",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          },
+          {
+            "bookId": "cmu1m135w0561f18kvwtmg7bw",
+            "title": "Research design and methods",
+            "verdict": "supported",
+            "reason": "semantic_judgment"
+          }
+        ],
+        "notJudged": [
+          {
+            "bookId": "cmu1mkd2a0676f18kyz20871m",
+            "title": "The ethics of research with children and young people"
+          }
+        ],
+        "notJudgedReason": "source_cap_reached"
+      },
+      {
+        "weekRef": "Weeks 4-5",
+        "topicSnippet": "Problem Identification and Research Objectives; Problem analysis of organizational processes; Statement of the problem, scope, and delimitat",
+        "query": "Problem Identification and Research Objectives; Problem analysis of organizational processes; Statement of the problem, scope, and delimitation; SMART research objectives; Variables, operational definitions, and hypothesis formulation",
+        "staged": [
+          {
+            "bookId": "cmu1p5le40ba0f18k16ky34mt",
+            "title": "Capstone project and thesis class information management system",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.5849994595348739
+          },
+          {
+            "bookId": "cmu1kzwuq02icf18k7i5e20g4",
+            "title": "Fundamentals of industrial problem solving",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.577717322759027
+          },
+          {
+            "bookId": "cmu1lhydf03i0f18kde2p0r4r",
+            "title": "Engineering capstone design",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.48214790650656414
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "year": 2020,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1lo4e803uxf18kygh1vih2",
+            "title": "Business analysis, requirements, and project management",
+            "year": 2021,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.4817425432417779
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1p5le40ba0f18k16ky34mt",
+            "title": "Capstone project and thesis class information management system",
+            "verdict": "unsupported",
+            "reason": "Catalog description of a capstone/thesis management system reports its own objectives and methods; it does not teach problem identification, problem analysis of organizational processes, scope/delimitation, SMART objectives, or variables/hypotheses as instructional content."
+          },
+          {
+            "bookId": "cmu1kzwuq02icf18k7i5e20g4",
+            "title": "Fundamentals of industrial problem solving",
+            "verdict": "unsupported",
+            "reason": "Catalog contents show industrial/chemical problem solving with opportunity identification, hypothesis testing, and project management. It is adjacent problem-solving but does not teach computing research problem statements, scope/delimitation, SMART objectives, or operational definitions."
+          },
+          {
+            "bookId": "cmu1lhydf03i0f18kde2p0r4r",
+            "title": "Engineering capstone design",
+            "verdict": "unsupported",
+            "reason": "Catalog contents list engineering capstone design topics (defining the design problem, project management, proof of concept). No treatment of organizational process analysis, problem statement scope/delimitation, SMART objectives, variables, operational definitions, or hypotheses."
+          },
+          {
+            "bookId": "cmu1km4ux01vdf18k5y7qavng",
+            "title": "Practical guide for writing information technology education",
+            "verdict": "unsupported",
+            "reason": "Catalog contents cover general research process, methods, data analysis, and thesis writing. No explicit chapters on problem identification, organizational process analysis, problem statement scope/delimitation, SMART objectives, or variables/hypotheses; metadata only."
+          },
+          {
+            "bookId": "cmu1lo4e803uxf18kygh1vih2",
+            "title": "Business analysis, requirements, and project management",
+            "verdict": "unsupported",
+            "reason": "Catalog contents describe business process modelling, problem frames, requirements, use cases, and project management tools (PBS, Gantt, Kanban). It does not teach research problem statements, scope/delimitation, SMART objectives, variables, operational definitions, or hypotheses."
+          }
+        ],
+        "notJudged": []
+      }
+    ]
+  },
+  "searchStats": {
+    "campusQueries": 6,
+    "backupQueries": 1,
+    "evidencePairs": 40,
+    "retainedCandidates": 10,
+    "retainedComponents": 0,
+    "blockQueries": 0,
+    "sharedCandidates": 10,
+    "sharedComponents": 3,
+    "proposedCandidates": 0,
+    "proposedComponents": 0,
+    "proposedItems": 0,
+    "repairCandidates": 0,
+    "repairComponents": 0,
+    "replacementItems": 0,
+    "replacementRecords": 0,
+    "namedExcludedNoEvidence": 0,
+    "discoveryWallMs": 4334,
+    "pathMetrics": {
+      "requests": 7,
+      "totalMs": 11595,
+      "pathMs": {
+        "title": 3475,
+        "vector": 6437,
+        "description": 2162,
+        "contents": 11068,
+        "subjects": 4250,
+        "chunks": 9282,
+        "embedMs": 691
+      },
+      "chunkOnlyCandidates": 13,
+      "chunkOnlyWithChunks": 13,
+      "candidates": 37
+    },
+    "weekGapCandidates": 13,
+    "weekGapComponents": 7
+  },
+  "clarification": null,
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "refsLen": 230,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 1,
+      "week": "Week 2-4",
+      "refsLen": 949,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 2,
+      "week": "Week 5-6",
+      "refsLen": 694,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 3,
+      "week": "Week 7",
+      "refsLen": 936,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 4,
+      "week": "Week 8-9",
+      "refsLen": 230,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 5,
+      "week": "Week 10",
+      "refsLen": 97,
+      "care": true,
+      "hasMapping": false
+    },
+    {
+      "i": 6,
+      "week": "Week 11-12",
+      "refsLen": 452,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 7,
+      "week": "Week 13-15",
+      "refsLen": 230,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 8,
+      "week": "Week 16-18",
+      "refsLen": 452,
+      "care": false,
+      "hasMapping": false
+    },
+    {
+      "i": 9,
+      "week": "Week 19",
+      "refsLen": 97,
+      "care": true,
+      "hasMapping": false
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "refsLen": 605
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "refsLen": 754
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "refsLen": 202
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "refsLen": 137
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "refsLen": 202
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "refsLen": 151
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "refsLen": 0
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "refsLen": 129
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "refsLen": 209
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "refsLen": 216
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "refsLen": 0
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "refsLen": 155
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "refsLen": 0
+    }
+  ],
+  "mappingStatuses": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "sources": [
+        "Practical guide for writing information technology education",
+        "Researching information systems and computing",
+        "Thesis & capstone project guide book"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 3206,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Title defense phase -- Learning objectives -- The disparity: thesis vs. capstone -- Overview of the TCP phases -- Guidelines during the TD -- TCP requirements -"
+        },
+        {
+          "basis": "catalog_title",
+          "len": 1377,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Researching information systems and computing Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher"
+        },
+        {
+          "basis": "catalog_contents",
+          "len": 2336,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Research basics -- Research theory -- Structuring the research project -- Research ethics -- Finding and review of related literature -- Research methods -- Nat"
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "sources": [
+        "Practical guide for writing information technology education",
+        "Researching information systems and computing",
+        "Research design and methods",
+        "Thesis & capstone project guide book"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 3206,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Title defense phase -- Learning objectives -- The disparity: thesis vs. capstone -- Overview of the TCP phases -- Guidelines during the TD -- TCP requirements -"
+        },
+        {
+          "basis": "catalog_contents",
+          "len": 2336,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Research basics -- Research theory -- Structuring the research project -- Research ethics -- Finding and review of related literature -- Research methods -- Nat"
+        },
+        {
+          "basis": "catalog_title",
+          "len": 1377,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Researching information systems and computing Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher"
+        },
+        {
+          "basis": "catalog_title",
+          "len": 1426,
+          "hasContentsLine": true,
+          "hasCitationLine": true,
+          "hasDescriptionLine": true,
+          "snippet": "Research design and methods: a process approach Explaining behavior -- Developing and evaluating theories of behavior -- Understanding ethical issues in the res"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "sources": [
+        "Methods of research in business education"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 497,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "The nature and purpose of business research -- The research proposal -- The research problem and objectives -- Review of related literature studies -- The resea"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "sources": [
+        "Case studies in needs assessment"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_title",
+          "len": 32,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Case studies in needs assessment"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "sources": [
+        "Methods of research in business education"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 497,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "The nature and purpose of business research -- The research proposal -- The research problem and objectives -- Review of related literature studies -- The resea"
+        }
+      ]
+    },
+    {
+      "rowIndex": 5,
+      "status": "complete",
+      "sources": [
+        "Researching information systems and computing"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 509,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Introduction -- The purpose and products of research -- Overview of the research process -- The digital researcher -- Participants and research ethics -- Review"
+        }
+      ]
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "sources": [
+        "Social research methods"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_title",
+          "len": 79,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Social research methods: qualitative, quantitative and mixed methods approaches"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "sources": [
+        "Understanding research design and methods"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 306,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Chapter 1: Introduction to research --Chapter 2: The research process -- Chapter 3: Developing survey instruments -- Chapter 4: Sampling technique and procedure"
+        }
+      ]
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "sources": [
+        "Practical guide for writing information technology education"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_contents",
+          "len": 676,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "Research basics -- Research theory -- Structuring the research project -- Research ethics -- Finding and review of related literature -- Research methods -- Nat"
+        }
+      ]
+    },
+    {
+      "rowIndex": 10,
+      "status": "unavailable",
+      "sources": [],
+      "gaps": [
+        "unavailable:search_truncated"
+      ],
+      "evidenceTexts": []
+    },
+    {
+      "rowIndex": 11,
+      "status": "complete",
+      "sources": [
+        "The Sage handbook of mixed methods research design"
+      ],
+      "gaps": [],
+      "evidenceTexts": [
+        {
+          "basis": "catalog_title",
+          "len": 50,
+          "hasContentsLine": false,
+          "hasCitationLine": false,
+          "hasDescriptionLine": false,
+          "snippet": "The Sage handbook of mixed methods research design"
+        }
+      ]
+    }
+  ],
+  "durationMs": 85778
+}
