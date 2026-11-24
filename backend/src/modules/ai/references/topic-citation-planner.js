@@ -53,6 +53,21 @@ const CANDIDATE_SHORTLIST_SIZE = 3;
 // this easy to tune or revert; the existing 32-call / 4-minute allowance still
 // caps total judge calls per run.
 const CANDIDATE_JUDGE_POOL_SIZE = 5;
+// §113 — ONE adaptive relaxed second pass for a week that still ends empty.
+// Phase-1 probe (test-records/adaptiverank/probe-deep.json, four honest-empty
+// weeks of prop_2f89727…) found the embedding floor is NOT the binding gate:
+// 15 vector rows already clear 0.25 and saturate the 5-per-pool cap. Lowering
+// the floor to 0.18/0.12/0.10 surfaces ZERO extra candidates. The binding gate
+// is `limitPerPool: 5`, which hides 14–33 judgeable books per empty week. The
+// relaxed pass therefore lowers the EFFECTIVE admission floor by deepening
+// retrieval 5 -> 20 and lowering the vector minimum similarity 0.25 -> 0.18
+// (a secondary guard for other topics). Both are retrieval-only: the judge,
+// its §112 criteria, K=5, the evidence gate and every cap stay identical.
+const RELAXED_SECOND_PASS_MIN_SIMILARITY = 0.18;
+const RELAXED_SECOND_PASS_POOL_DEPTH = 20;
+// Bounded weeks per request (0 disables). One batched judge call per week keeps
+// the worst case inside the shared 32-call / 4-minute allowance.
+const RELAXED_SECOND_PASS_MAX_WEEKS = 8;
 // The per-week fan-out constant now lives in ./constants so the selector and
 // this planner share one source of truth. Week scope keeps up to three verified
 // sources per week; component scope stays one-per-component.
@@ -699,7 +714,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const assessmentExhausted = () => Boolean(callModel) && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
     assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs);
 
-  const reviewRetainedRound = async ({ stageTags, round, bindings, replacementByItem = null, eligibleExtra = null }) => {
+  // §113 — `batchWave` is used ONLY by the relaxed second pass. It schedules
+  // the whole staged K in one wave so the scheduler batches them into a single
+  // evaluateTopicEvidence call (≤10 cases). The assessor, verdict classes,
+  // evidence anchoring and every gate are unchanged; only call accounting moves.
+  const reviewRetainedRound = async ({ stageTags, round, bindings, replacementByItem = null, eligibleExtra = null, batchWave = false }) => {
     const { stageKey, pool, bundleFor, assessedForStage } = await stageContextFor(stageTags);
     // A round names its own counters so "assessed proposal pairs", "assessed
     // replacement pairs" and §66 week-gap pairs stay separate in diagnostics.
@@ -853,7 +872,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             // assess() calls per wave land in ONE evaluateTopicEvidence call
             // (multiple cases/call), while the 32-call / 4-minute allowance and
             // per-week isolation stay exactly as before.
-            const waveSize = Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
+            // §113 — the relaxed pass queues every staged case in one wave so
+            // the shared scheduler batches them into ONE judge call per week.
+            // §66/§70 keep the wave-of-2 overlap contract byte-identical.
+            const waveSize = batchWave ? item.queue.length : Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
             const wave = Array.from({ length: waveSize }, () => assessNextRound(item));
             results.push(...await Promise.allSettled(wave));
           }
@@ -1088,6 +1110,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
   const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
+  // §113 — attached only when the relaxed pass actually ran, so the kill-switch
+  // and no-gap outputs stay byte-identical to legacy.
+  let relaxedSecondPass = null;
   // §70 — enabled by default: bounded intra-week parallelism (waves of up to
   // MAX_CONCURRENT_CITATION_CALLS) brought the clean A/B median delta to -2.5%
   // (gate ≤20% AND ≤15s). Set =false for byte-identical legacy behavior.
@@ -1273,6 +1298,120 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           }
         }
         weekGapDiscovery.elapsedMs = Date.now() - startedAt;
+
+        // ---- §113 adaptive relaxed second-pass discovery -----------------
+        // A week that STILL has zero supported citations after every existing
+        // round gets ONE deeper/lower-floor discovery for its own topic. This
+        // widens only candidate admission: the same evidence builder, the same
+        // admissibleEvidence gate, the same §76 excerpt selector, the same
+        // decide()/§112 judge, the same K=5 and the same caps apply. Weeks that
+        // found a citation in the first pass are excluded here; provider,
+        // budget, policy, shortlist and CARE/orientation gaps are excluded by
+        // the §66 gapWeeks eligibility already. Nothing is silently widened:
+        // every attempted week emits a grounding_gap event with its count.
+        const relaxedFlag = weekGapEnv("REFERENCE_RELAXED_SECOND_PASS", "true");
+        const relaxedMaxWeeks = weekGapEnv("RELAXED_SECOND_PASS_MAX_WEEKS", RELAXED_SECOND_PASS_MAX_WEEKS, { integer: true });
+        const relaxedTotalBudgetMs = weekGapEnv("RELAXED_SECOND_PASS_TOTAL_BUDGET_MS", 20000, { integer: true });
+        // The §66 total budget still governs the whole fallback phase: if it
+        // already ran out, no relaxed pass may reopen the searches.
+        if (String(relaxedFlag).toLowerCase() !== "false" && relaxedMaxWeeks && relaxedTotalBudgetMs &&
+          totalBudgetMs - (Date.now() - startedAt) > 0 &&
+          weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted()) {
+          const stillEmpty = gapWeeks.filter(item => !item.supported.length && item.sawCandidate &&
+            !item.budgetExhausted && !item.sawUnavailable && !item.retrievalStatus.unavailable &&
+            !item.retrievalStatus.truncated && !item.shortlistTruncated && !item.policyBlocked);
+          if (stillEmpty.length) {
+            relaxedSecondPass = { enabled: true, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, skippedReason: null, weeks: [] };
+            const relaxedStartedAt = Date.now();
+            const emitRelaxed = (weekRef, count) => {
+              try { onEvent?.("grounding_gap", `Relaxed second-pass discovery for ${weekRef}: ${count} additional candidate(s).`); } catch (_) {}
+            };
+            for (const item of stillEmpty.slice(0, relaxedMaxWeeks)) {
+              signal?.throwIfAborted();
+              if (assessmentExhausted()) { relaxedSecondPass.skippedReason = "assessment_budget_exhausted"; break; }
+              const relaxedRemaining = relaxedTotalBudgetMs - (Date.now() - relaxedStartedAt);
+              if (relaxedRemaining <= 0) { relaxedSecondPass.skippedReason = "total_budget_exhausted"; break; }
+              const relaxedCallBudget = Math.min(timeoutMs, relaxedRemaining);
+              const weekRef = weekGapWeekRef(item.requirement);
+              relaxedSecondPass.weeksAttempted++;
+              let result = null;
+              let timer = null;
+              try {
+                result = await Promise.race([
+                  discoverCandidates(item.component.phrase, {
+                    contextQuery: item.contextQuery,
+                    sourceTags,
+                    excludeBookIds: options.citationPolicy?.excludedBookIds ?? [],
+                    // §113 — the decisive widening: 5 -> 20 per source tag, with
+                    // a lower vector floor as a secondary guard. Both affect
+                    // retrieval only; the judge never sees a relaxed criterion.
+                    limitPerPool: RELAXED_SECOND_PASS_POOL_DEPTH,
+                    chunkLimit: CANDIDATE_SHORTLIST_SIZE,
+                    vectorSearch: (queryVector, vectorOptions) => findBooksByVectorSimilarity(queryVector, {
+                      ...vectorOptions, minSimilarity: RELAXED_SECOND_PASS_MIN_SIMILARITY,
+                    }),
+                  }),
+                  new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("relaxed discovery timeout")), relaxedCallBudget); }),
+                ]);
+                signal?.throwIfAborted();
+              } catch (error) {
+                if (error?.name === "AbortError") throw error;
+                // A failed search is not evidence the catalog is empty. Keep the
+                // week's honest gap untouched, but still say the pass ran.
+                emitRelaxed(weekRef, 0);
+                continue;
+              } finally { if (timer) clearTimeout(timer); }
+              // Identical identity/policy/exclusion filters as every other round.
+              const pool = (result?.candidates ?? []).filter(candidate => candidate?.id &&
+                sourceTags.some(tag => candidate.sourceTags?.includes(tag)) &&
+                bookMeetsCitationPolicy(candidate, options.citationPolicy) &&
+                (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(candidate))) &&
+                ![...(options.bibliographyByLine?.values() ?? [])].some(resolved => resolved.id !== candidate.id &&
+                  catalogCitationIds(resolved).some(id => catalogCitationIds(candidate).includes(id))) &&
+                !(options.selectedBooks && generalTitles.has(candidate.title.trim().toLowerCase())));
+              if (!pool.length) { emitRelaxed(weekRef, 0); continue; }
+              // §79 — merge the verified catalog record so the judge reads the
+              // same full evidence set as the selected phase.
+              const relaxedCatalogById = await loadCatalogRecordsById(pool, options.client);
+              const fullPool = pool.map(candidate => mergeVerifiedCatalogFields(candidate, relaxedCatalogById.get(candidate.id)));
+              const relaxedChunks = new Map(fullPool.map(candidate => [candidate.id, result?.chunksByBookId?.get(candidate.id) ?? []]));
+              const relaxedAuthors = await loadAuthors(fullPool.map(candidate => candidate.id), options.client);
+              // One isolated stage per week: a relaxed candidate never crosses
+              // into another week, and already-judged books are deduped by the
+              // shared assessedEvidence fingerprint inside bundleFor.
+              const stageKey = `week_relaxed_discovery_${item.requirement.rowIndex}`;
+              const relaxedBundleFor = (book, targetItem) => {
+                if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { targetItem.policyBlocked = true; return null; }
+                const withAuthors = { ...mergeVerifiedCatalogFields(book, relaxedCatalogById.get(book.id)),
+                  authors: book.authors?.length ? book.authors : relaxedAuthors.get(book.id) ?? [] };
+                const evidence = buildEvidenceForBook(withAuthors, relaxedChunks.get(book.id) ?? [], targetItem.component.phrase).evidence
+                  .filter(record => admissibleEvidence(withAuthors, record, targetItem))
+                  .sort((left, right) => Number(containsPhrase(right.text, targetItem.component.phrase)) - Number(containsPhrase(left.text, targetItem.component.phrase)) ||
+                    (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
+                // No evidence text -> metadata-only: never staged, never judged.
+                if (!evidence.length || targetItem.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
+                const contextTokens = contentTokens([targetItem.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+                const tokens = new Set(contentTokens([withAuthors.title, withAuthors.subtitle, withAuthors.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+                const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+                return { stageKey, book: withAuthors, evidence,
+                  score: Number(containsPhrase(evidence[0].text, targetItem.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) };
+              };
+              stageContexts.set(stageKey, { stageKey, stageTags: [stageKey], pool, bundleFor: relaxedBundleFor,
+                assessedForStage: targetItem => targetItem.assessedBooksByStage.get(stageKey) ?? new Set() });
+              // §102 K=5 — unchanged. Only the pool feeding the ranking widened.
+              const ranked = pool.map(candidate => relaxedBundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, CANDIDATE_JUDGE_POOL_SIZE);
+              if (!ranked.length) { emitRelaxed(weekRef, 0); continue; }
+              relaxedSecondPass.candidatesAdded += ranked.length;
+              emitRelaxed(weekRef, ranked.length);
+              const fixed = new Map([[item.topic.annotationKey, { stageKey, book: ranked[0].book, books: ranked.map(bundle => bundle.book), limit: ranked.length }]]);
+              await reviewRetainedRound({ stageTags: [stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([item]), batchWave: true });
+              const judged = weekGapJudgedByStage.get(stageKey) ?? [];
+              relaxedSecondPass.weeks.push({ weekRef, staged: ranked.length, judged: judged.length,
+                verdicts: judged.map(entry => ({ title: ranked.find(bundle => bundle.book.id === entry.bookId)?.book.title ?? entry.bookId, verdict: entry.verdict })) });
+            }
+            relaxedSecondPass.elapsedMs = Date.now() - relaxedStartedAt;
+          }
+        }
       }
     }
   }
@@ -1497,7 +1636,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // §66 diagnostics are attached only on the enabled path; the disabled/caps-0
   // path stays byte-identical to the legacy summary shape.
   const summary = { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0, searchStats,
-    ...(weekGapDiscovery.enabled ? { weekGapDiscovery } : {}) };
+    ...(weekGapDiscovery.enabled ? { weekGapDiscovery } : {}),
+    ...(relaxedSecondPass?.enabled ? { relaxedSecondPass } : {}) };
   const sourceRegistry = new Map(); // bookId -> composed citation line
   const protectedCitationIds = new Set([...(options.protectedCitationIds ?? []), ...planRows.flatMap(row =>
     String(row[referencesField] ?? "").split("\n").map(extractCatalogLinkId).filter(Boolean))]);
@@ -1763,6 +1903,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // Emitted only on the enabled path; the kill switch stays byte-identical.
     try { onEvent?.("week_gap_diagnostics", weekGapDiscovery); } catch (_) {}
   }
+  if (relaxedSecondPass?.enabled) {
+    try { onEvent?.("citation_reuse", `Adaptive relaxed second pass (§113): ${relaxedSecondPass.weeksAttempted} still-empty week(s) given one deeper/lower-floor discovery, ${relaxedSecondPass.candidatesAdded} additional judgeable candidate(s) replayed through the same reviewer in ${relaxedSecondPass.elapsedMs}ms${relaxedSecondPass.skippedReason ? `; stopped: ${relaxedSecondPass.skippedReason}` : ""}. No judge criterion, cap or verdict class changed.`); } catch (_) {}
+  }
   try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
     ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
   try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}
@@ -1775,4 +1918,5 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     ...(gateDiagnostics.length ? { gateDiagnostics } : {}) };
 }
 
-module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, CANDIDATE_SHORTLIST_SIZE, CANDIDATE_JUDGE_POOL_SIZE, selectExcerptRecords };
+module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, CANDIDATE_SHORTLIST_SIZE, CANDIDATE_JUDGE_POOL_SIZE, selectExcerptRecords,
+  RELAXED_SECOND_PASS_MIN_SIMILARITY, RELAXED_SECOND_PASS_POOL_DEPTH, RELAXED_SECOND_PASS_MAX_WEEKS };

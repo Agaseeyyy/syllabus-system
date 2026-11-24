@@ -1162,11 +1162,15 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       completed.push({ loop: loop.name, requirements, mappings: [], summary: null });
       continue;
     }
-    // §66 diagnostics travel as a working row key into proposal group metadata
-    // (never into saved content: stripRowReferenceMetadata removes it). Only the
-    // enabled fallback path sets it, so the kill-switch output stays unchanged.
-    const citationDiagnostics = outcome.summary?.weekGapDiscovery ? {
-      weekGapDiscovery: outcome.summary.weekGapDiscovery,
+    // §66/§113 diagnostics travel as a working row key into proposal group
+    // metadata (never into saved content: stripRowReferenceMetadata removes
+    // it). Only an enabled fallback path sets a key, so kill-switch/no-gap
+    // output stays byte-identical.
+    const hasWeekGap = Boolean(outcome.summary?.weekGapDiscovery);
+    const hasRelaxed = Boolean(outcome.summary?.relaxedSecondPass);
+    const citationDiagnostics = hasWeekGap || hasRelaxed ? {
+      ...(hasWeekGap ? { weekGapDiscovery: outcome.summary.weekGapDiscovery } : {}),
+      ...(hasRelaxed ? { relaxedSecondPass: outcome.summary.relaxedSecondPass } : {}),
       searchStats: outcome.summary.searchStats,
     } : null;
     if (citationDiagnostics) for (const row of working[loop.name]) row.citationDiagnostics = citationDiagnostics;
