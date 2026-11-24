@@ -14,6 +14,8 @@ export interface ClickToEditFieldProps {
   value: string;
   onChange: (value: string) => void;
   label: string;
+  /** Grid views already show the column header, so the in-cell label is redundant there. */
+  hideFieldLabel?: boolean;
   fieldId?: string;
   placeholder?: string;
   isFixed?: boolean;
@@ -35,6 +37,7 @@ export function ClickToEditField({
   value,
   onChange,
   label,
+  hideFieldLabel = false,
   fieldId,
   placeholder,
   isFixed = false,
@@ -58,6 +61,8 @@ export function ClickToEditField({
   const isNonEditable = isFixed || isLockedByOther || readOnly;
 
   const fontFamily = useTemplateFont();
+  const showFieldHeader = !hideFieldLabel || Boolean(extraHeaderActions) || isAutoFilled
+    || isFixed || isLockedByOther || (hasAiDiff && !isNonEditable);
   const displayHtml = useMemo(() => {
     if (!strVal || strVal === "<p></p>") return "";
     return cleanHtmlForDisplay(strVal);
@@ -84,10 +89,12 @@ export function ClickToEditField({
       )}
     >
       {/* Field Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
-        <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
-          {label}
-        </label>
+      {showFieldHeader && <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+        {!hideFieldLabel && (
+          <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
+            {label}
+          </label>
+        )}
 
         <div className="flex items-center gap-1.5 shrink-0">
           {extraHeaderActions}
@@ -136,7 +143,7 @@ export function ClickToEditField({
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Field Content Body */}
       <div className="flex flex-col gap-1.5 pt-0.5">

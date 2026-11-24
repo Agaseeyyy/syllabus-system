@@ -8,11 +8,12 @@ import { Button } from "@/shared/components/ui/button";
 import type { SectionControl, SyllabusPath } from "../../types/syllabus-section";
 import type { SyllabusChoiceCatalog } from "../../types/syllabus";
 
-export function TopicSdgField({ value, onChange, label, sectionId, rowIndex, control, catalog, disabled, defaultAlignment }: {
+export function TopicSdgField({ value, onChange, label, hideFieldLabel, sectionId, rowIndex, control, catalog, disabled, defaultAlignment }: {
   defaultAlignment?: "left" | "center" | "right" | "justify";
   value: string;
   onChange: (value: string) => void;
   label: string;
+  hideFieldLabel?: boolean;
   sectionId: string;
   rowIndex: number;
   control: SectionControl;
@@ -33,7 +34,7 @@ export function TopicSdgField({ value, onChange, label, sectionId, rowIndex, con
     onChange(content);
   };
   const scopedCatalog = catalog && { ...catalog, options: catalog.options.filter(option => courseIds.includes(option.id)) };
-  return <ClickToEditField label={label} fieldId={`${sectionId}-${rowIndex}-topic-content`}
+  return <ClickToEditField label={label} hideFieldLabel={hideFieldLabel} fieldId={`${sectionId}-${rowIndex}-topic-content`}
     defaultAlignment={defaultAlignment}
     value={value} onChange={onChange} readOnly={disabled}
     extraFooter={

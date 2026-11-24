@@ -135,6 +135,7 @@ export function PaginatedLoopGrid({
                             const val = String(field.value ?? "");
                             if (section.topicContentField === col.name) return <TopicSdgField value={val} onChange={field.onChange}
                               defaultAlignment={col.defaultAlignment}
+                              hideFieldLabel
                               label={col.label || toSafeHeaderCase(col.name)} sectionId={section.id} rowIndex={rowIndex} control={control}
                               catalog={choiceCatalogs.find(item => item.key === "sdg")}
                               disabled={choiceDisabled || isColLocked && !isEditableAutofillField(col)} />;
