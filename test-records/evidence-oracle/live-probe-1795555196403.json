@@ -1,0 +1,59 @@
+{
+  "probedAt": "2026-11-24T21:19:56.403Z",
+  "topic": "SQL SELECT statements and window functions",
+  "book": {
+    "id": "cmusresms00axis8k8t26ijdd",
+    "title": "Databases and SQL: From 0 to 100",
+    "descriptionChars": 2173,
+    "tocEntries": 0,
+    "sourceUrls": [
+      "https://doi.org/10.5281/zenodo.19880169",
+      "https://doi.org/10.5281/zenodo.19880168"
+    ]
+  },
+  "identity": {
+    "via": "doi",
+    "value": "10.5281/zenodo.19880169",
+    "alternatives": [
+      "10.5281/zenodo.19880169",
+      "10.5281/zenodo.19880168"
+    ],
+    "proof": {
+      "doi": "10.5281/zenodo.19880169",
+      "candidates": [
+        "10.5281/zenodo.19880169",
+        "10.5281/zenodo.19880168"
+      ]
+    }
+  },
+  "attempts": [
+    {
+      "source": "zenodo",
+      "status": "record_unavailable",
+      "detail": "HTTP 403 for https://zenodo.org/api/records/19880169"
+    },
+    {
+      "source": "openlibrary",
+      "status": "no_admissible_hits",
+      "lines": 0,
+      "rejected": 3,
+      "hits": 3
+    },
+    {
+      "source": "google_books",
+      "status": "budget",
+      "reason": "per_week_fetch_budget"
+    }
+  ],
+  "sources": [],
+  "fromCache": false,
+  "lines": [],
+  "skippedReason": "per_week_fetch_budget",
+  "stats": {
+    "startedAt": 1795555185436,
+    "globalFetches": 2,
+    "weekFetches": {
+      "live-probe": 2
+    }
+  }
+}

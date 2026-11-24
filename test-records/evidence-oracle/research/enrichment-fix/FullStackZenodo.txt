@@ -1,0 +1,300 @@
+FULL-STACK WEB DEVELOPMENT
+  A COMPREHENSIVE GUIDE
+
+
+
+
+INDO-CONTINENTAL ACADEMIC
+        PUBLISHERS
+          REGISTERED UNDER MSME
+           GOVERNMENT OF INDIA
+
+               INDIA
+    FULL-STACK WEB DEVELOPMENT
+       A COMPREHENSIVE GUIDE
+
+
+                                       Authors
+
+                              Mrs. Swathi Kotturu
+                                   Assistant Professor
+                           Department of Information Technology
+    Aditya Institute of Technology and Management (Autonomous), k.kothuru,Andhra
+                                     Pradesh,India.
+
+                              Dr. V. Veerabhadram
+                                 Assistant Professor
+                   Department of Computer Science and Engineering
+              Mallareddy Deemed University,Hyderabad,Telangana,India.
+
+                           Mrs. Kiranmai Vanaparthi
+                                   Assistant Professor
+                    Department of Computer Science and Engineering
+Gurunanak institution’s Technical Campus (Autonomous), Ibrahimpatnam,Telangana,India.
+
+
+
+                               Dr. A. Manikandan
+                                    Associate Professor
+                     Department of Computer Science and Engineering
+     Vels Institute of Science, Technology & Advanced Studies (VISTAS), Pallavaram,
+                                 Chennai,Tamil Nadu,India.
+
+
+
+
+     INDO-CONTINENTAL ACADEMIC
+             PUBLISHERS
+                                  REGISTERED UNDER MSME
+                                   GOVERNMENT OF INDIA
+
+                                       INDIA
+  Book Title                         Full-Stack Web Development: A
+                                     Comprehensive Guide
+  Authors                            Mrs. Swathi Kotturu
+                                     Dr. V. Veerabhadram
+                                     Mrs. Kiranmai Vanaparthi
+                                     Dr. A. Manikandan
+
+  DOI                                10.5281/zenodo.17797671
+  Book Subject                       Full-Stack Web Development: A
+                                     Comprehensive Guide
+  Book Category                      Authors Volume
+  Copy Right                         @ Authors
+  Edition                            First Edition, November 2025
+  Book Size                          B5
+  Price                              Rs.699/-
+
+  Published by
+  INDO-CONTINENTAL ACADEMIC PUBLISHERS Registered
+  Under MSME
+  Government of India
+  INDIA
+                      ISBN Supported by International ISBN Agency,
+           United House, North Road, London, N7 9DP, UK. Tel. + 44 207 503 6418 &
+                       Raja Ram Mohan Roy National Agency for ISBN
+          Government of India, Ministry of Human Resource Development, Department
+                       of Higher Education, New Delhi – 110066 (India)
+ISBN: 978-93-47044-00-7                        e-ISBN: 978-93-47044-01-4
+                                     PREFACE
+
+
+The    rapid   evolution     of    digital   technologies     has    transformed   web
+development into a dynamic, essential field that bridges user experience,
+backend logic, cloud infrastructure, and modern application deployment.
+This      multi-author      book,      “Full-Stack      Web         Development:     A
+Comprehensive Guide,” is designed to provide an in-depth understanding
+of the principles, tools, and practices that define today’s full-stack
+development landscape.
+
+
+The primary objective of this book is to offer learners a complete,
+structured, and practical foundation in full-stack development—covering
+both frontend and backend technologies, databases, APIs, cloud services,
+version    control      systems,    DevOps     practices,   and      industry-standard
+deployment methods. Each chapter has been contributed by academic and
+industry     experts,    ensuring     that   readers   gain    exposure    to   diverse
+perspectives, updated tools, and real-world best practices.
+
+
+This book integrates concepts with hands-on examples, ensuring that
+readers not only understand the theoretical aspects but also gain skills
+that can be applied in real-world projects. The content spans essential
+technologies such as HTML, CSS, JavaScript, React, Node.js, Express,
+MongoDB, SQL, and extends to advanced topics including Microservices,
+Containers, CI/CD pipelines, Cloud Deployment, and Modern Security
+Practices.
+
+
+As a multi-author academic work, this book reflects the collective efforts
+of specialists who bring experience from computer science education,
+software engineering, and professional development. Their combined
+expertise ensures that the book is suitable for students, faculty members,
+researchers, and practitioners who aim to build strong full-stack
+development capabilities.
+
+
+We express our sincere gratitude to all contributing authors for their
+dedication, efforts, and collaboration throughout this project. We also
+thank our institutions and colleagues for their continuous support, which
+played a crucial role in completing this book. Our appreciation extends to
+the publishing team for their guidance and professional support.
+
+
+We hope this book serves as a valuable resource for learners and inspires
+them to innovate, experiment, and excel in the ever-evolving world of full-
+stack web development.
+                             ACKNOWLEDGEMENTS
+
+We,   the   editors     and       contributing       authors   of   Full-Stack   Web
+Development: A Comprehensive Guide, gratefully acknowledge the
+support and cooperation we received throughout the preparation of this
+multi-author academic book.
+
+We extend our sincere thanks to all the chapter contributors for their
+timely efforts, technical expertise, and commitment to maintaining clarity
+and accuracy in their respective areas. Their contributions have enriched
+this book and made it a comprehensive resource for learners.
+
+We express our appreciation to our institutions, departments, and
+academic        colleagues    for        providing     the     necessary    facilities,
+encouragement, and academic environment that supported our writing
+and collaborative efforts.
+
+We also thank the reviewers and subject experts, whose constructive
+feedback helped us refine the content and uphold academic quality.
+
+Our   gratitude     goes     to    the    publishing     team,      whose   guidance,
+professionalism, and continuous support ensured the smooth completion
+of this book.
+
+Finally, we extend heartfelt thanks to our families and well-wishers for
+their understanding, patience, and motivation during the development of
+this volume.
+                                 INDEX
+CHAPTER                             TITLE           PG.NO
+Chapter 1: Introduction to Full-Stack Development    1-17
+
+1.1 Overview of Web Development
+
+1.2 Client–Server Architecture
+
+1.3 Frontend, Backend, and Database Layers
+
+1.4 Development Environments & Tools
+
+1.5 Version Control Systems (Git & GitHub)
+
+Chapter 2: HTML Foundations                          18-36
+
+2.1 Structure of an HTML Document
+
+2.2 Elements, Attributes & Tags
+
+2.3 Forms and User Inputs
+
+2.4 Semantic HTML5
+
+2.5 Accessibility and Best Practices
+
+Chapter 3: CSS & Responsive Design                   37-54
+
+3.1 CSS Syntax, Selectors & Box Model
+
+3.2 Layouts: Flexbox and Grid
+
+3.3 Responsive Design & Media Queries
+
+3.4 CSS Frameworks (Bootstrap / Tailwind CSS)
+
+3.5 Animations and UI Styling
+
+Chapter 4: JavaScript Fundamentals                   55-73
+
+4.1 Variables, Datatypes, Operators
+
+4.2 Functions & Control Structures
+
+4.3 DOM Manipulation
+4.4 Events & Event Handling
+
+4.5 ES6+ Features and Modules
+
+Chapter 5: Frontend Development with Modern Frameworks
+
+                                                  74-91
+
+5.1 Introduction to SPA Architecture
+
+5.2 React Basics (Components, Props, State)
+
+5.3 Routing and Navigation
+
+5.4 State Management (Redux / Context API)
+
+5.5 Building and Deploying Frontend Apps
+
+Chapter 6: Backend Development with Node.js       92-109
+
+6.1 Introduction to Node.js
+
+6.2 Understanding NPM & Packages
+
+6.3 Asynchronous Programming
+
+6.4 Building REST APIs with Express.js
+
+6.5 Authentication & Authorization (JWT, OAuth)
+
+Chapter 7: Databases and Data Management          110-128
+
+7.1 SQL vs NoSQL Databases
+
+7.2 MySQL/PostgreSQL Basics
+
+7.3 MongoDB CRUD Operations
+
+7.4 ORM/ODM (Sequelize / Mongoose)
+
+7.5 Data Validation & Schema Design
+
+Chapter 8: Full-Stack Integration                 129-146
+
+8.1 Connecting Frontend and Backend
+
+8.2 Fetch API / Axios for HTTP Requests
+8.3 Session Management & Cookies
+
+8.4 Real-Time Communication (WebSockets)
+
+8.5 MVC Architecture in Full-Stack Apps
+
+Chapter 9: API Development & Microservices            147-165
+
+9.1 REST API Principles
+
+9.2 API Documentation (Swagger / Postman)
+
+9.3 Microservices Architecture
+
+9.4 Message Queues (RabbitMQ / Kafka)
+
+9.5 API Security & Rate Limiting
+
+Chapter 10: DevOps & Deployment                       166-184
+
+10.1 CI/CD Concepts
+
+10.2 Docker Containers
+
+10.3 Cloud Deployment (AWS, Azure, GCP)
+
+10.4 Web Servers (Nginx, Apache)
+
+10.5 Monitoring, Logging & Performance Optimization
+
+Chapter 11: Testing & Debugging                       185-202
+
+11.1 Unit Testing (Jest/Mocha)
+
+11.2 Integration & End-to-End Testing
+
+11.3 Debugging Tools and Techniques
+
+11.4 Test-Driven Development (TDD)
+
+11.5 Security Testing & Penetration Basics
+
+Chapter 12: Advanced Topics & Future Trends           203-221
+
+12.1 Serverless Architecture
+
+12.2 Progressive Web Apps (PWAs)
+12.3 WebAssembly
+
+12.4 AI/ML-based Web Applications
+
+12.5 Trends in Modern Web Development
+
+References
+

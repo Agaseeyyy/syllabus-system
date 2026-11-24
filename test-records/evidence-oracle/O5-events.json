@@ -1,0 +1,97 @@
+[
+  {
+    "at": "2026-11-24T21:25:56.416Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T21:26:14.953Z",
+    "type": "citation_selection",
+    "message": "1 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+  },
+  {
+    "at": "2026-11-24T21:26:19.171Z",
+    "type": "citation_selection",
+    "message": "Instructor-selected books were prioritized: 0 supported candidate(s), 7 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+  },
+  {
+    "at": "2026-11-24T21:26:24.132Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 1."
+  },
+  {
+    "at": "2026-11-24T21:26:24.132Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 2 – 3."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 4."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 5 – 6."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 7 – 8."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 10 - 11."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 12."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 13 – 14."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 15 – 16."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Weeks 17 – 18."
+  },
+  {
+    "at": "2026-11-24T21:26:24.133Z",
+    "type": "citation_reuse",
+    "message": "Evidence oracle (§117): 10 week(s), 0 fetch(es), 0 cache hit(s), 0 line(s) in 6ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-24T21:26:24.140Z",
+    "type": "grounding_gap",
+    "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+    "at": "2026-11-24T21:26:24.140Z",
+    "type": "citation_reuse",
+    "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T21:26:24.140Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 4910ms wall time; assessment model calls: 3672ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 20 summing 16740ms path time (title 6616ms, vector 10137ms, descriptio"
+  },
+  {
+    "at": "2026-11-24T21:26:24.140Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 10 uncovered component(s). Searches: 10 campus, 10 backup; 7 evidence pair(s). Assessment calls: 1/32; elapsed 9s/240s."
+  },
+  {
+    "at": "2026-11-24T21:26:26.094Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]
