@@ -1,0 +1,122 @@
+{
+  "label": "L6",
+  "note": "Explicit every-week instruction (R3/R4 scope defect — expected still failing)",
+  "jobId": "7ace6546853839b527b7c232",
+  "proposalId": null,
+  "terminal": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The request produced no reviewable changes. Nothing was saved. Tried 13 retained and 12 post-block shared candidate/component pair(s); 1 and 5 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+  "clarification": {
+    "prompt": null,
+    "kind": null
+  },
+  "durationMs": 68989,
+  "submitted": {
+    "mode": "segment",
+    "auto": false,
+    "instruction": "Add reference citations for every week in the learning plan.",
+    "includeKeys": [
+      "learning_plan"
+    ],
+    "clone": "lpfclone_l6",
+    "requestId": "L6-lpf-1795509176688"
+  },
+  "citedRows": {
+    "before": 9,
+    "after": 0,
+    "beforeRows": [
+      {
+        "week": "Week 1",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 2-3",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Weeks 4-5",
+        "refs": 315,
+        "care": false
+      },
+      {
+        "week": "Weeks 6-7",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Week 8",
+        "refs": 296,
+        "care": false
+      },
+      {
+        "week": "Week 9",
+        "refs": 365,
+        "care": false
+      },
+      {
+        "week": "Week 10",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 11-12",
+        "refs": 479,
+        "care": false
+      },
+      {
+        "week": "Weeks 13-14",
+        "refs": 432,
+        "care": false
+      },
+      {
+        "week": "Weeks 15-16",
+        "refs": 406,
+        "care": false
+      },
+      {
+        "week": "Week 17",
+        "refs": 224,
+        "care": false
+      },
+      {
+        "week": "Week 18",
+        "refs": 523,
+        "care": false
+      },
+      {
+        "week": "Week 19",
+        "refs": 0,
+        "care": false
+      }
+    ],
+    "afterRows": []
+  },
+  "editPath": null,
+  "judge": {
+    "weekGapDiscovery": null,
+    "searchStats": null,
+    "assessmentBudget": null,
+    "judgedCandidates": 0,
+    "notJudgedCandidates": 0
+  },
+  "events": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 13 retained and 12 post-block shared candidate/component pair(s); 1 and 5 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 6976ms wall time; assessment model calls: 24863ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 19196ms path time (title 6544ms, vector 12619ms, descriptio"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 2 uncovered component(s). Searches: 5 campus, 2 backup; 32 evidence pair(s). Assessment calls: 10/32; elapsed 31s/240s."
+    },
+    {
+      "type": "failed",
+      "message": "The request produced no reviewable changes. Nothing was saved. Tried 13 retained and 12 post-block shared candidate/component pair(s); 1 and 5 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    }
+  ]
+}

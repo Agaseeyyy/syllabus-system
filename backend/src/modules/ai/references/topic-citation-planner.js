@@ -35,13 +35,24 @@ const { selectCitationSources, effectiveCitationLimit } = require("./citation-se
 const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
 const { assessGeneralReadings } = require("./general-reading-assessment");
 const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
+const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
 
 // Ordinary discovery assesses one strongest excerpt from at most three books
 // per stage. Explicitly selected sources retain their corroboration contract.
+// This display/shortlist constant deliberately stays at 3 (truncation flags,
+// replacement selection, normal phase limits) — only the empty-week judge pool
+// widens below.
 const CANDIDATE_SHORTLIST_SIZE = 3;
+// §102 (FIX 1) — the judge pool for an empty week widens from 3 to 5. All staged
+// week-gap candidates reach the judge in ranked order through the existing
+// batched judge path (bounded waves of multiple cases per call), so plausible
+// matches ranked 4-5 are no longer never-judged. A single named constant keeps
+// this easy to tune or revert; the existing 32-call / 4-minute allowance still
+// caps total judge calls per run.
+const CANDIDATE_JUDGE_POOL_SIZE = 5;
 // The per-week fan-out constant now lives in ./constants so the selector and
 // this planner share one source of truth. Week scope keeps up to three verified
 // sources per week; component scope stays one-per-component.
@@ -514,6 +525,24 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // fingerprints are untouched and limit 1 stays title-only.
   const excerptRecords = (bundle, limit, item) => selectExcerptRecords(bundle, limit, item, weekScope);
 
+  // §102 (FIX 2) — append the deterministic, bounded evidence addendum (best
+  // topic ToC line + compact description window + citation line) to the record
+  // the judge actually reads. Title-first §76 ordering, the record's basis, the
+  // dedup fingerprints and the strict criteria are untouched: this is richer
+  // evidence, not lower standards. Week scope only, so component-scope judging
+  // (full_component contract) stays byte-identical.
+  const enrichJudgeRecord = (record, book, item) => {
+    if (!record || !weekScope) return record;
+    const { lines } = buildEvidenceAddendum(book, item.component.phrase);
+    const additions = lines;
+    if (!additions.length) return record;
+    return {
+      ...record,
+      contentHash: fingerprint(["enriched", record.contentHash, ...additions]),
+      text: collapseSpaces(`${record.text}\n${additions.join("\n")}`),
+    };
+  };
+
   // Frozen decision reuse: identical (component, evidence) judged once per
   // request regardless of which row or topic asks (plan §E).
   const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
@@ -692,7 +721,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // refused target is prevented by the already-assessed book filter below.
       (unproposedFallback && round === "replacement")) && !item.sawUnavailable && !item.budgetExhausted);
     const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) &&
-      eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
+      eligibleForRound(item) && assessedForStage(item).size < Math.max(CANDIDATE_JUDGE_POOL_SIZE, CANDIDATE_SHORTLIST_SIZE) * 2 &&
       (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
     if (!pending.length) return;
     if (assessmentExhausted()) {
@@ -718,8 +747,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         .map(book => bundleFor(book, item)).filter(Boolean)
         .sort(rankBundles);
       // A proposal wider than the bounded batch is reported as truncated rather
-      // than quietly reviewed only in part.
-      if (ranked.length > CANDIDATE_SHORTLIST_SIZE) item.shortlistTruncated = true;
+      // than quietly reviewed only in part. A week-gap round stages up to the
+      // judge pool K on purpose and judges all of it, so it is never truncated
+      // by the display shortlist constant.
+      const roundShortlistLimit = round === "weekgap" ? (fixed?.limit ?? CANDIDATE_JUDGE_POOL_SIZE) : CANDIDATE_SHORTLIST_SIZE;
+      if (ranked.length > roundShortlistLimit) item.shortlistTruncated = true;
       if (ranked.length) item.sawCandidate = true;
       if (round === "proposed") item.proposedUnjudged = proposed.length > 0 && ranked.length === 0;
       // The replacement round is one judgment per claim, never a shortlist.
@@ -735,7 +767,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       item.queue = ranked.slice(0, roundLimit)
         .flatMap(bundle => {
           const records = excerptRecords(bundle, 2, item);
-          if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord }));
+          // §102 — enrich ONLY the week-gap replay. The legacy proposed/
+          // replacement rounds, the kill-switch path and component scope stay
+          // byte-identical (their stored evidence/golden contracts are pinned).
+          const withEvidence = evidenceRecord => round === "weekgap" ? enrichJudgeRecord(evidenceRecord, bundle.book, item) : evidenceRecord;
+          if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord: withEvidence(evidenceRecord) }));
           const merged = {
             evidenceId: `m_${records.map(record => record.evidenceId).join("_")}`,
             sourceId: records[0].sourceId,
@@ -744,7 +780,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             text: records.map(record => record.text).join("\n"),
             locator: records.map(record => record.locator).join("+"),
           };
-          return [{ book: bundle.book, evidenceRecord: merged }];
+          return [{ book: bundle.book, evidenceRecord: withEvidence(merged) }];
         });
       if (item.queue.length && round === "replacement") repairedRows.add(item.requirement.rowId);
     }
@@ -813,6 +849,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         results = [];
         for (const item of queued) {
           while (item.queue.length && !item.budgetExhausted && !supportCapReached(item)) {
+            // Week-gap candidates share the existing batched judge path: two
+            // assess() calls per wave land in ONE evaluateTopicEvidence call
+            // (multiple cases/call), while the 32-call / 4-minute allowance and
+            // per-week isolation stay exactly as before.
             const waveSize = Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
             const wave = Array.from({ length: waveSize }, () => assessNextRound(item));
             results.push(...await Promise.allSettled(wave));
@@ -1065,7 +1105,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   if (weekScope && weekGapApplicable && !annotationTransportMissing &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
     const maxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
-    const topK = weekGapEnv("WEEK_GAP_TOP_K", 3, { integer: true });
+    // §102 (FIX 1): default judge pool widened 3 -> 5. Operators can still
+    // override with the env var (0 disables, as before).
+    const topK = weekGapEnv("WEEK_GAP_TOP_K", CANDIDATE_JUDGE_POOL_SIZE, { integer: true });
     const timeoutMs = weekGapEnv("WEEK_GAP_TIMEOUT_MS", 8000, { integer: true });
     const totalBudgetMs = weekGapEnv("WEEK_GAP_TOTAL_BUDGET_MS", 20000, { integer: true });
     // A zero cap is the same as the kill switch: no work AND no new output.
@@ -1733,4 +1775,4 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     ...(gateDiagnostics.length ? { gateDiagnostics } : {}) };
 }
 
-module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, selectExcerptRecords };
+module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS, CANDIDATE_SHORTLIST_SIZE, CANDIDATE_JUDGE_POOL_SIZE, selectExcerptRecords };

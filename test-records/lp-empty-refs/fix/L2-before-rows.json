@@ -1,0 +1,67 @@
+[
+  {
+    "week": "Week 1",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Weeks 2-3",
+    "refs": 365,
+    "care": false
+  },
+  {
+    "week": "Weeks 4-5",
+    "refs": 315,
+    "care": false
+  },
+  {
+    "week": "Weeks 6-7",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Week 8",
+    "refs": 296,
+    "care": false
+  },
+  {
+    "week": "Week 9",
+    "refs": 365,
+    "care": false
+  },
+  {
+    "week": "Week 10",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Weeks 11-12",
+    "refs": 479,
+    "care": false
+  },
+  {
+    "week": "Weeks 13-14",
+    "refs": 432,
+    "care": false
+  },
+  {
+    "week": "Weeks 15-16",
+    "refs": 406,
+    "care": false
+  },
+  {
+    "week": "Week 17",
+    "refs": 224,
+    "care": false
+  },
+  {
+    "week": "Week 18",
+    "refs": 523,
+    "care": false
+  },
+  {
+    "week": "Week 19",
+    "refs": 0,
+    "care": false
+  }
+]

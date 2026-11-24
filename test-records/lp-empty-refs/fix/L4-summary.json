@@ -1,0 +1,549 @@
+{
+  "label": "L4",
+  "note": "Different course (IT 101 Introduction to Computing), full/auto",
+  "jobId": "6d4e7e6249ad7a439c8da80c",
+  "proposalId": "prop_2ba387c1d4d0f84e31a498b0",
+  "terminal": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarification": {
+    "prompt": null,
+    "kind": null
+  },
+  "durationMs": 123935,
+  "submitted": {
+    "mode": "full",
+    "auto": true,
+    "instruction": "",
+    "includeKeys": null,
+    "clone": "lpfclone_l4it",
+    "requestId": "L4-lpf-1795509160204"
+  },
+  "citedRows": {
+    "before": 8,
+    "after": 11,
+    "beforeRows": [
+      {
+        "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 501,
+        "care": false
+      },
+      {
+        "week": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 335,
+        "care": false
+      },
+      {
+        "week": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 486,
+        "care": false
+      },
+      {
+        "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 192,
+        "care": false
+      },
+      {
+        "week": "Week 10",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 149,
+        "care": false
+      },
+      {
+        "week": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 293,
+        "care": false
+      },
+      {
+        "week": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 462,
+        "care": false
+      },
+      {
+        "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 0,
+        "care": false
+      },
+      {
+        "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 131,
+        "care": false
+      },
+      {
+        "week": "Week 19",
+        "refs": 0,
+        "care": false
+      }
+    ],
+    "afterRows": [
+      {
+        "i": 0,
+        "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 151,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 1,
+        "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 151,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 2,
+        "week": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 163,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Research methodology and quantitative techniques"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 3,
+        "week": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 125,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Evaluating research"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 4,
+        "week": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 156,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Literature reviews"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 5,
+        "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 150,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "How to write a research paper"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 6,
+        "week": "Week 10",
+        "refs": 0,
+        "status": null,
+        "gaps": [],
+        "sources": [],
+        "rowStatus": null
+      },
+      {
+        "i": 7,
+        "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 449,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing",
+          "Research design and methods",
+          "Research design and methods"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 8,
+        "week": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 172,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Introduction to qualitative research writing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 9,
+        "week": "Weeks 15-16 (10 hrs: 4 Lec, 6 Lab)",
+        "refs": 151,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "Researching information systems and computing"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 10,
+        "week": "Week 17 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 150,
+        "status": "complete",
+        "gaps": [],
+        "sources": [
+          "How to write a research paper"
+        ],
+        "rowStatus": "complete"
+      },
+      {
+        "i": 11,
+        "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+        "refs": 523,
+        "status": "unsupported",
+        "gaps": [
+          "no_supported_evidence"
+        ],
+        "sources": [],
+        "rowStatus": "unsupported"
+      },
+      {
+        "i": 12,
+        "week": "Week 19",
+        "refs": 0,
+        "status": null,
+        "gaps": [],
+        "sources": [],
+        "rowStatus": null
+      }
+    ]
+  },
+  "editPath": null,
+  "judge": {
+    "weekGapDiscovery": {
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 15,
+      "elapsedMs": 23039,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG/VMGO, consultation schedule; Purpose and products of re",
+          "query": "Course Orientation and Foundations of Research in Computing; Course orientation: VMG/VMGO, consultation schedule; Purpose and products of research in computing; Overview of the research process and its phases; Researcher responsibilities, ethics, and inclusive research practice",
+          "staged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6083346242705222
+            },
+            {
+              "bookId": "cmtj8ldgu00ay5v8kyc9a5971",
+              "title": "International handbook of engineering education research",
+              "year": 2023,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1j2t6d01al9g8kdbhbzzku",
+              "title": "Introduction to computing",
+              "year": 2023,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmusrf3kx0361is8kj369vkg2",
+              "title": "Cloud Computing Technology",
+              "year": 2023,
+              "source": "OPEN_ALEX",
+              "similarity": 0.44673693815029725
+            },
+            {
+              "bookId": "cmtt1ckni00hx4k8k0suxno9f",
+              "title": "Introduction to Computers and Programming using Python: A Project-based Approach",
+              "year": 2021,
+              "source": "OPEN_ALEX"
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtj8ldgu00ay5v8kyc9a5971",
+              "title": "International handbook of engineering education research",
+              "verdict": "unsupported",
+              "reason": "The handbook teaches engineering education research topics (EER methods, diversity/ethics in engineering education, pedagogy). It does not teach course orientation/VMG/VMGO, purpose and products of research in computing, research process phases, or computing researcher ethics as required."
+            },
+            {
+              "bookId": "cmu1j2t6d01al9g8kdbhbzzku",
+              "title": "Introduction to computing",
+              "verdict": "unsupported",
+              "reason": "The excerpt defines computing and lists programming/data-structure contents; it does not teach course orientation, VMG/VMGO, research purpose/phases, or researcher ethics."
+            },
+            {
+              "bookId": "cmusrf3kx0361is8kj369vkg2",
+              "title": "Cloud Computing Technology",
+              "verdict": "unsupported",
+              "reason": "The excerpt describes a cloud computing textbook; it does not address course orientation, VMG/VMGO, research process phases, or researcher ethics and inclusive practice."
+            },
+            {
+              "bookId": "cmtt1ckni00hx4k8k0suxno9f",
+              "title": "Introduction to Computers and Programming using Python: A Project-based Approach",
+              "verdict": "unsupported",
+              "reason": "The excerpt is a catalog description of a Python programming project-based textbook; it teaches basic programming skills, not course orientation (VMG/VMGO, consultation schedule), research purpose/products, research phases, or researcher ethics and inclusive practice."
+            }
+          ],
+          "notJudged": []
+        },
+        {
+          "weekRef": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+          "topicSnippet": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into req",
+          "query": "Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques and instruments; Translating user needs into requirements and evaluation criteria; Evaluating and assessing published scholarly works in computing; Critical appraisal of research quality and relevance",
+          "staged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.5335350354632842
+            },
+            {
+              "bookId": "cmu1j2g6301ad9g8kken2wrib",
+              "title": "How to write and publish a scientific paper",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.4979456657009329
+            },
+            {
+              "bookId": "cmvo8zmb100str38kjxn03klj",
+              "title": "Unlocking multilingual learners' potential",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "year": 2023,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.49383391348033046
+            },
+            {
+              "bookId": "cmvy7rcqz00mshk8khq0cfena",
+              "title": "The complete collections assessment manual",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "verdict": "unsupported",
+              "reason": "Catalog contents list research methods and 'Reviewing the literature' and description mentions assessing academic papers, but no needs assessment techniques, translating user needs into requirements, or critical appraisal criteria are named. Adjacent research-methods coverage only."
+            },
+            {
+              "bookId": "cmu1j2g6301ad9g8kken2wrib",
+              "title": "How to write and publish a scientific paper",
+              "verdict": "unsupported",
+              "reason": "Contents teach writing and publishing scientific papers, including peer review and review process, but not needs assessment, translating user needs into requirements, or critical appraisal of computing research quality/relevance. Adjacent scholarly-communication topic only."
+            },
+            {
+              "bookId": "cmvo8zmb100str38kjxn03klj",
+              "title": "Unlocking multilingual learners' potential",
+              "verdict": "unsupported",
+              "reason": "The excerpt is a catalog description of a book on teaching multilingual learners (scaffolding, academic language, formative assessment). It does not teach needs assessment, translating user needs into requirements, or evaluating computing scholarly works."
+            },
+            {
+              "bookId": "cmu1m3l4n05akf18klfmhrm7n",
+              "title": "Evaluating research",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmvy7rcqz00mshk8khq0cfena",
+              "title": "The complete collections assessment manual",
+              "verdict": "unsupported",
+              "reason": "Catalog description covers library collections assessment (surveys, interviews, citation/bibliometric analysis) for library collection management, not computing scholarly-work evaluation or translating user needs into computing requirements; adjacent assessment techniques only."
+            }
+          ],
+          "notJudged": []
+        },
+        {
+          "weekRef": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+          "topicSnippet": "Research Designs and Methodologies; Quantitative, qualitative, and mixed methods designs; Design and creation, case study, and action resear",
+          "query": "Research Designs and Methodologies; Quantitative, qualitative, and mixed methods designs; Design and creation, case study, and action research in computing; Matching research design to objectives and constraints; Justifying methodological choices",
+          "staged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6262513025849292
+            },
+            {
+              "bookId": "cmu1m135w0561f18kvwtmg7bw",
+              "title": "Research design and methods",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6440117399671645
+            },
+            {
+              "bookId": "cmu1kdrty01f4f18k5tuxu8bv",
+              "title": "Social research methods",
+              "year": 2023,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6096441019005697
+            },
+            {
+              "bookId": "cmw8g5inz00k4jmse42rccmco",
+              "title": "Research design and methods",
+              "year": 2020,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmu1ka1mp018mf18k0tbujey5",
+              "title": "Introduction to research",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+              "title": "Researching information systems and computing",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmu1m135w0561f18kvwtmg7bw",
+              "title": "Research design and methods",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmu1kdrty01f4f18k5tuxu8bv",
+              "title": "Social research methods",
+              "verdict": "unsupported",
+              "reason": "Catalog metadata for a social research methods book covers qualitative, quantitative, and mixed methods and design generally, but not design/creation, case study, or action research in computing, nor matching designs to objectives or justifying methodological choices."
+            },
+            {
+              "bookId": "cmw8g5inz00k4jmse42rccmco",
+              "title": "Research design and methods",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmu1ka1mp018mf18k0tbujey5",
+              "title": "Introduction to research"
+            }
+          ],
+          "notJudgedReason": "source_cap_reached"
+        }
+      ]
+    },
+    "searchStats": {
+      "campusQueries": 0,
+      "backupQueries": 0,
+      "evidencePairs": 25,
+      "retainedCandidates": 0,
+      "retainedComponents": 0,
+      "blockQueries": 0,
+      "sharedCandidates": 0,
+      "sharedComponents": 0,
+      "proposedCandidates": 0,
+      "proposedComponents": 0,
+      "proposedItems": 0,
+      "repairCandidates": 11,
+      "repairComponents": 7,
+      "replacementItems": 11,
+      "replacementRecords": 7,
+      "namedExcludedNoEvidence": 0,
+      "discoveryWallMs": 0,
+      "pathMetrics": {
+        "requests": 0,
+        "totalMs": 0,
+        "pathMs": {},
+        "chunkOnlyCandidates": 0,
+        "chunkOnlyWithChunks": 0,
+        "candidates": 0
+      },
+      "weekGapCandidates": 14,
+      "weekGapComponents": 5
+    },
+    "assessmentBudget": null,
+    "judgedCandidates": 14,
+    "notJudgedCandidates": 1
+  },
+  "events": [
+    {
+      "type": "chunk_done",
+      "message": "Generated \"outcomes\" in 13s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"scheduled_blocks\" in 43s (8 library lookups)."
+    },
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 0 learning plan(s) against 174 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 11 block key(s) matched no scheduled row and 0 block(s) did not account for every co"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 11 short content item(s) - 7 distinct record(s), 11 pair(s), 7"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 23039ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 23380ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 25 evidence pair(s). Assessment calls: 12/32; elapsed 29s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"learning_plan_detail\" in 6s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 12s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

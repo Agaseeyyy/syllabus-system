@@ -1,0 +1,67 @@
+[
+  {
+    "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 501,
+    "care": false
+  },
+  {
+    "week": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 335,
+    "care": false
+  },
+  {
+    "week": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+    "refs": 486,
+    "care": false
+  },
+  {
+    "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+    "refs": 192,
+    "care": false
+  },
+  {
+    "week": "Week 10",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 149,
+    "care": false
+  },
+  {
+    "week": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 293,
+    "care": false
+  },
+  {
+    "week": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+    "refs": 462,
+    "care": false
+  },
+  {
+    "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+    "refs": 0,
+    "care": false
+  },
+  {
+    "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+    "refs": 131,
+    "care": false
+  },
+  {
+    "week": "Week 19",
+    "refs": 0,
+    "care": false
+  }
+]
