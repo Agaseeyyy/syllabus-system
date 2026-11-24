@@ -1,0 +1,27 @@
+[
+  {
+    "at": "2026-11-24T17:46:03.635Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-24T17:46:47.897Z",
+    "type": "citation_reuse",
+    "message": "Tried 12 retained and 3 post-block shared candidate/component pair(s); 9 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-24T17:46:47.897Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 1900ms wall time; assessment model calls: 19250ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 3 summing 2981ms path time (title 1130ms, vector 1400ms, description "
+  },
+  {
+    "at": "2026-11-24T17:46:47.898Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 2 campus, 1 backup; 18 evidence pair(s). Assessment calls: 9/32; elapsed 20s/240s."
+  },
+  {
+    "at": "2026-11-24T17:46:50.344Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

@@ -1,0 +1,238 @@
+{
+  "label": "L3b",
+  "base": "http://127.0.0.1:5001",
+  "clone": "ct_concept_l3b_oates",
+  "instruction": "add reference citation for week 6-7 in the learning plan",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "bookLookup": true,
+  "selectedBookIds": [
+    "cmu1l8hb902zuf18kkqey5d7g"
+  ],
+  "jobId": "08c1134607f6c2a7a470a6db",
+  "proposalId": "prop_27f6598d2a9d3fef0c59d570",
+  "status": "done",
+  "reasonCode": null,
+  "noChanges": null,
+  "resultMessage": null,
+  "error": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-24T17:49:27.199Z",
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-24T17:49:27.296Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "allEvents": [
+    {
+      "at": "2026-11-24T17:49:04.127Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-24T17:49:10.062Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-24T17:49:22.575Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-24T17:49:27.195Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-24T17:49:27.195Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-24T17:49:27.195Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 2716ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "at": "2026-11-24T17:49:27.195Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 3/32; elapsed 3s/240s."
+    },
+    {
+      "at": "2026-11-24T17:49:27.197Z",
+      "type": "evidence_gate",
+      "message": "Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. R"
+    },
+    {
+      "at": "2026-11-24T17:49:27.199Z",
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    },
+    {
+      "at": "2026-11-24T17:49:27.296Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REFINE",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "citationRequest",
+        "contextReadKeys",
+        "operations",
+        "clarification",
+        "inputHash",
+        "sdgMappings"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "content": "Course Orientation and Foundations of Research in Computing Course orientation: VMG, grading system, policies, requirements, and consultation schedule Purpose and products of research in computing Overview of the researc",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "content": "Research Process, Ethics, and Legal Responsibilities Research process phases and research paradigms Organizational problems as research opportunities in computing Ethical principles, informed consent, and confidentiality",
+      "care": false,
+      "refsLen": 365,
+      "refs": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "content": "Defining the Research Problem and Formulating Research Objectives Problem analysis of organizational processes Statement of the problem, scope, and delimitation SMART research objectives Variables, operational definition",
+      "care": false,
+      "refsLen": 315,
+      "refs": "Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239.\n\nFrancisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "content": "Stakeholder Needs Assessment and Evaluation of Scholarly Works Needs assessment techniques and instruments Translating user needs into requirements and evaluation criteria Evaluating and assessing published scholarly wor",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "content": "Literature Review and Synthesis Searching and selecting scholarly computing sources Citation standards and reference management Thematic synthesis and identification of research gaps Institutional manuscript format and s",
+      "care": false,
+      "refsLen": 296,
+      "refs": "Easterby-Smith, Mark. 2021. Management and business research. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29608.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "content": "Integration of Research Foundations and Concept Paper Draft Research process, ethics, and legal responsibilities Problem identification, SMART objectives, and variables Stakeholder needs assessment and evaluation criteri",
+      "care": false,
+      "refsLen": 365,
+      "refs": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf."
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "content": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "content": "Research Designs and Methodologies Quantitative, qualitative, and mixed methods designs Design and creation, case study, and action research in computing Matching research design to objectives and constraints Justifying ",
+      "care": false,
+      "refsLen": 479,
+      "refs": "Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.\n\nBurkholder et al. 2020. Research design and methods. SAGE Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26686."
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "content": "Data Gathering Instruments and Sampling Sampling techniques and sample size determination Questionnaire, interview, and observation instruments Validity, reliability, and pilot testing Consent, confidentiality, and secur",
+      "care": false,
+      "refsLen": 432,
+      "refs": "Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nGrønmo, Sigmund. 2023. Social research methods. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31364.\n\nOates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "content": "Data Management and Statistical Analysis Data management planning and documentation Descriptive statistics and data presentation Inferential statistics and hypothesis testing Interpreting and reporting analysis results S",
+      "care": false,
+      "refsLen": 406,
+      "refs": "Francisco, Paul Micah S. 2022. Practical research 2. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31315.\n\nPeck, Roxy. 2024. Statistics. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30493.\n\nThrane, Christer. 2022. Doing statistical analysis. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29233."
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "content": "Concept Paper Integration and Implementation Planning Integrating findings into the user environment Implementation and adoption planning Manuscript formatting and ethics compliance Consultation records and learning log ",
+      "care": false,
+      "refsLen": 224,
+      "refs": "Łukasz Sułkowski et al. 2026. Research Ethics, Integrity, and Transparency. Routledge eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.4324/9781003790280&type=googlepdf."
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "content": "Integration of Applied Research Methods and Concept Paper Defense Research designs and methodological justification Instruments, sampling, and data management Statistical analysis and interpretation Ethics, privacy, inte",
+      "care": false,
+      "refsLen": 523,
+      "refs": "Thompson, Liam. 2024. Research methods in social sciences. Alexis Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32028.\n\nParahoo, Kader. 2024. How to design studies and write research proposals. Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33808.\n\nNeya Global, Anna Neya Kazanskaia. 2025. Research Ethics and Data Privacy. https://neyaglobal.com/wa-data/public/site/non-profit-books/21-30/30:100%20Research%20Ethics%20and%20Data%20Privacy%20REF-compressed.pdf."
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "content": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [],
+  "citationPlan": [
+    "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 3/32; elapsed 3s/240s."
+  ],
+  "citationReuse": [
+    "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  ],
+  "weekGap": [],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 3/32; elapsed 3s/240s."
+    },
+    {
+      "type": "evidence_gate",
+      "message": "Weeks 6-7 (row 4): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. R"
+    },
+    {
+      "type": "clarification",
+      "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+    }
+  ],
+  "dropReasons": [],
+  "durationMs": 25948
+}
