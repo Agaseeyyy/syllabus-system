@@ -1,0 +1,3080 @@
+{
+  "generatedAt": "2026-11-24T22:43:11.976Z",
+  "sourceDraft": "cmwv2rcwh0002ucsek6y6vzdl",
+  "database": "syllabus_catalog_prod_clone_20261103",
+  "targetBookId": "cmtyr3mfv01bx0g8kat1zmoo7",
+  "courseSubject": {
+    "title": "WEB SYSTEM AND TECHNOLOGIES 3",
+    "code": "ITEC 321",
+    "description": "T his course provides a comprehensive dive into building data-driven, full-stack JavaScript applications that bridge the gap between client-side interfaces and complex server-side logic. Students will master the core components of modern development by utili z ing Node.js and Express for server architecture, EJS for dynamic front-end templating, and MySQL for robust relational database management. Students will design, develop, and deploy data-driven web solutions that integrate EJS templating and relational dat abases while following professional best practices in modern JavaScript development."
+  },
+  "headingContext": null,
+  "week4": {
+    "rowIndex": 2,
+    "weekText": "Week 4",
+    "classification": "instructional",
+    "topics": [
+      {
+        "text": "Express.js Fundamentals",
+        "components": [
+          "Express.js Fundamentals"
+        ]
+      },
+      {
+        "text": "What is Express.js",
+        "components": [
+          "What is Express.js"
+        ]
+      },
+      {
+        "text": "Creating an Express server",
+        "components": [
+          "Creating an Express server"
+        ]
+      },
+      {
+        "text": "Handling HTTP requests and responses",
+        "components": [
+          "Handling HTTP requests",
+          "responses"
+        ]
+      },
+      {
+        "text": "Routing basics",
+        "components": [
+          "Routing basics"
+        ]
+      }
+    ]
+  },
+  "probes": [
+    {
+      "label": "week4-LIVE-compound d5",
+      "phrase": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 0,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 20,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5088185050920381,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.4986460504495076,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.4858636549629969,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.4851543614176306,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.48391505596492523,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1mighq063vf18kcqmzfab9",
+          "title": "Introduction to information technology",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmv47678b09d81h8ko247rvel",
+          "title": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+          "campus": false,
+          "similarity": 0.5845846808828002,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx31vk0h3gpy8ki6s5eu1r",
+          "title": "How JavaScript Works: Master the Basics of JavaScript and Modern Web App Development",
+          "campus": false,
+          "similarity": 0.5239308817263117,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "similarity": 0.5114571008520457,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nudi01a9qp8kb3g8gayw",
+          "title": "WEB PROGRAMMING",
+          "campus": false,
+          "similarity": 0.5034628506347155,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmvehwljl0f5fst8kspdh5hkr",
+          "title": "Five Paths of Code: Volume I - The Interface",
+          "campus": false,
+          "similarity": 0.4962928290716242,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-LIVE-compound d20",
+      "phrase": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 0,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5088185050920381,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.4986460504495076,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.4858636549629969,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.4851543614176306,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.48391505596492523,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.4690151615463489,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.46656352281570435,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4510410860491125,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4449398319369422,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8tfy4a00tsn5semf7mfo2i",
+          "title": "Web applications using PHP and MYSQL",
+          "campus": true,
+          "similarity": 0.4336309691447605,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1j145x01939g8kh8ly6jfx",
+          "title": "React application architecture for production",
+          "campus": true,
+          "similarity": 0.4322277009487152,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "similarity": 0.4307180982400127,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "Express.js Fundamentals",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js Fundamentals",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 0,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 18,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5399365830723843,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5267277077870952,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.5255364275349867,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.5193449499175185,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.5165661995759586,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmv47678b09d81h8ko247rvel",
+          "title": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+          "campus": false,
+          "similarity": 0.6096959761057379,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.5876760624034554,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "similarity": 0.5506843371751995,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "title": "WEB TECHNOLOGIES",
+          "campus": false,
+          "similarity": 0.5425891714517072,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx33290hgypy8kjts8y1wf",
+          "title": "Practical Next.js for E-Commerce",
+          "campus": false,
+          "similarity": 0.5412757249084541,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.4655550245445912,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx1ztv060epy8kb1sljd8r",
+          "title": "Systems, Smart Technologies, and Innovation for Society",
+          "campus": false,
+          "similarity": 0.37469754746906814,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "Express.js Fundamentals",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js Fundamentals",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 0,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 61,
+      "targetIndex": 36,
+      "targetSimilarity": 0.49619090647915665,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "vector": 0.49619090647915665
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js",
+        "Chapter 4: JavaScript Fundamentals"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": false,
+      "bundleScore": 1,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5399365830723843,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5267277077870952,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.5255364275349867,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.5193449499175185,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.5165661995759586,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.5077328379313888,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.5064866829240517,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.4923451859128172,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.4854496879473972,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "similarity": 0.4704893319340626,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcsnz00bwcz8ku3j5v8n7",
+          "title": "Theory, practice and techniques in web development",
+          "campus": true,
+          "similarity": 0.4670286217894112,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pl50b0c0yf18k8g6bq11h",
+          "title": "Information systems fundamentals",
+          "campus": true,
+          "similarity": 0.46364655060655224,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 36
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "What is Express.js",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. What is Express.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 2,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 21,
+      "targetIndex": 6,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": false,
+      "bundleScore": 1,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.47369733609573106,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.455208420753479,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.44239565386746327,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.43444247861668783,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.4302397460460097,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmv47678b09d81h8ko247rvel",
+          "title": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+          "campus": false,
+          "similarity": 0.5909497426375429,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "similarity": 0.5147821460599349,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx33290hgypy8kjts8y1wf",
+          "title": "Practical Next.js for E-Commerce",
+          "campus": false,
+          "similarity": 0.5060256712406109,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.5059783760296339,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.3924234637709332,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": 16
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "What is Express.js",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. What is Express.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 2,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": 21,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": false,
+      "bundleScore": 1,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.47369733609573106,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.455208420753479,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.44239565386746327,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.43444247861668783,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.4302397460460097,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.4287099412179255,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4256274230965206,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4175185934470843,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.39931815852495856,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pl50b0c0yf18k8g6bq11h",
+          "title": "Information systems fundamentals",
+          "campus": true,
+          "similarity": 0.3838797855735634,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1j145x01939g8kh8ly6jfx",
+          "title": "React application architecture for production",
+          "campus": true,
+          "similarity": 0.37819457054138184,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcru0004zcz8k9krcvx65",
+          "title": "Computing essentials : making IT work for you",
+          "campus": true,
+          "similarity": 0.37609974696928794,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 58
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "Creating an Express server",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Creating an Express server",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 4,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 23,
+      "targetIndex": 18,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": null,
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js",
+        "1.2 Client–Server Architecture",
+        "10.4 Web Servers (Nginx, Apache)"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": false,
+      "bundleScore": 1,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.45659874182977755,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.4231667884985024,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1mzeyi06vmf18kqkn7u1ae",
+          "title": "Enhancing business continuity and it capability",
+          "campus": true,
+          "similarity": 0.40856775641445986,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.4037120284863116,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcrmo003icz8kx7xau6ak",
+          "title": "PHP 8 solutions",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5kgf00lljmsevhq6i3tu",
+          "title": "Startup guide",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmv47678b09d81h8ko247rvel",
+          "title": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+          "campus": false,
+          "similarity": 0.4970306309732604,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.46971849148540945,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuxcnmhi0b77d18k0iwnqq8l",
+          "title": "Server specs",
+          "campus": false,
+          "similarity": 0.46074916773300334,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb7lb4z00hm2msekjxp0rmi",
+          "title": "Technical Financial Innovation, Solving the Interoperability Problems of Europe",
+          "campus": false,
+          "similarity": 0.32580123524637306,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "title": "Construction, Operation and Maintenance of Network System(Junior Level)",
+          "campus": false,
+          "similarity": 0.31649359268028465,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": 18
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "Creating an Express server",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Creating an Express server",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 4,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": 25,
+      "targetSimilarity": 0.4605370258004735,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "vector": 0.4605370258004735
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js",
+        "1.2 Client–Server Architecture",
+        "10.4 Web Servers (Nginx, Apache)"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": false,
+      "bundleScore": 1,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.45659874182977755,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.4231667884985024,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1mzeyi06vmf18kqkn7u1ae",
+          "title": "Enhancing business continuity and it capability",
+          "campus": true,
+          "similarity": 0.40856775641445986,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.4037120284863116,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8wxjd00to5v8kft7uh8ph",
+          "title": "Introduction to application development and emerging technologies",
+          "campus": true,
+          "similarity": 0.39983576541073806,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.3983425144332726,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcrzb0065cz8kix3ih3xb",
+          "title": "Startup guide",
+          "campus": true,
+          "similarity": 0.39609763761843575,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.3958851763249709,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pulb00i9hk8kiwjpwuli",
+          "title": "University integrated information system",
+          "campus": true,
+          "similarity": 0.39175789503613756,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7rsh700rnhk8kaugqk8n1",
+          "title": "CompTIA A+ Core 1 exam",
+          "campus": true,
+          "similarity": 0.38555670933599384,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.38542038419541047,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pf3g00gmhk8kmsitaqq6",
+          "title": "University integrated informatiom system",
+          "campus": true,
+          "similarity": 0.38055257300642775,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 23
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "Handling HTTP requests",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Handling HTTP requests",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 2,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 19,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.48756307660030873,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.45694168118886624,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7purq00idhk8kb1ntsqm2",
+          "title": "Web-based module monitoring system with quick response code",
+          "campus": true,
+          "similarity": 0.4462168482671298,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.44537983020840044,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.44434470270009707,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pjgr30by9f18kt15bzpji",
+          "title": "IoT security",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.520212085259682,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmusreyjs01uxis8kdk3lybuw",
+          "title": "Security and Privacy in Web 3.0",
+          "campus": false,
+          "similarity": 0.4866805704401702,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmvehw0hc09gqst8k32tcget5",
+          "title": "Intranet Performance Management",
+          "campus": false,
+          "similarity": 0.4827764630317688,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.41233552547270047,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb6b8m80012rjselq3k556l",
+          "title": "Programming Languages and Systems",
+          "campus": false,
+          "similarity": 0.3301831081782479,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmvohthc40bisr38kaeidlhqs",
+          "title": "Obstructions in Security-Aware Business Processes",
+          "campus": false,
+          "similarity": 0.29843318727709445,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "Handling HTTP requests",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Handling HTTP requests",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 2,
+        "contents": 0,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 64,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.48756307660030873,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.45694168118886624,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7purq00idhk8kb1ntsqm2",
+          "title": "Web-based module monitoring system with quick response code",
+          "campus": true,
+          "similarity": 0.4462168482671298,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.44537983020840044,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.44434470270009707,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1na6ug07frf18kyzxsqiiy",
+          "title": "CompTIA security+",
+          "campus": true,
+          "similarity": 0.42688898559410315,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.42380960413389956,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.41768727951309936,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.4138627052307129,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1otb5k0anxf18kpdi5xecx",
+          "title": "Encyclopedia of Internet technologies in computer library and info services",
+          "campus": true,
+          "similarity": 0.4095208888960422,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1l4per02r2f18kqrruwjju",
+          "title": "Computer & internet security",
+          "campus": true,
+          "similarity": 0.40314230900154735,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pfck00gohk8kd46x6xbo",
+          "title": "Web-based management system for Lologon cold and hot spring resort",
+          "campus": true,
+          "similarity": 0.4021157149283441,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "responses",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. responses",
+      "status": {
+        "title": "truncated",
+        "vector": "truncated",
+        "description": "truncated",
+        "contents": "truncated",
+        "subjects": "truncated",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 20,
+        "vector": 15,
+        "description": 30,
+        "contents": 11,
+        "subjects": 10,
+        "chunks": 9
+      },
+      "candidateCount": 20,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmvo93nlw00yxr38k7zsu5hwg",
+          "title": "First aid and emergency services and responses",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kbfqn01arf18kud2gbfsl",
+          "title": "Responsible tourism practices in Bula, Camarines Sur",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8hsco005u5v8k0pk19d0g",
+          "title": "Control systems engineering",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8tb5500ne5v8kkc7tbs86",
+          "title": "Business & society",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i0ssp00f49g8kp7cnqxwg",
+          "title": "Corporate social responsibility",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.6852671128829853,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "title": "WEB TECHNOLOGIES",
+          "campus": false,
+          "similarity": 0.6317835356608646,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.5131084613139436,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx1ztv060epy8kb1sljd8r",
+          "title": "Systems, Smart Technologies, and Innovation for Society",
+          "campus": false,
+          "similarity": 0.41613403702980634,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmvehw3dv0a8gst8kewzrfoaf",
+          "title": "Concepts and Design Innovations addressing the Digital Transformation of Data Spaces and Marketplaces",
+          "campus": false,
+          "similarity": 0.39578548199374486,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "responses",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. responses",
+      "status": {
+        "title": "truncated",
+        "vector": "truncated",
+        "description": "truncated",
+        "contents": "truncated",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 80,
+        "vector": 59,
+        "description": 91,
+        "contents": 41,
+        "subjects": 21,
+        "chunks": 9
+      },
+      "candidateCount": 64,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmvo93nlw00yxr38k7zsu5hwg",
+          "title": "First aid and emergency services and responses",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kbfqn01arf18kud2gbfsl",
+          "title": "Responsible tourism practices in Bula, Camarines Sur",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8tb5500ne5v8kkc7tbs86",
+          "title": "Business & society",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8hsco005u5v8k0pk19d0g",
+          "title": "Control systems engineering",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i0ssp00f49g8kp7cnqxwg",
+          "title": "Corporate social responsibility",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ph5pp0bt6f18kej60hudw",
+          "title": "The corporate social responsibility agenda",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1leiag03b1f18kltpxz52o",
+          "title": "Dynamics of structures",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8hsne005y5v8kp83auoph",
+          "title": "Engineering mechanics",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8ub4x00pg5v8kpua3rfrr",
+          "title": "Corporate sustainability",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ozq4e0b00f18kr2lzwu3i",
+          "title": "Earthquake engineering for concrete dams",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgctly00k6cz8k9n0xsxck",
+          "title": "Principles of management",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1l80cf02ybf18kubj0yq3s",
+          "title": "Diplomacy, society and the COVID-19 challenge",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d5",
+      "phrase": "Routing basics",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "truncated",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 1,
+        "vector": 15,
+        "description": 21,
+        "contents": 6,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 20,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmw8g5k7l00lfjmsec8n3ysbn",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.5209071611276673,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcr000002cz8kdrty5blt",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcu0c00nncz8kke8ycml0",
+          "title": "IP routing to find open shortest path using dijkstra's algorithm",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1nv6iy08qpf18ksnb617wr",
+          "title": "Supercharged supply chains",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ldgfo039ef18k4ebyg9is",
+          "title": "BIID interior design project book",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvyg8x0q085nhk8kz9z88isd",
+          "title": "IP Routing Protocols: Fundamentals and Distance-Vector Routing Protocols",
+          "campus": false,
+          "similarity": 0.5346791384197832,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmusreuk800rois8k5fdbc1fb",
+          "title": "Essentials of Data Communications and Networking",
+          "campus": false,
+          "similarity": 0.49306672811508534,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmubm42db01550q8k4cs9pwv6",
+          "title": "Computer Networks and Its Layers",
+          "campus": false,
+          "similarity": 0.48496869475209303,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "title": "Construction, Operation and Maintenance of Network System(Junior Level)",
+          "campus": false,
+          "similarity": 0.39950325486083993,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb6b9to0052rjsefmfy0ha3",
+          "title": "Principle of Architecture, Protocol, and Algorithms for CoG-MIN",
+          "campus": false,
+          "similarity": 0.39223624560400894,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.36258291675157905,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "week4-component d20",
+      "phrase": "Routing basics",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 1,
+        "vector": 60,
+        "description": 36,
+        "contents": 6,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmw8g5k7l00lfjmsec8n3ysbn",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.5209071611276673,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5072517075384616,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "title": "Introduction to computer networking",
+          "campus": true,
+          "similarity": 0.5040000367164583,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49695074594608,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.48710500886562813,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.4746308155027864,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1na6ug07frf18kyzxsqiiy",
+          "title": "CompTIA security+",
+          "campus": true,
+          "similarity": 0.46099902129196946,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ns42e08jcf18kabot40k6",
+          "title": "Information technology essentials",
+          "campus": true,
+          "similarity": 0.4524874304212707,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcr000002cz8kdrty5blt",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.4209317941306737,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcu0c00nncz8kke8ycml0",
+          "title": "IP routing to find open shortest path using dijkstra's algorithm",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1nv6iy08qpf18ksnb617wr",
+          "title": "Supercharged supply chains",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1m5ec005dwf18kei1dh2hy",
+          "title": "CCNP security cisco secure firewall and intrusion prevention system official cert guide",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "constituent:Express.js d5",
+      "phrase": "Express.js",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 2,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 17,
+      "targetIndex": 6,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.523689956884986,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5178381779387117,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5124934665831568,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.4899060398060211,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.48544026694301956,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmv47678b09d81h8ko247rvel",
+          "title": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL",
+          "campus": false,
+          "similarity": 0.579231298359683,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.5725253652081557,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "title": "WEB TECHNOLOGIES",
+          "campus": false,
+          "similarity": 0.528253966891578,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "similarity": 0.5102675721448042,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.4213733673095823,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx1ztv060epy8kb1sljd8r",
+          "title": "Systems, Smart Technologies, and Innovation for Society",
+          "campus": false,
+          "similarity": 0.38936114152687074,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb7lb4z00hm2msekjxp0rmi",
+          "title": "Technical Financial Innovation, Solving the Interoperability Problems of Europe",
+          "campus": false,
+          "similarity": 0.3529845300894441,
+          "source": "OAPEN"
+        }
+      ],
+      "targetApproxRank": 14
+    },
+    {
+      "label": "constituent:Express.js d20",
+      "phrase": "Express.js",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Express.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 2,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 61,
+      "targetIndex": 21,
+      "targetSimilarity": 0.478497144996783,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "vector": 0.478497144996783,
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "6.4 Building REST APIs with Express.js"
+      ],
+      "bestToc": "6.4 Building REST APIs with Express.js",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.523689956884986,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5178381779387117,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5124934665831568,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.4899060398060211,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.48544026694301956,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4759741822427297,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.47158091921579204,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.45553644696529827,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.4532925212273806,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcru0004zcz8k9krcvx65",
+          "title": "Computing essentials : making IT work for you",
+          "campus": true,
+          "similarity": 0.44069009211574084,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1otb5k0anxf18kpdi5xecx",
+          "title": "Encyclopedia of Internet technologies in computer library and info services",
+          "campus": true,
+          "similarity": 0.43235512358339934,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcsnz00bwcz8ku3j5v8n7",
+          "title": "Theory, practice and techniques in web development",
+          "campus": true,
+          "similarity": 0.42748354136551414,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 37
+    },
+    {
+      "label": "constituent:HTTP requests d5",
+      "phrase": "HTTP requests",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. HTTP requests",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 3,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 18,
+      "targetIndex": 6,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "8.2 Fetch API / Axios for HTTP Requests"
+      ],
+      "bestToc": "8.2 Fetch API / Axios for HTTP Requests",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49645876989998117,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.4853070448364998,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1na6ug07frf18kyzxsqiiy",
+          "title": "CompTIA security+",
+          "campus": true,
+          "similarity": 0.46610812766808984,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.46367748406436193,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.46282639877960174,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.5380307666008532,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmvehw0hc09gqst8k32tcget5",
+          "title": "Intranet Performance Management",
+          "campus": false,
+          "similarity": 0.49268189247087624,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.4285324769500011,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "title": "Construction, Operation and Maintenance of Network System(Junior Level)",
+          "campus": false,
+          "similarity": 0.3209575032046639,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb6baiq006urjsexoa00bjz",
+          "title": "Silicon Valley Cybersecurity Conference",
+          "campus": false,
+          "similarity": 0.30806554267446873,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmvohthc40bisr38kaeidlhqs",
+          "title": "Obstructions in Security-Aware Business Processes",
+          "campus": false,
+          "similarity": 0.3008273154250888,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb7l4uz004g2msevykqsnxe",
+          "title": "Systems and Implemented Technologies for Data-Driven Innovation, addressing Data Spaces and Marketplaces Semantic Interoperability Needs",
+          "campus": false,
+          "similarity": 0.29358211679250656,
+          "source": "OAPEN"
+        }
+      ],
+      "targetApproxRank": 13
+    },
+    {
+      "label": "constituent:HTTP requests d20",
+      "phrase": "HTTP requests",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. HTTP requests",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 59,
+        "description": 3,
+        "contents": 1,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": 21,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "contents": 1
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "8.2 Fetch API / Axios for HTTP Requests"
+      ],
+      "bestToc": "8.2 Fetch API / Axios for HTTP Requests",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49645876989998117,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.4853070448364998,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1na6ug07frf18kyzxsqiiy",
+          "title": "CompTIA security+",
+          "campus": true,
+          "similarity": 0.46610812766808984,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.46367748406436193,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.46282639877960174,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1otb5k0anxf18kpdi5xecx",
+          "title": "Encyclopedia of Internet technologies in computer library and info services",
+          "campus": true,
+          "similarity": 0.45607937167657764,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.4456851216742712,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7purq00idhk8kb1ntsqm2",
+          "title": "Web-based module monitoring system with quick response code",
+          "campus": true,
+          "similarity": 0.42140088890776917,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.41535948744787266,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4131326111576623,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ns42e08jcf18kabot40k6",
+          "title": "Information technology essentials",
+          "campus": true,
+          "similarity": 0.4075042009354102,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5kdg00ljjmsetbefq78c",
+          "title": "Computer security",
+          "campus": true,
+          "similarity": 0.40248623997465427,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 57
+    },
+    {
+      "label": "constituent:routing basics d5",
+      "phrase": "routing basics",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "truncated",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 1,
+        "vector": 15,
+        "description": 21,
+        "contents": 6,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 20,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmw8g5k7l00lfjmsec8n3ysbn",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.5209071611276673,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcr000002cz8kdrty5blt",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcu0c00nncz8kke8ycml0",
+          "title": "IP routing to find open shortest path using dijkstra's algorithm",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1nv6iy08qpf18ksnb617wr",
+          "title": "Supercharged supply chains",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ldgfo039ef18k4ebyg9is",
+          "title": "BIID interior design project book",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvyg8x0q085nhk8kz9z88isd",
+          "title": "IP Routing Protocols: Fundamentals and Distance-Vector Routing Protocols",
+          "campus": false,
+          "similarity": 0.5346791384197832,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmusreuk800rois8k5fdbc1fb",
+          "title": "Essentials of Data Communications and Networking",
+          "campus": false,
+          "similarity": 0.49306672811508534,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmubm42db01550q8k4cs9pwv6",
+          "title": "Computer Networks and Its Layers",
+          "campus": false,
+          "similarity": 0.48496869475209303,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "title": "Construction, Operation and Maintenance of Network System(Junior Level)",
+          "campus": false,
+          "similarity": 0.39950325486083993,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb6b9to0052rjsefmfy0ha3",
+          "title": "Principle of Architecture, Protocol, and Algorithms for CoG-MIN",
+          "campus": false,
+          "similarity": 0.39223624560400894,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.36258291675157905,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "constituent:routing basics d20",
+      "phrase": "routing basics",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. routing basics",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 1,
+        "vector": 60,
+        "description": 36,
+        "contents": 6,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 62,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmw8g5k7l00lfjmsec8n3ysbn",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.5209071611276673,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5072517075384616,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "title": "Introduction to computer networking",
+          "campus": true,
+          "similarity": 0.5040000367164583,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49695074594608,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.48710500886562813,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": 0.4746308155027864,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1na6ug07frf18kyzxsqiiy",
+          "title": "CompTIA security+",
+          "campus": true,
+          "similarity": 0.46099902129196946,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1ns42e08jcf18kabot40k6",
+          "title": "Information technology essentials",
+          "campus": true,
+          "similarity": 0.4524874304212707,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcr000002cz8kdrty5blt",
+          "title": "Computer networking",
+          "campus": true,
+          "similarity": 0.4209317941306737,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcu0c00nncz8kke8ycml0",
+          "title": "IP routing to find open shortest path using dijkstra's algorithm",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1nv6iy08qpf18ksnb617wr",
+          "title": "Supercharged supply chains",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1m5ec005dwf18kei1dh2hy",
+          "title": "CCNP security cisco secure firewall and intrusion prevention system official cert guide",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "constituent:npm d5",
+      "phrase": "npm",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. npm",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 15,
+        "description": 3,
+        "contents": 2,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 19,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.5983660221099896,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5828144700263157,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5396192811558214,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.5329147894927744,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo8nrid00ger38k6apmn5vu",
+          "title": "Understanding society through a systems approach",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "campus": false,
+          "similarity": 0.6661464770014854,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "title": "WEB TECHNOLOGIES",
+          "campus": false,
+          "similarity": 0.6182688940888725,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1nu7y019cqp8kz4nm4u04",
+          "title": "Concepts, Technologies, Challenges, and the Future of Web 3",
+          "campus": false,
+          "similarity": 0.5849967874581797,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuu6upzp05mois8kfpvabz3i",
+          "title": "Web 3.0: Concept, Content and Context",
+          "campus": false,
+          "similarity": 0.570641952042256,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.4438495371431459,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx1ztv060epy8kb1sljd8r",
+          "title": "Systems, Smart Technologies, and Innovation for Society",
+          "campus": false,
+          "similarity": 0.4304684785427284,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "constituent:npm d20",
+      "phrase": "npm",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. npm",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 0,
+        "vector": 60,
+        "description": 3,
+        "contents": 2,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 63,
+      "targetIndex": null,
+      "targetSimilarity": null,
+      "targetSourceTags": null,
+      "targetPaths": null,
+      "tocEntries": 0,
+      "admissibleToc": [],
+      "bestToc": null,
+      "exactCompoundInBestLine": null,
+      "bundleScore": null,
+      "contextMatches": 0,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.5983660221099896,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5828144700263157,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5396192811558214,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.5329147894927744,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pfck00gohk8kd46x6xbo",
+          "title": "Web-based management system for Lologon cold and hot spring resort",
+          "campus": true,
+          "similarity": 0.5286331245024538,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pucn00i8hk8krky7qb3g",
+          "title": "MENRO Buhi web-bassed information system",
+          "campus": true,
+          "similarity": 0.5250724330760423,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.5158528723365993,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7rsh700rnhk8kaugqk8n1",
+          "title": "CompTIA A+ Core 1 exam",
+          "campus": true,
+          "similarity": 0.5093071938270183,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.5085853196905842,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pu7r00i4hk8kd2bjrh1y",
+          "title": "Web-based information management system for National Service Training Program Office of Camarines Sur Polytechnic Colleges",
+          "campus": true,
+          "similarity": 0.5073965494273045,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.5055127602395233,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1otb5k0anxf18kpdi5xecx",
+          "title": "Encyclopedia of Internet technologies in computer library and info services",
+          "campus": true,
+          "similarity": 0.5013294221555498,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": null
+    },
+    {
+      "label": "constituent:Node.js d5",
+      "phrase": "Node.js",
+      "depth": 5,
+      "minSimilarity": 0.25,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Node.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 4,
+        "vector": 15,
+        "description": 10,
+        "contents": 2,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 17,
+      "targetIndex": 9,
+      "targetSimilarity": null,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "description": 0.7,
+        "contents": 0.5
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "Chapter 6: Backend Development with Node.js",
+        "6.1 Introduction to Node.js"
+      ],
+      "bestToc": "Chapter 6: Backend Development with Node.js",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5369364531191851,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5034020255214275,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49947318437855426,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.48033699041671163,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcrk4002ycz8ksfs3bl4s",
+          "title": "The MySQL workshop",
+          "campus": true,
+          "similarity": null,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "similarity": 0.4014122901663463,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx1ztv060epy8kb1sljd8r",
+          "title": "Systems, Smart Technologies, and Innovation for Society",
+          "campus": false,
+          "similarity": 0.36768956088094606,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmwb6b8m80012rjselq3k556l",
+          "title": "Programming Languages and Systems",
+          "campus": false,
+          "similarity": 0.35853355505072804,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmwb7l4uz004g2msevykqsnxe",
+          "title": "Systems and Implemented Technologies for Data-Driven Innovation, addressing Data Spaces and Marketplaces Semantic Interoperability Needs",
+          "campus": false,
+          "similarity": 0.3496925889346545,
+          "source": "OAPEN"
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "title": "Construction, Operation and Maintenance of Network System(Junior Level)",
+          "campus": false,
+          "similarity": 0.3271627816155912,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmuvx31vs0h3ipy8k053eflx1",
+          "title": "Getting the Most out of Node.js Frameworks",
+          "campus": false,
+          "similarity": null,
+          "source": "OPEN_ALEX"
+        },
+        {
+          "id": "cmtt1ckil00gl4k8k1led36ij",
+          "title": "Conquering JavaScript",
+          "campus": false,
+          "similarity": null,
+          "source": "OPEN_ALEX"
+        }
+      ],
+      "targetApproxRank": 14
+    },
+    {
+      "label": "constituent:Node.js d20",
+      "phrase": "Node.js",
+      "depth": 20,
+      "minSimilarity": 0.18,
+      "contextQuery": "WEB SYSTEM AND TECHNOLOGIES 3. ITEC 321. Node.js",
+      "status": {
+        "title": "completed",
+        "vector": "truncated",
+        "description": "completed",
+        "contents": "completed",
+        "subjects": "completed",
+        "chunks": "truncated",
+        "selection": "truncated"
+      },
+      "pathRows": {
+        "title": 4,
+        "vector": 60,
+        "description": 10,
+        "contents": 2,
+        "subjects": 0,
+        "chunks": 9
+      },
+      "candidateCount": 61,
+      "targetIndex": 24,
+      "targetSimilarity": 0.5003682374954224,
+      "targetSourceTags": [
+        "OPEN_ALEX"
+      ],
+      "targetPaths": {
+        "vector": 0.5003682374954224,
+        "description": 0.7,
+        "contents": 0.5
+      },
+      "tocEntries": 72,
+      "admissibleToc": [
+        "Chapter 6: Backend Development with Node.js",
+        "6.1 Introduction to Node.js"
+      ],
+      "bestToc": "Chapter 6: Backend Development with Node.js",
+      "exactCompoundInBestLine": true,
+      "bundleScore": 3,
+      "contextMatches": 3,
+      "contextTokens": 3,
+      "top": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "similarity": 0.5369364531191851,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "similarity": 0.5034020255214275,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "campus": true,
+          "similarity": 0.49947318437855426,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "title": "Web technology",
+          "campus": true,
+          "similarity": 0.48033699041671163,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.4530693129619754,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "similarity": 0.45094799995422363,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7v6z8017bhk8kamebxthr",
+          "title": "JavaScript",
+          "campus": true,
+          "similarity": 0.4471345214327893,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "similarity": 0.44484252405800784,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "similarity": 0.44318483261926644,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtj8wxjd00to5v8kft7uh8ph",
+          "title": "Introduction to application development and emerging technologies",
+          "campus": true,
+          "similarity": 0.4316958527746295,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmvy7pucn00i8hk8krky7qb3g",
+          "title": "MENRO Buhi web-bassed information system",
+          "campus": true,
+          "similarity": 0.4287187883183574,
+          "source": "CSPC_LIBRARY"
+        },
+        {
+          "id": "cmtsgcru0004zcz8k9krcvx65",
+          "title": "Computing essentials : making IT work for you",
+          "campus": true,
+          "similarity": 0.4262379359049182,
+          "source": "CSPC_LIBRARY"
+        }
+      ],
+      "targetApproxRank": 30
+    }
+  ],
+  "liveCompoundPhrase": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics"
+}
