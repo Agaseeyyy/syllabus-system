@@ -1,4 +1,5 @@
 const { createOpenAI } = require("@ai-sdk/openai");
+const { createOpenAICompatible } = require("@ai-sdk/openai-compatible");
 
 // Stall watchdog: abort streams that stop delivering data.
 // During live tests, the proxy stopped sending data after 4.5 KB and stalled for over 7 minutes.
@@ -142,7 +143,7 @@ function createInjectFetch(extraBody, jsonMode) {
   };
 }
 
-function createConfiguredModel({ apiKey, baseURL, model }, modelOptions) {
+function createConfiguredModel({ apiKey, baseURL, model, provider }, modelOptions) {
   const url = baseURL || "https://api.deepseek.com/v1";
   // json_object is provider-specific. Only DeepSeek-compatible hosts support it reliably.
   const jsonMode =
@@ -153,15 +154,25 @@ function createConfiguredModel({ apiKey, baseURL, model }, modelOptions) {
   // Wrap fetch to inject request bodies and monitor stream timeouts.
   const fetch = createInjectFetch(extraBody, jsonMode);
 
-  const client = createOpenAI({
+  const isOpenAI = /(^|\.)api\.openai\.com\//.test(url);
+  if (isOpenAI) {
+    return createOpenAI({
+      baseURL: url,
+      apiKey: apiKey || "",
+      compatibility: "compatible",
+      ...(fetch ? { fetch } : {}),
+    }).chat(model);
+  }
+
+  // OpenAI-compatible providers such as Mistral stream thinking parts as
+  // content arrays. The dedicated provider normalizes those parts to text and
+  // reasoning; createOpenAI's compatible flag does not.
+  return createOpenAICompatible({
+    name: provider || "openai-compatible",
     baseURL: url,
     apiKey: apiKey || "",
-    // OpenAI-compatible mode supports multiple providers (DeepSeek, Ollama, LM Studio).
-    compatibility: "compatible",
     ...(fetch ? { fetch } : {}),
-  });
-
-  return client.chat(model);
+  }).chatModel(model);
 }
 
 /**
@@ -192,6 +203,7 @@ function getVercelModel(modelOptions) {
     apiKey: process.env.LLM_API_KEY || "",
     baseURL: process.env.CUSTOM_BASE_URL,
     model: process.env.LLM_MODEL || "deepseek-chat",
+    provider: process.env.LLM_PROVIDER,
   }, modelOptions);
 }
 
@@ -201,7 +213,7 @@ async function getDatabaseConfiguredModel(modelOptions) {
   try {
     config = await prisma.aiConfig.findUnique({
       where: { id: "default" },
-      select: { model: true, baseUrl: true, apiKey: true },
+      select: { model: true, baseUrl: true, apiKey: true, provider: true },
     });
   } catch (error) {
     throw new Error("Could not read the AI model configuration from the database.", { cause: error });
@@ -213,6 +225,7 @@ async function getDatabaseConfiguredModel(modelOptions) {
     apiKey: config.apiKey || "",
     baseURL: config.baseUrl || undefined,
     model: config.model.trim(),
+    provider: config.provider,
   }, modelOptions);
 }
 

@@ -538,7 +538,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
       // cap truncated the JSON mid-response into an unparseable body, and the
       // raised 20000 cap truncated again on the largest imported syllabus
       // (IT-316, live 502 with finishReason "length").
-      maxOutputTokens: 50000,
+      maxOutputTokens: 80000,
       system: systemPrompt,
       prompt: userPrompt,
       abortSignal: AbortSignal.timeout(180000),
