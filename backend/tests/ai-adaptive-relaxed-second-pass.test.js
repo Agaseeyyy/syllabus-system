@@ -29,6 +29,7 @@ const { CATALOG_SOURCE_TAGS, MAX_SOURCES_PER_WEEK } = require("../src/modules/ai
 const {
   CANDIDATE_JUDGE_POOL_SIZE, RELAXED_SECOND_PASS_MIN_SIMILARITY,
   RELAXED_SECOND_PASS_POOL_DEPTH, RELAXED_SECOND_PASS_MAX_WEEKS,
+  RELAXED_COMPOUND_MAX_UNITS,
 } = require("../src/modules/ai/references/topic-citation-planner");
 
 const COLUMNS = { weekField: "week", topicField: "topic", referencesField: "refs", careWeekField: "careWeek" };
@@ -100,7 +101,10 @@ async function runPlanner({ env = {}, firstPassBooks = [], relaxedBooks = [], mo
           const seen = (callsByQuery.get(query) ?? 0) + 1;
           callsByQuery.set(query, seen);
           searches.push({ query, seen, isRelaxed, limitPerPool: options.limitPerPool });
-          const candidates = isRelaxed && seen > 1 ? relaxedBooks : firstPassBooks;
+          // §118 — a compound week issues several constituent queries in one
+          // relaxed pass, so each query is seen once; classify by signature,
+          // not by an occurrence counter.
+          const candidates = isRelaxed ? relaxedBooks : firstPassBooks;
           return { candidates, chunksByBookId: new Map(), status: { ...PATH_STATUSES } };
         },
         findBooksByVectorSimilarity: async () => [],
@@ -178,7 +182,8 @@ test("zero staged candidates -> one relaxed pass stages K judgeable books; suppo
     onEvent: (type, message) => events.push({ type, message }),
   });
   const relaxed = searches.filter(search => search.isRelaxed);
-  assert.equal(relaxed.length, 1, "exactly one relaxed discovery for the empty week");
+  assert.equal(relaxed.length, 3, "the compound week fans out to its three authored lines in one relaxed pass");
+  assert.equal(new Set(relaxed.map(search => search.query)).size, 3, "each constituent line is discovered once");
   assert.equal(searches.find(search => !search.isRelaxed).limitPerPool, 5, "first pass keeps the 5-per-pool cap");
   assert.equal(relaxed[0].limitPerPool, RELAXED_SECOND_PASS_POOL_DEPTH, "relaxed pass deepens the pool");
   assert.equal(RELAXED_SECOND_PASS_MIN_SIMILARITY, 0.18, "documented relaxed vector floor");
@@ -206,7 +211,7 @@ test("candidates exist but are metadata-only -> zero staged, honest empty, event
   const { outcome, searches } = await runPlanner({
     firstPassBooks: [META], relaxedBooks: [META], onEvent: (type, message) => events.push({ type, message }),
   });
-  assert.equal(searches.filter(search => search.isRelaxed).length, 1);
+  assert.equal(searches.filter(search => search.isRelaxed).length, 3, "compound week: three constituent discovery calls");
   const diag = outcome.summary.relaxedSecondPass;
   assert.equal(diag.candidatesAdded, 0, "no metadata-only book is staged");
   assert.deepEqual(relaxedEvents(events).map(event => event.message), ["Relaxed second-pass discovery for Week 8: 0 additional candidate(s)."]);
@@ -274,6 +279,118 @@ test("budget: five relaxed candidates land in ONE batched judge call; worst case
     `${weekGapWorst} + ${relaxedWorst} must fit the 32-call allowance`);
   assert.ok(outcome.summary.assessmentBudget.calls <= outcome.summary.assessmentBudget.maxCalls);
   assert.equal(outcome.summary.assessmentBudget.maxDurationMs, 4 * 60 * 1000);
+});
+
+// ---------------------------------------------------------------------------
+// §118 — compound-query staging shortfall (Week 4 class)
+// ---------------------------------------------------------------------------
+
+// Week-4-shaped fixture: one authored line containing semicolons, kept as ONE
+// component (parentheses block decomposition) so the component phrase itself
+// is compound. The specific book's ToC names real constituent concepts.
+const WEEK4_ROWS = () => [
+  { week: "Week 4", topic: "<p>Express.js (Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics)</p>", refs: "" },
+];
+const SPECIFIC = book("b_specific", "Full-stack web development with Express.js",
+  ["6.4 Building REST APIs with Express.js -- Introduction to computing with Routing and Navigation", "5.3 Routing and Navigation"],
+  { sourceTags: ["OPEN_ALEX"], description: "Web systems and technologies with Express.js and HTTP requests." });
+// Four judgeable proposals overflow CANDIDATE_SHORTLIST_SIZE (3) in the
+// proposed round, which sets shortlistTruncated BEFORE the §66 gap selection —
+// the exact class that used to exclude a week from the relaxed pass.
+const OVERFLOW = Array.from({ length: 4 }, (_, i) => book(`b_overflow_${i}`, `Web technology survey ${i}`,
+  [`Routing basics and web technology ${i} -- HTTP requests and responses`]));
+const specificDecision = cases => cases.map(item => {
+  const supported = /Full-stack web development with Express\.js/i.test(String(item.bookContext ?? ""));
+  return { id: item.id, verdict: supported ? "supported" : "unsupported",
+    quote: supported ? "Routing and Navigation" : String(item.evidence ?? "").slice(0, 60),
+    sameInstructionalMeaning: supported, substantiveCoverage: supported,
+    coverageRelation: supported ? "partial_component" : "none",
+    reason: supported ? "Names Express.js REST APIs and routing." : "Only broad web-technology adjacency." };
+});
+
+const BROAD_FIVE = Array.from({ length: 5 }, (_, i) => book(`b_broad_${i}`, `Fundamentals of web technology ${i}`,
+  ["Web technology and the internet -- HTML and CSS -- JavaScript basics"]));
+
+test("§118 staging-shortfall week reaches the relaxed pass; its own gap reason stays shortlist_truncated", async () => {
+  const events = [];
+  const { outcome, searches } = await runPlanner({
+    rows: WEEK4_ROWS(), storeBooks: OVERFLOW, firstPassBooks: OVERFLOW,
+    relaxedBooks: [...BROAD_FIVE, SPECIFIC], decide: specificDecision,
+    onEvent: (type, message) => events.push({ type, message }),
+  });
+  const relaxed = searches.filter(search => search.isRelaxed);
+  assert.equal(relaxed.length, 5, `one discovery per authored line, got ${relaxed.length}`);
+  assert.equal(new Set(relaxed.map(search => search.query)).size, 5, "each constituent line discovered once");
+  assert.equal(outcome.summary.relaxedSecondPass.weeksAttempted, 1, "one week attempted despite no §66 gap week");
+  assert.equal(relaxedEvents(events).length, 1, "same transparent event vocabulary, no silent widening");
+  assert.equal(relaxedEvents(events)[0].message, "Relaxed second-pass discovery for Week 4: 5 additional candidate(s).", "K=5 still bounds the staged set");
+  const stagedTitles = outcome.summary.relaxedSecondPass.weeks[0].verdicts.map(v => v.title);
+  assert.ok(stagedTitles.includes(SPECIFIC.title), "specific non-campus book reaches the judge in K=5");
+  assert.ok(stagedTitles.filter(title => BROAD_FIVE.some(b => b.title === title)).length <= 4,
+    "five broad campus books would have filled K=5 before the fix");
+  const mapping = mappingOf(outcome, 0);
+  assert.ok(mapping.sources.some(source => source.title === SPECIFIC.title), "specific book cited");
+  assert.ok(mapping.gaps.every(gap => gap.reason !== "no_supported_evidence"), "gap resolved by support, not relabelled");
+});
+
+test("§118 score-first ranking for compound weeks stages the specific ToC match in K=5", async () => {
+  const { outcome } = await runPlanner({
+    rows: WEEK4_ROWS(), storeBooks: OVERFLOW, firstPassBooks: OVERFLOW,
+    relaxedBooks: [...BROAD_FIVE, SPECIFIC], decide: specificDecision,
+  });
+  const staged = outcome.summary.relaxedSecondPass.weeks[0];
+  assert.equal(staged.staged, 5, "K=5 unchanged");
+  assert.equal(staged.compoundQueries, 5, "bounded fan-out reported in diagnostics");
+  assert.ok(staged.verdicts.some(v => v.title === SPECIFIC.title), "specific non-campus ToC match enters K=5 ahead of broad campus adjacency");
+  assert.ok(mappingOf(outcome, 0).sources.some(source => source.title === SPECIFIC.title), "judge support installs the citation");
+});
+
+test("§118 non-compound weeks keep exactly one relaxed discovery and campus-first ranking", async () => {
+  const rows = [
+    { week: "Week 3", topic: "<p>Ethics and professional standards in computing</p>", refs: "" },
+  ];
+  const { outcome, searches } = await runPlanner({
+    rows, firstPassBooks: [STORE], relaxedBooks: [STORE], mode: "rejectAll",
+  });
+  const relaxed = searches.filter(search => search.isRelaxed);
+  assert.equal(relaxed.length, 1, "one discovery call for a non-compound phrase");
+  assert.equal(outcome.summary.relaxedSecondPass.weeks.length, 0, "metadata-only candidates stage nothing on the untouched path");
+  assert.ok(mappingOf(outcome, 0).sources.length === 0, "honest empty preserved");
+});
+
+test("§118 kill switch still disables the relaxed pass for the staging-shortfall class", async () => {
+  const events = [];
+  const { outcome, searches } = await runPlanner({
+    env: { REFERENCE_RELAXED_SECOND_PASS: "false" }, rows: WEEK4_ROWS(),
+    storeBooks: OVERFLOW, firstPassBooks: OVERFLOW, relaxedBooks: [SPECIFIC],
+    decide: specificDecision, onEvent: (type, message) => events.push({ type, message }),
+  });
+  assert.equal(searches.filter(search => search.isRelaxed).length, 0);
+  assert.equal(outcome.summary.relaxedSecondPass, undefined);
+  assert.equal(relaxedEvents(events).length, 0);
+  assert.equal(mappingOf(outcome, 0).sources.length, 0);
+  assert.ok(mappingOf(outcome, 0).gaps.some(gap => gap.reason === "shortlist_truncated"), "terminal reason class untouched");
+});
+
+test("§118 compound fan-out is bounded to five constituent queries", async () => {
+  const rows = [{ week: "Week 9", topic: "<p>Web APIs (one first area; two second area; three third area; four fourth area; five fifth area; six sixth area; seven seventh area)</p>", refs: "" }];
+  const { searches } = await runPlanner({ rows, storeBooks: OVERFLOW, firstPassBooks: OVERFLOW, relaxedBooks: [STORE], mode: "rejectAll" });
+  const relaxed = searches.filter(search => search.isRelaxed);
+  assert.equal(RELAXED_COMPOUND_MAX_UNITS, 5, "bounded fan-out constant");
+  assert.equal(relaxed.length, 5, "seven authored units are capped at five discovery calls");
+});
+
+test("§118 budget: compound fan-out adds no judge calls; worst case stays 19 + 8 = 27 <= 32", async () => {
+  const batches = [];
+  const { outcome } = await runPlanner({
+    rows: WEEK4_ROWS(), storeBooks: OVERFLOW, firstPassBooks: OVERFLOW,
+    relaxedBooks: BROAD_FIVE, batches, mode: "rejectAll",
+  });
+  assert.ok(batches.includes(5), `compound relaxed stage is ONE 5-case judge batch, got ${JSON.stringify(batches)}`);
+  const unifiedWorst = 19 + RELAXED_SECOND_PASS_MAX_WEEKS;
+  assert.equal(unifiedWorst, 27);
+  assert.ok(unifiedWorst <= outcome.summary.assessmentBudget.maxCalls, "32-call hard cap unchanged");
+  assert.equal(outcome.summary.assessmentBudget.maxDurationMs, 4 * 60 * 1000, "4-minute hard cap unchanged");
 });
 
 // ---------------------------------------------------------------------------
