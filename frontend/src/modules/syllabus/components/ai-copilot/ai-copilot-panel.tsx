@@ -137,6 +137,13 @@ export function AICopilotPanel({
 
   function handleWarningAction(action: NonNullable<(typeof draftWarnings)[number]["action"]>) {
     onFullDraftInstructionChange(action.instruction);
+    // The empty-cells warning already knows exactly which sections it counted.
+    // Run them as an explicit bounded segment so Auto inference never turns the
+    // multi-section instruction into a `section_choice` clarification (§85 × §107).
+    if (action.sections) {
+      void onGenerateFullDraft(action.instruction, { includeKeys: action.sections });
+      return;
+    }
     void onGenerateFullDraft(
       action.instruction,
       action.request ? { structuredRequest: action.request, ignoreSelection: true } : undefined,

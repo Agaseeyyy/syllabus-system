@@ -48,6 +48,8 @@ export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;
 export type CopilotGenerateOptions = {
   structuredRequest?: CopilotStructuredRequest;
   ignoreSelection?: boolean;
+  /** Force an explicit bounded segment scope (§50/§85/§107). */
+  includeKeys?: string[];
   /** Override the catalog selection for one follow-up request (handoff §29). */
   selectedBookIds?: string[];
 };
@@ -119,7 +121,12 @@ export type CopilotWarning = {
   id: "schedule" | "empty_fields" | "topic_sdgs" | "references";
   title: string;
   detail: string;
-  action?: { label: string; instruction: string; request?: CopilotStructuredRequest };
+  /**
+   * `sections` carries the affected section keys (loop/variable `name`s) for
+   * the empty-fields warning, so its action can run as a bounded multi-section
+   * generation instead of an Auto-scoped prompt that asks `section_choice`.
+   */
+  action?: { label: string; instruction: string; request?: CopilotStructuredRequest; sections?: string[] };
 };
 import type { DocumentOperation } from "@syllabus-system/shared";
 

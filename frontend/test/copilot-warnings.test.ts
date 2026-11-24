@@ -132,6 +132,7 @@ describe("empty-cells instruction names every affected section", () => {
       action: {
         label: "Fill empty cells",
         instruction: "Fill every empty cell in Course Outcomes without changing existing content.",
+        sections: ["course_outcomes"],
       },
     });
   });
@@ -148,6 +149,7 @@ describe("empty-cells instruction names every affected section", () => {
       action: {
         label: "Fill empty cells",
         instruction: "Fill every empty cell in Course Outcomes and Learning Plan without changing existing content.",
+        sections: ["course_outcomes", "learning_plan"],
       },
     });
   });
@@ -187,6 +189,100 @@ describe("empty-cells instruction names every affected section", () => {
     expect(warnings[0].action?.instruction).toBe(
       "Fill every empty cell in Course Outcomes and Grading System without changing existing content.",
     );
+  });
+});
+
+describe("empty scalar variables and scoped action keys", () => {
+  /** Two loops followed by scalar variables, in template order. */
+  const variableStructure = {
+    loops: [
+      { name: "course_outcomes", label: "Course Outcomes", fields: [{ name: "indicator" }] },
+      { name: "learning_plan", label: "Learning Plan", fields: [{ name: "topic" }] },
+    ],
+    variables: [
+      { name: "course_assessment_measures", label: "Course Assessment Measures" },
+      { name: "continuous_quality_improvement_measures", label: "Continuous Quality Improvement Measures" },
+      { name: "filled_scalar", label: "Filled Scalar" },
+      { name: "suggested_additional_references", semantic: { id: "refs", role: "references", confirmed: true } },
+      { name: "locked_scalar", label: "Locked Scalar", locked: true },
+      { name: "show_hidden_scalar", label: "Hidden Scalar" },
+      { name: "disabled_scalar", label: "Disabled Scalar", aiConfig: { enabled: false } },
+    ],
+  } as unknown as TemplateStructure;
+
+  const emptyRows = (count: number, field: string) =>
+    Array.from({ length: count }, () => ({ [field]: "" }));
+
+  const warn = (draft: SyllabusContents) =>
+    computeCopilotWarnings({ contents: draft, structure: variableStructure, termWeeks: null });
+
+  /** Values that must never enter the empty-cell count. */
+  const ignoredScalars = {
+    course_assessment_measures: "Already written",
+    filled_scalar: "Already written",
+    continuous_quality_improvement_measures: "Already written",
+    suggested_additional_references: "",
+    locked_scalar: "",
+    show_hidden_scalar: "",
+    disabled_scalar: "",
+  };
+
+  it("counts an empty scalar as one cell and one section, and names it", () => {
+    const warnings = warn({
+      ...ignoredScalars,
+      course_outcomes: emptyRows(1, "indicator"),
+      course_assessment_measures: "",
+    } as SyllabusContents);
+    expect(warnings.find((warning) => warning.id === "empty_fields")).toEqual({
+      id: "empty_fields",
+      title: "Empty cells remain",
+      detail: "2 empty cells across 2 sections.",
+      action: {
+        label: "Fill empty cells",
+        instruction: "Fill every empty cell in Course Outcomes and Course Assessment Measures without changing existing content.",
+        sections: ["course_outcomes", "course_assessment_measures"],
+      },
+    });
+  });
+
+  it("carries loop and scalar keys in structure order for the live four-section case", () => {
+    const warnings = warn({
+      ...ignoredScalars,
+      course_outcomes: emptyRows(7, "indicator"),
+      learning_plan: emptyRows(28, "topic"),
+      course_assessment_measures: "",
+      continuous_quality_improvement_measures: "",
+    } as SyllabusContents);
+    const empty = warnings.find((warning) => warning.id === "empty_fields");
+    expect(empty?.detail).toBe("37 empty cells across 4 sections.");
+    // §107 caps the prose at three labels; the action carries every key.
+    expect(empty?.action?.instruction).toBe(
+      "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and 1 other section without changing existing content.",
+    );
+    expect(empty?.action?.sections).toEqual([
+      "course_outcomes",
+      "learning_plan",
+      "course_assessment_measures",
+      "continuous_quality_improvement_measures",
+    ]);
+  });
+
+  it("scopes a lone empty scalar to its own key", () => {
+    const warnings = warn({ ...ignoredScalars, course_assessment_measures: "" } as SyllabusContents);
+    expect(warnings.find((warning) => warning.id === "empty_fields")?.action).toEqual({
+      label: "Fill empty cells",
+      instruction: "Fill every empty cell in Course Assessment Measures without changing existing content.",
+      sections: ["course_assessment_measures"],
+    });
+  });
+
+  it("ignores filled, references-role, locked, show_ and disabled variables", () => {
+    const warnings = warn({
+      course_outcomes: [{ indicator: "Done" }],
+      learning_plan: [{ topic: "Done" }],
+      ...ignoredScalars,
+    } as SyllabusContents);
+    expect(warnings.some((warning) => warning.id === "empty_fields")).toBe(false);
   });
 });
 

@@ -85,6 +85,58 @@ describe("AICopilotPanel term coverage", () => {
     expect(onGenerate).toHaveBeenCalledWith(instruction, undefined);
   });
 
+  it("runs the empty-cells warning as a bounded multi-section segment", () => {
+    const onInstruction = vi.fn();
+    const onGenerate = vi.fn(async () => true);
+    const sections = [
+      "course_outcomes",
+      "learning_plan",
+      "course_assessment_measures",
+      "continuous_quality_improvement_measures",
+    ];
+    const instruction = "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and 1 other section without changing existing content.";
+    render(
+      <AICopilotPanel
+        {...baseProps}
+        onFullDraftInstructionChange={onInstruction}
+        onGenerateFullDraft={onGenerate}
+        draftWarnings={[{
+          id: "empty_fields",
+          title: "Empty cells remain",
+          detail: "37 empty cells across 4 sections.",
+          action: { label: "Fill empty cells", instruction, sections },
+        }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Fill empty cells/i }));
+    expect(onInstruction).toHaveBeenCalledWith(instruction);
+    // Exact-args assertion also proves Auto scope is bypassed: the one call
+    // carries only includeKeys, with no ignoreSelection or structuredRequest.
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+    expect(onGenerate).toHaveBeenCalledWith(instruction, { includeKeys: sections });
+  });
+
+  it("scopes a single-section empty-cells warning to its own key", () => {
+    const onGenerate = vi.fn(async () => true);
+    const instruction = "Fill every empty cell in Course Assessment Measures without changing existing content.";
+    render(
+      <AICopilotPanel
+        {...baseProps}
+        onGenerateFullDraft={onGenerate}
+        draftWarnings={[{
+          id: "empty_fields",
+          title: "Empty cells remain",
+          detail: "1 empty cell across 1 section.",
+          action: { label: "Fill empty cells", instruction, sections: ["course_assessment_measures"] },
+        }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Fill empty cells/i }));
+    expect(onGenerate).toHaveBeenCalledWith(instruction, { includeKeys: ["course_assessment_measures"] });
+  });
+
   it("shows no coverage warning when the plan reaches the term", () => {
     render(<AICopilotPanel {...baseProps} draftWarnings={[]} />);
     expect(screen.queryByText("Schedule is short of the term")).toBeNull();

@@ -98,6 +98,7 @@ function describeWeeks(weeks: number[]): string {
 function emptyCellStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
   let cells = 0;
   const labels: string[] = [];
+  const keys: string[] = [];
   for (const loop of structure?.loops ?? []) {
     if (loop.aiConfig?.enabled === false) continue;
     if (loop.semantic?.confirmed && loop.semantic.role === "references") continue;
@@ -114,9 +115,23 @@ function emptyCellStats(contents: SyllabusContents | null | undefined, structure
     if (empty > 0) {
       cells += empty;
       labels.push(loop.label ?? loop.name);
+      keys.push(loop.name);
     }
   }
-  return { cells, sections: labels.length, firstLabel: labels[0] ?? null, labels };
+  // Scalar variables are TemplateField-shaped sections too. They hold one
+  // value each, so an empty one is exactly one cell in one section. The
+  // references variable keeps its own dedicated warning; non-AI-editable and
+  // already-filled variables never enter this count.
+  for (const variable of structure?.variables ?? []) {
+    if (variable.aiConfig?.enabled === false) continue;
+    if (variable.semantic?.confirmed && variable.semantic.role === "references") continue;
+    if (!isAiEditableTemplateField(variable)) continue;
+    if (plainText(contents?.[variable.name])) continue;
+    cells += 1;
+    labels.push(variable.label ?? variable.name);
+    keys.push(variable.name);
+  }
+  return { cells, sections: labels.length, firstLabel: labels[0] ?? null, labels, keys };
 }
 
 /**
@@ -199,6 +214,7 @@ export function computeCopilotWarnings({
       action: {
         label: "Fill empty cells",
         instruction: `Fill every empty cell in ${describeSectionList(empty.labels)} without changing existing content.`,
+        sections: empty.keys,
       },
     });
   }
