@@ -5,6 +5,9 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { getDatabaseConfiguredModel } = require("../../../shared/lib/llm-client");
 const { isSectionHeading } = require("./extractor");
 const MAX_IMPORTED_TEXT_CHARS = 100_000;
+// Legacy layouts frequently need one correction pass after the model returns
+// a valid but incomplete mapping. Bound the extra calls.
+const MAX_IMPORT_MAPPING_ATTEMPTS = 3;
 // A single rich-text region can hold most of an imported document, and its
 // HTML markup adds characters beyond the plain-text import limit.
 const MAX_MAPPED_FIELD_CHARS = 500_000;
@@ -234,6 +237,31 @@ function parseJsonRobust(text) {
     } catch (_) {}
   }
   return null;
+}
+
+// A valid but incomplete mapping is the common failure on legacy layouts:
+// the model returns an empty referenceOnly loop or leaves the description
+// out. Detect the source labels, then retry with that omission named.
+function missingRequiredImportFields(parsed, structure, sourceText) {
+  const plain = String(sourceText ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ");
+  const missing = [];
+  const description = (structure?.variables ?? []).find((field) => field.binding === "course_description");
+  if (description && /COURSE\s+DESCRIPTION/i.test(plain)) {
+    const value = parsed?.[description.name];
+    const fromBlocks = parsed?._sourceBlocks?.[description.name];
+    const hasValue = typeof value === "string" && value.replace(/<[^>]*>/g, "").trim() !== "";
+    if (!hasValue && !(Array.isArray(fromBlocks) && fromBlocks.length > 0)) missing.push(description.name);
+  }
+  if (/\bPO\s*\d+\s*[:.)\]]/i.test(plain)) {
+    for (const loop of structure?.loops ?? []) {
+      if (!(loop.fields ?? []).some((field) => field.binding === "program_outcomes")) continue;
+      const rows = parsed?.[loop.name];
+      const hasRow = Array.isArray(rows) && rows.some((row) => row && typeof row === "object" &&
+        Object.values(row).some((value) => typeof value === "string" ? value.trim() !== "" : Boolean(value)));
+      if (!hasRow) missing.push(loop.name);
+    }
+  }
+  return missing;
 }
 
 // Reuse source-bound annotations only when sanitization leaves their content
@@ -500,7 +528,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
   try {
     const { generateText, streamText } = require("ai");
     const model = await getDatabaseConfiguredModel({
-      extraBody: { reasoning_effort: "none" },
+      extraBody: { reasoning_effort: "low" },
     });
     const options = {
       model,
@@ -517,27 +545,44 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     };
     // Repository mappings can generate thousands of tokens. Streaming lets the
     // transport distinguish a working generation from a silent upstream call.
-    const result = await (stream ? streamText(options) : generateText(options));
-    const text = await result.text;
-    if (await result.finishReason === "length") {
-      // Deterministic, user-actionable 502s: expose so the error middleware
-      // sends the real message instead of masking it as "Internal Server
-      // Error" (the import dialog shows this text verbatim).
-      const tooLarge = new AppError(
-        "This template is too large to map in one pass. Trim its fields or split the import.",
-        502,
-      );
-      tooLarge.expose = true;
-      throw tooLarge;
-    }
-    const parsed = parseJsonRobust(text || "{}");
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      const unreadable = new AppError(
-        "AI mapping returned an unreadable response. Please retry the import.",
-        502,
-      );
-      unreadable.expose = true;
-      throw unreadable;
+    let parsed = null;
+    let feedback = "";
+    for (let attempt = 1; attempt <= MAX_IMPORT_MAPPING_ATTEMPTS; attempt += 1) {
+      const result = await (stream ? streamText(options) : generateText(options));
+      const text = await result.text;
+      if (await result.finishReason === "length") {
+        // Deterministic, user-actionable 502s: expose so the error middleware
+        // sends the real message instead of masking it as "Internal Server
+        // Error" (the import dialog shows this text verbatim).
+        const tooLarge = new AppError(
+          "This template is too large to map in one pass. Trim its fields or split the import.",
+          502,
+        );
+        tooLarge.expose = true;
+        throw tooLarge;
+      }
+      parsed = parseJsonRobust(text || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        const unreadable = new AppError(
+          "AI mapping returned an unreadable response. Please retry the import.",
+          502,
+        );
+        unreadable.expose = true;
+        throw unreadable;
+      }
+      const missing = missingRequiredImportFields(parsed, structure, sourceText);
+      if (missing.length === 0) break;
+      if (attempt === MAX_IMPORT_MAPPING_ATTEMPTS) {
+        const incomplete = new AppError(
+          `AI mapping left out required sections after ${MAX_IMPORT_MAPPING_ATTEMPTS} attempts: ${missing.join(", ")}. Retry the import.`,
+          502,
+        );
+        incomplete.expose = true;
+        throw incomplete;
+      }
+      console.warn(`[import] mapping attempt ${attempt} omitted ${missing.join(", ")}; retrying with feedback`);
+      feedback = `\n\nPREVIOUS OUTPUT WAS INCOMPLETE. The document contains the sections listed here, but your JSON left them empty or missing: ${missing.join(", ")}. Return the complete JSON again. Fill the course description when the document has a COURSE DESCRIPTION label. Return one row per PO paragraph block in the program_outcomes loop. Never return an empty array for that loop when PO labels exist.`;
+      options.prompt = userPrompt + feedback;
     }
     const unmapped = normalizeUnmapped(parsed._unmapped);
     const sourceReferences = normalizeSourceBlockReferences(parsed._sourceBlocks, structure.variables, sourceBlockMap);

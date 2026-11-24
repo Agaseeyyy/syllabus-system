@@ -11,6 +11,16 @@ const { DOC_LOOP_ROWS_PREFIX, applyCourseMetadataToContents } = require("../src/
 const { resolveStandardFields } = require("../src/modules/settings/standard-fields");
 const { applySnapshot } = require("../src/modules/settings/standard-fields");
 
+async function withModelResponses(responses, callback) {
+  const aiPath = require.resolve("ai");
+  const original = require(aiPath);
+  const queue = [...responses];
+  require.cache[aiPath].exports = {
+    ...original, generateText: async () => ({ text: JSON.stringify(queue.shift() ?? {}), finishReason: "stop" }),
+  };
+  try { return await callback(); } finally { require.cache[aiPath].exports = original; }
+}
+
 async function withModelResponse(response, callback) {
   const aiPath = require.resolve("ai");
   const original = require(aiPath);
@@ -185,6 +195,43 @@ test("combined source-cell records can populate separate destination rows withou
   assert.match(mapped.records[1].record, /<em>Second record<\/em>/);
   await assert.rejects(sanitizeMapped({ records: [{ record: { sourceBlocks: ["missing"] } }] },
     { variables: [], loops: [{ name: "records", fields: [{ name: "record" }] }] }), /invalid source paragraph/);
+});
+
+test("retries a mapping that returns an empty PO loop when the source has PO labels", async () => {
+  const loop = { name: "program_outcomes", fields: [
+    { name: "program_outcome", binding: "program_outcomes", valueSource: "program", locked: true },
+  ] };
+  const sourceBlocks = [
+    { id: "po1", kind: "cell", html: "<p><strong>PO1:</strong> First outcome</p>" },
+    { id: "po2", kind: "cell", html: "<p><strong>PO2:</strong> Second outcome</p>" },
+  ];
+  const result = await withModelResponses([
+    { program_outcomes: [], _unmapped: [{ heading: "OUTCOME-BASED CURRICULUM FRAMEWORK", excerpt: "PO1..." }] },
+    { program_outcomes: [
+      { program_outcome: { sourceBlocks: ["po1"] } },
+      { program_outcome: { sourceBlocks: ["po2"] } },
+    ] },
+  ], () => mapImportedTextToContents({
+    rawText: "PO1: First outcome PO2: Second outcome",
+    structure: { variables: [], loops: [loop] },
+    sourceBlocks,
+  }));
+  const rows = result.contents[`${DOC_LOOP_ROWS_PREFIX}program_outcomes`];
+  assert.equal(rows.length, 2);
+  assert.match(rows[0].program_outcome, /First outcome/);
+  assert.match(rows[1].program_outcome, /Second outcome/);
+});
+
+test("retries a mapping that omits a labeled course description", async () => {
+  const result = await withModelResponses([
+    {},
+    { overview: "<p>Imported description.</p>" },
+  ], () => mapImportedTextToContents({
+    rawText: "COURSE DESCRIPTION: Imported description.",
+    structure: { variables: [{ name: "overview", binding: "course_description", valueSource: "course" }], loops: [] },
+    sourceBlocks: [{ id: "description", kind: "paragraph", html: "<p>Imported description.</p>" }],
+  }));
+  assert.match(result.contents.overview, /Imported description/);
 });
 
 test("locked course fields remain importable and semantic outcome rows survive without PO prefixes", async () => {
