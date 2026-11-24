@@ -4,9 +4,42 @@ const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
+const { citationLinesFromReferenceText, joinReferenceLines } = require("../references/citation-matching");
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
 const { enforceWeek1Orientation } = require("./week1-orientation-guard");
+const { NO_CHANGE_MESSAGE } = require("./no-op");
+
+// Named, machine-readable reasons for every group this builder drops. The
+// generic "no reviewable changes" copy hid a wiring bug for a whole term: a
+// section excluded before the diff looked exactly like a section SAM returned
+// unchanged. Every drop now records which of these fired, in the log and in
+// the terminal copy, so the next failure is diagnosable without instrumentation.
+const DROP_REASONS = Object.freeze({
+  SECTION_EXCLUDED_FOR_OPS_ENGINE: "section_excluded_for_ops_engine",
+  SECTION_UNCHANGED_VS_BASELINE: "section_unchanged_vs_baseline",
+  NO_SECTIONS_GENERATED: "no_sections_generated",
+  NO_REVIEWABLE_CHANGES: "no_reviewable_changes",
+  NO_CHANGES: "no_changes",
+});
+
+function noteDrop(reason, detail = {}) {
+  console.info(`[ai/generation] proposal drop ${reason} ${JSON.stringify(detail)}`);
+  return { reason, ...detail };
+}
+
+/**
+ * Derive the sections that must be excluded from a fresh proposal from the
+ * groups the bounded engine ACTUALLY emitted — never from the ownership
+ * constraint alone and never from the instruction's phrasing. A section the
+ * operations phase was allowed to own but never wrote has no group to collide
+ * with: excluding it here would silently drop the only generated group (the
+ * "no reviewable changes" defect on every-week citation runs).
+ */
+function effectiveExcludeSections({ excludeSections = [], priorGroups = [] } = {}) {
+  const owned = new Set(priorGroups.map(group => group?.targetSection));
+  return excludeSections.filter(section => owned.has(section));
+}
 
 // §78/M8 + §79 — a REGENERATE answer must never silently blank a populated
 // academic cell. SAM can emit `content_area: ""` / `desired_learning_outcomes: ""`
@@ -30,6 +63,41 @@ function isBlankCell(value) {
     .replace(/&nbsp;/gi, " ")
     .replace(/<[^>]+>/g, "")
     .trim().length === 0;
+}
+
+// Author surname + year identifies a citation across restyling. Used only to
+// avoid re-adding a line the candidate already carries in a different style.
+function citationLineIdentity(line) {
+  const tokens = String(line ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  const year = tokens.find(token => /^(?:19|20)\d{2}$/.test(token)) ?? "";
+  return `${tokens.slice(0, 2).join(" ")}|${year}`;
+}
+
+/**
+ * §79 line-level retention. A candidate may append new sources, but it may not
+ * silently drop an already-saved, verified citation line — whether the planner
+ * blanked the whole cell because the week was "unavailable" or dropped one of
+ * several lines while restyling. An explicit removal/clear instruction is the
+ * only thing that allows saved lines to disappear.
+ */
+function retainExistingCitationLines({ candidate, saved, explicitRemoval = false, section = "section" } = {}) {
+  if (explicitRemoval || typeof saved !== "string") return candidate;
+  const savedLines = citationLinesFromReferenceText(saved);
+  if (!savedLines.length) return candidate;
+  const candidateLines = citationLinesFromReferenceText(candidate);
+  const present = new Set(candidateLines.map(citationLineIdentity));
+  const missing = savedLines.filter(line => !present.has(citationLineIdentity(line)));
+  if (!missing.length) return candidate;
+  // Byte-for-byte restore of the whole saved cell when the candidate emitted no
+  // citation lines (the observed Week-17 224 -> 0 deletion). Otherwise re-emit
+  // the saved lines in their original order and append only genuinely new ones.
+  if (candidateLines.length === 0) return saved;
+  const merged = [...savedLines];
+  for (const line of candidateLines) {
+    if (!merged.some(existing => citationLineIdentity(existing) === citationLineIdentity(line))) merged.push(line);
+  }
+  console.warn(`[ai/generation] §79 retained ${missing.length} saved reference line(s) in ${section} after a candidate dropped them.`);
+  return joinReferenceLines(merged);
 }
 
 /**
@@ -57,6 +125,14 @@ function mergeRegeneratedRow({ row = {}, baseline = null, fields = [], reference
       if (!Object.hasOwn(row, field.name)) continue;
       // A blank saved references cell is legitimate (empty week, care week).
       if (isBlankCell(row[field.name]) && !isBlankCell(baseline[field.name])) repaired[field.name] = baseline[field.name];
+    }
+    // §79 — blank-cell repair alone is not enough: a planner round can emit a
+    // non-blank cell that still omits one of several saved citations. Retain
+    // every saved line while allowing newly added ones.
+    if (referencesField && Object.hasOwn(row, referencesField)) {
+      const candidate = repaired[referencesField] ?? row[referencesField];
+      const retained = retainExistingCitationLines({ candidate, saved: baseline[referencesField] });
+      if (retained !== candidate) repaired[referencesField] = retained;
     }
   }
   return { ...baseline,
@@ -105,6 +181,13 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
       row[referencesField] = baseline[referencesField];
       console.warn(`[ai/generation] preserved ${section}[${index}].${referencesField} from baseline after a blank regeneration value (§79/C3).`);
     }
+    if (referencesField && baseline && typeof baseline === "object" && typeof baseline[referencesField] === "string") {
+      const before = row[referencesField];
+      row[referencesField] = retainExistingCitationLines({ candidate: before, saved: baseline[referencesField], section: `${section}[${index}]` });
+      if (row[referencesField] !== before) {
+        console.warn(`[ai/generation] §79 retained saved reference line(s) in ${section}[${index}] after a partial candidate drop.`);
+      }
+    }
   }
   return changes;
 }
@@ -125,12 +208,23 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
-  // than allowed to collide with the group that owns it.
+  // than allowed to collide with the group that owns it. Callers derive this
+  // list from the groups their bounded phase actually emitted (see
+  // effectiveExcludeSections) so an unexecuted ownership constraint can never
+  // remove the only generated group before the diff.
   const excluded = new Set(excludeSections);
   const groups = [];
   const echoed = [];
+  const dropReasons = [];
   for (const entry of [...(structure?.variables ?? []), ...(structure?.loops ?? [])]) {
-    if (!Object.hasOwn(suggestion, entry.name) || excluded.has(entry.name)) continue;
+    if (!Object.hasOwn(suggestion, entry.name)) {
+      dropReasons.push(noteDrop(DROP_REASONS.NO_SECTIONS_GENERATED, { section: entry.name }));
+      continue;
+    }
+    if (excluded.has(entry.name)) {
+      dropReasons.push(noteDrop(DROP_REASONS.SECTION_EXCLUDED_FOR_OPS_ENGINE, { section: entry.name }));
+      continue;
+    }
     const isLoop = Array.isArray(entry.fields);
     const fields = isLoop ? entry.fields.filter(field => isAiEditableTemplateField(field, entry)) : [];
     if (isLoop ? fields.length === 0 : !isAiEditableTemplateField(entry)) continue;
@@ -185,7 +279,11 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       ? Array.isArray(changes) && changes.length === (Array.isArray(baselineRows) ? baselineRows.length : -1) &&
         changes.every((row, index) => writtenKeys.every(key => row[key] === baselineRows[index]?.[key]))
       : changes === baselineRows;
-    if (unchanged) { echoed.push(entry.label || entry.name); continue; }
+    if (unchanged) {
+      dropReasons.push(noteDrop(DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE, { section: entry.label || entry.name }));
+      echoed.push(entry.label || entry.name);
+      continue;
+    }
     groups.push({
       id: `group_${groups.length + 1}`,
       operation: "REGENERATE",
@@ -230,7 +328,26 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const selectedAddReason = selectionIntent?.referenceAction === "add" && selectionIntent.selectedBookIds?.length
       ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: the request produced no new reference entry, so nothing was saved. The book is not already listed, and no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
       : null;
-    throw new AppError(selectedAddReason ?? echoReason ?? unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+    const reason = dropReasons[0]?.reason ?? DROP_REASONS.NO_REVIEWABLE_CHANGES;
+    // Honest no-op: every generated section was compared against the durable
+    // baseline and matched byte-for-byte, and no bounded group was lost. That
+    // is the fully-cited bulk case (S2) — a truthful no_changes terminal that
+    // names what was checked, never a failed GENERATION. A selected-book add
+    // is NOT a no-op (B3): its named refusal below is preserved verbatim.
+    if (!selectedAddReason && dropReasons.length > 0 &&
+      dropReasons.every(item => item.reason === DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE) &&
+      priorGroups.length === 0) {
+      const message = `${NO_CHANGE_MESSAGE} Checked ${echoed.join(", ")} against the saved draft: every generated section already matched (${DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE}).`;
+      noteDrop(DROP_REASONS.NO_CHANGES, { sections: echoed, reason });
+      return { noChanges: true, message, reasonCode: DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE };
+    }
+    const message = selectedAddReason ?? echoReason ?? unfulfilledFacets?.[0]?.reason ??
+      `The request produced no reviewable changes (reason: ${reason}). Nothing was saved.`;
+    const error = new AppError(message, 422);
+    error.dropReason = reason;
+    error.dropReasons = dropReasons;
+    noteDrop(reason, { message });
+    throw error;
   }
   const ownedSections = merged.map(group => group.targetSection);
   if (new Set(ownedSections).size !== ownedSections.length) {
@@ -248,4 +365,8 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   return proposalService.persistProposal(proposal, { signal });
 }
 
-module.exports = { persistFreshGenerationProposal, mergeRegeneratedRow, verifyCoreCellOccupancy, isBlankCell, requestsExplicitRemoval };
+module.exports = {
+  persistFreshGenerationProposal, mergeRegeneratedRow, verifyCoreCellOccupancy,
+  isBlankCell, requestsExplicitRemoval, retainExistingCitationLines,
+  effectiveExcludeSections, DROP_REASONS,
+};

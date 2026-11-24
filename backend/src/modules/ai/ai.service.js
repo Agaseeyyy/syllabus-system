@@ -21,7 +21,7 @@ const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
-const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
+const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS } = require("./generation/fresh-generation-proposal");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop } = require("../templates");
@@ -1462,6 +1462,19 @@ async function runSyllabusSuggestion(params) {
     if (phase.failure) unfulfilledFacets = [phase.failure];
   }
 
+  // Only sections a bounded group actually emitted may be excluded from the
+  // fresh proposal. `opsOwned` is an ownership CONSTRAINT from the strategy,
+  // not proof that the operations phase ran: on regenerate_sections
+  // multiEngine is false, no bounded phase runs, and excluding the one
+  // generated section used to drop the whole citation plan before the diff
+  // ("no reviewable changes"). Deriving from priorGroups keeps genuine
+  // multi-engine runs byte-identical — their ops-owned sections still carry a
+  // group here and are still excluded from the fresh proposal.
+  const opsExclusions = effectiveExcludeSections({ excludeSections: opsOwned, priorGroups });
+  if (opsExclusions.length !== opsOwned.length) {
+    console.info(`[ai.service] fresh-generation exclusions narrowed ${JSON.stringify({ opsOwned, emitted: opsExclusions, multiEngine })}`);
+  }
+
   if (!multiEngine && !opsRouteBlocked && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await withLinkedUpdate(await runAuthorizedUpdatePath({
       assessmentRun,
@@ -1662,10 +1675,15 @@ async function runSyllabusSuggestion(params) {
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
-    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned,
+    const persisted = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
     }) : null;
+    if (persisted?.noChanges) {
+      onEvent?.("no_changes", persisted.message);
+      return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
+    }
+    const proposal = persisted;
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
     return await withLinkedUpdate({ mode, targetSection: undefined, suggestion, contractVersion: 2, proposal });
@@ -1842,8 +1860,13 @@ async function runSyllabusSuggestion(params) {
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
+    const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
+    if (persisted?.noChanges) {
+      onEvent?.("no_changes", persisted.message);
+      return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
+    }
+    proposal = persisted;
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
@@ -1915,18 +1938,30 @@ async function runSyllabusSuggestion(params) {
     const reviewable = semanticPlan
       ? groups.filter((group) => {
         const unchanged = sectionUnchanged(group.changes, currentContents?.[group.targetSection]);
-        if (unchanged) unfulfilledFacets.push({
-          facet: "content_change",
-          sectionKey: group.targetSection,
-          reason: `The instruction asked to update "${group.targetSection}", but the generated content is identical to the saved draft.`,
-        });
+        if (unchanged) {
+          console.info(`[ai.service] proposal drop ${DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE} section=${group.targetSection}`);
+          unfulfilledFacets.push({
+            facet: "content_change",
+            sectionKey: group.targetSection,
+            reasonCode: DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE,
+            reason: `The instruction asked to update "${group.targetSection}", but the generated content is identical to the saved draft.`,
+          });
+        }
         return !unchanged;
       })
       : groups;
     if (semanticPlan && reviewable.length === 0 && priorGroups.length === 0) {
-      throw new AppError(selectionIntent
-      ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: no new reference entry could be verified, so nothing was saved. The book is not already listed; no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
-      : unfulfilledFacets[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+      const reason = DROP_REASONS.SECTION_UNCHANGED_VS_BASELINE;
+      const detail = selectionIntent
+        ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: no new reference entry could be verified, so nothing was saved. The book is not already listed; no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
+        : unfulfilledFacets[0]?.reason ?? null;
+      const message = detail
+        ? `${detail} (reason: ${reason})`
+        : `The request produced no reviewable changes (reason: ${reason}). Nothing was saved.`;
+      console.info(`[ai.service] proposal drop ${reason} ${JSON.stringify({ sections: groups.map(group => group.targetSection) })}`);
+      const error = new AppError(message, 422);
+      error.dropReason = reason;
+      throw error;
     }
     const proposalGroups = semanticPlan
       ? [...priorGroups, ...reviewable].map((group, index) => ({ ...group, id: `group_${index + 1}` }))
@@ -1988,8 +2023,13 @@ async function runSyllabusSuggestion(params) {
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
+    const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
+    if (persisted?.noChanges) {
+      onEvent?.("no_changes", persisted.message);
+      return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
+    }
+    proposal = persisted;
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 

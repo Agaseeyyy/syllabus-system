@@ -1192,6 +1192,21 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         mapping.status = restored.status;
       }
       working[loop.name][mapping.rowIndex].referenceMapping = mapping;
+      // §79 — a round that finds no support for an ALREADY-CITED week must not
+      // erase its saved citation from the in-memory candidate. The proposal
+      // merge re-applies the same guard; doing it here keeps the candidate, its
+      // cached cell hash and every downstream consumer honest. An explicit
+      // removal instruction is the only thing that may clear the cell.
+      if (mapping?.status === "unavailable" && Array.isArray(mapping.renderedCitations) &&
+        mapping.renderedCitations.length === 0 &&
+        !/\b(remove|delete|clear|blank|empty|strip|erase|wipe|omit|drop)\b/i.test(String(instruction ?? ""))) {
+        const savedCell = previousRow?.[columns.referencesField];
+        const savedLines = require("../references/citation-matching").citationLinesFromReferenceText(savedCell);
+        if (typeof savedCell === "string" && savedLines.length) {
+          working[loop.name][mapping.rowIndex][columns.referencesField] = savedCell;
+          console.warn(`[ai/generation] §79 retained a saved citation for an unavailable week (${loop.name} row ${mapping.rowIndex}).`);
+        }
+      }
       for (const [index, source] of mapping.sources.entries()) {
         const line = mapping.renderedCitations[index];
         if (source.kind === "web") continue;
