@@ -108,7 +108,11 @@ Visible rescue events (verbatim): `Week-gap targeted discovery (§66, bounded): 
 
 ## 5. Deploy / convergence / rollback
 
-Filled in after push/restart (see `HANDOFF.md` for the live values).
+- `git fetch Agaseeyyy` immediately before both commits and before push; fetched tip was `4ba79453` both times — nothing to integrate. Feature branch and `Agaseeyyy/main` pushed clean FF `4ba79453..def252da` (**no force**); `git ls-remote` confirmed both refs at `def252da9854f72674b5fd291622a333bebe2451`.
+- Local parent `/home/agaseeyyy/Documents/projects/personal/syllabus-system` `main` merged `fix/concept-match-judge-tier` with a regular (non-FF) merge → `bdd8e540`; its pre-existing modified/untracked user files were untouched. Worktree `def252da` / remote `def252da` / parent `bdd8e540` (parent carries the extra merge commit).
+- Candidate `:5001` (PID 153196) stopped. Production `:5000` PID **115140** verified with `lsof -nP -iTCP:5000`, killed, then restarted from the **parent** backend dir: new PID **158815**, stdout and stderr both verified via `/proc/158815/fd/{1,2}` → `/tmp/opencode/backend-main.log`. ONE `/api/v1/book-lookup/healthz` → **200**.
+- No migrations, no `ai_config` changes, no schema/template writes, no applies, no user-draft writes.
+- **Rollback:** `git revert 58f4f36f` on the feature branch (removes the unified flag, scaling, batching, cap-at-acceptance, honest-reason refinement and all 9 tests) then redeploy; docs commits may stay. Instant alternative: `CITATION_UNIFIED_CHAIN=false` + backend restart (byte-identical §66 defaults, §102/§113 and §112 criteria intact). `WEEK_GAP_MAX_WEEKS=0` disables the whole week-gap/relaxed phase as before.
 
 ## 6. Caveats
 
