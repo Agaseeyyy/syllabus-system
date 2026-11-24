@@ -37,6 +37,7 @@ const { assessGeneralReadings } = require("./general-reading-assessment");
 const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
+const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
 
@@ -446,6 +447,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
+  // §115 — TEMPORARY kill-switch. Default "false" is byte-identical to §114:
+  // the term-claim helper is never called, marked or emitted. "true" relaxes
+  // ONLY the evidence floor for still-empty LP weeks, after every normal round.
+  // Read with the same per-call weekGapEnv pattern; exclusive/selected-book
+  // admission stays out of scope even when the flag is on.
+  const assumeContextEnabled = weekScope && !exclusiveBooks && priorityBookIds.size === 0 &&
+    String(weekGapEnv("CITATION_ASSUME_CONTEXT", "false")).toLowerCase() === "true";
   // Number of week-bearing rows in the TARGET section, not the template's
   // configured termWeeks. Every such row can hold up to MAX_SOURCES_PER_WEEK
   // citations, so the selector's total cap and the total_limit_exceeded guard
@@ -1133,6 +1141,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
   const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
+  // §115 — candidate pools seen by the normal evidence rounds, kept only when
+  // the flag is on. The term-claim pass runs LAST (after the legacy sweep), so a
+  // normal verified citation always wins over an assumed one.
+  const assumePools = new Map();
+  let gapWeeks;
   // §113 — attached only when the relaxed pass actually ran, so the kill-switch
   // and no-gap outputs stay byte-identical to legacy.
   let relaxedSecondPass = null;
@@ -1196,7 +1209,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // set yet. The requested week is empty by definition of the add; keep the
       // provider/budget/quota/policy guards, drop only that ordering-dependent
       // condition for this path.
-      const gapWeeks = [...componentResults.values()].filter(item =>
+      gapWeeks = [...componentResults.values()].filter(item =>
         !item.supported.length && (noSelectionWeekAdd || item.sawCandidate) && !item.budgetExhausted && !item.sawUnavailable &&
         !item.retrievalStatus.unavailable && !item.retrievalStatus.truncated && !item.shortlistTruncated && !item.policyBlocked &&
         item.requirement.classification === "instructional" && item.topic.annotationKey &&
@@ -1256,6 +1269,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           const gapCatalogById = await loadCatalogRecordsById(pool, options.client);
           const fullPool = pool.map(candidate => mergeVerifiedCatalogFields(candidate, gapCatalogById.get(candidate.id)));
           const chunksByBookId = new Map(fullPool.map(candidate => [candidate.id, result?.chunksByBookId?.get(candidate.id) ?? []]));
+          if (assumeContextEnabled) {
+            const snapshot = assumePools.get(item) ?? { pool: [], chunksByBookId: new Map() };
+            for (const candidate of fullPool) if (!snapshot.pool.some(book => book.id === candidate.id)) snapshot.pool.push(candidate);
+            for (const [id, chunks] of chunksByBookId) snapshot.chunksByBookId.set(id, [...(snapshot.chunksByBookId.get(id) ?? []), ...chunks]);
+            assumePools.set(item, snapshot);
+          }
           const gapAuthors = await loadAuthors(fullPool.map(candidate => candidate.id), options.client);
           // One isolated stage per week: a candidate discovered for one week is
           // never eligible for another, so a multi-week plan cannot cross-fill.
@@ -1421,6 +1440,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               const relaxedCatalogById = await loadCatalogRecordsById(pool, options.client);
               const fullPool = pool.map(candidate => mergeVerifiedCatalogFields(candidate, relaxedCatalogById.get(candidate.id)));
               const relaxedChunks = new Map(fullPool.map(candidate => [candidate.id, result?.chunksByBookId?.get(candidate.id) ?? []]));
+              if (assumeContextEnabled) {
+                const snapshot = assumePools.get(item) ?? { pool: [], chunksByBookId: new Map() };
+                for (const candidate of fullPool) if (!snapshot.pool.some(book => book.id === candidate.id)) snapshot.pool.push(candidate);
+                for (const [id, chunks] of relaxedChunks) snapshot.chunksByBookId.set(id, [...(snapshot.chunksByBookId.get(id) ?? []), ...chunks]);
+                assumePools.set(item, snapshot);
+              }
               const relaxedAuthors = await loadAuthors(fullPool.map(candidate => candidate.id), options.client);
               // One isolated stage per week: a relaxed candidate never crosses
               // into another week, and already-judged books are deduped by the
@@ -1594,6 +1619,14 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(book => priorityBookIds.has(book.id));
           if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && (!exclusiveBooks || priorityBookIds.has(book.id)))];
         }
+        if (assumeContextEnabled) for (const item of cohort) {
+          const result = discoveries.get(searchKey(item));
+          if (!result) continue;
+          const snapshot = assumePools.get(item) ?? { pool: [], chunksByBookId: new Map() };
+          for (const candidate of result.candidates ?? []) if (candidate?.id && !snapshot.pool.some(book => book.id === candidate.id)) snapshot.pool.push(candidate);
+          for (const [id, chunks] of result.chunksByBookId ?? []) snapshot.chunksByBookId.set(id, [...(snapshot.chunksByBookId.get(id) ?? []), ...(chunks ?? [])]);
+          assumePools.set(item, snapshot);
+        }
         const cohortKeys = new Set(cohort.map(searchKey));
         const stageAuthors = await loadAuthors([...new Set(cohort.flatMap(item => discoveries.get(searchKey(item)).candidates.map(book => book.id)))], options.client);
         signal?.throwIfAborted();
@@ -1660,6 +1693,46 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (failure) throw failure.reason;
     }
   }
+  // ---- §115 assumed-context term claims (LAST resort, default OFF) -------
+  // Every normal evidence round above has finished. A week that is still empty
+  // may now accept a book whose title/description/retained chunk literally
+  // contains a DISTINCTIVE term from that week's own topic text. No judge call,
+  // no criterion edit, no gate change: the claim is labeled, not verified.
+  // Cap, exclusivity, CARE, additivity and bibliography selection all stay in
+  // force (the same selection/build path below processes these supports).
+  let assumeContext = null;
+  if (assumeContextEnabled) {
+    assumeContext = { enabled: true, weeksAttempted: 0, candidatesAccepted: 0, entries: [] };
+    const eligible = [...componentResults.values()].filter(item =>
+      !item.supported.length && !supportCapReached(item) && !item.budgetExhausted && !item.sawUnavailable &&
+      !item.retrievalStatus.unavailable && item.requirement.classification === "instructional" &&
+      item.topic.annotationKey && assumePools.has(item));
+    for (const item of eligible) {
+      const snapshot = assumePools.get(item);
+      assumeContext.weeksAttempted++;
+      const supports = qualifyAssumeCandidates({ weekText: item.component.phrase,
+        pool: snapshot.pool, chunksByBookId: snapshot.chunksByBookId,
+        cap: MAX_SOURCES_PER_WEEK - item.supported.length });
+      for (const support of supports) {
+        if (supportCapReached(item)) break; // same ≤3/week cap, checked at acceptance
+        item.supported.push(support);
+        const week = weekGapWeekRef(item.requirement);
+        assumeContext.candidatesAccepted++;
+        assumeContext.entries.push({
+          rowIndex: item.requirement.rowIndex,
+          week,
+          sourceId: support.book.id,
+          title: support.book.title,
+          matchedTerm: support.matchedTerm,
+          matchedField: support.matchedField,
+          assumed: true,
+          assumedReason: ASSUMED_REASON,
+          reason: assumedReason(support.matchedTerm),
+        });
+        try { onEvent?.("grounding_gap", `Assumed-context match for ${week}: "${support.book.title}" matched on "${support.matchedTerm}" (evidence floor relaxed).`); } catch (_) {}
+      }
+    }
+  }
   // Explicitly selected pages reuse the same component judge and allowance.
   // They never enter catalog discovery, book selection, or campus quotas.
   for (const webSource of selectedWebSources) {
@@ -1683,7 +1756,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // path stays byte-identical to the legacy summary shape.
   const summary = { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0, searchStats,
     ...(weekGapDiscovery.enabled ? { weekGapDiscovery } : {}),
-    ...(relaxedSecondPass?.enabled ? { relaxedSecondPass } : {}) };
+    ...(relaxedSecondPass?.enabled ? { relaxedSecondPass } : {}),
+    ...(assumeContext?.entries.length ? { assumeContext } : {}) };
   const sourceRegistry = new Map(); // bookId -> composed citation line
   const protectedCitationIds = new Set([...(options.protectedCitationIds ?? []), ...planRows.flatMap(row =>
     String(row[referencesField] ?? "").split("\n").map(extractCatalogLinkId).filter(Boolean))]);
@@ -1956,6 +2030,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   }
   if (relaxedSecondPass?.enabled) {
     try { onEvent?.("citation_reuse", `Adaptive relaxed second pass (§113): ${relaxedSecondPass.weeksAttempted} still-empty week(s) given one deeper/lower-floor discovery, ${relaxedSecondPass.candidatesAdded} additional judgeable candidate(s) replayed through the same reviewer in ${relaxedSecondPass.elapsedMs}ms${relaxedSecondPass.skippedReason ? `; stopped: ${relaxedSecondPass.skippedReason}` : ""}. No judge criterion, cap or verdict class changed.`); } catch (_) {}
+  }
+  if (assumeContext?.entries.length) {
+    try { onEvent?.("citation_reuse", `Assumed-context term claims (§115, env-gated): ${assumeContext.weeksAttempted} still-empty week(s), ${assumeContext.candidatesAccepted} source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics.`); } catch (_) {}
   }
   try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
     ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
