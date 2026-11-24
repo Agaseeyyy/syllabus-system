@@ -1376,7 +1376,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   if (courseSubject && descriptionEntry) courseSubject.description = candidate[descriptionEntry.name] ?? courseSubject.description;
   const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
   const { resolveCitationRegistry } = require("../references/citation-registry");
-  const { isVerifiedWebRecord, matchesWebCitation } = require("../references/web-reference-tools");
+  const { resolveVerifiedWebSource, normalizeWebCitationIdentity } = require("../references/web-reference-tools");
   const referenceEvidence = groups.flatMap(group => group.metadata?.referenceEvidence ?? []);
   for (const entry of (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")) {
     const { referencesField } = learningPlanColumnRoles(entry);
@@ -1454,15 +1454,20 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       let selectedWebSources = citations.flatMap(citation => {
         // Retained evidence is reusable, not its old support judgment. Do not
         // borrow another row's web authorization or silently refresh a snapshot.
-        const record = [...(group.metadata?.referenceEvidence ?? []), ...previousSources].find(item => item.kind === "web" && item.renderedCitation === citation);
-        return isVerifiedWebRecord(record) && matchesWebCitation(citation, record) ? [{ record: { kind: record.kind, refId: record.refId, title: record.title, url: record.url,
+        // §106 — compare web identity through a web-only normalizer that drops
+        // inline marks/entities. A model/editor rendering `<em>Title</em>` is
+        // the SAME verified page as the stored plain line. The emitted line is
+        // still stored verbatim as `renderedCitation`, so the accepted cell
+        // keeps every byte of the model's text. Catalog lines never use this.
+        const record = resolveVerifiedWebSource(citation, [...(group.metadata?.referenceEvidence ?? []), ...previousSources]);
+        return record ? [{ record: { kind: record.kind, refId: record.refId, title: record.title, url: record.url,
           retrievedAt: record.retrievedAt, content: record.content, contentHash: record.contentHash }, renderedCitation: citation }] : [];
       });
       const catalogReferenceText = citationLinesFromReferenceText([referenceText, weeklyReferenceText].filter(Boolean).join("\n"))
-        .filter(citation => ![...referenceEvidence, ...previousSources].some(record => record.kind === "web" &&
-          record.renderedCitation === citation && isVerifiedWebRecord(record) && matchesWebCitation(citation, record))).join("\n");
+        .filter(citation => !resolveVerifiedWebSource(citation, [...referenceEvidence, ...previousSources])).join("\n");
       registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
-      let catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
+      let catalogCitations = citations.filter(citation => !selectedWebSources.some(source =>
+        normalizeWebCitationIdentity(source.renderedCitation) === normalizeWebCitationIdentity(citation)));
       const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
       let selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
       // The pre-edit cell's lines, resolved once and lazily: the exclusivity

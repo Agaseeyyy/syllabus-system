@@ -164,7 +164,29 @@ function createWebReferenceTools({ signal, onEvent } = {}) {
   return { tools, records, get lastError() { return lastError; } };
 }
 
+// §106 — A verified page title can be rendered with inline marks around it
+// (`<em>`, `<strong>`, …) and with escaped HTML entities. Those are presentation
+// differences, NOT a different verified source. This normalizer is WEB-ONLY:
+// catalog APA titles legitimately carry `<em>` and keep their battle-tested
+// byte-exact identity. It is used solely to resolve a rendered web citation
+// line back to the verified W-record it was bound to — never to rewrite the
+// accepted cell text, which stays verbatim (marks and all).
+const WEB_INLINE_MARKUP = /<\/?(?:em|strong|i|b|u|s)\b[^>]*>/giu;
+const WEB_HTML_ENTITY = /&(?:amp|lt|gt|quot|apos|#39|#x27);/giu;
+const WEB_ENTITY_VALUE = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&#39;": "'", "&#x27;": "'" };
+
+function normalizeWebCitationIdentity(value) {
+  return String(value ?? "")
+    .replace(WEB_HTML_ENTITY, entity => WEB_ENTITY_VALUE[entity.toLowerCase()] ?? entity)
+    .replace(WEB_INLINE_MARKUP, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
 function matchesWebCitation(text, record) {
+  // Strip inline marks/entities before comparing so a marked-up rendering of
+  // the same verified line still resolves. Catalog matching never calls this.
+  text = normalizeWebCitationIdentity(text);
   const normalize = value => String(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const links = String(text).match(/https?:\/\/[^\s]+/gu) ?? [];
   if (links.length !== 1 || links[0].replace(/[.,;)]*$/u, "") !== record.url.replace(/[.,;)]*$/u, "")) return false;
@@ -191,6 +213,19 @@ function resolveWebCitation(text, record) {
   return matchesWebCitation(citation, record) ? citation : null;
 }
 
+// §106 — resolve a rendered web citation line back to the verified W-record it
+// was bound to. The byte-equality on `renderedCitation` is replaced by the
+// web-only normalized identity (inline marks/entities/whitespace dropped), so
+// `<em>Title</em>` and the stored plain `Title` resolve to the same record.
+// Only identity resolution is relaxed — the accepted cell keeps the exact
+// emitted line, and catalog citations never pass through this helper.
+function resolveVerifiedWebSource(line, evidence = []) {
+  const identity = normalizeWebCitationIdentity(line);
+  return (Array.isArray(evidence) ? evidence : []).find(item => item.kind === "web" &&
+    isVerifiedWebRecord(item) && normalizeWebCitationIdentity(item.renderedCitation) === identity &&
+    matchesWebCitation(line, item)) ?? null;
+}
+
 // These fingerprints validate a retained snapshot, not today's remote page.
 // Apply never starts discovery or silently refreshes evidence after review.
 function webRecordFingerprint(record) {
@@ -206,4 +241,4 @@ function isVerifiedWebRecord(record) {
   } catch { return false; }
 }
 
-module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation, webRecordFingerprint, isVerifiedWebRecord };
+module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation, webRecordFingerprint, isVerifiedWebRecord, normalizeWebCitationIdentity, resolveVerifiedWebSource };

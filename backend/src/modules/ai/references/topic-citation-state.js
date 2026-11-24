@@ -61,9 +61,14 @@ function materializeCitationState(contents, groups, structure, baselineContents 
       for (const [sourceIndex, source] of planned.sources.entries()) {
         const citation = planned.renderedCitations[sourceIndex];
         if (source.kind === "web") {
-          const { isVerifiedWebRecord, webRecordFingerprint } = require("./web-reference-tools");
+          const { isVerifiedWebRecord, webRecordFingerprint, normalizeWebCitationIdentity } = require("./web-reference-tools");
+          // §106 — the planner's rendered web line may carry inline marks while
+          // the group's authorized evidence stores the plain line. They are the
+          // same verified source; compare by the web-only normalized identity.
           const retained = sectionGroups.flatMap(group => group.metadata?.referenceEvidence ?? [])
-            .some(record => isVerifiedWebRecord(record) && record.renderedCitation === citation && webRecordFingerprint(record) === source.identityFingerprint);
+            .some(record => isVerifiedWebRecord(record) &&
+              normalizeWebCitationIdentity(record.renderedCitation) === normalizeWebCitationIdentity(citation) &&
+              webRecordFingerprint(record) === source.identityFingerprint);
           const prior = validateRowMapping(previous?._referenceMapping);
           const priorSource = prior.ok && prior.mapping.rowId === (previous._rowId ?? `legacy-row:${index}`) &&
             prior.mapping.topicField === topicField && citationCellHash(previous[referencesField]) === prior.mapping.citationCellHash

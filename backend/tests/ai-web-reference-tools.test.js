@@ -1,6 +1,6 @@
 const { test, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation } = require("../src/modules/ai/references/web-reference-tools");
+const { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation, normalizeWebCitationIdentity, resolveVerifiedWebSource } = require("../src/modules/ai/references/web-reference-tools");
 
 let originalEnvironment;
 beforeEach(() => {
@@ -134,4 +134,55 @@ test("selecting a homepage requires a separately retrieved homepage record", asy
   assert.notEqual(about.refId, home.refId);
   assert.equal(resolveWebCitation("ACM Digital Library.", home), "ACM Digital Library. https://dl.acm.org/");
   assert.deepEqual(requests, ["https://dl.acm.org/about", "https://dl.acm.org/"]);
+});
+
+// §106 — inline marks around a verified web page title are presentation, not
+// identity. The exact R3 line is reproduced here; the catalog <em> golden pair
+// lives in ai-citation-selection-refusals.test.js and must stay byte-exact.
+const CHED_URL = "http://ched.gov.ph/gender%2Dand%2Ddevelopment";
+const CHED_TITLE = "Commission on Higher Education";
+const chedRecord = { kind: "web", title: CHED_TITLE, url: CHED_URL,
+  content: "The Commission on Higher Education governs higher education in the Philippines." };
+const { createHash } = require("node:crypto");
+const verifiedChed = { ...chedRecord,
+  refId: `W${createHash("sha256").update(CHED_URL).digest("hex")}`,
+  contentHash: createHash("sha256").update(chedRecord.content).digest("hex"),
+  retrievedAt: "2026-11-24T15:03:09.031Z" };
+const CHED_PLAIN = `${CHED_TITLE} (n.d.). ${CHED_URL}`;
+const CHED_MARKED = `<em>${CHED_TITLE}</em> (n.d.). ${CHED_URL}`;
+
+test("§106 a marked-up web line resolves to the same verified W-record identity as the plain line", () => {
+  const evidence = [{ ...verifiedChed, renderedCitation: CHED_PLAIN }];
+  assert.equal(normalizeWebCitationIdentity(CHED_MARKED), normalizeWebCitationIdentity(CHED_PLAIN));
+  // This is the exact finalizer call: both lines resolve to the same W record.
+  assert.equal(resolveVerifiedWebSource(CHED_MARKED, evidence)?.refId, verifiedChed.refId);
+  assert.equal(resolveVerifiedWebSource(CHED_PLAIN, evidence)?.refId, verifiedChed.refId);
+  assert.equal(matchesWebCitation(CHED_MARKED, verifiedChed), true);
+  // A different page is never borrowed just because its title markup matches.
+  assert.equal(resolveVerifiedWebSource(CHED_MARKED, [{ ...evidence[0], url: "https://other.example/page" }]), null);
+  // The accepted line stays verbatim: only identity resolution strips marks.
+  assert.equal(resolveWebCitation(CHED_MARKED, verifiedChed), CHED_MARKED);
+  assert.equal(resolveWebCitation(CHED_PLAIN, verifiedChed), CHED_PLAIN);
+});
+
+test("§106 multiple inline marks and HTML entities normalize to the plain web identity", () => {
+  const marked = "<em>Commission</em> on <strong>Higher</strong> <i>Education</i> &amp; Research (n.d.). https://example.org/page";
+  const plain = "Commission on Higher Education & Research (n.d.). https://example.org/page";
+  assert.equal(normalizeWebCitationIdentity(marked), normalizeWebCitationIdentity(plain));
+  assert.equal(matchesWebCitation(marked, { title: "Commission on Higher Education & Research", url: "https://example.org/page",
+    content: "The Commission on Higher Education & Research publishes this page." }), true);
+  // Entity variants of the same URL compare equal too.
+  assert.equal(normalizeWebCitationIdentity("<u>Title &amp; Docs</u>. https://example.org/?a=1&amp;b=2"),
+    normalizeWebCitationIdentity("Title & Docs. https://example.org/?a=1&b=2"));
+  // Whitespace runs collapse; a stray space is not a new identity.
+  assert.equal(normalizeWebCitationIdentity("  <s>Title</s>   (n.d.).  https://example.org/page  "),
+    normalizeWebCitationIdentity("Title (n.d.). https://example.org/page"));
+});
+
+test("§106 the web normalizer never touches catalog identity text", () => {
+  // Catalog APA titles legitimately carry <em>; the catalog matcher uses the
+  // raw bytes. This helper is web-only and must not be applied to catalog lines.
+  const catalogRaw = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.example.org/?biblionumber=11734.";
+  assert.notEqual(normalizeWebCitationIdentity(catalogRaw), catalogRaw, "the helper does strip <em> — callers must keep it web-only");
+  assert.equal(normalizeWebCitationIdentity(catalogRaw).includes("<em>"), false);
 });

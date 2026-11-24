@@ -388,6 +388,23 @@ test("§83 a raw or <em>-wrapped L1 citation is kept by catalog id while a look-
   assert.equal(plain.values[0].value, L1_RAW, "the refused line is dropped from either payload position");
 });
 
+// §106 regression: the web-only identity normalizer must NOT leak into catalog
+// identity. Catalog APA titles legitimately carry <em> (the L1_EM golden pair)
+// and are matched byte-for-byte, exactly as before this fix.
+test("§106 catalog <em> citation identity stays byte-exact; the web normalizer is web-only", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const { normalizeWebCitationIdentity } = require("../src/modules/ai/references/web-reference-tools");
+  // The helper strips <em> by design — it is only ever called on web lines.
+  assert.notEqual(normalizeWebCitationIdentity(L1_EM), L1_EM);
+  // Catalog id-based matching still resolves the <em> line and stores it verbatim.
+  const changes = { values: [{ operationId: "l1-em", value: L1_EM }] };
+  assert.deepEqual(stripUnsupportedOperationLines(changes, [L1_HUMANIZED], [L1_EM]), []);
+  assert.equal(changes.values[0].value, L1_EM, "catalog <em> line is stored byte-for-byte, not normalized");
+  const exact = { values: [{ operationId: "l1-em-exact", value: L1_EM }] };
+  assert.deepEqual(stripUnsupportedOperationLines(exact, [L1_EM], [L1_EM]), [], "byte-exact catalog match still works");
+  assert.equal(exact.values[0].value, L1_EM);
+});
+
 test("§83 duplicate ids are ambiguous and never fuzzy-matched; byte-exact matching still works", () => {
   const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
   const alternateEdition = `${L1_RAW} (alternate edition)`;
@@ -897,6 +914,66 @@ test("a weekly exactness refusal names a duplicated identity", async () => {
   }, books: [book, book], catalog: [book],
   options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
     citationRequest: defaultCitationRequest() } });
+});
+
+// §106 — the actual R3 failure: the model emitted the verified CHED page with
+// an italic mark around its title. The weekly-source exactness gate used to
+// refuse it ("identity could not be resolved to a catalog record") because the
+// stored plain `renderedCitation` was byte-compared against the marked-up line.
+// The gate must now resolve the marked-up line to the SAME verified W-record,
+// keep the emitted bytes verbatim in the cell, and leave a plain line unchanged.
+const { createHash } = require("node:crypto");
+const { webRecordFingerprint } = require("../src/modules/ai/references/web-reference-tools");
+const WEB_URL = "http://ched.gov.ph/gender%2Dand%2Ddevelopment";
+const WEB_TITLE = "Commission on Higher Education";
+const WEB_CONTENT = "The Commission on Higher Education governs higher education in the Philippines.";
+const webRecord = { kind: "web", refId: `W${createHash("sha256").update(WEB_URL).digest("hex")}`,
+  title: WEB_TITLE, url: WEB_URL, content: WEB_CONTENT,
+  contentHash: createHash("sha256").update(WEB_CONTENT).digest("hex"), retrievedAt: "2026-11-24T15:03:09.031Z" };
+const WEB_PLAIN = `${WEB_TITLE} (n.d.). ${WEB_URL}`;
+const WEB_MARKED = `<em>${WEB_TITLE}</em> (n.d.). ${WEB_URL}`;
+
+async function runWeeklyWebCell({ emittedLine, evidenceLine = WEB_PLAIN }) {
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 6-7", topic: "Evaluation of scholarly works", refs: "" }] };
+  const groups = [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
+    changes: { 0: { refs: emittedLine } }, metadata: { referenceEvidence: [{ ...webRecord, renderedCitation: evidenceLine }] } }];
+  const cached = require.cache[plannerPath];
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows) => ({ mappings: [{
+      contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+      sources: [{ kind: "web", sourceId: webRecord.refId, citationId: webRecord.refId, title: webRecord.title,
+        identityFingerprint: webRecordFingerprint(webRecord), role: "credited", campus: false, inBibliography: false, record: webRecord }],
+      evidence: [{ evidenceId: `web_${webRecord.refId}`, sourceId: webRecord.refId, basis: "web_record",
+        contentHash: webRecord.contentHash, text: webRecord.content, locator: webRecord.url }],
+      assignments: [{ componentId: "t1:c1", sourceId: webRecord.refId, evidenceId: `web_${webRecord.refId}`,
+        basis: "web_record", method: "semantic_judgment", quote: webRecord.title }],
+      gaps: [], status: "complete", citationCellHash: citationCellHash(emittedLine), renderedCitations: [emittedLine],
+      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+    }], summary: {} }),
+  } };
+  try {
+    await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure,
+      { course: { title: "Research Methods" }, instruction: "Add the verified page to Weeks 6-7.",
+        citationRequest: defaultCitationRequest(), onEvent() {} });
+  } finally { require.cache[plannerPath] = cached; }
+  return groups[0].changes[0].refs;
+}
+
+test("§106 a marked-up verified web line passes the weekly exactness gate and stays verbatim", async () => {
+  assert.equal(await runWeeklyWebCell({ emittedLine: WEB_MARKED }), WEB_MARKED);
+  assert.equal(await runWeeklyWebCell({ emittedLine: WEB_PLAIN }), WEB_PLAIN, "a plain web line is unchanged");
+  // Multiple marks and an escaped ampersand are the same verified identity.
+  const multi = "<em>Commission</em> on <strong>Higher</strong> <i>Education</i> (n.d.). http://ched.gov.ph/gender%2Dand%2Ddevelopment";
+  assert.equal(await runWeeklyWebCell({ emittedLine: multi, evidenceLine: WEB_PLAIN }), multi);
 });
 
 // --- BUG-1 (live job 21d16aeddfe6cec15008bc22) -------------------------------
