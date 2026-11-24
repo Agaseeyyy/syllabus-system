@@ -1,0 +1,832 @@
+{
+  "contextTokens": [
+    "web",
+    "system",
+    "technologies"
+  ],
+  "out": [
+    {
+      "label": "compound",
+      "query": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "depth": 20,
+      "poolSize": 62,
+      "rankable": 33,
+      "targetRank": null,
+      "target": null,
+      "top8": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaSc",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible marku",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to internet -- World wide web -- Creating web pages with HTML -- PHP -- Essen",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Basics of internet technologies -- Networking protocols and standards of internet technolo",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrwr005lcz8kyyxcgti4",
+          "title": "PHP & MySQL",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Introduction to internet -- TCP/IP -- Foundation of web design -- Introduction to web site",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g51zc005njmse36xiksub",
+          "title": "3G handy guide",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Designing and planning web pages -- Creating web pages with HTML -- Essential of web API -",
+          "basis": "catalog_contents"
+        }
+      ]
+    },
+    {
+      "label": "compound",
+      "query": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "depth": 32,
+      "poolSize": 98,
+      "rankable": 48,
+      "targetRank": 21,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaSc",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible marku",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to internet -- World wide web -- Creating web pages with HTML -- PHP -- Essen",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Basics of internet technologies -- Networking protocols and standards of internet technolo",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrwr005lcz8kyyxcgti4",
+          "title": "PHP & MySQL",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrkm0032cz8kz792qoil",
+          "title": "Full stack development with spring boot and react",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Part 1: Backend programming with spring boot -- Setting up the environment and tools - bac",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5w5z00wjjmseoq01l0tu",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance",
+          "basis": "catalog_contents"
+        }
+      ]
+    },
+    {
+      "label": "compound",
+      "query": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+      "depth": 40,
+      "poolSize": 122,
+      "rankable": 56,
+      "targetRank": 25,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaSc",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible marku",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to internet -- World wide web -- Creating web pages with HTML -- PHP -- Essen",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Basics of internet technologies -- Networking protocols and standards of internet technolo",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrwr005lcz8kyyxcgti4",
+          "title": "PHP & MySQL",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrkm0032cz8kz792qoil",
+          "title": "Full stack development with spring boot and react",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Part 1: Backend programming with spring boot -- Setting up the environment and tools - bac",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5w5z00wjjmseoq01l0tu",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance",
+          "basis": "catalog_contents"
+        }
+      ]
+    },
+    {
+      "label": "Express.js Fundamentals",
+      "query": "Express.js Fundamentals",
+      "depth": 20,
+      "poolSize": 61,
+      "rankable": 9,
+      "targetRank": 4,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"Provides students and web developers with an understandable introduction to the web progr",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1pl50b0c0yf18k8g6bq11h",
+          "title": "Information systems fundamentals",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Introduction to information systems and their capabilities -- Fundamental concept of infor",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+          "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 1,
+          "best": "6.4 Building REST APIs with Express.js",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmwgw5vbi00u5iksepcokiysu",
+          "title": "From Code to Cloud: Developing Web Applications",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.6666666666666666,
+          "best": "Many textbooks focus narrowly on certain technologies or delve directly into frameworks wi",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu7buf1s02cc7q8k8pdo6472",
+          "title": "JavaScript",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.3333333333333333,
+          "best": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language pred",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmwb6b8d4000irjsex694obh5",
+          "title": "Fundamental Approaches to Software Engineering",
+          "campus": false,
+          "source": "OAPEN",
+          "score": 0.3333333333333333,
+          "best": "This open access book constitutes the proceedings of the 27th International Conference on ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0,
+          "best": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In ",
+          "basis": "catalog_description"
+        }
+      ]
+    },
+    {
+      "label": "What is Express.js",
+      "query": "What is Express.js",
+      "depth": 20,
+      "poolSize": 62,
+      "rankable": 7,
+      "targetRank": 2,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmu1j145x01939g8kh8ly6jfx",
+          "title": "React application architecture for production",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "\"\nA hands-on guide to help you develop skills and confidence in building and structuring R",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+          "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 1,
+          "best": "6.4 Building REST APIs with Express.js",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmwb6basb007jrjseejc1gqoy",
+          "title": "Beyond Horizons – The Rise of the Edge AI Processing Paradigm",
+          "campus": false,
+          "source": "OAPEN",
+          "score": 0.6666666666666666,
+          "best": "lligent systems are creating new efficiencies, enhancing security, and redefining what is ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "title": "Web Browser Engineering",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.3333333333333333,
+          "best": "The web is at the center of modern computing. Every year the web expands its reach to more",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmwb6babw0068rjsenwyb4nyd",
+          "title": "Large Language Models in Cybersecurity",
+          "campus": false,
+          "source": "OAPEN",
+          "score": 0.3333333333333333,
+          "best": "This open access book provides cybersecurity practitioners with the knowledge needed to un",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0,
+          "best": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmvehwlk20f5jst8k4a34surz",
+          "title": "Rekayasa Perangkat Lunak: Penerapan Internet of Things untuk Smart Farming",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0,
+          "best": "Buku ini adalah buku ajar komprehensif yang dirancang untuk mahasiswa teknik informatika d",
+          "basis": "catalog_description"
+        }
+      ]
+    },
+    {
+      "label": "Creating an Express server",
+      "query": "Creating an Express server",
+      "depth": 20,
+      "poolSize": 62,
+      "rankable": 13,
+      "targetRank": 7,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmtsgcrmo003icz8kx7xau6ak",
+          "title": "PHP 8 solutions",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a qu",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1mzeyi06vmf18kqkn7u1ae",
+          "title": "Enhancing business continuity and it capability",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction: downtime and modern business -- Economics of downtime -- Business continuity",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible marku",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to internet -- World wide web -- Creating web pages with HTML -- PHP -- Essen",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcshr00afcz8k4thuuz5z",
+          "title": "Internet and web designing",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Introduction to internet -- TCP/IP -- Foundation of web design -- Introduction to web site",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcrzb0065cz8kix3ih3xb",
+          "title": "Startup guide",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0,
+          "best": "Introduction -- Analysis of import export business -- Startup strategy for import export b",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+          "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 1,
+          "best": "6.4 Building REST APIs with Express.js",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmuvx31750gx9py8kve1tximr",
+          "title": "Building Cloud Networks and Internet Software Evolution",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.6666666666666666,
+          "best": "ile moving your activities onto the cloud. Create a web application that is extremely scal",
+          "basis": "catalog_description"
+        }
+      ]
+    },
+    {
+      "label": "Handling HTTP requests and responses",
+      "query": "Handling HTTP requests and responses",
+      "depth": 20,
+      "poolSize": 64,
+      "rankable": 7,
+      "targetRank": null,
+      "target": null,
+      "top8": [
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "\"Web design has been identified as a key factor for the acceptance and success of the webs",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1l4per02r2f18kqrruwjju",
+          "title": "Computer & internet security",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "I. Software security -- Set-UID programs -- Environment variables and attacks -- Shellshoc",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1pjgr30by9f18kt15bzpji",
+          "title": "IoT security",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to IoT -- Introduction to IoT security -- IoT network and communication authe",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmvehv7ul027lst8khirp9jiq",
+          "title": "CONCEPT TO COMPLETION - ANDROID APPS AND KOTLIN MULTI PLATFORM",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.3333333333333333,
+          "best": ". This chapter emphasizes creating visually appealing and accessible apps that cater to di",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmun1nudi01a9qp8kb3g8gayw",
+          "title": "WEB PROGRAMMING",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.3333333333333333,
+          "best": "\"Web Programming\" is a comprehensive book that provides a detailed overview of various asp",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmubm42db01550q8k4cs9pwv6",
+          "title": "Computer Networks and Its Layers",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0.3333333333333333,
+          "best": "This book guide on setting up and maintaining computer networks covers a wide range of rel",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmvohthc40bisr38kaeidlhqs",
+          "title": "Obstructions in Security-Aware Business Processes",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 0,
+          "best": "This Open Access book explores the dilemma-like stalemate between security and regulatory ",
+          "basis": "catalog_description"
+        }
+      ]
+    },
+    {
+      "label": "Routing basics",
+      "query": "Routing basics",
+      "depth": 20,
+      "poolSize": 62,
+      "rankable": 35,
+      "targetRank": null,
+      "target": null,
+      "top8": [
+        {
+          "id": "cmu1l6ax702v1f18kjjdurjfy",
+          "title": "Web app development and real-time web analytics with python",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Tabulating data and constructing static 2D and 3D charts -- Interactive tabulation and cha",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaSc",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.6666666666666666,
+          "best": "Basics of internet technologies -- Networking protocols and standards of internet technolo",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmtsgcu0c00nncz8kke8ycml0",
+          "title": "IP routing to find open shortest path using dijkstra's algorithm",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Each network's router maintains a table of IP addresses and other subtle router informatio",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmu1m5ec005dwf18kei1dh2hy",
+          "title": "CCNP security cisco secure firewall and intrusion prevention system official cert guide",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "General development -- Introduction to cisco secure firewall and IPS -- Deployment of secu",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1ktvg9027cf18kiqy4rka9",
+          "title": "Mobile IP",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Introduction -- Quick overview of IP and routing -- Mobile IP overview -- Advertisement an",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmw8g5u8g00uijmsen2o108zt",
+          "title": "Mobile IP",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Introduction -- Quick overview of IP and routing -- Mobile IP overview -- Advertisement an",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmu1ncilo07kkf18khna85lh9",
+          "title": "Learn microservices with spring boot",
+          "campus": true,
+          "source": "CSPC_LIBRARY",
+          "score": 0.3333333333333333,
+          "best": "Setting the scene -- Basic concepts -- A basic spring boot application -- A minimal front ",
+          "basis": "catalog_contents"
+        }
+      ]
+    },
+    {
+      "label": "Express.js",
+      "query": "Express.js",
+      "depth": 20,
+      "poolSize": 61,
+      "rankable": 3,
+      "targetRank": 1,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "source": "OPEN_ALEX",
+        "score": 3,
+        "best": "6.4 Building REST APIs with Express.js",
+        "basis": "catalog_contents"
+      },
+      "top8": [
+        {
+          "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+          "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 3,
+          "best": "6.4 Building REST APIs with Express.js",
+          "basis": "catalog_contents"
+        },
+        {
+          "id": "cmv47679i09dm1h8ky5ml0qzr",
+          "title": "Five Paths of Code: Volume II The Engine",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 2,
+          "best": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In ",
+          "basis": "catalog_description"
+        },
+        {
+          "id": "cmvehwlk20f5jst8k4a34surz",
+          "title": "Rekayasa Perangkat Lunak: Penerapan Internet of Things untuk Smart Farming",
+          "campus": false,
+          "source": "OPEN_ALEX",
+          "score": 2,
+          "best": "Buku ini adalah buku ajar komprehensif yang dirancang untuk mahasiswa teknik informatika d",
+          "basis": "catalog_description"
+        }
+      ]
+    },
+    {
+      "units": [
+        "Express.js Fundamentals",
+        "What is Express.js",
+        "Creating an Express server",
+        "Handling HTTP requests and responses",
+        "Routing basics"
+      ],
+      "poolSize": 164,
+      "rankable": 79,
+      "targetRank": 1,
+      "target": {
+        "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+        "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "campus": false,
+        "score": 1,
+        "best": "6.4 Building REST APIs with Express.js"
+      },
+      "top10": [
+        {
+          "id": "cmtyr3mfv01bx0g8kat1zmoo7",
+          "title": "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+          "campus": false,
+          "score": 1,
+          "best": "6.4 Building REST APIs with Express.js"
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "title": "Fundamentals of web technology",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaSc"
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "title": "Core concepts in computer science",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Introduction to internet -- World wide web -- Creating web pages with HTML -- PHP -- Essen"
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "title": "Web engineering.",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible marku"
+        },
+        {
+          "id": "cmtj8llq300bc5v8kvzsut52z",
+          "title": "Computer fundamentals",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the "
+        },
+        {
+          "id": "cmtsgcrwr005lcz8kyyxcgti4",
+          "title": "PHP & MySQL",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control"
+        },
+        {
+          "id": "cmtsgcrmo003icz8kx7xau6ak",
+          "title": "PHP 8 solutions",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a qu"
+        },
+        {
+          "id": "cmu1mzeyi06vmf18kqkn7u1ae",
+          "title": "Enhancing business continuity and it capability",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Introduction: downtime and modern business -- Economics of downtime -- Business continuity"
+        },
+        {
+          "id": "cmu1i6xtb00jb9g8kk1t4qlm2",
+          "title": "Principles of internet technologies",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "Basics of internet technologies -- Networking protocols and standards of internet technolo"
+        },
+        {
+          "id": "cmu1l4per02r2f18kqrruwjju",
+          "title": "Computer & internet security",
+          "campus": true,
+          "score": 0.6666666666666666,
+          "best": "I. Software security -- Set-UID programs -- Environment variables and attacks -- Shellshoc"
+        }
+      ]
+    }
+  ]
+}

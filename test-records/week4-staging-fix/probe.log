@@ -1,0 +1,87 @@
+◇ injected env (20) from backend/.env // tip: ⌘ override existing { override: true }
+WEEK4 {
+  "rowIndex": 2,
+  "weekText": "Week 4",
+  "classification": "instructional",
+  "topics": [
+    {
+      "text": "Express.js Fundamentals",
+      "components": [
+        "Express.js Fundamentals"
+      ]
+    },
+    {
+      "text": "What is Express.js",
+      "components": [
+        "What is Express.js"
+      ]
+    },
+    {
+      "text": "Creating an Express server",
+      "components": [
+        "Creating an Express server"
+      ]
+    },
+    {
+      "text": "Handling HTTP requests and responses",
+      "components": [
+        "Handling HTTP requests",
+        "responses"
+      ]
+    },
+    {
+      "text": "Routing basics",
+      "components": [
+        "Routing basics"
+      ]
+    }
+  ]
+}
+week4-LIVE-compound d5 depth=5 floor=0.25 cands=20 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5088185050920381","Web technology [CSPC_LIBRARY] 0.4986460504495076","JavaScript [CSPC_LIBRARY] 0.4858636549629969","Internet and web technologies [CSPC_LIBRARY] 0.4851543614176306","Internet and web designing [CSPC_LIBRARY] 0.48391505596492523","Web engineering. [CSPC_LIBRARY] null","Introduction to information technology [CSPC_LIBRARY] null","Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL [OPEN_ALEX] 0.5845846808828002"]
+week4-LIVE-compound d20 depth=20 floor=0.18 cands=62 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5088185050920381","Web technology [CSPC_LIBRARY] 0.4986460504495076","JavaScript [CSPC_LIBRARY] 0.4858636549629969","Internet and web technologies [CSPC_LIBRARY] 0.4851543614176306","Internet and web designing [CSPC_LIBRARY] 0.48391505596492523","3G handy guide [CSPC_LIBRARY] 0.4690151615463489","Web engineering. [CSPC_LIBRARY] 0.46656352281570435","Core concepts in computer science [CSPC_LIBRARY] 0.4510410860491125"]
+week4-component d5 depth=5 floor=0.25 cands=18 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5399365830723843","Internet and web designing [CSPC_LIBRARY] 0.5267277077870952","Core concepts in computer science [CSPC_LIBRARY] 0.5255364275349867","Internet and web technologies [CSPC_LIBRARY] 0.5193449499175185","Core concepts in computer science [CSPC_LIBRARY] 0.5165661995759586","Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL [OPEN_ALEX] 0.6096959761057379","Web Information Systems and Technologies [OPEN_ALEX] 0.5876760624034554","Five Paths of Code: Volume II The Engine [OPEN_ALEX] 0.5506843371751995"]
+week4-component d20 depth=20 floor=0.18 cands=61 targetIdx=36 sim=0.49619090647915665 paths={"vector":0.49619090647915665} rank=36 best="6.4 Building REST APIs with Express.js" adm=2 score=1
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5399365830723843","Internet and web designing [CSPC_LIBRARY] 0.5267277077870952","Core concepts in computer science [CSPC_LIBRARY] 0.5255364275349867","Internet and web technologies [CSPC_LIBRARY] 0.5193449499175185","Core concepts in computer science [CSPC_LIBRARY] 0.5165661995759586","Web technology [CSPC_LIBRARY] 0.5077328379313888","JavaScript [CSPC_LIBRARY] 0.5064866829240517","Web engineering. [CSPC_LIBRARY] 0.4923451859128172"]
+week4-component d5 depth=5 floor=0.25 cands=21 targetIdx=6 sim=null paths={"contents":1} rank=16 best="6.4 Building REST APIs with Express.js" adm=1 score=1
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.47369733609573106","Web engineering. [CSPC_LIBRARY] 0.455208420753479","JavaScript [CSPC_LIBRARY] 0.44239565386746327","Web technology [CSPC_LIBRARY] 0.43444247861668783","Internet and web designing [CSPC_LIBRARY] 0.4302397460460097","Core concepts in computer science [CSPC_LIBRARY] null","Fundamentals of web technology [CSPC_LIBRARY] null","Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL [OPEN_ALEX] 0.5909497426375429"]
+week4-component d20 depth=20 floor=0.18 cands=62 targetIdx=21 sim=null paths={"contents":1} rank=58 best="6.4 Building REST APIs with Express.js" adm=1 score=1
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.47369733609573106","Web engineering. [CSPC_LIBRARY] 0.455208420753479","JavaScript [CSPC_LIBRARY] 0.44239565386746327","Web technology [CSPC_LIBRARY] 0.43444247861668783","Internet and web designing [CSPC_LIBRARY] 0.4302397460460097","Fundamentals of web technology [CSPC_LIBRARY] 0.4287099412179255","Core concepts in computer science [CSPC_LIBRARY] 0.4256274230965206","Core concepts in computer science [CSPC_LIBRARY] 0.4175185934470843"]
+week4-component d5 depth=5 floor=0.25 cands=23 targetIdx=18 sim=null paths=null rank=18 best="6.4 Building REST APIs with Express.js" adm=3 score=1
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.45659874182977755","Fundamentals of web technology [CSPC_LIBRARY] 0.4231667884985024","Enhancing business continuity and it capability [CSPC_LIBRARY] 0.40856775641445986","Internet and web designing [CSPC_LIBRARY] 0.4037120284863116","PHP 8 solutions [CSPC_LIBRARY] null","Core concepts in computer science [CSPC_LIBRARY] null","Startup guide [CSPC_LIBRARY] null","Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL [OPEN_ALEX] 0.4970306309732604"]
+week4-component d20 depth=20 floor=0.18 cands=62 targetIdx=25 sim=0.4605370258004735 paths={"vector":0.4605370258004735} rank=23 best="6.4 Building REST APIs with Express.js" adm=3 score=1
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.45659874182977755","Fundamentals of web technology [CSPC_LIBRARY] 0.4231667884985024","Enhancing business continuity and it capability [CSPC_LIBRARY] 0.40856775641445986","Internet and web designing [CSPC_LIBRARY] 0.4037120284863116","Introduction to application development and emerging technologies [CSPC_LIBRARY] 0.39983576541073806","Web engineering. [CSPC_LIBRARY] 0.3983425144332726","Startup guide [CSPC_LIBRARY] 0.39609763761843575","Core concepts in computer science [CSPC_LIBRARY] 0.3958851763249709"]
+week4-component d5 depth=5 floor=0.25 cands=19 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.48756307660030873","Internet and web designing [CSPC_LIBRARY] 0.45694168118886624","Web-based module monitoring system with quick response code [CSPC_LIBRARY] 0.4462168482671298","Principles of internet technologies [CSPC_LIBRARY] 0.44537983020840044","Internet and web technologies [CSPC_LIBRARY] 0.44434470270009707","IoT security [CSPC_LIBRARY] null","Web Information Systems and Technologies [OPEN_ALEX] 0.520212085259682","Security and Privacy in Web 3.0 [OPEN_ALEX] 0.4866805704401702"]
+week4-component d20 depth=20 floor=0.18 cands=64 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.48756307660030873","Internet and web designing [CSPC_LIBRARY] 0.45694168118886624","Web-based module monitoring system with quick response code [CSPC_LIBRARY] 0.4462168482671298","Principles of internet technologies [CSPC_LIBRARY] 0.44537983020840044","Internet and web technologies [CSPC_LIBRARY] 0.44434470270009707","CompTIA security+ [CSPC_LIBRARY] 0.42688898559410315","Web technology [CSPC_LIBRARY] 0.42380960413389956","Core concepts in computer science [CSPC_LIBRARY] 0.41768727951309936"]
+week4-component d5 depth=5 floor=0.25 cands=20 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["First aid and emergency services and responses [CSPC_LIBRARY] null","Responsible tourism practices in Bula, Camarines Sur [CSPC_LIBRARY] null","Control systems engineering [CSPC_LIBRARY] null","Business & society [CSPC_LIBRARY] null","Corporate social responsibility [CSPC_LIBRARY] null","Internet and web technologies [CSPC_LIBRARY] null","Internet and web designing [CSPC_LIBRARY] null","Web Information Systems and Technologies [OPEN_ALEX] 0.6852671128829853"]
+week4-component d20 depth=20 floor=0.18 cands=64 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["First aid and emergency services and responses [CSPC_LIBRARY] null","Responsible tourism practices in Bula, Camarines Sur [CSPC_LIBRARY] null","Business & society [CSPC_LIBRARY] null","Control systems engineering [CSPC_LIBRARY] null","Corporate social responsibility [CSPC_LIBRARY] null","The corporate social responsibility agenda [CSPC_LIBRARY] null","Dynamics of structures [CSPC_LIBRARY] null","Engineering mechanics [CSPC_LIBRARY] null"]
+week4-component d5 depth=5 floor=0.25 cands=20 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Computer networking [CSPC_LIBRARY] 0.5209071611276673","Computer networking [CSPC_LIBRARY] null","IP routing to find open shortest path using dijkstra's algorithm [CSPC_LIBRARY] null","Supercharged supply chains [CSPC_LIBRARY] null","BIID interior design project book [CSPC_LIBRARY] null","Principles of internet technologies [CSPC_LIBRARY] null","IP Routing Protocols: Fundamentals and Distance-Vector Routing Protocols [OPEN_ALEX] 0.5346791384197832","Essentials of Data Communications and Networking [OPEN_ALEX] 0.49306672811508534"]
+week4-component d20 depth=20 floor=0.18 cands=62 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Computer networking [CSPC_LIBRARY] 0.5209071611276673","Fundamentals of web technology [CSPC_LIBRARY] 0.5072517075384616","Introduction to computer networking [CSPC_LIBRARY] 0.5040000367164583","Internet and web technologies [CSPC_LIBRARY] 0.49695074594608","Internet and web designing [CSPC_LIBRARY] 0.48710500886562813","Principles of internet technologies [CSPC_LIBRARY] 0.4746308155027864","CompTIA security+ [CSPC_LIBRARY] 0.46099902129196946","Information technology essentials [CSPC_LIBRARY] 0.4524874304212707"]
+constituent:Express.js d5 depth=5 floor=0.25 cands=17 targetIdx=6 sim=null paths={"contents":1} rank=14 best="6.4 Building REST APIs with Express.js" adm=1 score=3
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.523689956884986","Fundamentals of web technology [CSPC_LIBRARY] 0.5178381779387117","Internet and web designing [CSPC_LIBRARY] 0.5124934665831568","Web technology [CSPC_LIBRARY] 0.4899060398060211","Core concepts in computer science [CSPC_LIBRARY] 0.48544026694301956","Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL [OPEN_ALEX] 0.579231298359683","Web Information Systems and Technologies [OPEN_ALEX] 0.5725253652081557","WEB TECHNOLOGIES [OPEN_ALEX] 0.528253966891578"]
+constituent:Express.js d20 depth=20 floor=0.18 cands=61 targetIdx=21 sim=0.478497144996783 paths={"vector":0.478497144996783,"contents":1} rank=37 best="6.4 Building REST APIs with Express.js" adm=1 score=3
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.523689956884986","Fundamentals of web technology [CSPC_LIBRARY] 0.5178381779387117","Internet and web designing [CSPC_LIBRARY] 0.5124934665831568","Web technology [CSPC_LIBRARY] 0.4899060398060211","Core concepts in computer science [CSPC_LIBRARY] 0.48544026694301956","Core concepts in computer science [CSPC_LIBRARY] 0.4759741822427297","Web engineering. [CSPC_LIBRARY] 0.47158091921579204","JavaScript [CSPC_LIBRARY] 0.45553644696529827"]
+constituent:HTTP requests d5 depth=5 floor=0.25 cands=18 targetIdx=6 sim=null paths={"contents":1} rank=13 best="8.2 Fetch API / Axios for HTTP Requests" adm=1 score=3
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.49645876989998117","Fundamentals of web technology [CSPC_LIBRARY] 0.4853070448364998","CompTIA security+ [CSPC_LIBRARY] 0.46610812766808984","Principles of internet technologies [CSPC_LIBRARY] 0.46367748406436193","Internet and web designing [CSPC_LIBRARY] 0.46282639877960174","Web Information Systems and Technologies [OPEN_ALEX] 0.5380307666008532","Intranet Performance Management [OPEN_ALEX] 0.49268189247087624","Web Browser Engineering [OPEN_ALEX] 0.4285324769500011"]
+constituent:HTTP requests d20 depth=20 floor=0.18 cands=62 targetIdx=21 sim=null paths={"contents":1} rank=57 best="8.2 Fetch API / Axios for HTTP Requests" adm=1 score=3
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.49645876989998117","Fundamentals of web technology [CSPC_LIBRARY] 0.4853070448364998","CompTIA security+ [CSPC_LIBRARY] 0.46610812766808984","Principles of internet technologies [CSPC_LIBRARY] 0.46367748406436193","Internet and web designing [CSPC_LIBRARY] 0.46282639877960174","Encyclopedia of Internet technologies in computer library and info services [CSPC_LIBRARY] 0.45607937167657764","Web technology [CSPC_LIBRARY] 0.4456851216742712","Web-based module monitoring system with quick response code [CSPC_LIBRARY] 0.42140088890776917"]
+constituent:routing basics d5 depth=5 floor=0.25 cands=20 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Computer networking [CSPC_LIBRARY] 0.5209071611276673","Computer networking [CSPC_LIBRARY] null","IP routing to find open shortest path using dijkstra's algorithm [CSPC_LIBRARY] null","Supercharged supply chains [CSPC_LIBRARY] null","BIID interior design project book [CSPC_LIBRARY] null","Principles of internet technologies [CSPC_LIBRARY] null","IP Routing Protocols: Fundamentals and Distance-Vector Routing Protocols [OPEN_ALEX] 0.5346791384197832","Essentials of Data Communications and Networking [OPEN_ALEX] 0.49306672811508534"]
+constituent:routing basics d20 depth=20 floor=0.18 cands=62 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Computer networking [CSPC_LIBRARY] 0.5209071611276673","Fundamentals of web technology [CSPC_LIBRARY] 0.5072517075384616","Introduction to computer networking [CSPC_LIBRARY] 0.5040000367164583","Internet and web technologies [CSPC_LIBRARY] 0.49695074594608","Internet and web designing [CSPC_LIBRARY] 0.48710500886562813","Principles of internet technologies [CSPC_LIBRARY] 0.4746308155027864","CompTIA security+ [CSPC_LIBRARY] 0.46099902129196946","Information technology essentials [CSPC_LIBRARY] 0.4524874304212707"]
+constituent:npm d5 depth=5 floor=0.25 cands=19 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.5983660221099896","Fundamentals of web technology [CSPC_LIBRARY] 0.5828144700263157","Internet and web designing [CSPC_LIBRARY] 0.5396192811558214","Web engineering. [CSPC_LIBRARY] 0.5329147894927744","Understanding society through a systems approach [CSPC_LIBRARY] null","Principles of internet technologies [CSPC_LIBRARY] null","Web Information Systems and Technologies [OPEN_ALEX] 0.6661464770014854","WEB TECHNOLOGIES [OPEN_ALEX] 0.6182688940888725"]
+constituent:npm d20 depth=20 floor=0.18 cands=63 targetIdx=null sim=null paths=null rank=null best=null adm=0 score=null
+  top: ["Internet and web technologies [CSPC_LIBRARY] 0.5983660221099896","Fundamentals of web technology [CSPC_LIBRARY] 0.5828144700263157","Internet and web designing [CSPC_LIBRARY] 0.5396192811558214","Web engineering. [CSPC_LIBRARY] 0.5329147894927744","Web-based management system for Lologon cold and hot spring resort [CSPC_LIBRARY] 0.5286331245024538","MENRO Buhi web-bassed information system [CSPC_LIBRARY] 0.5250724330760423","Web technology [CSPC_LIBRARY] 0.5158528723365993","CompTIA A+ Core 1 exam [CSPC_LIBRARY] 0.5093071938270183"]
+constituent:Node.js d5 depth=5 floor=0.25 cands=17 targetIdx=9 sim=null paths={"description":0.7,"contents":0.5} rank=14 best="Chapter 6: Backend Development with Node.js" adm=2 score=3
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5369364531191851","Internet and web designing [CSPC_LIBRARY] 0.5034020255214275","Internet and web technologies [CSPC_LIBRARY] 0.49947318437855426","Web technology [CSPC_LIBRARY] 0.48033699041671163","The MySQL workshop [CSPC_LIBRARY] null","Web Browser Engineering [OPEN_ALEX] 0.4014122901663463","Systems, Smart Technologies, and Innovation for Society [OPEN_ALEX] 0.36768956088094606","Programming Languages and Systems [OAPEN] 0.35853355505072804"]
+constituent:Node.js d20 depth=20 floor=0.18 cands=61 targetIdx=24 sim=0.5003682374954224 paths={"vector":0.5003682374954224,"description":0.7,"contents":0.5} rank=30 best="Chapter 6: Backend Development with Node.js" adm=2 score=3
+  top: ["Fundamentals of web technology [CSPC_LIBRARY] 0.5369364531191851","Internet and web designing [CSPC_LIBRARY] 0.5034020255214275","Internet and web technologies [CSPC_LIBRARY] 0.49947318437855426","Web technology [CSPC_LIBRARY] 0.48033699041671163","Core concepts in computer science [CSPC_LIBRARY] 0.4530693129619754","Web engineering. [CSPC_LIBRARY] 0.45094799995422363","JavaScript [CSPC_LIBRARY] 0.4471345214327893","3G handy guide [CSPC_LIBRARY] 0.44484252405800784"]

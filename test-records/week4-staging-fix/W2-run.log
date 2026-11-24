@@ -1,0 +1,7 @@
+W2 submit 202 {"jobId":"d58a2488a5078405b8145fe4","status":"pending","standardsRevision":"7297161eabd6f7ab97a735a7f1a63c8e27f3c09e530d89fbc3ec0cef0721dc38"}
+W2 terminal done reason null proposal prop_b1cd96c6aa741a02503bdff1
+W2 error null
+W2 events 10 ["done: Draft completed."]
+W2 citationPlan Component-level citation planning: 8 complete, 0 partial, 0 without support, 2 uncovered component(s). Searches: 3 campus, 2 backup; 76 evidence pair(s). Assessment calls: 23/32; elapsed 59s/240s.
+W2 citationReuse Tried 6 retained and 5 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends. | Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 50 top-ranked candidate(s) 
+W2 groups [{"id":"group_1","target":"course_outcomes","operation":"REGENERATE","changeCount":7,"authorizationMode":"section_rows","mappingCount":0,"diagnostics":null,"metadataKeys":["freshGeneration","contextReadKeys","citationRequest"]},{"id":"group_2","target":"learning_plan","operation":"REGENERATE","changeCount":12,"authorizationMode":"section_rows","mappingCount":10,"diagnostics":null,"metadataKeys":["freshGeneration","contextReadKeys","citationRequest","referenceReview","referenceMapping","week1Orientation","weekGapDiscovery","relaxedSecondPass","searchStats"]}]
