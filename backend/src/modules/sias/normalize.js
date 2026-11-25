@@ -209,6 +209,37 @@ function readLegacySubjectLoad(payload) {
   return rows;
 }
 
+/**
+ * The same payload's subject dictionary is the department's course catalog.
+ * Return only subjects that appear in the load, deduplicated by code. Lab
+ * component rows can carry fewer units than the lecture, so the largest value
+ * is the course unit.
+ */
+function readLegacySubjects(payload) {
+  if (!isLegacySubjectLoad(payload)) return [];
+  const subjects = new Map();
+  for (const raw of payload.list) {
+    if (!Array.isArray(raw) || raw.length <= 19) continue;
+    const subjectId = text(raw[2]);
+    const subject = subjectId ? payload.subjectDict[subjectId] : null;
+    const code = text(subject?.Code);
+    if (!code) continue;
+    const units = scaledNumber(raw[4], 100);
+    const current = subjects.get(code) ?? {
+      code,
+      title: text(subject?.Name),
+      units: null,
+    };
+    if (units != null) {
+      const rounded = Math.round(units);
+      current.units =
+        current.units == null ? rounded : Math.max(current.units, rounded);
+    }
+    subjects.set(code, current);
+  }
+  return [...subjects.values()];
+}
+
 function readSubjectLoadRow(row) {
   if (!row || typeof row !== "object") return null;
 
@@ -300,6 +331,7 @@ module.exports = {
   readFacultyRow,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
+  readLegacySubjects,
   readSubjectLoadRow,
   parseSection,
   normalizeCode,

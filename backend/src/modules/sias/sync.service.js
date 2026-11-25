@@ -9,8 +9,10 @@ const {
   readFacultyRow,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
+  readLegacySubjects,
   readSubjectLoadRow,
   assignmentKey,
+  normalizeCode,
   text,
 } = require("./normalize");
 const { buildAssignmentPlan } = require("./planner");
@@ -314,6 +316,7 @@ async function runSiasSync({
   self = false,
   instructorCode = null,
   allInstructors = false,
+  createCourses = false,
   department = process.env.SIAS_DEPARTMENT || "CCS",
   level = process.env.SIAS_LEVEL || "college",
   client,
@@ -365,7 +368,20 @@ async function runSiasSync({
   const subjectRows = load.rows.map(readSubjectLoadRow).filter(Boolean);
   const unrecognizedRows = load.rows.length - subjectRows.length;
 
-  const [users, courses, programs, placements] = await Promise.all([
+  // The legacy payload carries the department's subject dictionary alongside
+  // the load. When course creation is enabled, that dictionary seeds the
+  // catalog instead of requiring a separate import.
+  const payloadCourses = createCourses
+    ? [
+        ...new Map(
+          load.raw
+            .flatMap((payload) => readLegacySubjects(payload))
+            .map((row) => [normalizeCode(row.code), row]),
+        ).values(),
+      ]
+    : [];
+
+  const [users, coursesFromDb, programs, placements] = await Promise.all([
     prismaClient.user.findMany({
       select: { id: true, name: true, email: true, siasInstructorCode: true },
     }),
@@ -385,16 +401,6 @@ async function runSiasSync({
     }),
   ]);
 
-  const plan = buildAssignmentPlan({
-    term,
-    facultyRows,
-    subjectRows,
-    users,
-    courses,
-    programs,
-    placements,
-  });
-
   // A partially parsed response is as dangerous as an empty one: the rows it
   // dropped look stale and a full snapshot would delete them.
   if (apply && unrecognizedRows > 0 && !force) {
@@ -409,6 +415,42 @@ async function runSiasSync({
       "Refusing to apply an empty SIAS snapshot. No subject-load rows were returned, so existing term rows were left untouched.",
     );
   }
+
+  let courses = coursesFromDb;
+  let coursesToCreate = [];
+  if (createCourses) {
+    const known = new Set();
+    for (const course of courses) {
+      known.add(normalizeCode(course.courseCode));
+      if (course.siasCourseCode) known.add(normalizeCode(course.siasCourseCode));
+    }
+    coursesToCreate = payloadCourses.filter(
+      (row) => !known.has(normalizeCode(row.code)),
+    );
+    if (apply && coursesToCreate.length > 0) {
+      await prismaClient.courses.createMany({
+        data: coursesToCreate.map((row) => ({
+          courseCode: row.code,
+          title: row.title ?? row.code,
+          units: row.units ?? 0,
+        })),
+      });
+      courses = await prismaClient.courses.findMany({
+        select: { id: true, courseCode: true, siasCourseCode: true, title: true },
+      });
+    }
+  }
+
+  const plan = buildAssignmentPlan({
+    term,
+    facultyRows,
+    subjectRows,
+    users,
+    courses,
+    programs,
+    placements,
+  });
+
   if (apply && !effectiveInstructorCode && plan.assignments.length === 0) {
     throw new Error(
       "Refusing to apply a snapshot with no matched assignments. Check the capture and mapping before clearing the term.",
@@ -420,6 +462,9 @@ async function runSiasSync({
     subjectRows: load.rows.length,
     normalizedSubjectRows: subjectRows.length,
     unrecognizedRows,
+    coursesInPayload: payloadCourses.length,
+    coursesToCreate: coursesToCreate.length,
+    coursesCreated: apply ? coursesToCreate.length : 0,
     assignments: plan.assignments.length,
     created: 0,
     updated: 0,

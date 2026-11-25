@@ -35,6 +35,7 @@ function usage() {
     "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
     "  --all               Fetch each faculty code individually.",
+    "  --create-courses    Create missing courses from the subject dictionary (needs --apply).",
     "  --self              Sync the signed-in instructor's own class list",
     "                      (SIAS_API_TYPE=inst). Needs no admin faculty access.",
     "  --department NAME   SIAS department filter (default: SIAS_DEPARTMENT or CCS).",
@@ -58,6 +59,7 @@ function parseArgs(argv) {
     self: false,
     instructorCode: null,
     allInstructors: false,
+    createCourses: false,
     department: undefined,
     level: undefined,
     captureDir: null,
@@ -92,6 +94,9 @@ function parseArgs(argv) {
         break;
       case "--all":
         args.allInstructors = true;
+        break;
+      case "--create-courses":
+        args.createCourses = true;
         break;
       case "--self":
         args.self = true;
@@ -235,6 +240,17 @@ async function discover({ period, captureDir, replayDir }) {
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
+function legacyFacultyRows(payload) {
+  if (!payload || typeof payload !== "object" || !payload.instDict) return null;
+  const rows = Object.values(payload.instDict)
+    .map((row) => ({
+      facultyCode: typeof row?.Code === "string" ? row.Code.trim() : null,
+      facultyName: typeof row?.Name === "string" ? row.Name.trim() : null,
+    }))
+    .filter((row) => row.facultyCode);
+  return rows.length > 0 ? rows : null;
+}
+
 function replayClient(directory) {
   const resolved = path.resolve(process.cwd(), directory);
   const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -243,13 +259,22 @@ function replayClient(directory) {
     .readdirSync(resolved)
     .filter((file) => file.startsWith("subject-load") && file.endsWith(".json"))
     .sort();
-  if (!fs.existsSync(faculties) || loads.length === 0) {
+  if (loads.length === 0) {
     throw new Error(
-      `Replay directory ${resolved} needs faculties.json and at least one subject-load*.json.`,
+      `Replay directory ${resolved} needs at least one subject-load*.json.`,
+    );
+  }
+  // The legacy payload already lists every instructor in the department.
+  // Derive faculties from it when faculties.json is absent.
+  const derivedFaculties = legacyFacultyRows(read(path.join(resolved, loads[0])));
+  if (!fs.existsSync(faculties) && !derivedFaculties) {
+    throw new Error(
+      `Replay directory ${resolved} needs faculties.json or a legacy subject-load payload.`,
     );
   }
   return {
-    getFaculties: async () => read(faculties),
+    getFaculties: async () =>
+      fs.existsSync(faculties) ? read(faculties) : derivedFaculties,
     getSubjectLoad: async ({ instructor }) => {
       const named = instructor
         ? `subject-load.${String(instructor).replace(/[^a-z0-9._-]+/gi, "_")}.json`
@@ -320,6 +345,11 @@ function printSummary(report) {
     `  ambiguous curricula:   ${stats.ambiguousCurricula}`,
     `  duplicate rows merged: ${stats.duplicateRows}`,
   ];
+  if (stats.coursesInPayload > 0) {
+    lines.push(`  courses in payload:    ${stats.coursesInPayload}`);
+    lines.push(`  courses to create:     ${stats.coursesToCreate}`);
+    lines.push(`  courses created:       ${stats.coursesCreated}`);
+  }
   if (report.responseShape) {
     lines.push(
       `  response keys: faculties=[${report.responseShape.faculties.join(", ")}] subject-load=[${report.responseShape.subjectLoad.join(", ")}]`,
@@ -392,6 +422,7 @@ async function main() {
       self: args.self,
       instructorCode: args.instructorCode,
       allInstructors: args.allInstructors,
+      createCourses: args.createCourses,
       department: args.department,
       level: args.level,
       client: args.replayDir ? replayClient(args.replayDir) : undefined,

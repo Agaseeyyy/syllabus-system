@@ -113,15 +113,24 @@ instDict}`. Some accounts get an empty `list` from the REST wrapper even when
 the UI shows a full teaching load. Capture the UI response once and replay it:
 
 ```bash
-# subject-load.json = the /instload response body
-# faculties.json    = [{ "facultyCode", "facultyName" }, ...] from instDict
+# subject-load.json = the /instload response body (required)
+# faculties.json    = optional; derived from instDict when absent
 node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1
+
+# Seed missing courses from the same payload's subjectDict
+node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1 --create-courses --apply
 ```
 
 `--replay` auto-detects the legacy shape and expands its positional rows with
 the three dictionaries. Rows without an instructor are unassigned placeholders
 and are skipped; an assigned row that cannot resolve is reported as
-unrecognized and blocks `--apply` unless forced.
+unrecognized and blocks `--apply` unless forced. `faculties.json` is optional
+because `instDict` already lists every instructor in the department.
+
+`--create-courses` creates only subjects missing from the app catalog. A course
+matches when its `courseCode` or `siasCourseCode` has the same normalized code.
+The dry-run reports the counts; `--apply` performs the inserts. Existing courses
+are left untouched.
 
 Environment (backend only, never `NEXT_PUBLIC_*`):
 
