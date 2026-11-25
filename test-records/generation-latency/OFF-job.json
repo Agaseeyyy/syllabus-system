@@ -1,0 +1,45 @@
+{
+  "id": "a50e84eeeb3c3cffa16060fe",
+  "status": "failed",
+  "standardsRevision": "e8a70a4677b81f4e7f95f5a73ad236e0a286f8994b55fa8196b698ae4e07f4c0",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-25T13:01:08.988Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-25T13:01:11.812Z",
+      "type": "clarification",
+      "message": "This request reads as a change to learning_plan, suggested_additional_references. Which section should SAM update?"
+    },
+    {
+      "at": "2026-11-25T13:01:11.813Z",
+      "type": "failed",
+      "message": "This request reads as a change to learning_plan, suggested_additional_references. Which section should SAM update?"
+    }
+  ],
+  "error": "This request reads as a change to learning_plan, suggested_additional_references. Which section should SAM update?",
+  "reasonCode": "SECTION_CHOICE",
+  "requiresClarification": true,
+  "clarificationPrompt": "This request reads as a change to learning_plan, suggested_additional_references. Which section should SAM update?",
+  "clarificationKind": "section_choice",
+  "clarificationAction": {
+    "type": "section_choice",
+    "instruction": "Add reference citations for every week in the learning plan. Use only instructor-selected catalog books and refuse weeks without supporting evidence.",
+    "options": [
+      {
+        "key": "learning_plan",
+        "label": "Learning Plan"
+      },
+      {
+        "key": "suggested_additional_references",
+        "label": "References"
+      }
+    ],
+    "message": "This request reads as a change to learning_plan, suggested_additional_references. Which section should SAM update?"
+  },
+  "retryable": false,
+  "resetAt": null
+}
