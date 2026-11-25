@@ -1,0 +1,136 @@
+{
+  "id": "4971344d14e8bc3657906d4b",
+  "status": "done",
+  "standardsRevision": "8b92f6102a8552c62753685eb3443fa56ef6176c9693de30bda6a8b8adccd5b8",
+  "result": {
+    "mode": "segment",
+    "suggestion": {},
+    "noChanges": true,
+    "message": "No additional references could be verified for the remaining weeks; existing citations were preserved."
+  },
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [],
+    "current": "section",
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-25T01:05:01.661Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-25T01:05:57.630Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 1: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-25T01:06:12.960Z",
+      "type": "citation_reuse",
+      "message": "Tried 2 retained and 2 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-25T01:06:12.960Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 1 still-empty week(s) searched, 4 top-ranked candidate(s) replayed through the existing reviewer in 3768ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-25T01:06:12.960Z",
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 4187ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-25T01:06:12.960Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 1675ms wall time; assessment model calls: 15595ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 2 summing 1675ms path time (title 490ms, vector 747ms, description 20"
+    },
+    {
+      "at": "2026-11-25T01:06:12.960Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 1 campus, 1 backup; 15 evidence pair(s). Assessment calls: 8/32; elapsed 20s/240s."
+    },
+    {
+      "at": "2026-11-25T01:06:12.978Z",
+      "type": "no_changes",
+      "message": "No additional references could be verified for the remaining weeks; existing citations were preserved."
+    },
+    {
+      "at": "2026-11-25T01:06:12.978Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "weekGapDiagnostics": {
+    "enabled": true,
+    "weeksAttempted": 1,
+    "candidatesAdded": 4,
+    "elapsedMs": 3768,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Week 1",
+        "topicSnippet": "Course Overview and Pre-Assessment; objectives (VMG/VMGO)",
+        "query": "Course Overview and Pre-Assessment; objectives (VMG/VMGO)",
+        "staged": [
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "year": 2022,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu7buf5d02dc7q8k93genn5f",
+            "title": "Software for computer networks and web servers",
+            "year": 2026,
+            "source": "OPEN_ALEX",
+            "similarity": 0.6404287409910255
+          },
+          {
+            "bookId": "cmuirbmiw05ecae8krvmcxg0z",
+            "title": "Building Better Interfaces for Remote Autonomous Systems",
+            "year": 2021,
+            "source": "OPEN_ALEX"
+          },
+          {
+            "bookId": "cmtugrzdl00on3w8kjr5wjmbi",
+            "title": "Teachers as AI Developers",
+            "year": 2026,
+            "source": "OPEN_ALEX"
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "verdict": "unsupported",
+            "reason": "React app architecture/production guide covers no course orientation, institutional VMG/VMGO, grading policies, or pre-assessment; only broad web-dev adjacency."
+          },
+          {
+            "bookId": "cmu7buf5d02dc7q8k93genn5f",
+            "title": "Software for computer networks and web servers",
+            "verdict": "unsupported",
+            "reason": "Web programming training tasks and assessment-fund workshop do not teach institutional vision/mission/goals, course requirements, grading policies, or pre-assessment orientation."
+          },
+          {
+            "bookId": "cmuirbmiw05ecae8krvmcxg0z",
+            "title": "Building Better Interfaces for Remote Autonomous Systems",
+            "verdict": "unsupported",
+            "reason": "Interface design for autonomous systems has no course orientation, VMG/VMGO, grading policy, or pre-assessment content; only general computing adjacency."
+          },
+          {
+            "bookId": "cmtugrzdl00on3w8kjr5wjmbi",
+            "title": "Teachers as AI Developers",
+            "verdict": "unsupported",
+            "reason": "Teachers as AI developers covers AI tooling in education, not institutional VMG/VMGO, course overview/requirements, grading policies, or pre-assessment."
+          }
+        ],
+        "notJudged": []
+      }
+    ]
+  }
+}
