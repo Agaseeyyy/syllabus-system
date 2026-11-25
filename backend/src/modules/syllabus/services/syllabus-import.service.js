@@ -185,6 +185,7 @@ async function analyzeImportedFile({ file, body, user }) {
         base = applyCourseMetadataToContents(base, structure, latestMeta, {
           overwriteMetadata: true,
           preserveDocumentContent: true,
+          reuseLatestContents: false,
         });
       }
     }
@@ -359,7 +360,7 @@ async function createImportedDraftFromContents(payload) {
 
   const finalContents = applyCourseMetadataToContents(
     contentsWithPo, structure, latestMeta,
-    { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true }
+    { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true, reuseLatestContents: false }
   );
 
   const assignedInstructorIds = latestMeta.curriculum?.instructors?.map((i) => i.id) ?? [];

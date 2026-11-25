@@ -185,7 +185,10 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
 
     // Same-name reuse from the latest syllabus draft: not a role guess — the
     // key is already decided, this only refills what the system already owns.
-    if (overwrite && isEmpty && meta?.latestContents?.[v.name]) {
+    // Imports opt out: an uploaded document is the authority for authored
+    // sections, so a prior draft must never backfill a field the model left
+    // empty (that is how fabricated rubric/CQI text became a stored draft).
+    if (overwrite && isEmpty && options.reuseLatestContents !== false && meta?.latestContents?.[v.name]) {
       next[v.name] = meta.latestContents[v.name];
     }
   }
