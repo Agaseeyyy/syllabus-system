@@ -1,0 +1,56 @@
+{
+  "section": "132",
+  "mode": "read-only",
+  "generatedRuns": 0,
+  "head": "e6b83573e386f8bea8077df1a766b748d0110a10",
+  "db": "syllabus_catalog_prod_clone_20261103",
+  "identified": {
+    "fill": {
+      "draft": "cmwvyts630001gxse9gqwv27z",
+      "proposal": "prop_f5c71217599baed6ee58b53b",
+      "requestId": "ff210991-2f09-4430-ab13-3fbb7bd8ef25",
+      "status": "PROPOSED",
+      "createdAt": "2026-11-25T10:16:49.427Z",
+      "baseUpdatedAt": "2026-11-25T10:14:11.432Z",
+      "elapsedApproxMs": 155000,
+      "groups": ["course_assessment_measures", "continuous_quality_improvement_measures", "course_outcomes", "learning_plan"],
+      "weekGap": {"enabled": true, "weeksAttempted": 10, "candidatesAdded": 49, "elapsedMs": 60071, "timeouts": 0, "skippedReason": null},
+      "searchStats": {"pathTotalMs": 18626, "discoveryWallMs": 5381, "requests": 7, "candidates": 44, "evidencePairs": 70, "campusQueries": 4, "backupQueries": 3, "weekGapCandidates": 49, "weekGapComponents": 12},
+      "relaxedSecondPass": null,
+      "assumeContext": {"enabled": true, "weeksAttempted": 3, "candidatesAccepted": 4, "entries": 4},
+      "lpMappings": [
+        {"row": 0, "week": "Week 1", "status": "unavailable", "reason": "shortlist_truncated", "sources": 0, "judged": "4/4 unsupported"},
+        {"row": 1, "week": "Week 2 – 3", "status": "complete", "sources": 1},
+        {"row": 2, "week": "Week 4", "status": "complete", "sources": 3},
+        {"row": 3, "week": "Week 5 – 6", "status": "complete", "sources": 1},
+        {"row": 4, "week": "Week 7 – 8", "status": "complete", "sources": 1},
+        {"row": 5, "week": "Week 9", "care": true, "sources": 0},
+        {"row": 6, "week": "Week 10 - 11", "status": "complete", "sources": 2},
+        {"row": 7, "week": "Week 12", "status": "complete", "sources": 1},
+        {"row": 8, "week": "Week 13 – 14", "status": "complete", "sources": 3},
+        {"row": 9, "week": "Week 15 – 16", "status": "complete", "sources": 3},
+        {"row": 10, "week": "Weeks 17 – 18", "status": "complete", "sources": 2},
+        {"row": 11, "week": "Week 19", "care": true, "sources": 0}
+      ]
+    },
+    "fullAutoCandidates": {
+      "draft": "cmwvz3p2n0002gxsea1ptvodo",
+      "empty": true,
+      "proposals": [
+        {"id": "prop_1e59ec728b39207b5808ad4a", "createdAt": "2026-11-25T10:23:54.269Z", "weekGapMs": 26102, "weeksAttempted": 3, "refused": ["Weeks 11-12", "Weeks 13-14", "Weeks 15-16", "Week 17"], "reason": "no_supported_evidence"},
+        {"id": "prop_a5dee28605fe6902054c1e5a", "createdAt": "2026-11-25T10:28:49.003Z", "weekGapMs": 19296, "weeksAttempted": 3, "relaxedMs": 22527, "relaxedSkipped": "total_budget_exhausted", "refused": ["Weeks 16-17", "Week 18"], "reason": "no_supported_evidence"},
+        {"id": "prop_4f2ff17967c34a586c7d612b", "createdAt": "2026-11-25T10:30:41.557Z", "weekGapMs": 8170, "weeksAttempted": 1, "refused": ["Week 1", "Week 8", "Weeks 13-14", "Weeks 15-16"], "reason": "provider_unavailable"}
+      ]
+    }
+  },
+  "logCaveat": "backend-main.log stale (last write 18:03:28); live PID 631761 stdout/stderr are sockets; exact-run job IDs unrecoverable (in-process jobStore)",
+  "hypothesis": {
+    "a_sequential_vs_chunked": "confirmed primary",
+    "b_weekgap_60s_cap": "confirmed largest measurable delta (60071 vs 8170-26102 ms)",
+    "c_legacy_sweep": "partial, not dominant",
+    "d_no_memoization": "not proven; refusals rotate",
+    "e_review_assembly": "not supported",
+    "f_retries": "no evidence (timeouts 0)"
+  },
+  "staleness": "All four citation-bearing proposals PROPOSED/unapplied; draft updatedAt 10:14:11.432Z precedes the fill run"
+}
