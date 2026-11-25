@@ -194,6 +194,72 @@ function stripHtml(value) {
   return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 }
 
+// ---- Title identity gate for the DOI rungs (§126 D1) ------------------------
+// A valid DOI recid family is necessary but NOT sufficient: a Full-Stack Zenodo
+// deposit was accepted while resolving the Databases catalog book (D1). DESIGN
+// §2/§3 says a DOI whose title tokens disagree with the record is ambiguous,
+// and ambiguity is SKIP. Compare distinctive alphanumeric tokens on both sides.
+const TITLE_OVERLAP_THRESHOLD = 0.6; // of the SHORTER title's distinctive tokens
+const TITLE_STRONG_THRESHOLD = 0.8;  // at/above this the title is decisive
+
+function distinctiveTokens(text) {
+  // NFKD + combining-mark strip folds diacritics before tokensOf()'s lowercase,
+  // punctuation split, stopword/short-token filter and light stem.
+  return new Set(tokensOf(String(text ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")));
+}
+function authorTokens(values) {
+  return distinctiveTokens((Array.isArray(values) ? values : [values]).filter(Boolean).join(" "));
+}
+function titleIdentityMatch(remoteTitle, catalogTitle, remoteAuthors = [], catalogAuthors = []) {
+  const catalog = distinctiveTokens(catalogTitle);
+  const remote = distinctiveTokens(remoteTitle);
+  const out = { ok: false, reason: null, ratio: 0, overlap: 0, shorter: 0,
+    catalogTokens: [...catalog], remoteTokens: [...remote], authorCorroborated: false };
+  if (catalog.size < 2) { out.reason = "catalog_title_too_generic"; return out; }
+  // Missing/empty remote title is an explicit REJECT. With no title there is
+  // nothing to corroborate the DOI against; a fabricated line is worse than a
+  // recorded gap (DESIGN §3: "Never attribute a snippet from another book").
+  if (!remote.size) { out.reason = "remote_title_missing"; return out; }
+  const overlap = [...remote].filter(token => catalog.has(token)).length;
+  const shorter = Math.min(remote.size, catalog.size);
+  out.overlap = overlap; out.shorter = shorter;
+  out.ratio = Number((overlap / shorter).toFixed(3));
+  if (out.ratio < TITLE_OVERLAP_THRESHOLD) { out.reason = "title_mismatch"; return out; }
+  const ra = authorTokens(remoteAuthors);
+  const ca = authorTokens(catalogAuthors);
+  if (ra.size && ca.size) {
+    const corroborated = [...ra].some(token => ca.has(token));
+    out.authorCorroborated = corroborated;
+    // Authors corroborate but are never a hard gate (deposits omit/reformat
+    // creators). They only break a marginal (<0.8) title match.
+    if (!corroborated && out.ratio < TITLE_STRONG_THRESHOLD) { out.reason = "author_mismatch"; return out; }
+  }
+  out.ok = true;
+  return out;
+}
+function landingTitle(html) {
+  const source = String(html ?? "");
+  const patterns = [
+    /<meta\b[^>]*\b(?:name|property)=["'](?:citation_title|og:title|dc\.title|dc:title)["'][^>]*\bcontent=["']([^"']+)["']/i,
+    /<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\b(?:name|property)=["'](?:citation_title|og:title|dc\.title|dc:title)["']/i,
+    /<title\b[^>]*>\s*([^<]+?)\s*<\/title>/i,
+    /<h1\b[^>]*>\s*([^<]+?)\s*<\/h1>/i,
+  ];
+  for (const pattern of patterns) {
+    const match = source.match(pattern);
+    if (match?.[1]?.trim()) return stripHtml(match[1]).trim();
+  }
+  return "";
+}
+function landingAuthors(html) {
+  return [...String(html ?? "").matchAll(/<meta\b[^>]*\bname=["']citation_author["'][^>]*\bcontent=["']([^"']+)["']/gi)]
+    .map(match => stripHtml(match[1]).trim()).filter(Boolean);
+}
+function titleRejectAttempt(source, match) {
+  return { source, status: "identity_rejected", detail: "title_mismatch",
+    titleReason: match.reason, titleRatio: match.ratio };
+}
+
 function makeRecord(text, identity, prov) {
   const clean = collapse(text).slice(0, 1600);
   return withOracleProvenance({
@@ -246,6 +312,17 @@ async function fetchZenodoOa(identity, ctx) {
   const candidates = identity.alternatives ?? [identity.value];
   if (!candidates.every(doi => family.has(doi.split("/").pop()))) {
     attempts.push({ source: "zenodo", status: "identity_rejected", detail: `${candidates.join(",")} not one Zenodo deposit (${[...family].join(",")})` });
+    return { status: "identity_rejected", attempts };
+  }
+  // DOI family + title must BOTH pass. Check before the PDF fetch so a wrong
+  // book never spends a second fetch or gets attributed to the catalog record.
+  const remoteTitle = String(json.metadata?.title ?? json.title ?? "");
+  const remoteCreators = (Array.isArray(json.metadata?.creators) ? json.metadata.creators : [])
+    .map(creator => typeof creator === "string" ? creator
+      : creator?.name ?? creator?.person_or_org_name ?? creator?.family_name ?? "").filter(Boolean);
+  const titleMatch = titleIdentityMatch(remoteTitle, ctx.book.title, remoteCreators, authorsOf(ctx.book));
+  if (!titleMatch.ok) {
+    attempts.push(titleRejectAttempt("zenodo", titleMatch));
     return { status: "identity_rejected", attempts };
   }
   if (json.access_right && json.access_right !== "open") {
@@ -302,6 +379,13 @@ async function fetchDoiLanding(identity, ctx) {
   }
   if (!normalizeText(html).includes(normalizeText(identity.value))) {
     attempts.push({ source: "doi_landing", status: "identity_rejected" });
+    return { status: "identity_rejected", attempts };
+  }
+  // Same title gate as the Zenodo rung: a landing-page DOI alone does not prove
+  // the linked PDF belongs to this catalog book. No extractable title = reject.
+  const titleMatch = titleIdentityMatch(landingTitle(html), ctx.book.title, landingAuthors(html), authorsOf(ctx.book));
+  if (!titleMatch.ok) {
+    attempts.push(titleRejectAttempt("doi_landing", titleMatch));
     return { status: "identity_rejected", attempts };
   }
   const pdfUrl = String(html.match(/(https?:[^"'\s<>]+\.pdf[^"'\s<>]*)/i)?.[1] ?? "");
@@ -546,9 +630,11 @@ function createEvidenceOracle({ client = prisma, fetchImpl = null, now = Date.no
     ];
     for (const rung of ladder) {
       signal?.throwIfAborted();
-      if (!rung.enabled) { result.attempts.push({ source: rung.name, status: "disabled" }); continue; }
+      // Budget BEFORE enabled (§126 D2): a disabled next rung must not mask an
+      // already-exhausted budget as `no_admissible_external_evidence`.
       const reason = budgetReason(weekKey);
       if (reason) { result.skippedReason = reason; result.attempts.push({ source: rung.name, status: "budget", reason }); break; }
+      if (!rung.enabled) { result.attempts.push({ source: rung.name, status: "disabled" }); continue; }
       let outcome;
       try { outcome = await rung.fetch(identity, ctx); }
       catch (error) {
@@ -582,8 +668,9 @@ function weekScopeTopic(topic) {
 }
 
 module.exports = {
-  ORACLE_ENV_KEYS, DEFAULTS, OracleBudgetError,
+  ORACLE_ENV_KEYS, DEFAULTS, OracleBudgetError, TITLE_OVERLAP_THRESHOLD,
   isOracleEnabled, oracleEnv, oracleFlag, resolveIdentity, identityGate, identityGateGoogle,
   isThinRecord, lineMentions, topicScore, extractPdfText, identityFingerprint,
+  distinctiveTokens, authorTokens, titleIdentityMatch, landingTitle, landingAuthors,
   readCache, writeCache, createEvidenceOracle,
 };
