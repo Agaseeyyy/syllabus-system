@@ -60,13 +60,19 @@ const authLimiter = rateLimit({
 });
 app.all("/api/auth/*splat", authLimiter, betterAuthMiddleware);
 const smallJsonParser = express.json({ limit: "200kb" });
-const syllabusJsonParser = express.json({ limit: "5mb" });
+const largeJsonParser = express.json({ limit: "5mb" });
 app.use((req, res, next) => {
   const isSyllabusApi =
     req.path === `${API_PREFIX}/syllabus` ||
     req.path.startsWith(`${API_PREFIX}/syllabus/`) ||
     (req.method === "POST" && req.path === `${API_PREFIX}/ai/generate-syllabus`);
-  return (isSyllabusApi ? syllabusJsonParser : smallJsonParser)(req, res, next);
+  // A department-wide SIAS capture exceeds the small parser's 200kb limit.
+  const isSiasSyncApi = req.path.startsWith(`${API_PREFIX}/admin/sias/`);
+  return (isSyllabusApi || isSiasSyncApi ? largeJsonParser : smallJsonParser)(
+    req,
+    res,
+    next,
+  );
 }); // file uploads use multer
 app.use(logger(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(cookieParser());

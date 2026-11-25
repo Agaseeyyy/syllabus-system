@@ -132,6 +132,15 @@ matches when its `courseCode` or `siasCourseCode` has the same normalized code.
 The dry-run reports the counts; `--apply` performs the inserts. Existing courses
 are left untouched.
 
+### Admin UI
+
+Admins can use **/admin/sias-sync** instead of the CLI. Upload the captured
+`/instload` JSON, set the period, preview, then apply. The preview lists
+unmatched instructor codes, unmatched subjects, and placement gaps, with links
+to Users, Courses, and Curricula. Manual changes made there are picked up by the
+next preview. The page calls the same `runSiasSync` service as the CLI, records
+an ADMIN audit entry on apply, and refuses a partial parse.
+
 Environment (backend only, never `NEXT_PUBLIC_*`):
 
 ```dotenv

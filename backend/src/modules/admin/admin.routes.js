@@ -1,6 +1,7 @@
 const { Router } = require("express");
 const bookSyncAdmin = require("./book-sync-admin.service");
 const { prisma } = require("../../shared/lib/db");
+const { runSiasSync, captureClient } = require("../sias");
 
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
@@ -281,6 +282,46 @@ router.put("/book-sync/schedule", async (req, res, next) => {
     const data = await bookSyncAdmin.updateSchedule(req.body, { id: req.user?.id || "system", ip: req.ip });
     res.json({ ok: true, data });
   } catch (err) { next(err); }
+});
+
+// Preview or apply a captured SIAS subject-load payload. The payload comes
+// from the SIAS UI because the REST /subject-load/ endpoint can be empty for
+// accounts without a department. Preview performs no writes.
+router.post("/sias/sync", async (req, res, next) => {
+  const {
+    period,
+    payload,
+    apply = false,
+    createCourses = false,
+    department,
+    level,
+  } = req.body ?? {};
+
+  if (!period || typeof period !== "string") {
+    return res.status(400).json({ ok: false, error: "period is required." });
+  }
+  if (!payload || typeof payload !== "object") {
+    return res.status(400).json({ ok: false, error: "payload is required." });
+  }
+
+  try {
+    const report = await runSiasSync({
+      period,
+      apply: Boolean(apply),
+      createCourses: Boolean(createCourses),
+      department: department || undefined,
+      level: level || undefined,
+      client: captureClient(payload),
+      actorId: req.user?.id ?? null,
+    });
+    res.json({ ok: true, report });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/^Invalid SIAS period|^Refusing to apply|^Choose either|^--self/.test(message)) {
+      return res.status(400).json({ ok: false, error: message });
+    }
+    next(err);
+  }
 });
 
 module.exports = router;

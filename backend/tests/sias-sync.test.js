@@ -399,3 +399,48 @@ test("self mode stamps the account code and name on rows that omit them", async 
   assert.equal(load.rows[0].instructor, "AZZLER");
   assert.equal(load.rows[0].instructorName, "Ana Azzler");
 });
+
+test("reports assignments that have no curriculum placement", async () => {
+  const { db } = fakePrisma();
+  db.courses.findMany = async () => [
+    ...courses,
+    {
+      id: "c-it102",
+      courseCode: "IT 102",
+      siasCourseCode: null,
+      title: "Data Structures",
+    },
+  ];
+  db.curriculumCourse.findMany = async () => placements;
+  const client = {
+    getFaculties: async () => ({
+      data: [{ code: "AZZLER", name: "Ana Azzler" }],
+    }),
+    getSubjectLoad: async () => ({
+      data: [
+        {
+          instructor: "AZZLER",
+          subject: "IT 102",
+          section: "BSIT 2A",
+          class: "D0002",
+        },
+      ],
+    }),
+  };
+  const report = await runSiasSync({
+    period: "25-1",
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.placementGaps, 1);
+  assert.deepEqual(report.placementGaps[0], {
+    courseCode: "IT 102",
+    programId: "BSIT",
+    yearLevel: 2,
+    section: "BSIT 2A",
+    classCode: "D0002",
+    reason: "no_placement",
+  });
+});

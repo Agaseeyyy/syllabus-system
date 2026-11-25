@@ -177,7 +177,14 @@ function isUnchanged(current, next) {
   );
 }
 
-async function persistPlan({ prismaClient, plan, term, fullSnapshot, stats }) {
+async function persistPlan({
+  prismaClient,
+  plan,
+  term,
+  fullSnapshot,
+  stats,
+  actorId = null,
+}) {
   const syncedAt = new Date();
   return prismaClient.$transaction(async (tx) => {
     const existing = await tx.teachingAssignment.findMany({
@@ -292,6 +299,7 @@ async function persistPlan({ prismaClient, plan, term, fullSnapshot, stats }) {
         action: "SIAS_SYNC",
         entityType: "teaching_assignment",
         entityId: term.periodCode,
+        ...(actorId ? { actorId } : {}),
         metadata: {
           mode: "apply",
           fullSnapshot,
@@ -317,6 +325,7 @@ async function runSiasSync({
   instructorCode = null,
   allInstructors = false,
   createCourses = false,
+  actorId = null,
   department = process.env.SIAS_DEPARTMENT || "CCS",
   level = process.env.SIAS_LEVEL || "college",
   client,
@@ -457,6 +466,29 @@ async function runSiasSync({
     );
   }
 
+  const courseCodeById = new Map(
+    courses.map((course) => [course.id, course.courseCode]),
+  );
+  const placementGaps = [
+    ...new Map(
+      plan.assignments
+        .filter((assignment) => !assignment.curriculumId)
+        .map((assignment) => [
+          `${assignment.courseId}|${assignment.programId ?? ""}|${assignment.yearLevel ?? ""}`,
+          {
+            courseCode: courseCodeById.get(assignment.courseId) ?? null,
+            programId: assignment.programId,
+            yearLevel: assignment.yearLevel,
+            section: assignment.section,
+            classCode: assignment.classCode,
+            reason: assignment.programId ? "no_placement" : "no_program",
+          },
+        ]),
+    ).values(),
+  ].sort((left, right) =>
+    String(left.courseCode ?? "").localeCompare(String(right.courseCode ?? "")),
+  );
+
   const stats = {
     facultyRows: facultyRows.length,
     subjectRows: load.rows.length,
@@ -473,6 +505,7 @@ async function runSiasSync({
     unmatchedInstructors: plan.unmatchedInstructors.length,
     unmatchedSubjects: plan.unmatchedSubjects.length,
     ambiguousCurricula: plan.ambiguousCurricula.length,
+    placementGaps: placementGaps.length,
     duplicateRows: plan.duplicateRows.length,
   };
 
@@ -483,6 +516,7 @@ async function runSiasSync({
       term,
       fullSnapshot: !effectiveInstructorCode,
       stats,
+      actorId,
     });
   }
 
@@ -498,6 +532,7 @@ async function runSiasSync({
     unmatchedInstructors: plan.unmatchedInstructors,
     unmatchedSubjects: plan.unmatchedSubjects,
     ambiguousCurricula: plan.ambiguousCurricula,
+    placementGaps,
     duplicateRows: plan.duplicateRows,
     responseShape: {
       faculties: firstObject(rawFaculties),

@@ -6,6 +6,7 @@
 
 const { SiasClient, SiasApiError, readConfig, assertConfigured } = require("./client");
 const { runSiasSync } = require("./sync.service");
+const { captureClient, captureFaculties } = require("./capture");
 const {
   resolveTermAssignment,
   findTermAssignmentsForInstructor,
@@ -26,6 +27,8 @@ module.exports = {
   readConfig,
   assertConfigured,
   runSiasSync,
+  captureClient,
+  captureFaculties,
   resolveTermAssignment,
   findTermAssignmentsForInstructor,
   hasTermAssignments,
