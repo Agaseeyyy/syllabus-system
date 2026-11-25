@@ -753,3 +753,34 @@ test("an assignable list ignores a role the viewer was not shown", async () => {
     );
   });
 });
+
+// --- SIAS instructor identity ------------------------------------------------
+
+test("an admin can set, replace, and clear a SIAS instructor code", async () => {
+  const stub = seededStub();
+
+  await withStub(stub, async () => {
+    const { updateUserSiasCode } = freshService();
+
+    const set = await updateUserSiasCode(INSTRUCTOR.id, " azzler ", { actorId: "admin-1" });
+    assert.equal(set.siasInstructorCode, "AZZLER");
+
+    const replaced = await updateUserSiasCode(INSTRUCTOR.id, "benitez", { actorId: "admin-1" });
+    assert.equal(replaced.siasInstructorCode, "BENITEZ");
+
+    const cleared = await updateUserSiasCode(INSTRUCTOR.id, "", { actorId: "admin-1" });
+    assert.equal(cleared.siasInstructorCode, null);
+  });
+});
+
+test("a malformed SIAS code is rejected before the update", async () => {
+  const stub = seededStub();
+
+  await withStub(stub, async () => {
+    const { updateUserSiasCode } = freshService();
+    await assert.rejects(
+      updateUserSiasCode(INSTRUCTOR.id, "AZZLER!", { actorId: "admin-1" }),
+      (error) => error.status === 400 && /SIAS code/.test(error.message),
+    );
+  });
+});

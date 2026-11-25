@@ -36,6 +36,11 @@ enum Role {
   STAFF
 }
 
+enum TeachingAssignmentSource {
+  SIAS
+  MANUAL
+}
+
 enum ActivityAction {
   CREATED
   UPDATED
@@ -80,7 +85,11 @@ model User {
   accounts                    Account[]
   programId                   String?
   program                     Program?                  @relation("ProgramChair", fields: [programId], references: [id], onDelete: SetNull)
+  // SIAS faculty code (for example "AZZLER"). Nullable because most accounts
+  // never teach in SIAS, unique so a term load cannot name two people.
+  siasInstructorCode          String?                   @unique
   curriculumCourseAssignments CurriculumCourse[]        @relation("CurriculumCourseInstructors")
+  teachingAssignments         TeachingAssignment[]
   createdSyllabi              Syllabus[]                @relation("SyllabusCreator")
   assignedSyllabi             Syllabus[]                @relation("SyllabusInstructors")
   activityLogs                ActivityLogs[]            @relation("ActorActivityLogs")
@@ -144,6 +153,7 @@ model Program {
   syllabusSettings ProgramSyllabusSettings?
   choiceCatalogs ChoiceCatalog[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  teachingAssignments TeachingAssignment[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -157,6 +167,7 @@ model Curriculum {
   program     Program            @relation(fields: [programId], references: [id])
   courses     CurriculumCourse[]
   syllabi     Syllabus[]
+  teachingAssignments TeachingAssignment[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -169,11 +180,14 @@ model Courses {
   courseCode String
   title      String
   units      Int
+  // Optional SIAS subject code when it differs from courseCode.
+  siasCourseCode String?
 
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]
   syllabi     Syllabus[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  teachingAssignments TeachingAssignment[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -196,6 +210,45 @@ model CurriculumCourse {
 
   @@unique([curriculumId, courseId])
   @@map("curriculum_course")
+}
+
+// One row per course, instructor, term, and SIAS section. The curriculum
+// roster on CurriculumCourse stays the program's standing assignment; this
+// table is the teaching load SIAS reports for a specific period. When a term
+// has rows for a course, this table decides who may author that course's
+// syllabus for the term. Otherwise callers fall back to the roster.
+model TeachingAssignment {
+  id           String                   @id @default(cuid())
+  courseId     String
+  instructorId String
+  curriculumId String?
+  programId    String?
+  yearLevel    Int?
+  academicYear String
+  semester     String
+  periodCode   String?
+  source       TeachingAssignmentSource @default(SIAS)
+  section      String?
+  classCode    String?
+  // Class codes can be missing in a subject-load row, and Postgres treats
+  // nulls as distinct in a unique index. This always-present key keeps the
+  // upsert idempotent for rows that only name a section (or neither).
+  sectionKey   String                   @default("default")
+  schedule     Json?
+  syncedAt     DateTime?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  course     Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor User       @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  curriculum Curriculum? @relation(fields: [curriculumId], references: [id], onDelete: SetNull)
+  program    Program?   @relation(fields: [programId], references: [id], onDelete: SetNull)
+
+  @@unique([courseId, instructorId, academicYear, semester, sectionKey])
+  @@index([instructorId, academicYear, semester])
+  @@index([courseId, academicYear, semester])
+  @@index([academicYear, semester])
+  @@map("teaching_assignment")
 }
 
 model ClassComponent {

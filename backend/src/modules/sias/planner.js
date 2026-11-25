@@ -1,0 +1,255 @@
+"use strict";
+
+const {
+  normalizeCode,
+  normalizeName,
+  assignmentKey,
+} = require("./normalize");
+const { normalizeSemester } = require("../../shared/utils/academic-term");
+
+function uniqueBy(items, keyOf) {
+  const seen = new Set();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function buildLookups({ users, courses, programs, placements }) {
+  const userBySiasCode = new Map();
+  const usersByName = new Map();
+  for (const user of users) {
+    if (user.siasInstructorCode) {
+      userBySiasCode.set(normalizeCode(user.siasInstructorCode), user);
+    }
+    const name = normalizeName(user.name);
+    if (name) {
+      const bucket = usersByName.get(name) ?? [];
+      bucket.push(user);
+      usersByName.set(name, bucket);
+    }
+  }
+
+  const courseByCode = new Map();
+  const courseBySiasCode = new Map();
+  for (const course of courses) {
+    const code = normalizeCode(course.courseCode);
+    if (code) {
+      const bucket = courseByCode.get(code) ?? [];
+      bucket.push(course);
+      courseByCode.set(code, bucket);
+    }
+    const siasCode = normalizeCode(course.siasCourseCode);
+    if (siasCode) {
+      const bucket = courseBySiasCode.get(siasCode) ?? [];
+      bucket.push(course);
+      courseBySiasCode.set(siasCode, bucket);
+    }
+  }
+
+  const programById = new Map(programs.map((program) => [program.id.toUpperCase(), program]));
+  const placementsByCourse = new Map();
+  for (const placement of placements) {
+    const bucket = placementsByCourse.get(placement.courseId) ?? [];
+    bucket.push(placement);
+    placementsByCourse.set(placement.courseId, bucket);
+  }
+
+  return {
+    userBySiasCode,
+    usersByName,
+    courseByCode,
+    courseBySiasCode,
+    programById,
+    placementsByCourse,
+  };
+}
+
+function resolveInstructor(row, lookups, facultyByName) {
+  const byCode = lookups.userBySiasCode.get(
+    normalizeCode(row.instructorCode),
+  );
+  if (byCode) return { user: byCode, matchedBy: "code" };
+
+  const faculty = facultyByName.get(normalizeCode(row.instructorCode));
+  // A code is not a name. Only the faculty list can authorize the fallback,
+  // otherwise "AZZLER" could accidentally match a person named Azzler.
+  if (!faculty?.name) return { user: null, matchedBy: null, candidates: [] };
+  const name = normalizeName(faculty.name);
+  const candidates = lookups.usersByName.get(name) ?? [];
+  if (candidates.length === 1) {
+    return { user: candidates[0], matchedBy: "name" };
+  }
+  return { user: null, matchedBy: null, candidates };
+}
+
+function resolveCourse(row, lookups) {
+  const code = normalizeCode(row.subjectCode);
+  const direct = lookups.courseByCode.get(code) ?? [];
+  if (direct.length === 1) return { course: direct[0], matchedBy: "courseCode" };
+  if (direct.length > 1) return { course: null, reason: "ambiguous", candidates: direct };
+
+  const alias = lookups.courseBySiasCode.get(code) ?? [];
+  if (alias.length === 1) return { course: alias[0], matchedBy: "siasCourseCode" };
+  if (alias.length > 1) return { course: null, reason: "ambiguous", candidates: alias };
+
+  return { course: null, reason: "not_found", candidates: [] };
+}
+
+function resolveCurriculum({ courseId, programId, yearLevel, term, lookups }) {
+  if (!programId) return { curriculumId: null, reason: "no_program" };
+  const candidates = (lookups.placementsByCourse.get(courseId) ?? []).filter(
+    (placement) =>
+      placement.curriculum?.programId === programId &&
+      // Legacy placements store "1st"/"2nd"; the term reader normalizes both.
+      normalizeSemester(placement.semester) === normalizeSemester(term.semester) &&
+      (yearLevel === null || (placement.yearLevel ?? []).includes(yearLevel)),
+  );
+  if (candidates.length === 1) {
+    return { curriculumId: candidates[0].curriculumId, reason: null };
+  }
+  if (candidates.length > 1) {
+    return { curriculumId: null, reason: "ambiguous_curriculum", candidates };
+  }
+  return { curriculumId: null, reason: "no_placement" };
+}
+
+function mergeSchedule(current, incoming) {
+  if (incoming === undefined || incoming === null) return current ?? null;
+  if (current === undefined || current === null) return incoming;
+  const toArray = (value) => (Array.isArray(value) ? value : [value]);
+  return [...toArray(current), ...toArray(incoming)];
+}
+
+/**
+ * Pure planning step: no database writes and no network. The sync service
+ * supplies normalized rows and the app's current catalog, then persists the
+ * result.
+ */
+function buildAssignmentPlan({
+  term,
+  facultyRows,
+  subjectRows,
+  users,
+  courses,
+  programs,
+  placements,
+}) {
+  const lookups = buildLookups({ users, courses, programs, placements });
+  const facultyByName = new Map(
+    facultyRows.map((faculty) => [normalizeCode(faculty.code), faculty]),
+  );
+
+  const assignments = new Map();
+  const unmatchedInstructors = new Map();
+  const unmatchedSubjects = new Map();
+  const ambiguousCurricula = new Map();
+  const duplicateRows = [];
+
+  for (const row of subjectRows) {
+    const instructor = resolveInstructor(row, lookups, facultyByName);
+    if (!instructor.user) {
+      const key = normalizeCode(row.instructorCode) || row.instructorCode;
+      unmatchedInstructors.set(key, {
+        code: row.instructorCode,
+        name: facultyByName.get(key)?.name ?? null,
+        reason:
+          instructor.candidates?.length > 1 ? "ambiguous_name" : "not_mapped",
+      });
+      continue;
+    }
+
+    const course = resolveCourse(row, lookups);
+    if (!course.course) {
+      const key = row.normalizedSubjectCode || row.subjectCode;
+      unmatchedSubjects.set(key, {
+        code: row.subjectCode,
+        section: row.section,
+        reason: course.reason,
+      });
+      continue;
+    }
+
+    const program = row.programCode
+      ? lookups.programById.get(row.programCode) ?? null
+      : null;
+    const curriculum = resolveCurriculum({
+      courseId: course.course.id,
+      programId: program?.id ?? null,
+      yearLevel: row.yearLevel,
+      term,
+      lookups,
+    });
+    if (curriculum.reason === "ambiguous_curriculum") {
+      ambiguousCurricula.set(
+        `${course.course.id}|${program.id}|${row.yearLevel ?? "?"}`,
+        {
+          courseCode: course.course.courseCode,
+          programId: program.id,
+          yearLevel: row.yearLevel,
+          candidates: curriculum.candidates.map((placement) => placement.curriculumId),
+        },
+      );
+    }
+
+    const sectionKey = row.sectionKey || "default";
+    const key = assignmentKey({
+      courseId: course.course.id,
+      instructorId: instructor.user.id,
+      term,
+      sectionKey,
+    });
+    const existing = assignments.get(key);
+    if (existing) {
+      duplicateRows.push({
+        courseCode: course.course.courseCode,
+        instructorCode: row.instructorCode,
+        section: row.section,
+      });
+      existing.schedule = mergeSchedule(existing.schedule, row.schedule);
+      continue;
+    }
+
+    assignments.set(key, {
+      courseId: course.course.id,
+      instructorId: instructor.user.id,
+      curriculumId: curriculum.curriculumId,
+      programId: program?.id ?? null,
+      yearLevel: row.yearLevel ?? null,
+      academicYear: term.academicYear,
+      semester: term.semester,
+      periodCode: term.periodCode,
+      source: "SIAS",
+      section: row.section ?? null,
+      classCode: row.classCode ?? null,
+      sectionKey,
+      schedule: row.schedule ?? null,
+      matchedBy: {
+        instructor: instructor.matchedBy,
+        course: course.matchedBy,
+      },
+    });
+  }
+
+  return {
+    assignments: [...assignments.values()],
+    unmatchedInstructors: [...unmatchedInstructors.values()],
+    unmatchedSubjects: [...unmatchedSubjects.values()],
+    ambiguousCurricula: [...ambiguousCurricula.values()],
+    duplicateRows: uniqueBy(
+      duplicateRows,
+      (row) => `${row.courseCode}|${row.instructorCode}|${row.section}`,
+    ),
+  };
+}
+
+module.exports = {
+  buildAssignmentPlan,
+  buildLookups,
+  resolveInstructor,
+  resolveCourse,
+  resolveCurriculum,
+  mergeSchedule,
+};

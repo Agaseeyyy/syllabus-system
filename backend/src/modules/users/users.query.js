@@ -21,6 +21,7 @@ const USER_SELECT = {
   image: true,
   role: true,
   programId: true,
+  siasInstructorCode: true,
 };
 
 /** Splits ?sort= into `{ column, direction, isProgramSort }`, or null when the

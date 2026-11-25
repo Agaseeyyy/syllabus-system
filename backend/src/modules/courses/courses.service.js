@@ -12,6 +12,9 @@ const {
   clampPage,
   buildCourseFilters,
 } = require("./courses.query");
+const {
+  findTermAssignmentsForInstructor,
+} = require("../sias");
 
 const PLACEMENT_SELECT = {
   select: {
@@ -135,7 +138,73 @@ async function findCourseOptions({ actor }) {
  * second time to the placements nested in them — selecting rows alone would hand
  * a teacher the sibling programs' placements, including the other rosters' names.
  */
-async function findCoursesAsLookup({ instructorId }) {
+async function findCoursesAsLookup({ instructorId, academicYear, semester }) {
+  // A term load, when it exists, names the courses and the programs this
+  // teacher actually teaches this term. The curriculum roster is the fallback
+  // for terms that have not been synced yet, so an unsynced term behaves
+  // exactly as before.
+  if (academicYear && semester) {
+    const termRows = await findTermAssignmentsForInstructor({
+      instructorId,
+      academicYear,
+      semester,
+    });
+
+    if (termRows.length > 0) {
+      const scopeByCourse = new Map();
+      for (const row of termRows) {
+        const scope = scopeByCourse.get(row.courseId) ?? {
+          curriculumIds: new Set(),
+          programIds: new Set(),
+        };
+        if (row.curriculumId) scope.curriculumIds.add(row.curriculumId);
+        if (row.programId) scope.programIds.add(row.programId);
+        scopeByCourse.set(row.courseId, scope);
+      }
+
+      const courses = await prisma.courses.findMany({
+        where: { id: { in: [...scopeByCourse.keys()] } },
+        select: {
+          id: true,
+          courseCode: true,
+          title: true,
+          units: true,
+          classes: CLASSES_SELECT,
+          curriculum: {
+            select: {
+              id: true,
+              curriculumId: true,
+              yearLevel: true,
+              semester: true,
+              courseDescription: true,
+              prerequisites: true,
+              corequisites: true,
+              curriculum: { select: { id: true, name: true, programId: true } },
+            },
+          },
+        },
+      });
+
+      return {
+        courses: courses
+          .map((course) => {
+            const scope = scopeByCourse.get(course.id);
+            return {
+              ...course,
+              curriculum: course.curriculum.filter((placement) => {
+                if (scope.curriculumIds.has(placement.curriculumId)) return true;
+                if (scope.programIds.has(placement.curriculum?.programId)) return true;
+                // A term row with neither mapping still names the course; do
+                // not hide its placements from the wizard.
+                return scope.curriculumIds.size === 0 && scope.programIds.size === 0;
+              }),
+            };
+          })
+          .filter((course) => course.curriculum.length > 0),
+      };
+    }
+  }
+
   const namedByCaller = { instructors: { some: { id: instructorId } } };
 
   const courses = await prisma.courses.findMany({

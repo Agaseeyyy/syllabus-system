@@ -102,6 +102,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       // Needed by attachChairPrograms below; without it the joined program is
       // always null and the faculty table can never show a reviewer's program.
       programId: true,
+      siasInstructorCode: true,
       curriculumCourseAssignments: {
         // A reviewer's scope is program-level, so placements outside it are
         // invisible to them and must not feed their course counts.
@@ -174,6 +175,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       image: instructor.image,
       title: instructor.title,
       programId: instructor.programId,
+      siasInstructorCode: instructor.siasInstructorCode,
       assignedCourses,
       totalCourses,
       approvedCount,
@@ -310,4 +312,61 @@ async function updateUserProgram(id, programId, { actorId } = {}) {
   return { ...user, chairProgram: user.program };
 }
 
-module.exports = { listUsers, updateUserRole, updateUserProgram };
+async function updateUserSiasCode(id, code, { actorId } = {}) {
+  if (!actorId) {
+    const error = new Error("Forbidden: missing actor id");
+    error.status = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!target) {
+    const error = new Error("User not found");
+    error.status = 404;
+    throw error;
+  }
+
+  // Empty clears the mapping. SIAS codes are short staff identifiers; keep
+  // the stored form stable so the sync's normalized comparison is exact.
+  const normalized = String(code ?? "").trim().toUpperCase();
+  if (normalized && !/^[A-Z0-9][A-Z0-9 ._-]{0,31}$/.test(normalized)) {
+    const error = new Error(
+      "SIAS code may contain letters, numbers, spaces, dots, underscores, and hyphens.",
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  try {
+    return await prisma.user.update({
+      where: { id },
+      data: { siasInstructorCode: normalized || null },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        siasInstructorCode: true,
+      },
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      const conflict = new Error(
+        "That SIAS code is already assigned to another user.",
+      );
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
+  }
+}
+
+module.exports = {
+  listUsers,
+  updateUserRole,
+  updateUserProgram,
+  updateUserSiasCode,
+};

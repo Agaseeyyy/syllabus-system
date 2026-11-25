@@ -1,0 +1,290 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { runSiasSync } = require("../src/modules/sias/sync.service");
+
+const users = [
+  { id: "u-azzler", name: "Ana Azzler", email: "azzler@x", siasInstructorCode: "AZZLER" },
+];
+const courses = [
+  { id: "c-it101", courseCode: "IT 101", siasCourseCode: null, title: "Introduction to Computing" },
+];
+const programs = [{ id: "BSIT", name: "Information Technology" }];
+const placements = [
+  {
+    id: "p-it101",
+    courseId: "c-it101",
+    curriculumId: "cur-bsit",
+    yearLevel: [1],
+    semester: "1st Semester",
+    curriculum: { programId: "BSIT" },
+  },
+];
+
+function fakePrisma(existing = []) {
+  const calls = { created: [], updated: [], deleted: [], audits: [] };
+  const db = {
+    user: { findMany: async () => users },
+    courses: { findMany: async () => courses },
+    program: { findMany: async () => programs },
+    curriculumCourse: { findMany: async () => placements },
+    teachingAssignment: {
+      findMany: async () => existing,
+      create: async ({ data }) => {
+        calls.created.push(data);
+        return data;
+      },
+      update: async ({ where, data }) => {
+        calls.updated.push({ where, data });
+        return data;
+      },
+      deleteMany: async ({ where }) => {
+        calls.deleted.push(where);
+        return { count: where.id.in.length };
+      },
+    },
+    auditLog: {
+      create: async ({ data }) => {
+        calls.audits.push(data);
+        return data;
+      },
+    },
+    $transaction: async (callback) => callback(db),
+  };
+  return { db, calls };
+}
+
+function fakeClient() {
+  return {
+    getFaculties: async () => ({
+      data: [{ code: "AZZLER", name: "Ana Azzler" }],
+    }),
+    getSubjectLoad: async ({ instructor }) => ({
+      data:
+        instructor === "OTHER"
+          ? []
+          : [
+              {
+                instructor: "AZZLER",
+                subject: "IT 101",
+                section: "BSIT 1A",
+                class: "D0001",
+                schedule: { day: "Monday" },
+              },
+            ],
+    }),
+  };
+}
+
+const logger = { info: () => {} };
+
+test("dry-run plans the term rows and writes nothing", async () => {
+  const { db, calls } = fakePrisma();
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: false,
+    instructorCode: "AZZLER",
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.mode, "dry-run");
+  assert.equal(report.stats.assignments, 1);
+  assert.equal(report.stats.created, 0);
+  assert.equal(calls.created.length, 0);
+  assert.equal(calls.audits.length, 0);
+  assert.deepEqual(report.responseShape.subjectLoad.sort(), [
+    "class",
+    "instructor",
+    "schedule",
+    "section",
+    "subject",
+  ]);
+});
+
+test("apply creates the term row and writes one audit entry", async () => {
+  const { db, calls } = fakePrisma();
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    instructorCode: "AZZLER",
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.created, 1);
+  assert.equal(calls.created.length, 1);
+  assert.deepEqual(calls.created[0], {
+    courseId: "c-it101",
+    instructorId: "u-azzler",
+    academicYear: "2025-2026",
+    semester: "1st Semester",
+    sectionKey: "D0001",
+    source: "SIAS",
+    curriculumId: "cur-bsit",
+    programId: "BSIT",
+    yearLevel: 1,
+    periodCode: "25-1",
+    section: "BSIT 1A",
+    classCode: "D0001",
+    schedule: { day: "Monday" },
+    syncedAt: calls.created[0].syncedAt,
+  });
+  assert.equal(calls.audits.length, 1);
+  assert.equal(calls.audits[0].action, "SIAS_SYNC");
+  assert.equal(calls.audits[0].metadata.created, 1);
+});
+
+test("a second identical apply is unchanged", async () => {
+  const existing = [
+    {
+      id: "ta-1",
+      courseId: "c-it101",
+      instructorId: "u-azzler",
+      curriculumId: "cur-bsit",
+      programId: "BSIT",
+      yearLevel: 1,
+      section: "BSIT 1A",
+      classCode: "D0001",
+      sectionKey: "D0001",
+      periodCode: "25-1",
+      schedule: { day: "Monday" },
+    },
+  ];
+  const { db, calls } = fakePrisma(existing);
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    instructorCode: "AZZLER",
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.unchanged, 1);
+  assert.equal(report.stats.created, 0);
+  assert.equal(report.stats.updated, 0);
+  assert.equal(calls.created.length, 0);
+  assert.equal(calls.updated.length, 0);
+});
+
+test("a full snapshot deletes SIAS rows that disappeared", async () => {
+  const existing = [
+    {
+      id: "ta-stale",
+      courseId: "c-gone",
+      instructorId: "u-gone",
+      curriculumId: null,
+      programId: null,
+      yearLevel: null,
+      section: null,
+      classCode: null,
+      sectionKey: "default",
+      periodCode: "25-1",
+      schedule: null,
+    },
+  ];
+  const { db, calls } = fakePrisma(existing);
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.deleted, 1);
+  assert.deepEqual(calls.deleted[0], { id: { in: ["ta-stale"] } });
+});
+
+test("an instructor-scoped run never deletes other instructors' rows", async () => {
+  const existing = [
+    {
+      id: "ta-other",
+      courseId: "c-other",
+      instructorId: "u-other",
+      curriculumId: null,
+      programId: null,
+      yearLevel: null,
+      section: null,
+      classCode: null,
+      sectionKey: "default",
+      periodCode: "25-1",
+      schedule: null,
+    },
+  ];
+  const { db, calls } = fakePrisma(existing);
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    instructorCode: "AZZLER",
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.deleted, 0);
+  assert.equal(calls.deleted.length, 0);
+});
+
+test("an unknown period fails before any network or database work", async () => {
+  let called = false;
+  const client = {
+    getFaculties: async () => {
+      called = true;
+      return {};
+    },
+  };
+  await assert.rejects(
+    () => runSiasSync({ period: "2025", client, prismaClient: fakePrisma().db }),
+    /Invalid SIAS period/,
+  );
+  assert.equal(called, false);
+});
+
+test("an empty full snapshot is refused instead of clearing the term", async () => {
+  const { db, calls } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({ data: [] }),
+    getSubjectLoad: async () => ({ data: [] }),
+  };
+
+  await assert.rejects(
+    () =>
+      runSiasSync({
+        period: "25-1",
+        apply: true,
+        client,
+        prismaClient: db,
+        logger,
+      }),
+    /empty SIAS snapshot/,
+  );
+  assert.equal(calls.deleted.length, 0);
+  assert.equal(calls.created.length, 0);
+});
+
+test("a full snapshot with no matched assignments is refused", async () => {
+  const { db, calls } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({ data: [] }),
+    getSubjectLoad: async () => ({
+      data: [{ instructor: "AZZLER", subject: "UNKNOWN 9", section: "BSIT 1A" }],
+    }),
+  };
+
+  await assert.rejects(
+    () =>
+      runSiasSync({
+        period: "25-1",
+        apply: true,
+        client,
+        prismaClient: db,
+        logger,
+      }),
+    /no matched assignments/,
+  );
+  assert.equal(calls.deleted.length, 0);
+});

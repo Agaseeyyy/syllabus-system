@@ -1,0 +1,280 @@
+# SIAS RPA Integration — Course Assignment per Semester
+
+Status: implemented through the CLI + fallback resolver; live SIAS parsing is
+not yet validated because the collection has no response bodies.
+Branch: `feature/sias-course-assignment-rpa` (worktree `syllabus-system-rpa`).
+Base: `532f563d` (same commit as production).
+
+Decisions accepted:
+
+- Pull SIAS subject loads into the app. No schedule writes.
+- First surface is a CLI run on the production host.
+- SIAS instructor identity is `User.siasInstructorCode`, maintained in the
+  admin Users table.
+
+## 1. Problem
+
+The app stores one instructor roster per curriculum placement
+(`curriculum_course.instructors`). That roster has no term dimension. Teaching
+load in SIAS is per academic period (`25-1`, `25-2`), so the app currently
+approximates the current term by the curriculum's recommended semester and by
+manual roster edits.
+
+The goal is a term-scoped teaching assignment sourced from SIAS subject loads,
+without destroying the curriculum roster and without making the app depend on a
+synchronous call to SIAS while a user is waiting.
+
+### Implemented in this branch
+
+| Piece | File |
+| --- | --- |
+| SIAS client, token cache, 401 retry | `backend/src/modules/sias/client.js` |
+| Period/faculty/subject readers | `backend/src/modules/sias/normalize.js` |
+| Pure mapping planner | `backend/src/modules/sias/planner.js` |
+| Dry-run/apply sync service | `backend/src/modules/sias/sync.service.js` |
+| Term-authority fallback resolver | `backend/src/modules/sias/assignment-resolver.js` |
+| CLI | `backend/scripts/sias-sync.js` |
+| Schema + migration | `TeachingAssignment`, `User.siasInstructorCode`, `Courses.siasCourseCode` |
+| Admin identity field | `PATCH /api/v1/users/:id/sias-code`, Users table |
+
+Run it from `backend/`:
+
+```bash
+# Contract capture and a one-instructor dry-run
+node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture
+
+# A whole-department dry-run, one API call per faculty code
+node scripts/sias-sync.js --period 25-1 --all
+
+# Re-run the parser on the captured files without SIAS credentials
+node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capture
+
+# Apply only after the dry-run report is clean
+node scripts/sias-sync.js --period 25-1 --all --apply
+```
+
+`--apply` refuses an empty snapshot or a snapshot with zero matched
+assignments, so a read failure cannot clear the term. A full run deletes only
+stale `source = SIAS` rows for the same period; `MANUAL` rows and other periods
+are untouched. An instructor-scoped run never deletes. `--capture` files can
+contain staff names; sanitize them before sharing.
+
+Environment (backend only, never `NEXT_PUBLIC_*`):
+
+```dotenv
+SIAS_API_BASE_URL="https://sias.erza-scarlet.com"
+SIAS_API_USERNAME=""
+SIAS_API_PASSWORD=""
+SIAS_API_TYPE="admin"
+SIAS_DEPARTMENT="CCS"
+SIAS_LEVEL="college"
+SIAS_API_TIMEOUT_MS=20000
+```
+
+## 2. What the codebase actually has
+
+| Concern | Current state |
+| --- | --- |
+| Course placement | `CurriculumCourse` (`curriculumId`, `courseId`, `yearLevel[]`, `semester`), unique on `(curriculumId, courseId)` |
+| Instructor roster | `CurriculumCourse.instructors` many-to-many; no academic year or semester |
+| Active term | `SystemSettings.academicYear` (`YYYY-YYYY`) and `SystemSettings.semester` (`1st Semester`, `2nd Semester`, `Summer`) |
+| Syllabus term | `Syllabus.academicYear` + `Syllabus.semester` |
+| Instructor course list | `findCoursesAsLookup` filters only by `CurriculumCourse.instructors` |
+| Syllabus authorization | `isAssignedToSyllabus` reads the live placement roster, then the syllabus snapshot |
+| Import authorization | `syllabus-import.service` checks the placement roster for instructors |
+| SIAS identity | No SIAS instructor code, subject code alias, credentials, or client anywhere in the repo or the current prod `.env` |
+
+## 3. What the collection exposes
+
+Base URL in the collection: `https://sias.erza-scarlet.com`.
+Reachability from this machine: `GET /api/test` returns `401 {"error":"No access token provided."}`.
+The production domain `cspc-sam.agatech.dev` only serves this app: `/api/*`
+unknown paths return the app's `{"error":"Unauthorized"}`. No SIAS route was
+found there, and `rpa/sias/api/automation.agatech.dev` answer `525` (no origin).
+
+Relevant calls:
+
+| Call | Use |
+| --- | --- |
+| `POST /api/login/` `{ type: "admin", username, password }` | Returns `accessToken`; 30-minute sliding expiry |
+| `GET /api/faculties/` | Resolve SIAS instructor codes to names/emails |
+| `GET /api/subject-load/?period=25-1&level=college&department=CCS&instructor=AZZLER` | The per-period teaching load; this is the assignment source |
+| `GET /api/class-schedules/?period=25-1&class=D0447` | Section/time/room detail, optional for display |
+| `GET /api/courses/`, `GET /api/sections/` | Subject and section catalogs |
+| `POST /api/plot-schedule/`, `DELETE /api/delete-schedule/` | Write schedule operations; out of scope for a pull-only first phase |
+
+The collection has **no response examples**. Request shapes are known; response
+field names are not. A parser cannot be written honestly from this file alone.
+
+## 4. Recommended design — pull subject loads into a term-scoped assignment
+
+### 4.1 Data model (additive)
+
+```prisma
+enum TeachingAssignmentSource {
+  SIAS
+  MANUAL
+}
+
+model TeachingAssignment {
+  id           String                   @id @default(cuid())
+  courseId     String
+  instructorId String
+  academicYear String                   // "2025-2026"
+  semester     String                   // "1st Semester"
+  periodCode   String?                  // SIAS "25-1", kept for traceability
+  source       TeachingAssignmentSource @default(SIAS)
+  sections     Json                     @default("[]") // [{ classCode, section, schedule }]
+  syncedAt     DateTime?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  course       Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor   User    @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, instructorId, academicYear, semester])
+  @@index([instructorId, academicYear, semester])
+  @@index([academicYear, semester])
+  @@map("teaching_assignment")
+}
+```
+
+Mapping fields (both nullable, admin-maintained):
+
+- `User.siasInstructorCode String? @unique`
+- `Courses.siasCourseCode String?` (only needed when SIAS subject codes differ
+  from app course codes; the sync reports unmatched rows either way)
+
+Rationale:
+
+- One row per course, instructor, and term is enough for "can this teacher see
+  and author this course this term". Sections and schedules are evidence, not
+  identity.
+- `periodCode` preserves the exact SIAS period even if the term mapping changes.
+- The term-scoped table is additive. Existing curriculum rosters keep working.
+
+### 4.2 Sync flow
+
+1. Authenticate with `POST /api/login/`, cache the token in memory with the
+   30-minute sliding expiry, retry once on `401`.
+2. Fetch `GET /api/faculties/` and resolve SIAS codes to app users:
+   - exact `User.siasInstructorCode`, then
+   - unambiguous normalized name match, then
+   - report as unmatched. Never guess between duplicates.
+3. Fetch subject loads for the target period. If the endpoint accepts a
+   department-wide query, one call; otherwise iterate the faculty codes with a
+   concurrency cap of three (`--all`).
+4. Normalize each row to `{ instructorCode, subjectCode, section, classCode, schedule }`.
+5. Resolve `subjectCode` to `Courses` by exact code, then `siasCourseCode`,
+   then normalized code (`ELECT 2B` vs `ELECT-2B`). Report unmatched subjects.
+6. Derive the app term from the period (`25-1` -> `2025-2026` + `1st Semester`;
+   `25-2` -> `2nd Semester`). Keep `periodCode` as the source of truth.
+7. In a transaction, upsert `source = SIAS` rows for the period. Rows that
+   disappeared from SIAS for that period are deleted only when they are
+   `source = SIAS`; `MANUAL` rows are never touched.
+8. Write an audit entry with counts: created, updated, unchanged, deleted,
+   unmatched instructors, unmatched subjects.
+9. Dry-run mode performs steps 1–6 and returns the same counts without writing.
+
+Idempotency is required: a second identical run must report zero creates and
+zero updates.
+
+### 4.3 Precedence in the app
+
+Term assignments are authoritative **only when the course has any rows for
+that term**:
+
+- `findCoursesAsLookup` (the instructor's course picker) uses term assignments
+  for the active term; if the term has none, it falls back to the current
+  `CurriculumCourse.instructors` behavior.
+- `isAssignedToSyllabus` checks `(courseId, instructorId, syllabus.academicYear,
+  syllabus.semester)` in `TeachingAssignment` first, then falls back to the
+  placement roster.
+- The syllabus import check uses the same resolver.
+- Program Chairs keep the existing curriculum roster editor. A later slice can
+  add a term view and a "seed from SIAS" action; the sync itself does not
+  rewrite curriculum rosters.
+
+This makes rollout safe per term and avoids silently locking out instructors in
+programs that have not been synced yet.
+
+### 4.4 Access strategy for a prod-only API
+
+The API is reachable from this machine, but credentials and any IP allowlist are
+unknown. The lowest-risk access path is:
+
+1. Credentials live only in the backend environment of the deployment that is
+   allowed to call SIAS (`SIAS_API_BASE_URL`, `SIAS_API_USERNAME`,
+   `SIAS_API_PASSWORD`, `SIAS_API_TYPE=admin`, `SIAS_DEPARTMENT`, `SIAS_LEVEL`).
+   No credentials in the frontend, the database, or `NEXT_PUBLIC_*`.
+2. The first runnable surface is a CLI script executed on the production host:
+   `node backend/scripts/sias-sync.js --period 25-1 --dry-run` then `--apply`.
+   This matches the "only available in production" constraint, avoids public
+   endpoints and proxy timeouts, and gives a reviewable first run.
+3. After the parser and mapping are proven, add an ADMIN-only endpoint and a
+   Settings panel that starts a background job and shows progress. Do not run a
+   multi-minute sync inside an HTTP request.
+4. A sync run outside the allowed environment fails closed with a clear
+   configuration error.
+
+If the RPA service is actually an inbound webhook (the bot pushes into the app),
+the same table and resolver apply; only the transport changes. That is the
+alternative in section 5.
+
+## 5. Alternatives considered
+
+| Option | Verdict |
+| --- | --- |
+| Pull SIAS subject loads into `TeachingAssignment` | Recommended. Read-only, no schedule writes, fits the data the app needs |
+| Inbound webhook from the RPA bot | Viable if the bot already runs; needs an auth scheme and payload contract; no Postman evidence for the inbound shape |
+| Push app assignments into SIAS via `plot-schedule` | Not viable yet: the app has no section, day, time, or room data, and the collection only plots whole schedules |
+| Reuse `CurriculumCourse.instructors` for the active term | Rejected: overwrites history and makes term rollover destructive |
+
+## 6. Validation plan
+
+- Done: unit tests for the client (login body, token reuse, `401` re-login,
+  timeout, error propagation; mocked `fetch`), the normalizer (periods,
+  wrappers, sections, subject normalization), the planner (exact/alias/name
+  matching, ambiguity, duplicate sections), and the sync service (dry-run,
+  create, idempotent second apply, stale deletion, empty-snapshot refusal).
+- Done: a full apply against a scratch copy of the production clone, including
+  `findCoursesAsLookup` and `resolveTermAssignment` behavior.
+- Pending: authorization regression for import and syllabus editing on the
+  same scratch copy, once live rows exist for the target term.
+- Prod smoke: one instructor dry-run, compare with the SIAS UI, then apply for
+  the period; verify the instructor's course list and one syllabus draft; run
+  again for idempotency.
+- Rollback: disable the env flag, delete `source = SIAS` rows for the affected
+  period, and the app returns to the placement roster. The migration is
+  additive.
+
+## 7. Remaining inputs
+
+Resolved: pull direction, CLI as the first surface, and per-user
+`siasInstructorCode`.
+
+Still required before the first live `--apply`:
+
+1. **Credentials**: `SIAS_API_USERNAME` and `SIAS_API_PASSWORD` in the
+   production backend environment. The Postman collection has an empty
+   password.
+2. **Response samples**: run the CLI with `--capture` for one instructor. The
+   Postman file has no response bodies, so the readers in `normalize.js` are
+   based on the request contract and common key spellings. Compare the captured
+   `faculties.json` and `subject-load.<CODE>.json` with the report before
+   applying.
+3. **Production route**: `https://sias.erza-scarlet.com` is reachable from this
+   machine and returns the expected `401` without a token. Confirm it is the
+   endpoint the production deployment should call. No SIAS route was found on
+   `cspc-sam.agatech.dev`; that domain currently serves only this app.
+
+## 8. Delivery state
+
+1. Done: schema, mapping fields, resolver helpers, and the placement fallback.
+2. Done: SIAS client, normalizer, planner, CLI, and the admin identity field.
+3. Done: resolver wired into the instructor picker, syllabus authorization, and
+   import authorization, with a course-scoped fallback.
+4. Pending: captured live responses, a production dry-run, a one-instructor
+   apply, then a full-period apply.
+5. Pending: ADMIN Settings panel and a background job, only after the CLI is
+   stable.

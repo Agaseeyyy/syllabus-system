@@ -275,6 +275,28 @@ export default defineConfig([
               },
             },
             {
+              // The instructor course lookup reads the active term from the
+              // settings module's public API.
+              from: { element: { type: 'module', captured: { moduleName: 'courses' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'settings' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // Course visibility and syllabus authorization consult the
+              // SIAS term-load resolver.
+              from: { element: { type: 'module', captured: { moduleName: 'courses' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sias' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sias' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               from: { element: { type: 'module', captured: { moduleName: 'repository' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },
