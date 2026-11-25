@@ -40,6 +40,9 @@ synchronous call to SIAS while a user is waiting.
 Run it from `backend/`:
 
 ```bash
+# First step on the production host: capture the contract without touching the database
+node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture --capture-only
+
 # Contract capture and a one-instructor dry-run
 node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture
 

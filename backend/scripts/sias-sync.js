@@ -16,7 +16,8 @@ const path = require("node:path");
 
 require("dotenv").config({ path: path.resolve(__dirname, "../.env"), quiet: true });
 
-const { runSiasSync } = require("../src/modules/sias/sync.service");
+const { SiasClient } = require("../src/modules/sias/client");
+const { firstObject, parsePeriod } = require("../src/modules/sias/normalize");
 
 function usage() {
   return [
@@ -32,6 +33,7 @@ function usage() {
     "  --level NAME        SIAS level filter (default: SIAS_LEVEL or college).",
     "  --capture DIR       Save raw JSON responses under DIR for contract review.",
     "                      The files can contain staff names; sanitize before sharing.",
+    "  --capture-only      Fetch and save captures, then stop. Skips the database entirely.",
     "  --replay DIR        Use captures from DIR instead of calling SIAS. Needs no credentials.",
     "  --json              Print the machine-readable report.",
     "  --help              Show this help.",
@@ -48,6 +50,7 @@ function parseArgs(argv) {
     department: undefined,
     level: undefined,
     captureDir: null,
+    captureOnly: false,
     replayDir: null,
     json: false,
   };
@@ -86,6 +89,9 @@ function parseArgs(argv) {
         break;
       case "--capture":
         args.captureDir = next();
+        break;
+      case "--capture-only":
+        args.captureOnly = true;
         break;
       case "--replay":
         args.replayDir = next();
@@ -143,6 +149,51 @@ function replayClient(directory) {
   };
 }
 
+async function captureOnly({
+  period,
+  instructorCode,
+  allInstructors,
+  department,
+  level,
+  captureDir,
+  replayDir,
+}) {
+  if (!captureDir) throw new Error("--capture-only needs --capture DIR.");
+  if (allInstructors) {
+    throw new Error(
+      "--capture-only fetches one instructor or the department-wide list; omit --all.",
+    );
+  }
+  const term = parsePeriod(period);
+  if (!term) throw new Error(`Invalid SIAS period "${period}".`);
+
+  const write = captureWriter(captureDir);
+  const client = replayDir ? replayClient(replayDir) : SiasClient.fromEnv();
+  const faculties = await client.getFaculties();
+  write("faculties", faculties);
+  const loads = await client.getSubjectLoad({
+    period: term.periodCode,
+    level,
+    department,
+    instructor: instructorCode || undefined,
+  });
+  write(
+    instructorCode ? `subject-load.${instructorCode}` : "subject-load",
+    loads,
+  );
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        period: term,
+        faculties: firstObject(faculties),
+        subjectLoad: firstObject(loads),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
 function printSummary(report) {
   const { stats, term } = report;
   const lines = [
@@ -198,6 +249,20 @@ async function main() {
   }
 
   try {
+    if (args.captureOnly) {
+      await captureOnly({
+        period: args.period,
+        instructorCode: args.instructorCode,
+        allInstructors: args.allInstructors,
+        department: args.department || process.env.SIAS_DEPARTMENT || "CCS",
+        level: args.level || process.env.SIAS_LEVEL || "college",
+        captureDir: args.captureDir,
+        replayDir: args.replayDir,
+      });
+      return;
+    }
+
+    const { runSiasSync } = require("../src/modules/sias/sync.service");
     const report = await runSiasSync({
       period: args.period,
       apply: args.apply,
