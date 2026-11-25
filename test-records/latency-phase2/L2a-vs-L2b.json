@@ -1,0 +1,289 @@
+{
+  "wall": {
+    "L2a": 147883,
+    "L2b": 141307,
+    "deltaMs": -6576
+  },
+  "phases": {
+    "L2a": {
+      "plan": 13433,
+      "sections": 40541,
+      "citations": 91236,
+      "review": 247,
+      "assemble": 2426
+    },
+    "L2b": {
+      "plan": 13239,
+      "sections": 42045,
+      "citations": 82017,
+      "review": 276,
+      "assemble": 3730
+    }
+  },
+  "sectionTimings": {
+    "L2a": [],
+    "L2b": [
+      {
+        "name": "section.course_assessment_measures",
+        "ms": 19503
+      },
+      {
+        "name": "section.continuous_quality_improvement_measures",
+        "ms": 21407
+      },
+      {
+        "name": "section.course_outcomes",
+        "ms": 15633
+      },
+      {
+        "name": "section.learning_plan",
+        "ms": 20616
+      }
+    ]
+  },
+  "groups": {
+    "L2a": [
+      {
+        "target": "course_assessment_measures",
+        "operation": "REGENERATE",
+        "rowCount": 0,
+        "textChars": 7003,
+        "textWords": 639,
+        "nonEmptyCells": 0,
+        "totalCells": 0,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "continuous_quality_improvement_measures",
+        "operation": "REGENERATE",
+        "rowCount": 0,
+        "textChars": 1016,
+        "textWords": 148,
+        "nonEmptyCells": 0,
+        "totalCells": 0,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "course_outcomes",
+        "operation": "REGENERATE",
+        "rowCount": 7,
+        "textChars": 0,
+        "textWords": 0,
+        "nonEmptyCells": 13,
+        "totalCells": 14,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "learning_plan",
+        "operation": "REGENERATE",
+        "rowCount": 12,
+        "textChars": 0,
+        "textWords": 0,
+        "nonEmptyCells": 117,
+        "totalCells": 120,
+        "citationLines": 16,
+        "metadataKeys": [
+          "assumeContext",
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration",
+          "referenceMapping",
+          "referenceReview",
+          "searchStats",
+          "week1Orientation",
+          "weekGapDiscovery"
+        ]
+      }
+    ],
+    "L2b": [
+      {
+        "target": "course_assessment_measures",
+        "operation": "REGENERATE",
+        "rowCount": 0,
+        "textChars": 8158,
+        "textWords": 786,
+        "nonEmptyCells": 0,
+        "totalCells": 0,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "continuous_quality_improvement_measures",
+        "operation": "REGENERATE",
+        "rowCount": 0,
+        "textChars": 1457,
+        "textWords": 195,
+        "nonEmptyCells": 0,
+        "totalCells": 0,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "course_outcomes",
+        "operation": "REGENERATE",
+        "rowCount": 7,
+        "textChars": 0,
+        "textWords": 0,
+        "nonEmptyCells": 13,
+        "totalCells": 14,
+        "citationLines": 0,
+        "metadataKeys": [
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration"
+        ]
+      },
+      {
+        "target": "learning_plan",
+        "operation": "REGENERATE",
+        "rowCount": 12,
+        "textChars": 0,
+        "textWords": 0,
+        "nonEmptyCells": 117,
+        "totalCells": 120,
+        "citationLines": 17,
+        "metadataKeys": [
+          "assumeContext",
+          "citationRequest",
+          "contextReadKeys",
+          "freshGeneration",
+          "referenceMapping",
+          "referenceReview",
+          "searchStats",
+          "week1Orientation",
+          "weekGapDiscovery"
+        ]
+      }
+    ]
+  },
+  "weeks": {
+    "L2a": [
+      {
+        "rowIndex": 0,
+        "status": "unavailable",
+        "sources": 0
+      },
+      {
+        "rowIndex": 1,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 2,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 3,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 4,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 6,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 7,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 8,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 9,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 10,
+        "status": "complete",
+        "sources": 1
+      }
+    ],
+    "L2b": [
+      {
+        "rowIndex": 0,
+        "status": "unavailable",
+        "sources": 0
+      },
+      {
+        "rowIndex": 1,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 2,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 3,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 4,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 6,
+        "status": "complete",
+        "sources": 2
+      },
+      {
+        "rowIndex": 7,
+        "status": "complete",
+        "sources": 1
+      },
+      {
+        "rowIndex": 8,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 9,
+        "status": "complete",
+        "sources": 3
+      },
+      {
+        "rowIndex": 10,
+        "status": "complete",
+        "sources": 1
+      }
+    ]
+  },
+  "weekStatusParity": true
+}

@@ -42,6 +42,7 @@ const { formatCatalogBooksWithEvidence } = require("../references/catalog-format
 const { CATALOG_SOURCE_TAGS } = require("../references/constants");
 const { z } = require("zod");
 const { renderAdditionalReferenceViews } = require("./additional-reference-view");
+const { runSectionPasses, sectionConcurrency } = require("./run-section-passes");
 
 // Parallel attempts get a shorter TTFB deadline: a sibling-hang means the
 // relay queues concurrent requests, so degrade instead of waiting.
@@ -756,6 +757,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // sequentially for the rest of this job.
   const parallelStrike = { hit: false };
   const thinkingChunks = resolveThinkingChunks();
+  // §138 Phase 2: one bounded executor for every chunk wave. 1 is the byte-
+  // inert legacy sequential path (no TTFB override, no parallel flag), 2 is
+  // the default, 3 is the ceiling.
+  const sectionCap = sectionConcurrency();
 
   // Merge completed siblings immediately. Only concurrent TTFB failures get
   // a sequential fallback; other errors already exhausted their retry budget.
@@ -765,40 +770,53 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       onMerged?.(tier[0]);
       return;
     }
+    if (sectionCap === 1) {
+      // Legacy sequential: same context accumulation, solo TTFB deadline, and
+      // no `parallel` flag on runChunk — byte-inert with the pre-executor path.
+      for (const chunk of tier) {
+        mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+        onMerged?.(chunk);
+      }
+      return;
+    }
     setTtfbTimeoutOverride(PARALLEL_TTFB_MS);
     try {
       const tierContext = { ...accumulatedContext };
-      const pairs = await Promise.all(
-        tier.map(async (chunk) => {
-          try {
-            const result = await runChunk(chunk, tierContext, { parallel: true });
-            mergeChunk(chunk, result);
+      // Results come back input-ordered; the onSettle hook merges each chunk
+      // as it completes so live accumulation and onPartial stay unchanged.
+      const outcomes = await runSectionPasses(
+        tier.map((chunk) => ({ id: chunk.name, label: chunk.name, run: () => runChunk(chunk, tierContext, { parallel: true }) })),
+        {
+          concurrency: sectionCap,
+          signal,
+          settle: "all",
+          parallelStrike,
+          degradeOnTtfb: true,
+          route: "full",
+          onEvent: (type, message) => emitEvent(type, message),
+          onSettle: (entry) => {
+            if (entry.status !== "fulfilled") return;
+            const chunk = tier[entry.index];
+            mergeChunk(chunk, entry.value);
             onMerged?.(chunk);
-            return [chunk, null];
-          } catch (err) {
-            // Keep the sibling alive before deciding whether this failure
-            // qualifies for the sequential timeout fallback.
-            return [chunk, err];
-          }
-        }),
+          },
+        },
       );
       // Parallel attempts are done: restore the solo deadline before any
       // sequential reruns below (degraded chunks deserve the full window).
       setTtfbTimeoutOverride(null);
-      const failedChunks = [];
-      for (const [chunk, chunkResult] of pairs) {
-        if (chunkResult instanceof Error) failedChunks.push(chunk);
-      }
-      if (failedChunks.length > 0) {
+      const failed = outcomes.filter((outcome) => outcome.status === "rejected");
+      if (failed.length > 0) {
         // The inner call already exhausted validation/provider retries. Only
         // concurrent TTFB failures have a different recovery strategy here.
-        const unrecoverable = pairs.find(([, error]) => error instanceof Error && !/LLM TTFB timeout/i.test(String(error.message)));
+        const unrecoverable = failed.find((outcome) => !/LLM TTFB timeout/i.test(String(outcome.reason?.message)));
         if (unrecoverable || !parallelStrike.hit) {
-          throw unrecoverable?.[1] ?? pairs.find(([, error]) => error instanceof Error)[1];
+          throw unrecoverable?.reason ?? failed[0].reason;
         }
-        console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failedChunks.map((c) => c.name).join(", ")} failed on concurrent TTFB timeout)`);
+        console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failed.map((outcome) => tier[outcome.index].name).join(", ")} failed on concurrent TTFB timeout)`);
         emitEvent("degraded", "The provider responded slowly to concurrent requests. Switched to sequential generation for reliability.");
-        for (const chunk of failedChunks) {
+        for (const outcome of failed) {
+          const chunk = tier[outcome.index];
           mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
           onMerged?.(chunk);
         }
@@ -823,6 +841,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // else stays sequential, as does any tier with two tool-carrying chunks
   // (the shared lookup budget cannot race).
   const isTier1Parallel =
+    sectionCap > 1 &&
     tier1.length === 2 &&
     tier1[0].name === CHUNK_NAMES.METADATA &&
     tier1[1].name === CHUNK_NAMES.OUTCOMES &&

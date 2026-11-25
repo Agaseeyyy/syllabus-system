@@ -1975,3 +1975,50 @@ test("AUTO-08: Auto + week binding keeps its deterministic bounded route (no new
   } finally { db.restore(); resetClarificationFlags(); }
 });
 
+
+// §138 Phase 2 — A/B-guarded fill split. Off by default; this test opts in
+// with inline env only and verifies authorization, additivity and group shape.
+test("§140: split fill issues one authorized pass per section and keeps the proposal group shape", async () => {
+  const draft = createDraft();
+  draft.contents.table_instruction = draft.contents.table_instruction.map(row => ({ ...row, task: "" }));
+  draft.contents.notes = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  const previousSplit = process.env.AI_SECTION_SPLIT;
+  process.env.AI_SECTION_SPLIT = "true";
+  const keys = ["table_instruction", "notes"];
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_sections", scopeKeys: [], sectionKeys: keys,
+    fillMissingRequested: true, preserveExplicit: true, fillMissingKeys: keys,
+    regenerateKeys: [], referenceActions: [],
+  });
+  scriptOutputs([
+    { table_instruction: draft.contents.table_instruction.map(row => ({ ...row, task: "New lab task" })) },
+    { notes: "<p>Added consultation note.</p>" },
+  ], { asObject: true, scope: false,
+    strategy: { coverage: "selection", targets: [{ phrase: "empty cells", keys }], action: "edit",
+      referenceActions: [], fillMissingRequested: true, preserveExplicit: true,
+      existingContentPolicy: "preserve_existing", confidence: 0.99 } });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: keys,
+      instruction: "Fill every empty cell in the learning plan, outcomes and notes. Keep existing content.",
+    }));
+    const sectionCalls = provider.calls.filter(call => call.schemaOptions?.mode === "segment");
+    assert.equal(sectionCalls.length, keys.length, "one generation call per section");
+    assert.ok(sectionCalls.every(call => Array.isArray(call.schemaOptions.includeKeys) && call.schemaOptions.includeKeys.length === 1),
+      "each pass is restricted to its own section");
+    assert.deepEqual(sectionCalls.map(call => call.schemaOptions.includeKeys[0]), keys, "input order preserved");
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection).sort(), [...keys].sort(), "proposal group set unchanged");
+    // Week-1 topic is rewritten by the standing §121 rule; every other
+    // populated cell must survive verbatim (additivity).
+    assert.deepEqual(result.suggestion.table_instruction.slice(1).map(row => row.topic),
+      draft.contents.table_instruction.slice(1).map(row => row.topic), "additivity: populated cells preserved");
+    assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");
+  } finally {
+    db.restore();
+    resetClarificationFlags();
+    if (previousSplit === undefined) delete process.env.AI_SECTION_SPLIT;
+    else process.env.AI_SECTION_SPLIT = previousSplit;
+  }
+});
