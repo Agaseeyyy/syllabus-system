@@ -25,4 +25,4 @@ Three scenarios in `ai-update-endpoints-and-versioning.test.js` that asserted th
 
 ## Deploy / rollback
 
-FF push to feature and `Agaseeyyy/main` (never force), regular merge into parent `main`, restart `:5000` from parent `backend/`, healthz 200, keep `CITATION_ASSUME_CONTEXT=true`. Rollback: `git revert 9a8ea1d8`. First free section after §120 is **§121**.
+FF push feature `c9be6930..54e2b9fb`, FF push `Agaseeyyy/main 6c7d6499..04c31dcb` after regular merge into parent `main` (no force; user work preserved). Production `:5000` restarted from parent `backend/` as PID `319686`, fd 1/2 → `/tmp/opencode/backend-main.log`, healthz 200; `CITATION_ASSUME_CONTEXT=true` confirmed in `backend/.env` and in the live process environ. Deployed-code smoke apply → 200. Rollback: `git revert 9a8ea1d8`. First free section after §120 is **§121**.

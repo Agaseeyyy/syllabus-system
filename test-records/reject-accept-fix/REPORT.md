@@ -67,9 +67,14 @@ proposal carries 8 assumed:true entries with assumeContext.enabled=true → casc
 
 **(c) Regression — fresh `ra_reject_accept_4` / `prop_9f9302517d148930954ad7aa`** (`RA4-REG2-apply-response.json`): with only the drifted Week-1 topic declined, HTTP 200, `droppedCitations: 1`, **10 of 12** cited rows installed with `_referenceMapping` (row 1 verbatim keeps its Node.js topic and citation). Plain all-accept on `ra_reject_accept_0` (`prop_4523c599ae78c04e785f678d`) was HTTP 200 pre-fix and the no-decision path is byte-unchanged. (Plain all-accept on the rewritten-topic clones still 409s on Week 1 because standards managed values rewrite that proposed topic — pre-existing, unrelated to this fix; recorded in `RA4-REG-apply-response.json`.)
 
-## Deploy
+## Deploy (converged)
 
-Pending convergence: code commit `9a8ea1d8` → docs commit → `git fetch Agaseeyyy` → clean FF push to `Agaseeyyy/fix/concept-match-judge-tier` and `Agaseeyyy/main` (never force) → regular merge into local parent `main` preserving user work → restart production `:5000` from parent `backend/`, verify healthz 200 and `CITATION_ASSUME_CONTEXT=true` in the new process. Fill exact refs/PID below at deploy time.
+- `git fetch Agaseeyyy` confirmed `Agaseeyyy/fix/concept-match-judge-tier = c9be6930` and `Agaseeyyy/main = 6c7d6499`.
+- Clean FF pushes (never force): feature `c9be6930..54e2b9fb`; `Agaseeyyy/main 6c7d6499..04c31dcb` after a regular `--no-ff` merge into the parent checkout's `main`. User work in both worktrees (`frontend/next.config.ts`, scripts, logs, untracked artifacts) was left untouched. Remote refs after push: feature `54e2b9fb56…`, main `04c31dcb61…`.
+- Production `:5000` restarted from `/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend`: old PID `283811` killed; new PID **`319686`**; `/proc/<pid>/cwd` = parent `backend`, fd 1/2 → `/tmp/opencode/backend-main.log`; `/api/v1/book-lookup/healthz` → 200.
+- Flag still ON: parent `backend/.env:108 CITATION_ASSUME_CONTEXT=true` and `/proc/319686/environ` reports `CITATION_ASSUME_CONTEXT=true` (passed explicitly on restart so the running process is verifiable; dotenv also loads it from `.env`).
+- Candidate `:5001` stopped after live verification.
+- Deployed-code smoke on production `:5000`: fresh-ish clone `ra_reject_accept_1` / `prop_fca70f20276290bd83d1e6dc`, one topic declined → HTTP **200**, `AI update applied successfully`, 10/12 cited rows installed with mappings (`RA1-DEPLOY-apply-response.json`). No migration, `ai_config` or user-draft write.
 
 ## Rollback
 
