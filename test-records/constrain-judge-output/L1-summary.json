@@ -1,0 +1,459 @@
+{
+  "label": "L1",
+  "base": "http://127.0.0.1:5000",
+  "clone": "constrain136_L1_fullauto",
+  "instruction": "Add reference citations for every week in the learning plan. Use only instructor-selected catalog books and refuse weeks without supporting evidence.",
+  "mode": "full",
+  "auto": true,
+  "includeKeys": null,
+  "jobId": "41641edb24130f6a70b94ae0",
+  "proposalId": "prop_c7f0598807ca31f3914d31f4",
+  "status": "done",
+  "reasonCode": null,
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T12:25:10.012Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "changeCount": 12,
+      "mappingCount": 10,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "week1Orientation",
+        "assumeContext",
+        "searchStats"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "Digital Accessibility, Ethics and E-Portfolio Construction WCAG web accessibility practices E-portfolio construction and professional reflection",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "E-Portfolio Construction and Professional Reflection Accessible portfolio pages Self-directed learning and development planning",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Integration of Course Lessons Web standards and accessibility Database-backed portfolio implementation",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview and requirements Grading system and classroom policies Course Overv",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 282,
+      "refs": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670."
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 576,
+      "refs": "Deinum, Martin. 2021. Pro spring MVC with WebFlux. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29293.\n\nIndo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.528"
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 511,
+      "refs": "Alickovic, Alan. 2022. React application architecture for production. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31973.\n\nIntechOpen eBooks. 2021. Middleware Architecture. IntechOpen eBooks. https://doi.org/10.5772/intechopen.92536.\n\nRiver Publishers eBooks. 2022. Adaptive Middleware for the Internet of Things. River Publishers eBooks. https://api.taylorf"
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 170,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 687,
+      "refs": "Synthesis lectures on computer science. 2023. Introduction to the Development of Web Applications Using ASP .Net (Core) MVC. Synthesis lectures on computer science. https://link.springer.com/content/pdf/bfm:978-3-031-30626-6/1?pdf=chapter%20toc.\n\nIndo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai "
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "Digital Accessibility, Ethics and E-Portfolio Construction WCAG web accessibility practices E-portfolio construction and professional reflection",
+      "care": false,
+      "refsLen": 168,
+      "refs": "Horton, Sarah. 2024. What every engineer should know about digital accessibility. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33077."
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 132,
+      "refs": "Duckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320."
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "E-Portfolio Construction and Professional Reflection Accessible portfolio pages Self-directed learning and development planning",
+      "care": false,
+      "refsLen": 665,
+      "refs": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670.\n\n(no author). 2021. Building a Professional Portfolio. https://uark.pressbooks.pub/eportolio/open/download?type=pdf.\n"
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Integration of Course Lessons Web standards and accessibility Database-backed portfolio implementation",
+      "care": false,
+      "refsLen": 420,
+      "refs": "Mr. E. Janakiraman Dr. S. ArunKumar Dr. M. Vargheese Mrs.P.Baby Shamini. 2026. FULL STACK WEB DEVELOPMENT. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.18401367.\n\nRavi Tomar, Sarishma Dangi. 2021. JavaScript. Chapman & Hall/CRC eBooks. https://doi.org/10.1201/9781003122364.\n\n(no author). 2026. Software for computer networks and web servers. https://doi.o"
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "unavailable",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "search_truncated"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "6.2 Understanding NPM & Packages"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro spring MVC with WebFlux",
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The rapid evolution of digital technologies has transformed web development into a dynamic, essential field that bridges user experience, backend logic, cloud infrastructure, and modern application deployment. This multi-author book, “Full-Stack Web Developmen"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Explore the designs of the Spring MVC and WebFlux frameworks, and apply similar designs and techniques to your own code. Along with detailed analysis of the code and functionality, this book includes numerous tips and tricks to help you get the most out of Spr"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production",
+        "Middleware Architecture",
+        "Adaptive Middleware for the Internet of Things"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Middleware Architecture"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Adaptive Middleware for the Internet of Things"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "\" A hands-on guide to help you develop skills and confidence in building and structuring React applications in a well-organized way using the best tools in the React ecosystem Key Features Discover solutions to complex problems faced while creating production-"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Learn enough HTML, CSS and layout to be dangerous"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Learn enough HTML, CSS and layout to be dangerous an introduction to modern website creation and templating systems"
+        }
+      ]
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Introduction to the Development of Web Applications Using ASP .Net (Core) MVC",
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The rapid evolution of digital technologies has transformed web development into a dynamic, essential field that bridges user experience, backend logic, cloud infrastructure, and modern application deployment. This multi-author book, “Full-Stack Web Developmen"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Introduction to the Development of Web Applications Using ASP .Net (Core) MVC"
+        }
+      ]
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "What every engineer should know about digital accessibility"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "What every engineer should know about digital accessibility"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "PHP & MySQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Co"
+        }
+      ]
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Building a Professional Portfolio",
+        "Portfolio Design Guide"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Building a Professional Portfolio"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The rapid evolution of digital technologies has transformed web development into a dynamic, essential field that bridges user experience, backend logic, cloud infrastructure, and modern application deployment. This multi-author book, “Full-Stack Web Developmen"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Portfolio Design Guide"
+        }
+      ]
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "FULL STACK WEB DEVELOPMENT",
+        "JavaScript",
+        "Software for computer networks and web servers"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "The web has evolved from static pages into dynamic, intelligent platforms that power communication, commerce, education, and innovation across the globe. Behind every modern website or application lies a seamless integration of design, logic, data, and deploym"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The textbook offers a system of training tasks that allow you to familiarize yourself with web programming languages and systems: HTML, JavaScript, PHP. Each point of the manual is a practical work that allows you to implement a separate fragment of the projec"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other "
+        }
+      ]
+    }
+  ],
+  "citationEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Evidence oracle (§117): 7 week(s), 0 fetch(es), 0 cache hit(s), 0 line(s) in 412ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "evidence_oracle_diagnostics",
+      "message": "{\"enabled\":true,\"weeksAttempted\":7,\"fetches\":0,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":412,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[]},{\"weekRef\":\"Week 4\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\""
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 18 retained and 17 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 7 still-empty week(s), 16 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 12685ms wall time; assessment model calls: 30453ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 17 summing 43562ms path time (title 15357ms, vector 30822ms, descrip"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 10 campus, 7 backup; 51 evidence pair(s). Assessment calls: 7/32; elapsed 46s/240s."
+    }
+  ]
+}
