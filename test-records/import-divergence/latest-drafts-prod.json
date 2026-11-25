@@ -1,0 +1,35 @@
+[
+  {
+    "label": "prod-P1-IT317",
+    "courseId": "cmuvbbe58000tpy8knoyu9a2a",
+    "curriculumId": "cmtiyqvaz0000048k3xpre8xh",
+    "latestSyllabusId": null,
+    "latestCreatedAt": null,
+    "status": null,
+    "cqiLen": 0,
+    "camLen": 0,
+    "cqiHead": ""
+  },
+  {
+    "label": "prod-P2-IT213",
+    "courseId": "cmuoxfgy10005xb8kbp0i164p",
+    "curriculumId": "cmtiyqvaz0000048k3xpre8xh",
+    "latestSyllabusId": "cmwpqz4vo0007ln8knh3imanz",
+    "latestCreatedAt": "2026-11-21T01:46:48.564Z",
+    "status": "APPROVED",
+    "cqiLen": 8623,
+    "camLen": 1094,
+    "cqiHead": " MIDTERM PROJECT RUBRIC Criteria Rating 20 15 10 5 Program Structure and Syntax The core modules compile and run with co"
+  },
+  {
+    "label": "prod-P3-IT3110",
+    "courseId": "cmuvbj77d000xpy8k2x1q04ph",
+    "curriculumId": "cmtiyqvaz0000048k3xpre8xh",
+    "latestSyllabusId": null,
+    "latestCreatedAt": null,
+    "status": null,
+    "cqiLen": 0,
+    "camLen": 0,
+    "cqiHead": ""
+  }
+]

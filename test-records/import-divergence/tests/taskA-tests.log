@@ -1,0 +1,375 @@
+TAP version 13
+# Subtest: replaceable regions derive their section from arbitrary template labels
+ok 1 - replaceable regions derive their section from arbitrary template labels
+  ---
+  duration_ms: 15.929682
+  type: 'test'
+  ...
+# Subtest: source list metadata becomes editable list nodes with no literal marker
+not ok 2 - source list metadata becomes editable list nodes with no literal marker
+  ---
+  duration_ms: 41.829186
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-formatting.test.js:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /<ol start="7" data-list-style="decimal"><li><p><strong>Original item<\/strong><\/p><\/li><\/ol>/. Input:
+    
+    '<ol start="7" data-list-style="decimal"><li><p style="margin-top:0pt;margin-bottom:0pt"><strong>Original item</strong></p></li></ol>'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '<ol start="7" data-list-style="decimal"><li><p style="margin-top:0pt;margin-bottom:0pt"><strong>Original item</strong></p></li></ol>'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-formatting.test.js:19:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: consecutive source list items combine and explicit numbering restarts remain
+ok 3 - consecutive source list items combine and explicit numbering restarts remain
+  ---
+  duration_ms: 85.452257
+  type: 'test'
+  ...
+# Subtest: HTML separator whitespace does not become a blank document paragraph
+ok 4 - HTML separator whitespace does not become a blank document paragraph
+  ---
+  duration_ms: 45.441929
+  type: 'test'
+  ...
+# Subtest: paragraph formatting and inline typography survive HTML parsing
+ok 5 - paragraph formatting and inline typography survive HTML parsing
+  ---
+  duration_ms: 15.379725
+  type: 'test'
+  ...
+# Subtest: source cell paragraphs retain separate alignment and spacing
+ok 6 - source cell paragraphs retain separate alignment and spacing
+  ---
+  duration_ms: 22.380755
+  type: 'test'
+  ...
+# Subtest: imported typography inherits editor defaults while spacing and bullet glyphs survive
+ok 7 - imported typography inherits editor defaults while spacing and bullet glyphs survive
+  ---
+  duration_ms: 12.621328
+  type: 'test'
+  ...
+# Subtest: loop cell references retain original formatting instead of generated plain text
+ok 8 - loop cell references retain original formatting instead of generated plain text
+  ---
+  duration_ms: 8.868722
+  type: 'test'
+  ...
+# Subtest: numbering indentation is inherited and direct paragraph indentation takes precedence
+ok 9 - numbering indentation is inherited and direct paragraph indentation takes precedence
+  ---
+  duration_ms: 76.015721
+  type: 'test'
+  ...
+# Subtest: separate source lists retain positions, styles and restarts through sanitization and export
+ok 10 - separate source lists retain positions, styles and restarts through sanitization and export
+  ---
+  duration_ms: 207.754732
+  type: 'test'
+  ...
+# Subtest: nested source geometry uses relative HTML offsets and absolute export indentation
+ok 11 - nested source geometry uses relative HTML offsets and absolute export indentation
+  ---
+  duration_ms: 1.842884
+  type: 'test'
+  ...
+# Subtest: lists without source geometry retain existing defaults
+ok 12 - lists without source geometry retain existing defaults
+  ---
+  duration_ms: 1.276551
+  type: 'test'
+  ...
+# Subtest: invalid imported list spacing is discarded
+ok 13 - invalid imported list spacing is discarded
+  ---
+  duration_ms: 23.16964
+  type: 'test'
+  ...
+# Subtest: source outline punctuation survives import sanitization
+ok 14 - source outline punctuation survives import sanitization
+  ---
+  duration_ms: 4.128474
+  type: 'test'
+  ...
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module '../src/modules/templates/docx/paragraph-lists'
+# Require stack:
+# - /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Module.require (node:internal/modules/cjs/loader:1527:12)
+#     at require (node:internal/modules/helpers:147:16)
+#     at Object.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js:8:34)
+#     at Module._compile (node:internal/modules/cjs/loader:1781:14)
+#     at Object..js (node:internal/modules/cjs/loader:1913:10) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js'
+#   ]
+# }
+# Node.js v22.23.1
+# Subtest: tests/imported-lists.test.js
+not ok 3 - tests/imported-lists.test.js
+  ---
+  duration_ms: 5792.488737
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: individual source cells expose rich content without the enclosing table
+ok 16 - individual source cells expose rich content without the enclosing table
+  ---
+  duration_ms: 152.999104
+  type: 'test'
+  ...
+# Subtest: signature references preserve only the selected cell and its original formatting
+ok 17 - signature references preserve only the selected cell and its original formatting
+  ---
+  duration_ms: 263.940675
+  type: 'test'
+  ...
+# Subtest: prepared import references retain every signer across table and paragraph anchors
+ok 18 - prepared import references retain every signer across table and paragraph anchors
+  ---
+  duration_ms: 32.158112
+  type: 'test'
+  ...
+# Subtest: paragraph-only prepared import combines every exact signer block
+ok 19 - paragraph-only prepared import combines every exact signer block
+  ---
+  duration_ms: 13.852121
+  type: 'test'
+  ...
+# Subtest: an enclosing table reference cannot replace a cell variable's extracted fallback
+ok 20 - an enclosing table reference cannot replace a cell variable's extracted fallback
+  ---
+  duration_ms: 18.177023
+  type: 'test'
+  ...
+# Subtest: whole-table fallback values fail instead of corrupting an individual template field
+ok 21 - whole-table fallback values fail instead of corrupting an individual template field
+  ---
+  duration_ms: 11.036009
+  type: 'test'
+  ...
+# Subtest: rubric regions retain titles and merged tables but exclude outer section headings
+ok 22 - rubric regions retain titles and merged tables but exclude outer section headings
+  ---
+  duration_ms: 40.998697
+  type: 'test'
+  ...
+# Subtest: section headings are removed from generated HTML fallbacks without removing CQI items
+ok 23 - section headings are removed from generated HTML fallbacks without removing CQI items
+  ---
+  duration_ms: 11.970206
+  type: 'test'
+  ...
+# Subtest: deterministic mapper 502s expose their actionable message to the API response
+ok 24 - deterministic mapper 502s expose their actionable message to the API response
+  ---
+  duration_ms: 46.624102
+  type: 'test'
+  ...
+# Subtest: an unplaced course is not filed into an arbitrary curriculum
+ok 25 - an unplaced course is not filed into an arbitrary curriculum
+  ---
+  duration_ms: 5465.103219
+  type: 'test'
+  ...
+# Subtest: a course already seated somewhere still resolves its own curriculum
+ok 26 - a course already seated somewhere still resolves its own curriculum
+  ---
+  duration_ms: 185.705987
+  type: 'test'
+  ...
+# Subtest: inline scalar sourceBlocks reference fills the same value as _sourceBlocks
+ok 27 - inline scalar sourceBlocks reference fills the same value as _sourceBlocks
+  ---
+  duration_ms: 220.260332
+  type: 'test'
+  ...
+# Subtest: inline scalar sourceCell reference resolves to the individual cell
+ok 28 - inline scalar sourceCell reference resolves to the individual cell
+  ---
+  duration_ms: 32.240454
+  type: 'test'
+  ...
+# Subtest: parity: identical scalars across prod/local template shapes with inline references
+ok 29 - parity: identical scalars across prod/local template shapes with inline references
+  ---
+  duration_ms: 69.177201
+  type: 'test'
+  ...
+# [import] Catalog selection matching failed: Invalid imported outcome row association.
+# [import] Catalog selection matching failed: Invalid imported outcome row association.
+# [import] mapping attempt 1 omitted program_outcomes; retrying with feedback
+# [import] mapping attempt 1 omitted overview; retrying with feedback
+# [import] Catalog selection matching failed: Unknown or unsupported program outcome ID.
+# [import] Catalog selection matching failed: Unknown or invalid catalog selection.
+# [import] Catalog selection matching failed: Unknown or invalid catalog selection.
+# Subtest: imported PO row associations preserve authored cells when catalog selection order changes
+ok 30 - imported PO row associations preserve authored cells when catalog selection order changes
+  ---
+  duration_ms: 104.92462
+  type: 'test'
+  ...
+# Subtest: stacked PO evidence matches individual outcomes and preserves neighboring authored cells
+ok 31 - stacked PO evidence matches individual outcomes and preserves neighboring authored cells
+  ---
+  duration_ms: 55.165432
+  type: 'test'
+  ...
+# Subtest: outcome evidence preserves wrapped descriptions and separates unnumbered records
+ok 32 - outcome evidence preserves wrapped descriptions and separates unnumbered records
+  ---
+  duration_ms: 9.614095
+  type: 'test'
+  ...
+# Subtest: individual fields clean split-run delimiters and boundary padding but retain internal blank lines
+ok 33 - individual fields clean split-run delimiters and boundary padding but retain internal blank lines
+  ---
+  duration_ms: 17.276314
+  type: 'test'
+  ...
+# Subtest: one destination cell combines names and designations across source cells and paragraphs
+ok 34 - one destination cell combines names and designations across source cells and paragraphs
+  ---
+  duration_ms: 16.132548
+  type: 'test'
+  ...
+# Subtest: combined source-cell records can populate separate destination rows without losing marks
+ok 35 - combined source-cell records can populate separate destination rows without losing marks
+  ---
+  duration_ms: 23.02282
+  type: 'test'
+  ...
+# Subtest: retries a mapping that returns an empty PO loop when the source has PO labels
+ok 36 - retries a mapping that returns an empty PO loop when the source has PO labels
+  ---
+  duration_ms: 6.464332
+  type: 'test'
+  ...
+# Subtest: retries a mapping that omits a labeled course description
+ok 37 - retries a mapping that omits a labeled course description
+  ---
+  duration_ms: 4.545284
+  type: 'test'
+  ...
+# Subtest: locked course fields remain importable and semantic outcome rows survive without PO prefixes
+ok 38 - locked course fields remain importable and semantic outcome rows survive without PO prefixes
+  ---
+  duration_ms: 8.90752
+  type: 'test'
+  ...
+# Subtest: source cell references preserve formatting for course fields despite their UI lock
+ok 39 - source cell references preserve formatting for course fields despite their UI lock
+  ---
+  duration_ms: 8.702195
+  type: 'test'
+  ...
+# Subtest: section recovery cannot import over locked template regions
+ok 40 - section recovery cannot import over locked template regions
+  ---
+  duration_ms: 5.014764
+  type: 'test'
+  ...
+# Subtest: stored template locks override incoming values while editable and managed fields retain their values
+ok 41 - stored template locks override incoming values while editable and managed fields retain their values
+  ---
+  duration_ms: 1.002322
+  type: 'test'
+  ...
+# Subtest: locked template tables retain saved rows while partial locks preserve editable imported cells
+ok 42 - locked template tables retain saved rows while partial locks preserve editable imported cells
+  ---
+  duration_ms: 1.42822
+  type: 'test'
+  ...
+# Subtest: creation emphasizes only the cover title, independent of variable names
+not ok 43 - creation emphasizes only the cover title, independent of variable names
+  ---
+  duration_ms: 4.852242
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/syllabus-import-semantic-fields.test.js:315:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '<p><strong>RESEARCH &amp; COMPUTING</strong></p>'
+    - '<p><strong>Research &amp; Computing</strong></p>'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '<p><strong>Research &amp; Computing</strong></p>'
+  actual: '<p><strong>RESEARCH &amp; COMPUTING</strong></p>'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/syllabus-import-semantic-fields.test.js:317:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: standards restore catalog metadata and preserve only authored course descriptions across refreshes
+ok 44 - standards restore catalog metadata and preserve only authored course descriptions across refreshes
+  ---
+  duration_ms: 10.84291
+  type: 'test'
+  ...
+# Subtest: database values replace incorrect imported academic metadata while description prefers the upload
+ok 45 - database values replace incorrect imported academic metadata while description prefers the upload
+  ---
+  duration_ms: 1.198246
+  type: 'test'
+  ...
+# Subtest: imported instructor email takes priority and empty email falls back to assigned instructors
+ok 46 - imported instructor email takes priority and empty email falls back to assigned instructors
+  ---
+  duration_ms: 0.76711
+  type: 'test'
+  ...
+# Subtest: prerequisite formatting preserves missing sides and uses uppercase NONE
+ok 47 - prerequisite formatting preserves missing sides and uses uppercase NONE
+  ---
+  duration_ms: 2.710733
+  type: 'test'
+  ...
+# Subtest: catalog matching uses stable IDs and rejects unknown or archived options
+ok 48 - catalog matching uses stable IDs and rejects unknown or archived options
+  ---
+  duration_ms: 81.080476
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 45
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7831.21685

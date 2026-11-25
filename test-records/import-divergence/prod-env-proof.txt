@@ -1,0 +1,32 @@
+Prod temporary-instrumentation proof (no secret values recorded)
+================================================================
+
+App: /home/ubuntu/projects/syllabus-system, backend/.env + backend/src/modules/syllabus/import/mapper.js
+PM2: syllabus-system (pnpm start), CLI /home/ubuntu/.local/share/pnpm/bin/pm2
+Node PATH on host: /home/ubuntu/.nvm/versions/node/v22.23.4/bin
+
+BEFORE any change (sha256, both files copied byte-for-byte to a local backup):
+  backend/.env                                   5f553486a11f012d8009aad2c3a222e298f873b17c754b089ffa8372bd4a0739
+  backend/src/modules/syllabus/import/mapper.js   6d78baeb6c627463a0e72d8d5ba6e62f4c844ba327a659439665ea7503c46289
+
+TEMPORARY CHANGE (diagnosis only):
+  - mapper.js replaced with the local trace-enabled build of commit 97d88eb9 (identical code in both environments).
+  - exactly one line appended to backend/.env:
+      IMPORT_TRACE_DIR=/tmp/opencode/import-traces/prod
+  - pm2 restart syllabus-system; public healthz 200 before and during.
+  - traces collected from /tmp/opencode/import-traces/prod (6 files, 3 imports x 2 mapping passes each).
+
+RESTORATION (byte-for-byte from the saved copies):
+  backend/.env                                   5f553486a11f012d8009aad2c3a222e298f873b17c754b089ffa8372bd4a0739
+  backend/src/modules/syllabus/import/mapper.js   6d78baeb6c627463a0e72d8d5ba6e62f4c844ba327a659439665ea7503c46289
+  git status --porcelain in prod repo: empty; HEAD was 97d88eb9 at restore time.
+  pm2 restart syllabus-system; healthz 200.
+
+Prod .env values were NEVER printed or written to an artifact. Only key NAMES were read:
+  DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, AUTH_COOKIE_SECURE, GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET, FRONTEND_URL, HOST, PORT, ENABLE_BOOK_SYNC, OPENALEX_API_KEY,
+  OFFICIAL_LIBRARY_URL, LLM_PROVIDER, LLM_MODEL, LLM_API_KEY, CUSTOM_BASE_URL,
+  DEEPSEEK_SEARCH_API_KEY, CITATION_ASSUME_CONTEXT, X2T_PATH, DOCBUILDER_PATH, DOCBUILDER_LIB_DIR.
+The only LLM_* values quoted anywhere in this record are non-secret provider/model/baseUrl host:
+  LLM_MODEL=deepseek-flash, LLM_PROVIDER=deepseek, CUSTOM_BASE_URL=https://api.deepseek.com
+(from snapshot-prod.json env block, derived from process.env, not from .env printing).
