@@ -20,7 +20,7 @@
 
 ## Deploy / rollback
 
-Feature + `Agaseeyyy/main` + parent `main` + prod all at `032bc7f5` (FF only). Local backend standalone PID **700348**, cwd parent `backend/`, fds → `/tmp/opencode/backend-main.log`, healthz 200. Prod healthz 200, clean tree. Flags unchanged: local `.env` has both owner-enabled flags `true`; prod has `CITATION_ASSUME_CONTEXT=true`, oracle absent (as before).
+Code deploy: feature + `Agaseeyyy/main` + parent `main` + prod all at `032bc7f5` (FF only). After the docs-only commit all four converged to `b8d7eb8d` (FF only). Local backend standalone PID **700348**, cwd parent `backend/`, fds → `/tmp/opencode/backend-main.log`, healthz 200. Prod healthz 200, clean tree. Flags unchanged: local `.env` has both owner-enabled flags `true`; prod has `CITATION_ASSUME_CONTEXT=true`, oracle absent (as before).
 
 Rollback: `git revert 032bc7f5` — note it also removes the honest-label improvement.
 

@@ -87,11 +87,11 @@ Both `citation_plan` events report `9 complete, 0 partial, 0 without support, 1 
 | Check | Result |
 |---|---|
 | FF pushes | `3cbebd63..032bc7f5` to `Agaseeyyy/fix/concept-match-judge-tier` and `Agaseeyyy/main`; no force |
-| Refs after `git fetch` | feature = remote main = parent `main` = `032bc7f5082ebc8c0d93918c6a98ff4c106a52a0` |
+| Refs after `git fetch` | at code deploy: feature = remote main = parent `main` = `032bc7f5082ebc8c0d93918c6a98ff4c106a52a0`; after the docs-only commit all four converged to `b8d7eb8dd01b8e332f89438ba4cc9f5e638891c4` |
 | Parent checkout | FF-merged; pre-existing user modifications/untracked files untouched |
 | Local backend | restarted from parent `backend/` as standalone PID **700348** (old `--watch` supervisor stopped); `/proc/700348/fd/{1,2}` → `/tmp/opencode/backend-main.log`; `GET /api/v1/book-lookup/healthz` → **200** |
 | Local flags | `backend/.env`: `CITATION_ASSUME_CONTEXT=true`, `EVIDENCE_ORACLE_ENABLED=true` — unchanged |
-| Prod | `git log -1` on `my oracle vps:/home/ubuntu/projects/syllabus-system` = `032bc7f5`, subject matches code commit, `DIRTY=0`; public `https://cspc-sam.agatech.dev/api/v1/book-lookup/healthz` → **200** |
+| Prod | `git log -1` on `my oracle vps:/home/ubuntu/projects/syllabus-system` = `032bc7f5` at code deploy (subject matched code commit); after the docs push auto-deploy converged to `b8d7eb8d`, `DIRTY=0` both times; public `https://cspc-sam.agatech.dev/api/v1/book-lookup/healthz` → **200** |
 | Prod flags | `CITATION_ASSUME_CONTEXT=true` in prod `backend/.env`; `EVIDENCE_ORACLE_ENABLED` absent from prod `.env` and pm2 env — unchanged from pre-deploy state (owner-enabled flag untouched locally; prod oracle remains off) |
 
 ## 8. Rollback
