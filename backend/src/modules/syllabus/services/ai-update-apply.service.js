@@ -438,9 +438,16 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   // atomically. Surface the withdrawals through the existing diffSummary so a
   // partial apply reports what was withheld without changing the response shape.
   const droppedCitations = [];
+  // §121 — the accepted groups carry the proposal's own shipped rows. Pass
+  // them so apply can tell an internally-stale binding (the proposal's row
+  // topic disagrees with its mapping) from a user-edited third text. Only the
+  // former joins the decline cascade; the latter still conflicts 409 below.
+  const proposalRows = Object.fromEntries(pendingGroups
+    .filter(group => Array.isArray(group.changes))
+    .map(group => [group.targetSection, group.changes]));
   const citationMappings = materializeReferenceMappings(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents,
     { title: syllabus.courses?.title ?? null, code: syllabus.courses?.courseCode ?? null, description: contextDescription ?? null },
-    { dropped: droppedCitations });
+    { dropped: droppedCitations, proposalRows });
   if (droppedCitations.length) aggregatedDiff.droppedCitations = droppedCitations;
   await aiModule.validateCitationCatalog(citationMappings, tx);
   await aiModule.validateBibliographyPolicy(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents, tx);

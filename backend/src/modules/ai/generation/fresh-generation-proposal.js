@@ -193,15 +193,18 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Week-1 orientation is enforced at the single choke point shared by the
-  // chunked/full, single-section and multi-section paths, after generation and
-  // citation assignment but before the proposal is persisted. Only Week-1
-  // learning-plan rows (and the two-column outline projection) may change.
-  const week1 = enforceWeek1Orientation({ suggestion, structure, courseDescription, instruction });
-  suggestion = week1.suggestion;
-  const week1Report = week1.report;
+  // chunked/full, single-section and multi-section paths, before the proposal
+  // is persisted. §121 — callers that plan citations run this BEFORE the
+  // planner (so mappings bind the text the shipped rows carry) and pass the
+  // result here; a caller that has not done so still gets the historic
+  // behavior. Only Week-1 learning-plan rows (and the two-column outline
+  // projection) may change.
+  const week1Result = week1 ?? enforceWeek1Orientation({ suggestion, structure, courseDescription, instruction });
+  suggestion = week1Result.suggestion;
+  const week1Report = week1Result.report;
   if (week1Report.repaired.length || week1Report.issues.length) {
     console.warn(`[ai/generation] Week-1 orientation guard: ${JSON.stringify(week1Report)}`);
   }

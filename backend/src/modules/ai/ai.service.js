@@ -33,6 +33,7 @@ const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator
 const { applyGroupToContents } = require("./generation/delta-merger");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
+const { enforceWeek1Orientation } = require("./generation/week1-orientation-guard");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
@@ -1629,6 +1630,10 @@ async function runSyllabusSuggestion(params) {
       currentContents: generationContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
+      // §121 — the chunked engine must finalize the Week-1/standards topic
+      // rewrite before it plans citations, so mappings bind the rows the
+      // proposal will actually ship.
+      enforceWeek1BeforePlanning: true,
       citationRequest,
       isRevision: !!revisionBaseContents,
       semesterContext,
@@ -1790,6 +1795,15 @@ async function runSyllabusSuggestion(params) {
   result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
   result = Object.fromEntries(Object.entries(result).filter(([key]) => authorizedOutputKeys.has(key)));
   result = ensureTableSeparationInContents(result, structure);
+  // §121 — decide the authoritative final row topics BEFORE citation
+  // planning. Fill-missing kept topics were already restored by
+  // mergeMissingGeneratedContent above; the Week-1/standards rewrite used to
+  // run only inside the proposal builder, after the planner had judged the
+  // pre-rewrite topic, leaving mappings bound to text the shipped rows never
+  // carried. Re-running it here makes the planner's requirements describe the
+  // rows the proposal actually writes.
+  const week1 = enforceWeek1Orientation({ suggestion: result, structure, courseDescription: effectiveCourseDescription, instruction });
+  result = week1.suggestion;
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.
   const jointSchedule = ["learning_plan", "course_outline"].every(role => (structure.loops ?? []).some(loop =>
@@ -1866,7 +1880,7 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };

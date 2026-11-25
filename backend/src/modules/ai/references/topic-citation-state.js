@@ -63,11 +63,21 @@ function materializeCitationState(contents, groups, structure, baselineContents 
       // pair is not a valid joint acceptance: the citation was assessed against
       // the proposed topic, not the one the instructor kept. Drop both the
       // citation and its new bibliography line together (the guard's own
-      // "accept together" contract). A topic edited to any THIRD value is a
-      // genuine divergence and still conflicts below — neither baseline nor
-      // proposed, so no citation could be assessed against it.
+      // "accept together" contract). §121 extends the same atomic withdrawal
+      // to INTERNAL staleness: the row topic the proposal itself ships can
+      // disagree with the mapping it stores (a topic rewritten after planning
+      // — Week-1 orientation / standards-managed values). That is the
+      // proposal's defect, not the instructor's decision, so it is dropped
+      // through this same channel instead of a 409. A topic edited to a THIRD
+      // value (neither baseline nor the proposal's own row) remains a genuine
+      // divergence and still conflicts below.
       const topicHash = topicSnapshotHash(row[topicField]);
-      if (topicHash === topicSnapshotHash(previous?.[topicField]) && topicHash !== planned.topicHash) {
+      const proposalRows = Array.isArray(options.proposalRows?.[entry.name]) ? options.proposalRows[entry.name] : null;
+      const proposalRow = proposalRows
+        ? proposalRows.find(candidate => row._rowId && candidate?._rowId === row._rowId) ?? proposalRows[index]
+        : null;
+      const proposalHash = proposalRow ? topicSnapshotHash(proposalRow[topicField]) : null;
+      if (topicHash !== planned.topicHash && (topicHash === topicSnapshotHash(previous?.[topicField]) || topicHash === proposalHash)) {
         row[referencesField] = previous?.[referencesField] ?? "";
         delete row._referenceMapping;
         for (const citation of planned.renderedCitations ?? []) {

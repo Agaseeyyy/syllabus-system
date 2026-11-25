@@ -34,6 +34,7 @@ const { isAcademicTopic } = require("../references/plan-topics");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { createDocumentContext } = require("./document-context");
 const { buildScheduledBlocks, validateOutlineSchedule, projectScheduledOutline } = require("./scheduled-blocks");
+const { enforceWeek1Orientation } = require("./week1-orientation-guard");
 const { createCatalogEvidenceStore } = require("../references/catalog-evidence-store");
 const { parseDraftAnnotations, resolveDraftAnnotations, indexRetainedSources, CONTENT_PURPOSES } = require("../references/proposed-bindings");
 const { bookMeetsCitationPolicy } = require("../references/citation-policy");
@@ -902,6 +903,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (referencesField) for (const row of mergedResult[key] ?? []) row[referencesField] = "";
     }
     if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked", basePromptArgs.requestedConcepts);
+    // §121 — the Week-1/standards topic rewrite is authoritative final-row
+    // content. Apply it BEFORE scheduled blocks and citation planning so the
+    // planner judges the topic text the proposal will actually ship, instead
+    // of binding citations to a topic the final rows never carry. Gated by the
+    // caller that owns proposal persistence; other direct callers (including
+    // focused engine tests) keep their historic generation-only behavior.
+    if (basePromptArgs.enforceWeek1BeforePlanning) {
+      const week1 = enforceWeek1Orientation({ suggestion: mergedResult, structure,
+        courseDescription: basePromptArgs.courseDescription, instruction: basePromptArgs.instruction, onEvent: emitEvent });
+      mergedResult = week1.suggestion;
+    }
     // Validate the draft's proposals before its blocks become canonical: one
     // unclassified build supplies the content of record the annotations must
     // account for, then the classified rebuild is what the whole rest of the
