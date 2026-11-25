@@ -167,21 +167,21 @@ async function discover({ period, captureDir, replayDir }) {
     const account = await client.getAccountInfo();
     write?.("user-account", account);
     const row = firstObjectPayload(account);
+    const pick = (keys) =>
+      keys.map((key) => row[key]).find((value) => value != null && value !== "");
     result.account = {
       keys: keysOf(account),
       data: Object.fromEntries(
-        [
-          "username",
-          "code",
-          "instructorCode",
-          "name",
-          "fullName",
-          "email",
-          "type",
-          "role",
-        ]
-          .filter((key) => row[key] != null)
-          .map((key) => [key, row[key]]),
+        Object.entries({
+          username: pick(["username", "Username", "Code", "code"]),
+          name: pick(["Name", "name", "fullName", "full_name"]),
+          email: pick(["email", "Email"]),
+          type: pick(["userType", "type", "role"]),
+          accessLevel: pick(["accessLevel"]),
+          departmentCode: pick(["departmentCode", "Dept"]),
+          departmentName: pick(["departmentName"]),
+          periodName: pick(["PeriodName"]),
+        }).filter(([, value]) => value != null),
       ),
     };
   } catch (error) {

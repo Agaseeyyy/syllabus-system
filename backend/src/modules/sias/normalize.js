@@ -127,6 +127,8 @@ function readFacultyRow(row) {
         row.instructorName,
     ),
     email: text(row.email ?? row.emailAddress ?? row.email_address),
+    departmentCode: text(row.departmentCode ?? row.Dept ?? row.department),
+    departmentName: text(row.departmentName),
   };
 }
 

@@ -51,6 +51,8 @@ test("faculty rows accept the common code and name spellings", () => {
       normalizedCode: "AZZLER",
       name: "Azzler, Ana",
       email: "a@x",
+      departmentCode: null,
+      departmentName: null,
     },
   );
   assert.deepEqual(readFacultyRow({ code: "BENITEZ", name: "Ian Benitez" }), {
@@ -58,6 +60,8 @@ test("faculty rows accept the common code and name spellings", () => {
     normalizedCode: "BENITEZ",
     name: "Ian Benitez",
     email: null,
+    departmentCode: null,
+    departmentName: null,
   });
   assert.equal(readFacultyRow({ name: "No code" }), null);
 });

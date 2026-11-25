@@ -49,13 +49,20 @@ function firstObjectPayload(payload) {
 function readAccountCode(payload) {
   const row = firstObjectPayload(payload);
   return text(
-    row?.username ?? row?.code ?? row?.instructorCode ?? row?.employeeId,
+    row?.username ??
+      row?.Username ??
+      row?.Code ??
+      row?.code ??
+      row?.instructorCode ??
+      row?.employeeId,
   );
 }
 
 function readAccountName(payload) {
   const row = firstObjectPayload(payload);
-  return text(row?.name ?? row?.fullName ?? row?.full_name ?? row?.facultyName);
+  return text(
+    row?.Name ?? row?.name ?? row?.fullName ?? row?.full_name ?? row?.facultyName,
+  );
 }
 
 function rowsOf(payload, keys) {
