@@ -156,9 +156,11 @@ async function findCoursesAsLookup({ instructorId, academicYear, semester }) {
         const scope = scopeByCourse.get(row.courseId) ?? {
           curriculumIds: new Set(),
           programIds: new Set(),
+          yearLevels: new Set(),
         };
         if (row.curriculumId) scope.curriculumIds.add(row.curriculumId);
         if (row.programId) scope.programIds.add(row.programId);
+        if (row.yearLevel) scope.yearLevels.add(row.yearLevel);
         scopeByCourse.set(row.courseId, scope);
       }
 
@@ -193,7 +195,14 @@ async function findCoursesAsLookup({ instructorId, academicYear, semester }) {
               ...course,
               curriculum: course.curriculum.filter((placement) => {
                 if (scope.curriculumIds.has(placement.curriculumId)) return true;
-                if (scope.programIds.has(placement.curriculum?.programId)) return true;
+                if (scope.programIds.has(placement.curriculum?.programId)) {
+                  // The same course can sit at two year levels in one
+                  // program. Keep the wizard on the level SIAS reported.
+                  if (scope.yearLevels.size === 0) return true;
+                  return (placement.yearLevel ?? []).some((year) =>
+                    scope.yearLevels.has(year),
+                  );
+                }
                 // A term row with neither mapping still names the course; do
                 // not hide its placements from the wizard.
                 return scope.curriculumIds.size === 0 && scope.programIds.size === 0;
