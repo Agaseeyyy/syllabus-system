@@ -134,16 +134,9 @@ test("rubric regions retain titles and merged tables but exclude outer section h
 
 test("section headings are removed from generated HTML fallbacks without removing CQI items", async () => {
   const variable = { name: "cqi", label: "Continuous Quality Improvement Measures", source: { endBlockId: "p_48", sectionTitle: "X. CONTINUOUS QUALITY IMPROVEMENT MEASURES" } };
-  // The fallback is grounded in the extraction, so the deterministic grounding
-  // gate keeps it and this test still exercises heading removal only.
-  const cqiSections = [
-    { id: "p_x_title", type: "paragraph", fullText: "X. CONTINUOUS QUALITY IMPROVEMENT MEASURES" },
-    { id: "p_x_1", type: "paragraph", fullText: "Students shall revise their work." },
-    { id: "p_x_2", type: "paragraph", fullText: "Review assessment outcomes." },
-  ];
   const result = await mapResponse({
     cqi: "<p><strong>X. CONTINUOUS QUALITY IMPROVEMENT MEASURES</strong></p><p>1. Students shall revise their work.</p><p>2. Review assessment outcomes.</p>",
-  }, [variable], cqiSections);
+  }, [variable]);
   assert.doesNotMatch(result.contents.cqi, /CONTINUOUS QUALITY/);
   assert.match(result.contents.cqi, /1\. Students shall revise their work/);
   assert.match(result.contents.cqi, /2\. Review assessment outcomes/);

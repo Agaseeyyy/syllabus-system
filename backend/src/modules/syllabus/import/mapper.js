@@ -13,31 +13,9 @@ const MAX_IMPORT_MAPPING_ATTEMPTS = 3;
 const MAX_MAPPED_FIELD_CHARS = 500_000;
 const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
-// Template labels such as "IX. COURSE ASSESSMENT MEASURES" and
-// "Continuous Quality Improvement Measures" are destinations, not source
-// content. These two sections are authored in the uploaded document; a string
-// fallback that is not grounded in the extraction must not be invented.
-const GROUNDED_USER_ROLES = new Set(["rubric", "cqi_measures"]);
-const GROUNDED_TOKEN_OVERLAP_MIN = 0.7;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
   TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE } = require("@syllabus-system/shared");
-
-// A template can name these two destinations differently: the confirmed
-// semantic role is canonical, but older/ad-hoc mappings may omit the role and
-// keep only a binding or a storage name (e.g. "course_assessment_measures"
-// with role "generic"). Identify the destination by role OR binding OR a
-// specific name/label so the grounding gate cannot be bypassed by a template
-// shape difference. Patterns are limited to these two authored sections, so
-// generic assessment/grading fields are unaffected. Grounded content is still
-// kept by the reference / token-overlap checks in dropUngroundedUserScalars.
-function isGroundedUserScalar(variable) {
-  const role = variable?.semanticRole ?? variable?.semantic?.role;
-  if (GROUNDED_USER_ROLES.has(role)) return true;
-  if (String(variable?.binding ?? "").toLowerCase() === "cqi_measures") return true;
-  const label = `${variable?.name ?? ""} ${variable?.label ?? ""}`.toLowerCase().replace(/[_-]+/g, " ");
-  return /continuous quality improvement|quality improvement measures|\bcqi\b|course assessment measures|assessment measures|\brubric\b/.test(label);
-}
 
 const ALLOWED_HTML_ELEMENTS = new Set([
   "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "sup", "sub",
@@ -466,32 +444,6 @@ function inlineScalarReferences(parsed, variables) {
   return references;
 }
 
-function sourceTokens(value) {
-  return new Set(String(value ?? "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;/gi, " ")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((token) => token.length >= 3));
-}
-
-function dropUngroundedUserScalars(parsed, variables, sourceText, references) {
-  const source = sourceTokens(sourceText);
-  const unmapped = Array.isArray(parsed?._unmapped) ? parsed._unmapped : [];
-  for (const variable of variables || []) {
-    if (!isGroundedUserScalar(variable) || !variable.name || references.has(variable.name)) continue;
-    const value = parsed?.[variable.name];
-    if (typeof value !== "string" || !value.trim()) continue;
-    const tokens = [...sourceTokens(value)];
-    const overlap = tokens.filter((token) => source.has(token)).length / (tokens.length || 1);
-    if (overlap >= GROUNDED_TOKEN_OVERLAP_MIN) continue;
-    parsed[variable.name] = "";
-    unmapped.push({ heading: variable.label || variable.name,
-      excerpt: value.replace(/<[^>]+>/g, " ").trim().slice(0, 2000) });
-  }
-  parsed._unmapped = unmapped;
-}
-
 function recoverMatchedRegionSections(variables, sourceBlockMap, references) {
   const blocks = [...sourceBlockMap.values()]
     .filter((block) => block.kind !== "cell")
@@ -582,7 +534,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     'Refer to complete source block IDs only when the entire block belongs in that field. For regions, preserve internal titles, semantic lists and tables, but exclude the destination section heading identified by the structure; that heading already exists in the template. When a region sectionTitle matches a source heading and the following source blocks form a list, reference every item block so the server preserves its list and formatting. The server places original rich HTML directly; use the string fallback only when no complete paragraph or cell can be assigned. Map every listed variable, including course metadata and selection fields; the server resolves catalog authority after retaining the imported evidence. Use semantic bindings to identify the role; names and headings can vary.\n' +
     'For loop rows, prefer {"sourceCell":"exact data-import-cell-id"} for every field so the server copies its original rich text and paragraph formatting. Use string fallbacks only when splitting or combining cells is necessary. Exclude column headers. Preserve summary/total rows when destination exampleRows contain an equivalent summary row. Example rows describe the destination shape, never values to copy over the document. Respect maxRows when supplied. In partially locked loops, return locked field references as evidence; the server resolves their managed values. For a loop marked referenceOnly, return source rows for fields bound to program_outcomes, even if the document uses different numbering or no outcome prefixes; otherwise leave it empty.\n' +
     'Adapt row granularity to the destination semantic fields. When a source cell contains several distinct course outcomes or other independent records, create one destination row per record, never one row containing all records. Individual cell paragraphs have their own data-import-block-id; use {"sourceBlocks":["paragraphId", ...]} in a loop field to copy only that record or combine related paragraphs. Keep associated indicators with the corresponding record; leave absent indicators empty instead of inventing them. Preserve source wording and formatting. Do not split ordinary multi-paragraph narrative fields such as a learning-plan topic into separate records.\n' +
-    'Match sections by semantic purpose regardless of Roman numerals, heading names, or template version. For example, a REFERENCES subsection inside COURSE RESOURCES maps to the destination references field even if it is called Suggested Additional References; include every bibliographic entry and its internal category headings. Do not leave a destination field empty or call a whole section unmapped when equivalent content exists under another heading. Use only content actually present in the extracted document: when a listed field has no corresponding source content, return "" / [] for it and name it in "_unmapped" if the omission is notable. Template labels and example rows are destinations, never evidence; never invent rubric criteria, quality-improvement actions, descriptions or any other content the document does not contain. Author signatures must contain both names and their source designations; a names-only result is incomplete. Before returning, check all source tables for compatible destination loops and all bibliographies and signature blocks for omitted content.\n' +
+    'Match sections by semantic purpose regardless of Roman numerals, heading names, or template version. For example, a REFERENCES subsection inside COURSE RESOURCES maps to the destination references field even if it is called Suggested Additional References; include every bibliographic entry and its internal category headings. Do not leave a destination field empty or call a whole section unmapped when equivalent content exists under another heading. Author signatures must contain both names and their source designations; a names-only result is incomplete. Before returning, check all source tables for compatible destination loops and all bibliographies and signature blocks for omitted content.\n' +
     'For "_unmapped", list up to 15 document blocks/headings (e.g. replaced tables, extra sections) whose content did NOT fit any variable or loop field above. If everything mapped onto the structure, use an empty array []. Each item needs a short "heading" and a brief "excerpt" of the skipped content.\n' +
     'Do not add extra keys other than those described. Do not include "_unmapped" keys inside loop rows.\n' +
     "Keep values complete. Preserve table structure, including rowspan and colspan. Source paragraphs and tables appear inside div elements with data-import-block-id attributes; individual source cells have data-import-cell-id attributes. Copy the appropriate IDs into _sourceBlocks exactly. Never reuse a complete source table across individual fields. Return only supported semantic HTML tags when formatting is present; escape literal angle brackets in prose.";
@@ -655,7 +607,6 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
       rawReferences[name] = [...(current == null ? [] : Array.isArray(current) ? current : [current]), ...ids];
     }
     const sourceReferences = normalizeSourceBlockReferences(rawReferences, structure.variables, sourceBlockMap);
-    dropUngroundedUserScalars(parsed, structure.variables, sourceText, sourceReferences);
     const unmapped = normalizeUnmapped(parsed._unmapped);
     recoverMatchedRegionSections(structure.variables || [], sourceBlockMap, sourceReferences);
     const cleanParsed = { ...parsed };
