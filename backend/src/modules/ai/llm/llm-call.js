@@ -28,6 +28,60 @@ const { MAX_BOOK_SEARCHES } = require("../references");
 // finish searching and emit JSON.
 const MAX_TOOL_STEPS = 12;
 
+// §135 — the assessor sends the same Zod schema as a REAL provider constraint
+// (Mistral's OpenAI-compatible `response_format: json_schema`), mirroring the
+// option shape the provider accepted in the controlled matrix. Kept opt-in via
+// schemaOptions so every other generation path is byte-identical.
+const STRUCTURED_OUTPUT_NAME = "assessor_decisions";
+
+/**
+ * Turn a Zod schema into the strict JSON Schema shape §135 proved this provider
+ * accepts. Optional properties become required-and-nullable (Mistral's
+ * makeStrictJsonSchema contract); `$schema` is removed and every object forbids
+ * additional properties. Verbatim copy of the harness helper in
+ * test-records/why-invented-keys/matrix.cjs.
+ * @param {object} zodSchema
+ * @returns {object} strict JSON Schema
+ */
+function strictJsonSchema(zodSchema) {
+  const schema = JSON.parse(JSON.stringify(z.toJSONSchema(zodSchema, { unrepresentable: "any" })));
+  delete schema.$schema;
+  const walk = node => {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "object" && node.properties) {
+      const required = new Set(node.required || []);
+      for (const [key, value] of Object.entries(node.properties)) {
+        walk(value);
+        required.add(key);
+        if (!node.required?.includes(key) && value.type && !Array.isArray(value.type)) value.type = [value.type, "null"];
+      }
+      node.required = [...required];
+      node.additionalProperties = false;
+    }
+    if (node.items) walk(node.items);
+    for (const key of ["anyOf", "oneOf", "allOf"]) if (Array.isArray(node[key])) node[key].forEach(walk);
+    if (node.$defs) Object.values(node.$defs).forEach(walk);
+  };
+  walk(schema);
+  return schema;
+}
+
+/**
+ * Recognize a provider refusal of `response_format: json_schema` so the caller
+ * can fall back to the original unconstrained stream instead of silently
+ * breaking assessment. Never matches a context-limit rejection (which is
+ * permanent and must surface as-is).
+ * @param {unknown} error
+ * @param {unknown} streamError - first error observed on the stream
+ * @returns {boolean}
+ */
+function structuredOutputRejection(error, streamError) {
+  if (contextLimitCause(error) || contextLimitCause(streamError)) return false;
+  const text = [error?.message, error?.cause?.message, streamError?.message]
+    .filter(Boolean).join(" ");
+  return /response_format|json_schema|json schema|guided_json|extra_forbidden|unsupported parameter|unsupported value/i.test(text);
+}
+
 // Output budget multiplier when AI_THINKING is active.
 // Upstream reasoning models bill reasoning tokens against maxOutputTokens.
 // A 4x multiplier preserves output capacity while allowing extended reasoning.
@@ -72,7 +126,7 @@ function streamFailure(thrown, captured) {
  * @param {object} options.zodSchema - zod schema for the output
  * @param {object} [options.responseSchema] - transport schema when the caller validates individual results
  * @param {object} options.structure - template structure
- * @param {object} options.schemaOptions - schema build options
+ * @param {object} options.schemaOptions - schema build options; `structuredOutput` opts into a provider-side json_schema response format
  * @param {object} options.tools - ai-sdk tools (empty = plain call)
  * @param {number} [options.maxTokens=16000]
  * @param {string[]} [options.toolCollector] - collects lookupBook outputs for citation verification
@@ -80,7 +134,10 @@ function streamFailure(thrown, captured) {
  * @param {number} [options.temperature=0.2] - 0 for transcription tasks (references)
  * @returns {Promise<object>} validated suggestion object
  */
-async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, responseSchema = zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector, temperature = 0.2, useThinking = false, signal }) {
+async function generateOnce(options) {
+  const { systemPrompt, syllabusPrompt, zodSchema, responseSchema = zodSchema, structure,
+    schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector,
+    temperature = 0.2, useThinking = false, signal, _structuredOutputFallback = false } = options;
   signal?.throwIfAborted();
   const hasTools = Object.keys(tools ?? {}).length > 0;
   // Reasoning control priority: per-call useThinking flag > AI_THINKING=on > default OFF.
@@ -95,63 +152,84 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   // and Mistral accepts it. The DeepSeek-specific `thinking` body field is
   // rejected by strict OpenAI-compatible upstreams with 422 extra_forbidden,
   // so `reasoning_effort` is the portable no-reasoning signal.
-  const model = getVercelModel(
-    isThinkingEnabled
-      ? reasoningEffort ? { extraBody: { reasoning_effort: reasoningEffort } } : {}
-      : { extraBody: { reasoning_effort: "none" } },
-  );
+  // §135 — `extraBody` is the existing generic body injector, so the provider
+  // constraint rides on it without changing streamText's call shape or losing
+  // streaming/TTFB/stall semantics. Tool calls keep their original behaviour.
+  const useStructuredOutput = Boolean(schemaOptions?.structuredOutput && zodSchema && !hasTools && !_structuredOutputFallback);
+  const extraBody = {
+    ...(isThinkingEnabled
+      ? reasoningEffort ? { reasoning_effort: reasoningEffort } : {}
+      : { reasoning_effort: "none" }),
+    ...(useStructuredOutput
+      ? { response_format: { type: "json_schema", json_schema: { name: STRUCTURED_OUTPUT_NAME, strict: true, schema: strictJsonSchema(zodSchema) } } }
+      : {}),
+  };
+  const model = getVercelModel(Object.keys(extraBody).length ? { extraBody } : {});
   // A stream failure is reported twice: as an error part on the stream, and as
   // the generic "No output generated" rejection of the aggregated promises.
   // Only the first one carries what the provider actually answered, so it is
   // captured here and reattached below instead of being discarded.
   let streamError = null;
-  const result = streamText({
-    abortSignal: signal,
-    onError: ({ error }) => { if (streamError === null) streamError = error; },
-    model: hasTools ? atomicToolStream(model) : model,
-    system: systemPrompt,
-    prompt: schemaOptions?.noCoercion && zodSchema
-      ? `${syllabusPrompt}\nOUTPUT JSON SCHEMA (copy property names exactly; return only JSON):\n${JSON.stringify(z.toJSONSchema(zodSchema, { unrepresentable: "any" }))}`
-      : syllabusPrompt,
-    ...(hasTools
-      ? {
-          tools,
-          stopWhen: stepCountIs(MAX_TOOL_STEPS),
-          prepareStep: async ({ steps }) => {
-            const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []);
-            // The lookup budget is already enforced by the tool itself, which
-            // answers with an explicit stop instruction once it is spent.
-            // Revoking the tool here as well leaves the model ordered by the
-            // prompt to quote lookupBook results while unable to call it, and it
-            // responds by emitting the chat template's tool markup as plain text
-            // — an unreadable reply — or by returning an empty section.
-            if (!tools.searchReferenceWeb && !tools.readReferencePage) return {};
-            // Web discovery needs a search followed by page reads. Keep book
-            // search's original ceiling without revoking unrelated read tools.
-            const available = Object.keys(tools).filter(name => {
-              const count = calls.filter(call => call.toolName === name).length;
-              return name === "lookupBook" || name === "searchReferenceWeb" ? count < MAX_BOOK_SEARCHES
-                : name === "readReferencePage" ? count < 10 : true;
-            });
-            return available.length ? { activeTools: available } : { toolChoice: "none" };
-          },
-        }
-      : {}),
-    // Transcription-accuracy tasks (references chunk copies Citation lines)
-    // run greedy; creative chunks keep the default.
-    temperature,
-    maxOutputTokens: effectiveMaxTokens,
-    // Keep SDK retries off. The ai-sdk retries 2x by default; when our stall
-    // watchdog fails a stream, the SDK silently re-fetches and each re-fetch
-    // can stall again. Measured: one 736s "attempt 0" with a 45s watchdog.
-    // Retry ownership lives in generateChunkWithRetry, which knows about
-    // validation feedback, busy backoff, and parallel-strike.
-    maxRetries: 0,
-  });
+  // §135 — if the provider refuses our schema format, record the exact error
+  // and retry ONCE without the constraint. The existing tolerant decision
+  // normalization downstream then does its job; a refusal is never hidden.
+  const fallbackFromStructuredOutput = (error) => {
+    const detail = [error?.message, error?.cause?.message, streamError?.message]
+      .filter(Boolean).join(" | ")
+      .replace(/\bsk-[\w-]+/gi, "[REDACTED]")
+      .replace(/\bBearer\s+[^\s"']+/gi, "Bearer [REDACTED]")
+      .replace(/\b(?:api[_-]?key|token|password|secret)\s*[:=]\s*[^\s,;"']+/gi, "[REDACTED]")
+      .slice(0, 800);
+    console.warn(`[ai/llm-call] structured output rejected by provider; falling back to plain stream: ${detail}`);
+    return generateOnce({ ...options, schemaOptions: { ...schemaOptions, structuredOutput: false }, _structuredOutputFallback: true });
+  };
   // Await the aggregated stream result — everything below consumes the same
   // shape generateText used to return (text, steps, usage).
   let resultText, resultSteps, usage, finishReason;
   try {
+    const result = streamText({
+      abortSignal: signal,
+      onError: ({ error }) => { if (streamError === null) streamError = error; },
+      model: hasTools ? atomicToolStream(model) : model,
+      system: systemPrompt,
+      prompt: schemaOptions?.noCoercion && zodSchema
+        ? `${syllabusPrompt}\nOUTPUT JSON SCHEMA (copy property names exactly; return only JSON):\n${JSON.stringify(z.toJSONSchema(zodSchema, { unrepresentable: "any" }))}`
+        : syllabusPrompt,
+      ...(hasTools
+        ? {
+            tools,
+            stopWhen: stepCountIs(MAX_TOOL_STEPS),
+            prepareStep: async ({ steps }) => {
+              const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []);
+              // The lookup budget is already enforced by the tool itself, which
+              // answers with an explicit stop instruction once it is spent.
+              // Revoking the tool here as well leaves the model ordered by the
+              // prompt to quote lookupBook results while unable to call it, and it
+              // responds by emitting the chat template's tool markup as plain text
+              // — an unreadable reply — or by returning an empty section.
+              if (!tools.searchReferenceWeb && !tools.readReferencePage) return {};
+              // Web discovery needs a search followed by page reads. Keep book
+              // search's original ceiling without revoking unrelated read tools.
+              const available = Object.keys(tools).filter(name => {
+                const count = calls.filter(call => call.toolName === name).length;
+                return name === "lookupBook" || name === "searchReferenceWeb" ? count < MAX_BOOK_SEARCHES
+                  : name === "readReferencePage" ? count < 10 : true;
+              });
+              return available.length ? { activeTools: available } : { toolChoice: "none" };
+            },
+          }
+        : {}),
+      // Transcription-accuracy tasks (references chunk copies Citation lines)
+      // run greedy; creative chunks keep the default.
+      temperature,
+      maxOutputTokens: effectiveMaxTokens,
+      // Keep SDK retries off. The ai-sdk retries 2x by default; when our stall
+      // watchdog fails a stream, the SDK silently re-fetches and each re-fetch
+      // can stall again. Measured: one 736s "attempt 0" with a 45s watchdog.
+      // Retry ownership lives in generateChunkWithRetry, which knows about
+      // validation feedback, busy backoff, and parallel-strike.
+      maxRetries: 0,
+    });
     [resultText, resultSteps, usage, finishReason] = await Promise.all([
       result.text,
       result.steps,
@@ -159,6 +237,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
       result.finishReason,
     ]);
   } catch (error) {
+    if (useStructuredOutput && structuredOutputRejection(error, streamError)) return fallbackFromStructuredOutput(error);
     throw streamFailure(error, streamError);
   }
   signal?.throwIfAborted();
@@ -292,4 +371,6 @@ async function generateChunkWithRetry(options) {
 module.exports = {
   generateOnce,
   generateChunkWithRetry,
+  strictJsonSchema,
+  structuredOutputRejection,
 };

@@ -575,7 +575,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
       contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
-      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
+      supported: [], sawCandidate: false, sawUnavailable: false, sawInvalidDecision: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
       proposalStages: new Set(), proposedUnjudged: false,
       assessedEvidence: new Set(),
       assessedBooksByStage: new Map(),
@@ -744,7 +744,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     const candidate = verdict === "unavailable"
       ? { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
         componentId: item.component.id, phrase: item.component.phrase, verdict,
-        reason: `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
+        reason: decision.reason === "invalid_decision"
+          ? `judge returned a decision outside the schema; only the schema fields were allowed`
+          : `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
       : { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
         componentId: item.component.id, phrase: item.component.phrase, verdict,
         evidence: { basis: persistedBasis(support.evidenceRecord.basis), text: support.evidenceRecord.text.slice(0, 600),
@@ -948,7 +950,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         }
         return;
       }
-      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, next, decision, "unavailable"); return; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true;
+        recordSuitability(item, next, decision, "unavailable"); return; }
       recordSuitability(item, next, decision, suitabilityOfDecision(decision));
     };
     let queued = pending.filter(item => item.queue.length);
@@ -1157,7 +1161,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
             return;
           }
-          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
+          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+            if (decision.reason === "invalid_decision") item.sawInvalidDecision = true;
+            recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
           recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
         }));
         const failure = results.find(result => result.status === "rejected");
@@ -1644,7 +1650,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         if (phase === "retained") searchStats.retainedComponents++;
         if (phase === "shared") searchStats.sharedComponents++;
       }
-      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true; }
     };
     const firstRound = [];
     let firstRoundError = null;
@@ -1980,7 +1987,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       const decision = await decide(item.component.phrase, evidenceRecord, record, item.requirement, item.topic);
       if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; item.retrievalStatus.truncated = true; }
       if (decision.verdict === "supported") item.supported.push({ webSource, evidenceRecord, decision });
-      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true; }
+      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true; }
     }));
   }
   signal?.throwIfAborted();
@@ -2011,7 +2019,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
           continue;
         }
-        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        const { supported, sawCandidate, sawUnavailable, sawInvalidDecision, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
         retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
         retrievalStatus.truncated ||= componentRetrieval.truncated;
         retrievalStatus.unavailable ||= componentRetrieval.unavailable;
@@ -2062,7 +2070,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         } else {
           // Outcomes stay distinct (plan §E): assessed-and-refused is
           // unsupported; a provider/model failure or an absent candidate pool
-          // is unavailable and proves nothing about the catalog. The gap label
+          // is unavailable and proves nothing about the catalog. §136 keeps a
+          // judge that returned a schema-invalid decision distinct from a real
+          // outage (`judge_decision_invalid` vs `provider_unavailable`). The gap label
           // reads component-local state only — a sibling's failed path or
           // shortlist overflow never relabels this component. Budget
           // exhaustion names whether calls or time ran out; shortlist overflow
@@ -2085,7 +2095,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             componentId: component.id,
             phrase: component.phrase,
             status: unavailable ? "unavailable" : "unsupported",
-            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : truncatedWithoutRescueJudgment ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? (sawInvalidDecision ? "judge_decision_invalid" : "provider_unavailable") : componentRetrieval.unavailable ? "retrieval_unavailable" : truncatedWithoutRescueJudgment ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
           });
         }
       }

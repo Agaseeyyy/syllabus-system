@@ -252,8 +252,9 @@ test("transport retains malformed decisions for strict validation; only over-lon
       ["id", "verdict", "sameInstructionalMeaning", "substantiveCoverage", "coverageRelation", "reason"].sort());
     return parseAndValidate(JSON.stringify({ decisions }), options.responseSchema, undefined, options.schemaOptions);
   }, { termGate: false });
-  assert.deepEqual(results.map(result => result.verdict), ["supported", "unavailable", "supported", "unavailable", "unsupported", "supported"]);
-  assert.equal(results[1].reason, "invalid_decision");
+  assert.deepEqual(results.map(result => result.verdict), ["supported", "supported", "supported", "unavailable", "unsupported", "supported"]);
+  // §136 — an extra key no longer discards a complete decision.
+  assert.equal(results[1].quote, cases[1].evidence);
   assert.equal(results[3].reason, "invalid_decision");
   assert.equal(results[4].reason, "quote_unverified");
 });
@@ -268,7 +269,11 @@ test("malformed duplicates cannot authorize a valid sibling with the same ID", a
   assert.equal(results[1].verdict, "unavailable");
   assert.equal(results[2].verdict, "supported");
   assert.equal(results[3].verdict, "unavailable");
+  // §136 — an extra key no longer invalidates a complete decision; duplicate
+  // IDs are still rejected by the count guard, and a missing field still fails.
   assert.deepEqual(await evaluateTopicEvidence(cases.slice(0, 2), async () => ({ decisions: [0, 1].map(id => ({ ...decision(id), reason_short: "Invalid" })) }),
+    { termGate: false }), cases.slice(0, 2).map(item => ({ verdict: "supported", quote: item.evidence })));
+  assert.deepEqual(await evaluateTopicEvidence(cases.slice(0, 2), async () => ({ decisions: [0, 1].map(id => ({ ...decision(id), reason: undefined })) }),
     { termGate: false }), [{ verdict: "unavailable", reason: "invalid_decision" }, { verdict: "unavailable", reason: "invalid_decision" }]);
   await assert.rejects(evaluateTopicEvidence(cases, async () => ({ decisions: [], unexpected: true }), { termGate: false }));
 });
@@ -298,25 +303,33 @@ test("invalid decision diagnostics and the reason-repair log identify fields/lim
   const valid = id => ({ id, verdict: "supported", quote: "CPU instruction execution and memory transfers.",
     sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." });
   const decisions = [
-    { ...valid(0), reason_short: "PRIVATE_UNEXPECTED_VALUE", apiKey: "PRIVATE_API_KEY" },
+    { ...valid(0), sameInstructionalMeaning: "true", apiKey: "PRIVATE_API_KEY" },
     { ...valid(1), reason: "x".repeat(351) },
-    { ...valid(2), sameInstructionalMeaning: "true" },
+    { ...valid(2), sameInstructionalMeaning: "true", reason_short: "PRIVATE_EXTRA_VALUE" },
     { ...valid(3), reason: "Bearer credential-value sk-secret-value token=private-token owner@example.com\nDO_NOT_SPLIT_LOG" },
     valid(4),
   ];
   delete decisions[3].coverageRelation;
   const result = await evaluateTopicEvidence(cases, async () => ({ decisions }), { termGate: false });
   assert.deepEqual(result.map(item => item.verdict), ["unavailable", "supported", "unavailable", "unavailable", "supported"]);
-  assert.equal(decisions[0].reason_short, "PRIVATE_UNEXPECTED_VALUE", "logging cannot mutate or repair the response");
+  assert.equal(decisions[0].sameInstructionalMeaning, "true", "logging cannot mutate or repair the response");
+  assert.equal(decisions[2].reason_short, "PRIVATE_EXTRA_VALUE", "unknown keys are stripped from a COPY, not the response");
   const diagnostics = warnings.filter(line => line.startsWith("[ai/references] invalid_decision "))
     .map(line => JSON.parse(line.slice("[ai/references] invalid_decision ".length)));
-  assert.equal(diagnostics.length, 3, "the repaired reason is not an invalid_decision");
+  assert.equal(diagnostics.length, 6, "the repaired reason is not logged; the single re-ask logs the same three again");
   assert.equal(new Set(diagnostics.map(item => item.batchId)).size, 1);
-  assert.deepEqual(diagnostics.map(item => item.caseId), [0, 2, 3]);
-  assert.deepEqual(diagnostics[0].issues[0], { code: "unrecognized_keys", path: [], unexpectedKeys: ["reason_short", "apiKey"] });
+  assert.deepEqual(diagnostics.map(item => item.caseId), [0, 2, 3, 0, 2, 3]);
+  assert.deepEqual(diagnostics.map(item => item.attempt), ["initial", "initial", "initial", "reask", "reask", "reask"]);
+  assert.ok(diagnostics.slice(3).every(item => item.initialRawJson && item.rawJson),
+    "the re-ask diagnostic preserves both the first and the retry payload");
+  assert.deepEqual(diagnostics[0].issues[0], { code: "invalid_type", path: ["sameInstructionalMeaning"], expected: "boolean" });
   assert.deepEqual(diagnostics[1].issues[0], { code: "invalid_type", path: ["sameInstructionalMeaning"], expected: "boolean" });
+  // reason_short is stripped BEFORE Zod, so issues name only the genuinely
+  // invalid field; the invented key itself survives in rawJson below.
   assert.equal(diagnostics[1].received.sameInstructionalMeaning.type, "string");
   assert.deepEqual(diagnostics[2].issues[0].path, ["coverageRelation"]);
+  assert.match(diagnostics[1].rawJson, /reason_short/, "the invented key name survives in the masked raw preview");
+  assert.doesNotMatch(diagnostics[1].rawJson, /PRIVATE_EXTRA_VALUE/, "but its value never does");
   const repairs = warnings.filter(line => line.startsWith("[ai/references] repaired_reason "))
     .map(line => JSON.parse(line.slice("[ai/references] repaired_reason ".length)));
   assert.equal(repairs.length, 1);
@@ -325,7 +338,7 @@ test("invalid decision diagnostics and the reason-repair log identify fields/lim
     { caseId: 1, originalLength: 351, repairedLength: 350, verdict: "supported", coverageRelation: "full_component" });
   const text = warnings.join("\n");
   for (const secret of ["PRIVATE_EVIDENCE", "PRIVATE_ROW", "PRIVATE_COURSE", "PRIVATE_UNEXPECTED_VALUE", "PRIVATE_API_KEY",
-    "credential-value", "sk-secret-value", "private-token", "owner@example.com"]) assert.ok(!text.includes(secret), secret);
+    "PRIVATE_EXTRA_VALUE", "credential-value", "sk-secret-value", "private-token", "owner@example.com"]) assert.ok(!text.includes(secret), secret);
   assert.ok(warnings.every(line => !line.includes("\n") && Buffer.byteLength(line) <= 8300));
   assert.match(text, /\[REDACTED\]/);
 });
