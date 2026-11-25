@@ -1,11 +1,8 @@
 // LLM mapping for syllabus import: raw extracted text + template structure ->
 // { contents, unmapped }. Mapping targets are derived purely from the template
 // structure, so new templates work without code changes here.
-const fs = require("node:fs");
-const path = require("node:path");
-const crypto = require("node:crypto");
 const { AppError } = require("../../../shared/utils/AppError");
-const { getDatabaseConfiguredModel, describeModel } = require("../../../shared/lib/llm-client");
+const { getDatabaseConfiguredModel } = require("../../../shared/lib/llm-client");
 const { isSectionHeading } = require("./extractor");
 const MAX_IMPORTED_TEXT_CHARS = 100_000;
 // Legacy layouts frequently need one correction pass after the model returns
@@ -16,48 +13,6 @@ const MAX_IMPORT_MAPPING_ATTEMPTS = 3;
 const MAX_MAPPED_FIELD_CHARS = 500_000;
 const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
-// Optional default-off diagnostics: IMPORT_TRACE_DIR dumps one JSON per import
-// mapping call (exact request + raw model response) for differential debugging.
-// Secret-shaped keys are redacted recursively; with the flag unset these helpers
-// do not touch the filesystem and cannot change import behavior.
-function redactTrace(value) {
-  if (Array.isArray(value)) return value.map(redactTrace);
-  if (value && typeof value === "object") {
-    const out = {};
-    for (const [key, entry] of Object.entries(value)) {
-      out[key] = /api[_-]?key|(^|_)token$|session[_-]data|secret|authorization|password|cookie/i.test(key) ? "<redacted>" : redactTrace(entry);
-    }
-    return out;
-  }
-  return value;
-}
-
-function stableSorted(value) {
-  if (Array.isArray(value)) return value.map(stableSorted).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  if (value && typeof value === "object") {
-    const out = {};
-    for (const key of Object.keys(value).sort()) out[key] = stableSorted(value[key]);
-    return out;
-  }
-  return value;
-}
-
-function traceHash(value) {
-  return crypto.createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex");
-}
-
-function writeImportTrace(record) {
-  const dir = process.env.IMPORT_TRACE_DIR;
-  if (!dir) return;
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    const id = `${Date.now()}-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
-    fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(redactTrace(record), null, 2), { mode: 0o600 });
-  } catch (error) {
-    console.warn("[import] trace dump skipped:", error?.message ?? String(error));
-  }
-}
-
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
   TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE } = require("@syllabus-system/shared");
@@ -472,23 +427,6 @@ function normalizeSourceBlockReferences(rawReferences, variables, sourceBlockMap
   return references;
 }
 
-// Some models express a scalar's source as an inline reference object instead
-// of the top-level _sourceBlocks map. Accept both shapes so a scalar is never
-// silently emptied just because the model chose the other documented form.
-function inlineScalarReferences(parsed, variables) {
-  const references = {};
-  for (const variable of variables || []) {
-    if (!variable?.name || !canImportVariable(variable)) continue;
-    const value = parsed?.[variable.name];
-    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-    const ids = Array.isArray(value.sourceBlocks)
-      ? value.sourceBlocks
-      : typeof value.sourceCell === "string" ? [value.sourceCell] : [];
-    if (ids.length) references[variable.name] = ids.map((id) => String(id));
-  }
-  return references;
-}
-
 function recoverMatchedRegionSections(variables, sourceBlockMap, references) {
   const blocks = [...sourceBlockMap.values()]
     .filter((block) => block.kind !== "cell")
@@ -594,11 +532,8 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     });
     const options = {
       model,
-      // One transport attempt per mapping pass. The bounded loop below is the
-      // only retry policy: it retries strictly on the documented response
-      // contract (a required section was left out), never on content shape.
-      maxRetries: maxRetries ?? 0,
-      temperature: 0,
+      ...(maxRetries === undefined ? {} : { maxRetries }),
+      temperature: 0.1,
       // A full institutional template maps to ~7k+ output tokens; the old 6000
       // cap truncated the JSON mid-response into an unparseable body, and the
       // raised 20000 cap truncated again on the largest imported syllabus
@@ -608,52 +543,14 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
       prompt: userPrompt,
       abortSignal: AbortSignal.timeout(180000),
     };
-    const traceModel = describeModel(model);
-    const traceBase = {
-      systemPrompt,
-      model: traceModel,
-      baseUrl: traceModel.baseUrl,
-      maxRetries: options.maxRetries,
-      maxOutputTokens: options.maxOutputTokens,
-      stream: Boolean(stream),
-      timeoutMs: 180000,
-      nodeEnv: process.env.NODE_ENV ?? null,
-      rawTextSha256: traceHash(sourceText),
-      sourceBlocksSha256: traceHash(sourceBlocks),
-      structureSha256: traceHash(structure),
-      structureSortedSha256: traceHash(stableSorted(structure)),
-    };
-
     // Repository mappings can generate thousands of tokens. Streaming lets the
     // transport distinguish a working generation from a silent upstream call.
     let parsed = null;
     let feedback = "";
     for (let attempt = 1; attempt <= MAX_IMPORT_MAPPING_ATTEMPTS; attempt += 1) {
-      const attemptStartedAt = Date.now();
-      let result = null;
-      let text = null;
-      let finishReason = null;
-      let callError = null;
-      try {
-        result = await (stream ? streamText(options) : generateText(options));
-        text = await result.text;
-        finishReason = await result.finishReason;
-      } catch (error) {
-        callError = error;
-      } finally {
-        writeImportTrace({
-          ...traceBase,
-          attempt,
-          prompt: options.prompt,
-          temperature: options.temperature,
-          rawResponseText: text,
-          finishReason,
-          elapsedMs: Date.now() - attemptStartedAt,
-          error: callError ? String(callError?.message ?? callError) : null,
-        });
-      }
-      if (callError) throw callError;
-      if (finishReason === "length") {
+      const result = await (stream ? streamText(options) : generateText(options));
+      const text = await result.text;
+      if (await result.finishReason === "length") {
         // Deterministic, user-actionable 502s: expose so the error middleware
         // sends the real message instead of masking it as "Internal Server
         // Error" (the import dialog shows this text verbatim).
@@ -687,13 +584,8 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
       feedback = `\n\nPREVIOUS OUTPUT WAS INCOMPLETE. The document contains the sections listed here, but your JSON left them empty or missing: ${missing.join(", ")}. Return the complete JSON again. Fill the course description when the document has a COURSE DESCRIPTION label. Return one row per PO paragraph block in the program_outcomes loop. Never return an empty array for that loop when PO labels exist.`;
       options.prompt = userPrompt + feedback;
     }
-    const rawReferences = { ...(parsed._sourceBlocks || {}) };
-    for (const [name, ids] of Object.entries(inlineScalarReferences(parsed, structure.variables))) {
-      const current = rawReferences[name];
-      rawReferences[name] = [...(current == null ? [] : Array.isArray(current) ? current : [current]), ...ids];
-    }
-    const sourceReferences = normalizeSourceBlockReferences(rawReferences, structure.variables, sourceBlockMap);
     const unmapped = normalizeUnmapped(parsed._unmapped);
+    const sourceReferences = normalizeSourceBlockReferences(parsed._sourceBlocks, structure.variables, sourceBlockMap);
     recoverMatchedRegionSections(structure.variables || [], sourceBlockMap, sourceReferences);
     const cleanParsed = { ...parsed };
     delete cleanParsed._unmapped;
