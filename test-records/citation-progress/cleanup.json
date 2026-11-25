@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-25T20:00:10.190Z",
+  "deleted": [
+    {
+      "id": "citation_progress_L1",
+      "count": {
+        "count": 1
+      }
+    },
+    {
+      "id": "citation_progress_L2",
+      "count": {
+        "count": 1
+      }
+    }
+  ],
+  "remaining": [
+    {
+      "id": "citation_progress_L1",
+      "present": false
+    },
+    {
+      "id": "citation_progress_L2",
+      "present": false
+    }
+  ],
+  "sourceUnchanged": true
+}
