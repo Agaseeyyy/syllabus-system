@@ -1,0 +1,112 @@
+[
+  {
+    "at": "2026-11-25T14:04:53.554Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-25T14:05:06.830Z",
+    "type": "phase_timing",
+    "message": "phase=plan route=fill ms=13299"
+  },
+  {
+    "at": "2026-11-25T14:05:54.159Z",
+    "type": "phase_timing",
+    "message": "phase=sections route=fill ms=47288"
+  },
+  {
+    "at": "2026-11-25T14:06:41.125Z",
+    "type": "citation_reuse",
+    "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 46067ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+  },
+  {
+    "at": "2026-11-25T14:07:13.592Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 1."
+  },
+  {
+    "at": "2026-11-25T14:07:13.650Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 4."
+  },
+  {
+    "at": "2026-11-25T14:07:13.703Z",
+    "type": "grounding_gap",
+    "message": "Evidence oracle: no admissible external evidence for Week 7 – 8."
+  },
+  {
+    "at": "2026-11-25T14:07:13.703Z",
+    "type": "citation_reuse",
+    "message": "Evidence oracle (§117): 3 week(s), 0 fetch(es), 0 cache hit(s), 0 line(s) in 201ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-25T14:07:13.703Z",
+    "type": "evidence_oracle_diagnostics",
+    "message": "{\"enabled\":true,\"weeksAttempted\":3,\"fetches\":0,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":201,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[]},{\"weekRef\":\"Week 4\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\""
+  },
+  {
+    "at": "2026-11-25T14:07:13.820Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:07:13.820Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:07:13.820Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Pro spring MVC with WebFlux\" matched on \"routing\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:07:13.855Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:07:13.925Z",
+    "type": "citation_reuse",
+    "message": "Tried 11 retained and 9 post-block shared candidate/component pair(s); 2 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-25T14:07:13.925Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 49 top-ranked candidate(s) replayed through the existing reviewer in 46067ms; 0 timeout(s); stopped: total_budget_exhausted. No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-25T14:07:13.925Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 4 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-25T14:07:13.926Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 8411ms wall time; assessment model calls: 52701ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 9 summing 25317ms path time (title 9536ms, vector 16594ms, descriptio"
+  },
+  {
+    "at": "2026-11-25T14:07:13.926Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 6 campus, 3 backup; 62 evidence pair(s). Assessment calls: 15/32; elapsed 64s/240s."
+  },
+  {
+    "at": "2026-11-25T14:07:13.957Z",
+    "type": "phase_timing",
+    "message": "phase=citations route=fill ms=79740"
+  },
+  {
+    "at": "2026-11-25T14:07:14.213Z",
+    "type": "phase_timing",
+    "message": "phase=review route=fill ms=256"
+  },
+  {
+    "at": "2026-11-25T14:07:19.293Z",
+    "type": "phase_timing",
+    "message": "phase=assemble route=fill ms=5079"
+  },
+  {
+    "at": "2026-11-25T14:07:19.295Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

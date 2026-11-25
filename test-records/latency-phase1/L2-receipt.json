@@ -1,0 +1,215 @@
+{
+  "label": "L2",
+  "jobId": "f1dcfc1144cacdf84e84931f",
+  "proposalId": "prop_a8c8e080c3a198c7cd7bf5cb",
+  "status": "done",
+  "wallMs": 200197,
+  "phases": [
+    {
+      "name": "plan",
+      "route": "full",
+      "ms": 6006
+    },
+    {
+      "name": "sections",
+      "route": "full",
+      "ms": 190963
+    },
+    {
+      "name": "citations",
+      "route": "full",
+      "ms": 96
+    },
+    {
+      "name": "review",
+      "route": "full",
+      "ms": 137
+    },
+    {
+      "name": "assemble",
+      "route": "full",
+      "ms": 2995
+    }
+  ],
+  "weekGap": {
+    "elapsedMs": 19306,
+    "weeksAttempted": 3,
+    "candidatesAdded": 13,
+    "timeouts": 0,
+    "skippedReason": null
+  },
+  "relaxed": [
+    "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 10 additional judgeable candidate(s) replayed through the same reviewer in 20010ms. No judge criterion, cap or verdict class changed."
+  ],
+  "judge": [
+    "Discovery batches: 0ms wall time; assessment model calls: 45230ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o",
+    "Component-level citation planning: 10 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 51 evidence pair(s). Assessment calls: 18/32; elapsed 93s/240s."
+  ],
+  "groups": [
+    {
+      "id": "group_1",
+      "target": "suggested_additional_references",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceEvidence"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_3",
+      "target": "course_outcomes",
+      "changeCount": 6,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_4",
+      "target": "course_outline",
+      "changeCount": 13,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_5",
+      "target": "alignment_assessment_tasks",
+      "changeCount": 9,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_6",
+      "target": "learning_plan",
+      "changeCount": 13,
+      "mappingCount": 11,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "weekGapDiscovery",
+        "relaxedSecondPass",
+        "assumeContext",
+        "searchStats"
+      ]
+    },
+    {
+      "id": "group_7",
+      "target": "course_requirements",
+      "changeCount": 2,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    }
+  ],
+  "perWeek": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": 2,
+      "care": false
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 5,
+      "status": "complete",
+      "reason": null,
+      "sources": 3,
+      "care": false
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 8,
+      "status": "unsupported",
+      "reason": null,
+      "sources": 0,
+      "care": false
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 11,
+      "status": "complete",
+      "reason": null,
+      "sources": 3,
+      "care": false
+    }
+  ],
+  "citedWeeks": 10,
+  "newReasonCodes": []
+}

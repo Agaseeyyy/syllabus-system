@@ -43,6 +43,11 @@ function createJob(params) {
     // Chunk-level progress for full-mode runs, e.g.
     // { steps: ["metadata","outcomes",...], done: ["metadata"], current: "outcomes", total: 4 }
     progress: null,
+    // §138 Phase 1 — additive per-phase wall timings for the AI status panel.
+    // [{ name, startedAt, ms, endedAt?, route?, units? }] in run order, upserted
+    // by name. Absent-to-consumers as `undefined` in publicView, so the old
+    // contract is unchanged for jobs that never emit a phase_timing event.
+    phases: [],
     // §68 instrumentation-only terminal week-gap summary. Absent (null) unless
     // the §66 fallback actually ran, so disabled/FAILED-early runs are unchanged.
     weekGapDiagnostics: null,
@@ -75,6 +80,32 @@ function addJobEvent(jobId, type, message) {
   if (job.events.length > MAX_EVENTS_PER_JOB) {
     job.events = job.events.slice(-MAX_EVENTS_PER_JOB);
   }
+  job.updatedAt = Date.now();
+  return true;
+}
+
+/**
+ * Upsert one additive phase timing into a job. Keyed by `name` (the
+ * phase_timing `phase`), so repeated phases replace rather than duplicate.
+ * Never throws for unknown jobs or malformed input — instrumentation only.
+ * @returns {boolean} whether the phase was recorded
+ */
+function updateJobPhase(jobId, phase) {
+  const job = jobs.get(jobId);
+  if (!job || !phase || typeof phase !== "object") return false;
+  const name = String(phase.name ?? phase.phase ?? "").trim();
+  if (!name) return false;
+  const entry = {
+    name,
+    startedAt: phase.startedAt ?? null,
+    endedAt: phase.endedAt ?? null,
+    ms: Math.max(0, Number(phase.ms) || 0),
+    ...(phase.route == null ? {} : { route: phase.route }),
+    ...(phase.units == null ? {} : { units: phase.units }),
+  };
+  const index = job.phases.findIndex(item => item.name === name);
+  if (index >= 0) job.phases[index] = { ...job.phases[index], ...entry };
+  else job.phases.push(entry);
   job.updatedAt = Date.now();
   return true;
 }
@@ -176,6 +207,8 @@ function publicView(job) {
     proposal: job.status === "done" ? (job.result?.proposal ?? undefined) : undefined,
     contractVersion: job.status === "done" ? (job.result?.contractVersion ?? 2) : 2,
     progress: job.progress ?? undefined,
+    // §138 — only present once at least one phase_timing event was emitted.
+    phases: job.phases?.length ? job.phases : undefined,
     events: job.events ?? undefined,
     // §68 — structured week-gap detail, present for done AND failed runs.
     weekGapDiagnostics: job.weekGapDiagnostics ?? undefined,
@@ -193,4 +226,4 @@ function publicView(job) {
   };
 }
 
-module.exports = { createJob, getJob, updateJob, addJobEvent, supersedeRunningJobsForSyllabus, markJobDelivered, unsurfacedProposalsForSyllabus, publicView };
+module.exports = { createJob, getJob, updateJob, addJobEvent, updateJobPhase, supersedeRunningJobsForSyllabus, markJobDelivered, unsurfacedProposalsForSyllabus, publicView };

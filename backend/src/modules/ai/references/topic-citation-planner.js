@@ -15,7 +15,8 @@
 const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK, ORACLE_BASIS } = require("./constants");
 const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
-const { createCitationAssessmentRun, MAX_CONCURRENT_CITATION_CALLS } = require("./citation-assessment-run");
+const { createCitationAssessmentRun, judgeConcurrency } = require("./citation-assessment-run");
+const { rescuePolicy, createRescueBudget, relaxedAllowed, policyMode } = require("./rescue-policy");
 const {
   CITATION_MAPPING_VERSION,
   CITATION_POLICY_VERSION,
@@ -981,7 +982,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             // §113 — the relaxed pass queues every staged case in one wave so
             // the shared scheduler batches them into ONE judge call per week.
             // §66/§70 keep the wave-of-2 overlap contract byte-identical.
-            const waveSize = batchWave ? item.queue.length : Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
+            // §138 Phase 1 — the wave follows the configured judge concurrency
+            // (AI_JUDGE_CONCURRENCY, 1..4, default 3). The scheduler still owns
+            // the atomic 32-call/4-minute allowance and degrades to sequential
+            // on 429/timeout, so no week is lost.
+            const waveSize = batchWave ? item.queue.length : Math.min(judgeConcurrency(), item.queue.length);
             const wave = Array.from({ length: waveSize }, () => assessNextRound(item));
             results.push(...await Promise.allSettled(wave));
           }
@@ -1240,7 +1245,25 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // evidence gate and the §76 selector) is unchanged.
   const noSelectionWeekAdd = options.noSelectionWeekAdd === true && !exclusiveBooks && priorityBookIds.size === 0;
   const weekGapApplicable = (catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd;
-  if (weekScope && weekGapApplicable && !annotationTransportMissing &&
+  // §138 Phase 1 — one route-agnostic decision and ONE wall budget shared by
+  // the week-gap and relaxed phases. `legacy` is inert: enabled with an
+  // infinite cap, so every Math.min() below reduces to the pre-existing
+  // per-phase caps and no new event or output appears. Adaptive skips the
+  // chain when there is no LP/references need or no uncovered week.
+  const rescueMode = policyMode();
+  const inScopeWeekKeys = new Set(writableRequirements.map(item => item.rowIndex));
+  const coveredWeekKeys = new Set([...componentResults.values()]
+    .filter(item => item.supported.length > 0).map(item => item.requirement.rowIndex));
+  const uncoveredRescueWeeks = [...inScopeWeekKeys].filter(key => !coveredWeekKeys.has(key)).length;
+  const rescueDecision = rescuePolicy({
+    lpInScope: weekScope && weekGapApplicable,
+    referencesInScope: Boolean(referencesField),
+    scopeWeeks: inScopeWeekKeys.size,
+    uncoveredWeeks: uncoveredRescueWeeks,
+    mode: rescueMode,
+  });
+  const rescueBudget = createRescueBudget({ totalMs: rescueDecision.combinedWallCapMs });
+  if (rescueDecision.enabled && weekScope && weekGapApplicable && !annotationTransportMissing &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
     const configuredMaxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
     // §114 — scale the COVERAGE, never the machinery. A fill-missing job scopes
@@ -1309,7 +1332,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const gapRounds = [];
         for (const item of gapWeeks.slice(0, maxWeeks)) {
           signal?.throwIfAborted();
-          const remaining = totalBudgetMs - (Date.now() - startedAt);
+          // §138 — clamp to the remaining COMBINED rescue allowance as well as
+          // the phase cap. Legacy's budget is infinite, so this is identical to
+          // the original `totalBudgetMs - elapsed` there.
+          const remaining = Math.min(totalBudgetMs - (Date.now() - startedAt), rescueBudget.remainingMs);
           if (remaining <= 0) { weekGapDiscovery.skippedReason = "total_budget_exhausted"; break; }
           const callBudget = Math.min(timeoutMs, remaining);
           weekGapDiscovery.weeksAttempted++;
@@ -1413,6 +1439,18 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         }
         for (const round of gapRounds) {
           signal?.throwIfAborted();
+          // §138 — the combined wall cap also governs the replay judge time,
+          // not just discovery call starts. Legacy's budget is infinite here.
+          if (rescueBudget.remainingMs <= 0) {
+            weekGapDiscovery.skippedReason = "total_budget_exhausted";
+            if (round.weekEntry) {
+              round.weekEntry.skippedReason = "total_budget_exhausted";
+              round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
+                .map(entry => ({ bookId: entry.bookId, title: entry.title }));
+              if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
+            }
+            break;
+          }
           if (assessmentExhausted()) {
             const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
             round.item.budgetExhausted = true;
@@ -1468,9 +1506,21 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const relaxedTotalBudgetMs = weekGapEnv("RELAXED_SECOND_PASS_TOTAL_BUDGET_MS", 20000, { integer: true });
         // The §66 total budget still governs the whole fallback phase: if it
         // already ran out, no relaxed pass may reopen the searches.
+        const combinedRelaxedGate = relaxedAllowed({ budget: rescueBudget, weekGapElapsedMs: weekGapDiscovery.elapsedMs,
+          weekGapStoppedReason: weekGapDiscovery.skippedReason, mode: rescueMode });
+        // Adaptive mode stops honestly instead of silently truncating: week-gap
+        // diagnostics already carry the full record, and this says why relaxed
+        // did not run. Legacy emits nothing new.
+        if (rescueMode === "adaptive" && !combinedRelaxedGate && String(relaxedFlag).toLowerCase() !== "false" &&
+          weekGapDiscovery.enabled && relaxedMaxWeeks && relaxedTotalBudgetMs) {
+          try {
+            onEvent?.("citation_reuse", `Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap ${weekGapDiscovery.elapsedMs}ms of ${rescueBudget.capMs}ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed.`);
+          } catch (_) {}
+        }
         if (String(relaxedFlag).toLowerCase() !== "false" && relaxedMaxWeeks && relaxedTotalBudgetMs &&
           totalBudgetMs - (Date.now() - startedAt) > 0 &&
-          weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted()) {
+          weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted() &&
+          combinedRelaxedGate) {
           const stillEmpty = [...gapWeeks, ...stagingShortfallWeeks].filter(item => !item.supported.length && item.sawCandidate &&
             !item.budgetExhausted && !item.sawUnavailable && !item.retrievalStatus.unavailable &&
             !item.retrievalStatus.truncated && !item.policyBlocked);
@@ -1483,7 +1533,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             for (const item of stillEmpty.slice(0, relaxedMaxWeeks)) {
               signal?.throwIfAborted();
               if (assessmentExhausted()) { relaxedSecondPass.skippedReason = "assessment_budget_exhausted"; break; }
-              const relaxedRemaining = relaxedTotalBudgetMs - (Date.now() - relaxedStartedAt);
+              const relaxedRemaining = Math.min(relaxedTotalBudgetMs - (Date.now() - relaxedStartedAt), rescueBudget.remainingMs);
               if (relaxedRemaining <= 0) { relaxedSecondPass.skippedReason = "total_budget_exhausted"; break; }
               const relaxedCallBudget = Math.min(timeoutMs, relaxedRemaining);
               const weekRef = weekGapWeekRef(item.requirement);

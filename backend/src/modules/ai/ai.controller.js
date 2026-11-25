@@ -71,6 +71,15 @@ function runJob(job) {
           jobStore.updateJob(job.id, { weekGapDiagnostics: message });
           return;
         }
+        // §138 Phase 1 — structured phase timings update the additive job
+        // `phases[]` contract and leave a short human-readable event in the
+        // existing ring buffer. Legacy/new event types are untouched.
+        if (type === "phase_timing" && message && typeof message === "object") {
+          jobStore.updateJobPhase(job.id, { ...message, name: message.phase });
+          jobStore.addJobEvent(job.id, "phase_timing",
+            `phase=${message.phase} route=${message.route ?? ""} ms=${message.ms}${message.units == null ? "" : ` units=${message.units}`}`);
+          return;
+        }
         jobStore.addJobEvent(job.id, type, message);
       },
       // Deliver completed sections early so users can review content during generation.

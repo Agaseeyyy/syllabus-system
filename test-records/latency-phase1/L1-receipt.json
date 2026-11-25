@@ -1,0 +1,174 @@
+{
+  "label": "L1",
+  "jobId": "4a1dbd5b3bd0d03c97f310a0",
+  "proposalId": "prop_b96c1434e79821187f07491e",
+  "status": "done",
+  "wallMs": 145662,
+  "phases": [
+    {
+      "name": "plan",
+      "route": "fill",
+      "ms": 13299
+    },
+    {
+      "name": "sections",
+      "route": "fill",
+      "ms": 47288
+    },
+    {
+      "name": "citations",
+      "route": "fill",
+      "ms": 79740
+    },
+    {
+      "name": "review",
+      "route": "fill",
+      "ms": 256
+    },
+    {
+      "name": "assemble",
+      "route": "fill",
+      "ms": 5079
+    }
+  ],
+  "weekGap": {
+    "elapsedMs": 46067,
+    "weeksAttempted": 10,
+    "candidatesAdded": 49,
+    "timeouts": 0,
+    "skippedReason": "total_budget_exhausted"
+  },
+  "relaxed": [
+    "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 46067ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+  ],
+  "judge": [
+    "Discovery batches: 8411ms wall time; assessment model calls: 52701ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 9 summing 25317ms path time (title 9536ms, vector 16594ms, descriptio",
+    "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 6 campus, 3 backup; 62 evidence pair(s). Assessment calls: 15/32; elapsed 64s/240s."
+  ],
+  "groups": [
+    {
+      "id": "group_1",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "continuous_quality_improvement_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_3",
+      "target": "course_outcomes",
+      "changeCount": 7,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_4",
+      "target": "learning_plan",
+      "changeCount": 12,
+      "mappingCount": 10,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "week1Orientation",
+        "weekGapDiscovery",
+        "assumeContext",
+        "searchStats"
+      ]
+    }
+  ],
+  "perWeek": [
+    {
+      "rowIndex": 0,
+      "status": "unavailable",
+      "reason": null,
+      "sources": 0,
+      "care": false
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": 3,
+      "care": false
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": 2,
+      "care": false
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": 3,
+      "care": false
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": 1,
+      "care": false
+    }
+  ],
+  "citedWeeks": 9,
+  "newReasonCodes": []
+}

@@ -2,6 +2,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+// These allowance/scheduling tests pin the legacy two-slot behavior so their
+// exact call/peak assertions stay meaningful regardless of the new default of
+// three (AI_JUDGE_CONCURRENCY). The new default and overrides are covered in
+// ai-phase1-latency.test.js.
+process.env.AI_JUDGE_CONCURRENCY = "2";
 const { createCitationAssessmentRun } = require("../src/modules/ai/references/citation-assessment-run");
 
 test("two independent batches run concurrently, refill on completion, and preserve context out of order", async () => {

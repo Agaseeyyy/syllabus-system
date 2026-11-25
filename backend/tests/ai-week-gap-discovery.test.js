@@ -13,6 +13,11 @@ const path = require("node:path");
 const net = require("node:net");
 const tls = require("node:tls");
 
+// §69/§70 fixtures assert exact two-slot wave behavior. Pin the judge
+// concurrency for this file; the new default (3) and overrides are covered in
+// ai-phase1-latency.test.js.
+process.env.AI_JUDGE_CONCURRENCY = "2";
+
 const violations = [];
 net.Socket.prototype.connect = function () { violations.push("net.Socket.connect"); throw new Error("network blocked in offline fixtures"); };
 tls.connect = function () { violations.push("tls.connect"); throw new Error("network blocked in offline fixtures"); };

@@ -36,6 +36,7 @@ const { enforceEditRunStructure } = require("./generation/enforce-edit-structure
 const { enforceWeek1Orientation } = require("./generation/week1-orientation-guard");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
+const { createPhaseTimer } = require("./generation/phase-timing");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -636,6 +637,9 @@ function reportSelectedBookDrops({ priorityBooks, citationRequest, instruction, 
 }
 
 async function runSyllabusSuggestion(params) {
+  // §138 Phase 1 — route-agnostic phase instrumentation. The start predates
+  // route selection so the `plan` phase covers planning/scope resolution.
+  const routeStartedAt = Date.now();
   const {
     signal,
     assessmentRun,
@@ -1617,6 +1621,12 @@ async function runSyllabusSuggestion(params) {
   if (requestedBookIds.length && priorityBooks.length === 0) {
     console.warn(`[ai] ${requestedBookIds.length} selected catalog book id(s) resolved to no records; continuing without targets`);
   }
+  // §138 Phase 1 — route tag + timer. `fill` covers the §108 card route,
+  // `segment` the single-call section/segment route, `full` the chunked route.
+  const phaseRoute = wholeFullGeneration || coordinatedGeneration ? "full"
+    : requestStrategy?.fillMissingRequested ? "fill" : "segment";
+  const phaseTimer = createPhaseTimer(onEvent, phaseRoute);
+  phaseTimer.mark("plan", Date.now() - routeStartedAt);
 
   if (wholeFullGeneration || coordinatedGeneration) {
     // The announcement is emitted by generateFullChunked instead: only it knows
@@ -1643,6 +1653,7 @@ async function runSyllabusSuggestion(params) {
     };
     const chunkedModel = getVercelModel({});
     const citationPlans = new Map();
+    const sectionsStartedAt = Date.now();
     let chunkedResult = await generateFullChunked({
       signal,
       assessmentRun,
@@ -1668,6 +1679,8 @@ async function runSyllabusSuggestion(params) {
       referenceEvidenceByKey,
       contextReadKeysByKey,
     });
+    phaseTimer.mark("sections", Date.now() - sectionsStartedAt);
+    const citationsStartedAt = Date.now();
     const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
     if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
     chunkedResult = ensureTableSeparationInContents(mapping.contents, structure);
@@ -1676,22 +1689,28 @@ async function runSyllabusSuggestion(params) {
       course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
       instruction, citationRequest, referenceEvidenceByKey, callModel: generateOnce, onEvent,
     });
+    phaseTimer.mark("citations", Date.now() - citationsStartedAt);
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
+    const reviewStartedAt = Date.now();
     const persisted = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
     }) : null;
+    phaseTimer.mark("review", Date.now() - reviewStartedAt);
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
     }
     const proposal = persisted;
+    const assembleStartedAt = Date.now();
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
-    return await withLinkedUpdate({ mode, targetSection: undefined, suggestion, contractVersion: 2, proposal });
+    const linked = await withLinkedUpdate({ mode, targetSection: undefined, suggestion, contractVersion: 2, proposal });
+    phaseTimer.mark("assemble", Date.now() - assembleStartedAt);
+    return linked;
   }
 
   // Single-call path (section / segment / small templates).
@@ -1720,6 +1739,7 @@ async function runSyllabusSuggestion(params) {
     onProgress?.({ steps: ["section"], done: [], current: "section", total: 1 });
   } catch (_) {}
   const loops = activeLoopsFor(structure, schemaOptions);
+  const sectionsStartedAt = Date.now();
   let result = await generateSingleCallWithQualityRetry({
     signal,
     llmModel,
@@ -1733,6 +1753,7 @@ async function runSyllabusSuggestion(params) {
     loops,
     validateCandidate: documentContext.validate,
   });
+  phaseTimer.mark("sections", Date.now() - sectionsStartedAt);
   await postProcessSectionReferences({
     referenceEvidenceByKey,
     selectedBooks: selectionApplies ? priorityBooks : [],
@@ -1850,6 +1871,7 @@ async function runSyllabusSuggestion(params) {
       onEvent("citation_selection", `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.`);
     }
   }
+  const citationsStartedAt = Date.now();
   await planSectionReferenceCitations(result, structure, {
     signal,
     assessmentRun,
@@ -1875,6 +1897,8 @@ async function runSyllabusSuggestion(params) {
         ? { fillMissingSegment: true }
         : {}),
   });
+  phaseTimer.mark("citations", Date.now() - citationsStartedAt);
+  const reviewStartedAt = Date.now();
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
@@ -2052,17 +2076,21 @@ async function runSyllabusSuggestion(params) {
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 
+  phaseTimer.mark("review", Date.now() - reviewStartedAt);
   try {
     onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });
   } catch (_) {}
 
-  return await withLinkedUpdate({
+  const assembleStartedAt = Date.now();
+  const linked = await withLinkedUpdate({
     mode,
     targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
     suggestion: mode === "section" ? pickSection(result, schemaOptions.targetSection) : result,
     contractVersion: 2,
     proposal,
   });
+  phaseTimer.mark("assemble", Date.now() - assembleStartedAt);
+  return linked;
 }
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;

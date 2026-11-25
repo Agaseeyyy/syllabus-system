@@ -1,0 +1,545 @@
+{
+  "label": "L2",
+  "base": "http://127.0.0.1:5001",
+  "clone": "latency138_full_clone",
+  "instruction": "",
+  "mode": "full",
+  "auto": true,
+  "includeKeys": null,
+  "jobId": "f1dcfc1144cacdf84e84931f",
+  "proposalId": "prop_a8c8e080c3a198c7cd7bf5cb",
+  "status": "done",
+  "reasonCode": null,
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T14:10:59.550Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 7,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "suggested_additional_references",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceEvidence"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_3",
+      "target": "course_outcomes",
+      "changeCount": 6,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_4",
+      "target": "course_outline",
+      "changeCount": 13,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_5",
+      "target": "alignment_assessment_tasks",
+      "changeCount": 9,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_6",
+      "target": "learning_plan",
+      "changeCount": 13,
+      "mappingCount": 11,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "weekGapDiscovery",
+        "relaxedSecondPass",
+        "assumeContext",
+        "searchStats"
+      ]
+    },
+    {
+      "id": "group_7",
+      "target": "course_requirements",
+      "changeCount": 2,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images)",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Project Development System planning and design Database schema design Feature implementation",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies SDG Focus: (4) Quality Education",
+      "care": false,
+      "refsLen": 346,
+      "refs": "Reyes, Mark Dexter I. 2024. Physical activity towards health and fitness. Books Atbp. Publishing Corp. http://127.0.0.1:8788/cgi-bin/koha/opac-detail.pl?biblionumber=33874.\n\nBallecer, Meynardo L. 2024. Physical activity towards health and fitness. Books Atbp. Publishing Corp. http://127.0.0.1:8788/cgi-bin/koha/opac-detail.pl?biblionumber=33743."
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js and npm Creating a first Node.js application Using CommonJS modules (require, module.exports) SDG Focus: (9)",
+      "care": false,
+      "refsLen": 105,
+      "refs": "Sufyan bin Uzayr. 2023. Conquering JavaScript. CRC Press eBooks. http://dx.doi.org/10.1201/9781003356578."
+    },
+    {
+      "i": 2,
+      "week": "Week 4 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 178,
+      "refs": "Frantz Othniel Faustin Calixte. 2026. Five Paths of Code: Volume II The Engine. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.18147097."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Advanced Routing and Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 116,
+      "refs": "Mehdia Ajana El Khaddar. 2021. Middleware Architecture. IntechOpen eBooks. https://doi.org/10.5772/intechopen.92536."
+    },
+    {
+      "i": 4,
+      "week": "Weeks 7-8 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials SDG Focus: (9) Industry, Innovation and Infrastructure; (4) Quality Educati",
+      "care": false,
+      "refsLen": 170,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397."
+    },
+    {
+      "i": 5,
+      "week": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Midterm Integration: Server Architecture and Templating Node.js architecture, modules and asynchronous execution paths Express routing, middleware chains and error handling EJS templating, data passin",
+      "care": false,
+      "refsLen": 432,
+      "refs": "Pressman, Roger S. 2020. Software engineering. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11295.\n\nSufyan bin Uzayr. 2023. Conquering JavaScript. CRC Press eBooks. http://dx.doi.org/10.1201/9781003356578.\n\nFrantz Othniel Faustin Calixte. 2026. Five Paths of Code: Volume II The Engine. Zenodo (CERN European Organization for Nuclear Research). https://"
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "Project Structure and MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules SDG Focus: (9) Industry, Innovation and Infrastruc",
+      "care": false,
+      "refsLen": 178,
+      "refs": "Frantz Othniel Faustin Calixte. 2026. Five Paths of Code: Volume II The Engine. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.18147097."
+    },
+    {
+      "i": 8,
+      "week": "Week 13 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images) SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Weeks 14-15 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 135,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508."
+    },
+    {
+      "i": 10,
+      "week": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 135,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508."
+    },
+    {
+      "i": 11,
+      "week": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+      "topic": "Final Project Development and Integration System planning and design Database schema design Feature implementation Peer code review, unit testing and deployment validation SDG Focus: (9) Industry, Inn",
+      "care": false,
+      "refsLen": 474,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nPressman, Roger S. 2020. Software engineering. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11295.\n\nPriyanka K. R. et al. 2026. Software Engineering: Theory, Practice, and Project Management. Zenodo (CERN European Or"
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Physical activity towards health and fitness",
+        "Physical activity towards health and fitness"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Unit 1: Course overview -- Course orientation -- Unit 2: Introduction to volleyball -- Volleyball preliminaries -- Volleyball rules, regulations, and rotations -- Fitness for volleyball -- Unit 3: Volleyball fundamentals -- Serving techniques -- Passing and re"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Course overview -- Arnis preliminaries -- Courtesy and grip -- Basic stances and footwork in arnis -- Striking techniques in arnis -- Blocking techniques in arnis -- Sinawali: the art of double weaving -- Anyo (forms) in arnis -- Arnis sparring and fitness tra"
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Conquering JavaScript"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "JavaScript is without a question among the most prominent and commonly used client-side programming languages available. JavaScript's scope of use has expanded in recent years, and it is now also used for server-side development. Node.js is an extremely popula"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Five Paths of Code: Volume II The Engine"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In Volume 2, we give it a pulse. If the first step was about seeing the light, this step is about controlling the electricity. This volume leaves the safety of the browser a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Middleware Architecture"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "Middleware refers to the intermediate software layer that bridges the gap between the heterogeneous hardware platforms and the backend applications requirements. It allows providing common services and programming abstractions and hiding the low-level manageme"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Learn enough HTML, CSS and layout to be dangerous"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Learn enough HTML, CSS and layout to be dangerous an introduction to modern website creation and templating systems"
+        }
+      ]
+    },
+    {
+      "rowIndex": 5,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Software engineering",
+        "Conquering JavaScript",
+        "Five Paths of Code: Volume II The Engine"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Software and software engineering -- Part 1. The software process -- Process models -- Agility and process -- Recommended process model -- Human aspects of software engineering -- Part 2. Modeling -- Principles that guide practice -- Understanding requirements"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "JavaScript is without a question among the most prominent and commonly used client-side programming languages available. JavaScript's scope of use has expanded in recent years, and it is now also used for server-side development. Node.js is an extremely popula"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In Volume 2, we give it a pulse. If the first step was about seeing the light, this step is about controlling the electricity. This volume leaves the safety of the browser a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Five Paths of Code: Volume II The Engine"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "Volume 2: The Electricity & The Engine (Pages 434–835) In Volume 1, we built the body. In Volume 2, we give it a pulse. If the first step was about seeing the light, this step is about controlling the electricity. This volume leaves the safety of the browser a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions -- Section 2: Managing your database -- Correlating data across tables -- Stored procedures a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "The MySQL workshop: a practical guide to working with data and managing databases with MySQL\nSection 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions "
+        }
+      ]
+    },
+    {
+      "rowIndex": 11,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop",
+        "Software engineering",
+        "Software Engineering: Theory, Practice, and Project Management"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Software and software engineering -- Part 1. The software process -- Process models -- Agility and process -- Recommended process model -- Human aspects of software engineering -- Part 2. Modeling -- Principles that guide practice -- Understanding requirements"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions -- Section 2: Managing your database -- Correlating data across tables -- Stored procedures a"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "Software Engineering: Theory, Practice, and Project Management provides a comprehensive understanding of the principles, methodologies, and best practices involved in the development of high-quality software systems. The book covers the complete software devel"
+        }
+      ]
+    }
+  ],
+  "citationEvents": [
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 80 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 1 block(s) did not account for every cont"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Evidence oracle (§117): 2 week(s), 4 fetch(es), 0 cache hit(s), 0 line(s) in 28313ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "evidence_oracle_diagnostics",
+      "message": "{\"enabled\":true,\"weeksAttempted\":2,\"fetches\":4,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":28313,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Weeks 7-8 (10 hrs: 4 Lec, 6 Lab)\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[{\"source\":\"zenodo\",\"status\":\"not_appl"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 24 proposed source/exercise pair(s) from 10 content item(s) in the draft's own catalog lookups (11 component(s) supported; 1 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 4 short content item(s) - 3 distinct record(s), 4 pair(s), "
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 13 top-ranked candidate(s) replayed through the existing reviewer in 19306ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 10 additional judgeable candidate(s) replayed through the same reviewer in 20010ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 1 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 45230ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 51 evidence pair(s). Assessment calls: 18/32; elapsed 93s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 24s."
+    },
+    {
+      "type": "phase_timing",
+      "message": "phase=citations route=full ms=96"
+    }
+  ]
+}
