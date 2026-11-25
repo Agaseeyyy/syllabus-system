@@ -1,14 +1,17 @@
 "use server";
 
 import { ROLES } from "@/shared/constants/roles";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { requestAdminJson } from "@/modules/admin/lib/request-admin-json";
+import { mutateResult } from "@/shared/lib/mutate-result";
 
 export type SiasSyncStats = {
   facultyRows: number;
   subjectRows: number;
   normalizedSubjectRows: number;
   unrecognizedRows: number;
+  scopedOutRows: number;
+  programId: string | null;
   coursesInPayload: number;
   coursesToCreate: number;
   coursesCreated: number;
@@ -54,6 +57,7 @@ export type SiasSyncReport = {
   };
   department: string;
   level: string;
+  programId: string | null;
   stats: SiasSyncStats;
   unmatchedInstructors: SiasUnmatchedInstructor[];
   unmatchedSubjects: SiasUnmatchedSubject[];
@@ -73,26 +77,29 @@ export type SiasSyncResult =
 
 /**
  * Preview or apply a captured SIAS subject-load payload. The backend enforces
- * ADMIN again; this guard only gives the page a clean message.
+ * the Program Chair role and program scope again; this guard only gives the
+ * page a clean message.
  */
 export async function runSiasSyncAction(
   input: SiasSyncInput,
 ): Promise<SiasSyncResult> {
-  const user = await requireUser([ROLES.ADMIN]);
-  if (user.user.role !== "ADMIN") {
-    return { ok: false, error: "Only administrators can run the SIAS sync." };
+  const user = await requireUser([ROLES.PC]);
+  if (user.user.role !== ROLES.PC) {
+    return { ok: false, error: "Only Program Chairs can run the SIAS sync." };
   }
 
-  const result = await requestAdminJson("/v1/admin/sias/sync", {
-    method: "POST",
-    body: input,
-    fallbackError: (status) => `SIAS sync failed (${status}).`,
-  });
+  const result = await mutateResult<{ report?: SiasSyncReport }>(
+    `${API_BASE_URL}/v1/sias/sync`,
+    {
+      method: "POST",
+      body: input,
+      resource: "run SIAS sync",
+    },
+  );
   if (!result.ok) return result;
 
-  const report = result.json.report as SiasSyncReport | undefined;
-  if (!report) {
+  if (!result.json.report) {
     return { ok: false, error: "The server did not return a sync report." };
   }
-  return { ok: true, report };
+  return { ok: true, report: result.json.report };
 }

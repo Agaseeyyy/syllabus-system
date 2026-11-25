@@ -10,7 +10,7 @@ import {
   type SiasSyncReport,
   type SiasUnmatchedInstructor,
   type SiasUnmatchedSubject,
-} from "@/modules/admin/actions/run-sias-sync.action";
+} from "@/modules/courses/actions/run-sias-sync.action";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -294,10 +294,10 @@ export function SiasSyncPanel() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">SIAS Sync</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Import the department-wide SIAS subject load for one period. The sync
-          matches existing users by SIAS code, courses by code, and curriculum
-          placements by program, semester, and year. Preview first; it writes
-          nothing.
+          Import the SIAS subject load for one period. Only rows for your
+          assigned program are planned. The sync matches existing users by SIAS
+          code, courses by code, and curriculum placements by program,
+          semester, and year. Preview first; it writes nothing.
         </p>
       </div>
 
@@ -429,6 +429,9 @@ export function SiasSyncPanel() {
                     {report.term.semester}
                   </Badge>
                   <Badge variant="outline">{report.department}</Badge>
+                  {report.programId ? (
+                    <Badge variant="outline">Program {report.programId}</Badge>
+                  ) : null}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -437,6 +440,12 @@ export function SiasSyncPanel() {
                     label="Subject rows"
                     value={report.stats.subjectRows}
                   />
+                  {report.stats.scopedOutRows > 0 ? (
+                    <Stat
+                      label="Outside program"
+                      value={report.stats.scopedOutRows}
+                    />
+                  ) : null}
                   <Stat
                     label="Assignments"
                     value={report.stats.assignments}
@@ -530,10 +539,10 @@ export function SiasSyncPanel() {
                 <div className="flex flex-col gap-1">
                   <CardTitle>Unmatched instructors</CardTitle>
                   <CardDescription>
-                    Set the SIAS code for each account in Users.
+                    An administrator sets the SIAS code for each account.
                   </CardDescription>
                 </div>
-                <SectionLink href="/admin/users">Users</SectionLink>
+                <SectionLink href="/program-chair/faculty">Faculty</SectionLink>
               </div>
             </CardHeader>
             <CardContent>
@@ -552,7 +561,7 @@ export function SiasSyncPanel() {
                     Add the course or set its SIAS code in Courses.
                   </CardDescription>
                 </div>
-                <SectionLink href="/admin/courses">Courses</SectionLink>
+                <SectionLink href="/program-chair/courses">Courses</SectionLink>
               </div>
             </CardHeader>
             <CardContent>
@@ -569,7 +578,7 @@ export function SiasSyncPanel() {
                     Add the program/year/semester placement in Curricula.
                   </CardDescription>
                 </div>
-                <SectionLink href="/admin/curricula">Curricula</SectionLink>
+                <SectionLink href="/program-chair/curricula">Curricula</SectionLink>
               </div>
             </CardHeader>
             <CardContent>

@@ -34,6 +34,7 @@ function usage() {
     "  --dry-run           Explicit dry-run (default).",
     "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
+    "  --program CODE      Only rows for this program (PC-scoped import).",
     "  --all               Fetch each faculty code individually.",
     "  --create-courses    Create missing courses from the subject dictionary (needs --apply).",
     "  --self              Sync the signed-in instructor's own class list",
@@ -58,6 +59,7 @@ function parseArgs(argv) {
     force: false,
     self: false,
     instructorCode: null,
+    program: null,
     allInstructors: false,
     createCourses: false,
     department: undefined,
@@ -91,6 +93,9 @@ function parseArgs(argv) {
         break;
       case "--instructor":
         args.instructorCode = next();
+        break;
+      case "--program":
+        args.program = next();
         break;
       case "--all":
         args.allInstructors = true;
@@ -335,9 +340,12 @@ async function captureOnly({
 function printSummary(report) {
   const { stats, term } = report;
   const lines = [
-    `SIAS ${report.mode} — ${term.periodCode} (${term.academicYear} ${term.semester})${report.instructorCode ? ` — ${report.instructorCode}` : ""}`,
+    `SIAS ${report.mode} — ${term.periodCode} (${term.academicYear} ${term.semester})${report.programId ? ` — ${report.programId}` : ""}${report.instructorCode ? ` — ${report.instructorCode}` : ""}`,
     `  faculty rows:          ${stats.facultyRows}`,
     `  subject-load rows:     ${stats.subjectRows} (${stats.normalizedSubjectRows} normalized, ${stats.unrecognizedRows} unrecognized)`,
+    ...(stats.scopedOutRows > 0
+      ? [`  rows outside program:  ${stats.scopedOutRows}`]
+      : []),
     `  resolved assignments:  ${stats.assignments}`,
     `  created / updated / unchanged / deleted: ${stats.created} / ${stats.updated} / ${stats.unchanged} / ${stats.deleted}`,
     `  unmatched instructors: ${stats.unmatchedInstructors}`,
@@ -421,6 +429,7 @@ async function main() {
       force: args.force,
       self: args.self,
       instructorCode: args.instructorCode,
+      programId: args.program,
       allInstructors: args.allInstructors,
       createCourses: args.createCourses,
       department: args.department,

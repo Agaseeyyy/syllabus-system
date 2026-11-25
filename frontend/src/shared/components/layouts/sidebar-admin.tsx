@@ -8,7 +8,6 @@ import {
   Library,
   LayoutTemplate,
   FolderKanban,
-  RefreshCw,
 } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
@@ -53,7 +52,6 @@ const navGroups: NavGroup[] = [
     label: "System & Services",
     items: [
       { title: "Users", url: "/admin/users", icon: <IconUsers /> },
-      { title: "SIAS Sync", url: "/admin/sias-sync", icon: <RefreshCw /> },
       { title: "Books", url: "/admin/books", icon: <Library /> },
       { title: "Book Sync", url: "/admin/book-sync", icon: <DatabaseZap /> },
     ],

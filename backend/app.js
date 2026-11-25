@@ -67,7 +67,7 @@ app.use((req, res, next) => {
     req.path.startsWith(`${API_PREFIX}/syllabus/`) ||
     (req.method === "POST" && req.path === `${API_PREFIX}/ai/generate-syllabus`);
   // A department-wide SIAS capture exceeds the small parser's 200kb limit.
-  const isSiasSyncApi = req.path.startsWith(`${API_PREFIX}/admin/sias/`);
+  const isSiasSyncApi = req.path.startsWith(`${API_PREFIX}/sias/`);
   return (isSyllabusApi || isSiasSyncApi ? largeJsonParser : smallJsonParser)(
     req,
     res,

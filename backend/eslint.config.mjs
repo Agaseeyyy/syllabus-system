@@ -175,13 +175,6 @@ export default defineConfig([
               },
             },
             {
-              // Admin orchestration exposes the SIAS capture sync.
-              from: { element: { type: 'module', captured: { moduleName: 'admin' } } },
-              allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sias' } }, file: { categories: 'modulePublic' } },
-              },
-            },
-            {
               from: { element: { type: 'module', captured: { moduleName: 'templates' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'ai' } }, file: { categories: 'modulePublic' } },

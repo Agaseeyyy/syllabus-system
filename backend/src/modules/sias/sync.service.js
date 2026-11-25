@@ -326,6 +326,7 @@ async function runSiasSync({
   allInstructors = false,
   createCourses = false,
   actorId = null,
+  programId = null,
   department = process.env.SIAS_DEPARTMENT || "CCS",
   level = process.env.SIAS_LEVEL || "college",
   client,
@@ -374,17 +375,41 @@ async function runSiasSync({
         onRaw,
       });
   const effectiveInstructorCode = self ? load.code : instructorCode;
-  const subjectRows = load.rows.map(readSubjectLoadRow).filter(Boolean);
-  const unrecognizedRows = load.rows.length - subjectRows.length;
+  const normalizedSubjectRows = load.rows.map(readSubjectLoadRow).filter(Boolean);
+  const unrecognizedRows = load.rows.length - normalizedSubjectRows.length;
+  // A Program Chair owns one program. Drop rows for other programs before
+  // planning so the import cannot write outside that scope.
+  const subjectRows = programId
+    ? normalizedSubjectRows.filter(
+        (row) => row.programCode === programId.toUpperCase(),
+      )
+    : normalizedSubjectRows;
+  const scopedOutRows = normalizedSubjectRows.length - subjectRows.length;
+
+  if (programId) {
+    const scopedInstructorCodes = new Set(
+      subjectRows.map((row) => row.normalizedInstructorCode),
+    );
+    facultyRows = facultyRows.filter((row) =>
+      scopedInstructorCodes.has(normalizeCode(row.code)),
+    );
+  }
 
   // The legacy payload carries the department's subject dictionary alongside
   // the load. When course creation is enabled, that dictionary seeds the
   // catalog instead of requiring a separate import.
+  const scopedSubjectCodes = new Set(
+    subjectRows.map((row) => row.normalizedSubjectCode),
+  );
   const payloadCourses = createCourses
     ? [
         ...new Map(
           load.raw
             .flatMap((payload) => readLegacySubjects(payload))
+            .filter(
+              (row) =>
+                !programId || scopedSubjectCodes.has(normalizeCode(row.code)),
+            )
             .map((row) => [normalizeCode(row.code), row]),
         ).values(),
       ]
@@ -494,6 +519,8 @@ async function runSiasSync({
     subjectRows: load.rows.length,
     normalizedSubjectRows: subjectRows.length,
     unrecognizedRows,
+    scopedOutRows,
+    programId: programId || null,
     coursesInPayload: payloadCourses.length,
     coursesToCreate: coursesToCreate.length,
     coursesCreated: apply ? coursesToCreate.length : 0,
@@ -525,6 +552,7 @@ async function runSiasSync({
     term,
     department,
     level,
+    programId: programId || null,
     self,
     instructorCode: effectiveInstructorCode || null,
     allInstructors,

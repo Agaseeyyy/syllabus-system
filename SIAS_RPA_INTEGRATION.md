@@ -132,14 +132,29 @@ matches when its `courseCode` or `siasCourseCode` has the same normalized code.
 The dry-run reports the counts; `--apply` performs the inserts. Existing courses
 are left untouched.
 
-### Admin UI
+### Program Chair UI
 
-Admins can use **/admin/sias-sync** instead of the CLI. Upload the captured
-`/instload` JSON, set the period, preview, then apply. The preview lists
-unmatched instructor codes, unmatched subjects, and placement gaps, with links
-to Users, Courses, and Curricula. Manual changes made there are picked up by the
-next preview. The page calls the same `runSiasSync` service as the CLI, records
-an ADMIN audit entry on apply, and refuses a partial parse.
+Program Chairs use **/program-chair/sias-sync** instead of the CLI. Upload the
+captured `/instload` JSON, set the period, preview, then apply. The import is
+PC-owned: administrators cannot run it, and only rows whose section matches the
+PC's assigned program are planned. The preview lists unmatched instructor codes,
+unmatched subjects, and placement gaps, with links to Faculty, Courses, and
+Curricula. Manual changes made there are picked up by the next preview. The page
+calls the same `runSiasSync` service as the CLI, records the PC on the audit
+entry, and refuses a partial parse.
+
+The CLI equivalent for a program-scoped run is:
+
+```bash
+node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1 --program BSIT --create-courses
+```
+
+### Why not the official SIAS PDF?
+
+The SIAS **PDF** export is portrait and clips the table at the Schedule column.
+The `Inst Code` and `Instructor Name` columns are not in the PDF, so it cannot
+create instructor assignments. It can seed courses and sections, but the
+`/instload` capture remains the assignment source.
 
 Environment (backend only, never `NEXT_PUBLIC_*`):
 

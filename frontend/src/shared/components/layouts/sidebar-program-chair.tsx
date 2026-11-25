@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
     subItems: [
       { title: "Courses", url: "/program-chair/courses" },
       { title: "Curricula", url: "/program-chair/curricula" },
+      { title: "SIAS Sync", url: "/program-chair/sias-sync" },
     ],
   },
   { title: "Repository", url: "/program-chair/repository", icon: <FolderKanban /> },

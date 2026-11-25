@@ -444,3 +444,45 @@ test("reports assignments that have no curriculum placement", async () => {
     reason: "no_placement",
   });
 });
+
+test("a program-scoped run drops rows outside the program", async () => {
+  const { db } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({
+      data: [
+        { code: "AZZLER", name: "Ana Azzler" },
+        { code: "OTHER", name: "Other Teacher" },
+      ],
+    }),
+    getSubjectLoad: async () => ({
+      data: [
+        {
+          instructor: "AZZLER",
+          subject: "IT 101",
+          section: "BSIT 1A",
+          class: "D0001",
+        },
+        {
+          instructor: "AZZLER",
+          subject: "IT 101",
+          section: "BSCS 1A",
+          class: "D0002",
+        },
+      ],
+    }),
+  };
+  const report = await runSiasSync({
+    period: "25-1",
+    programId: "BSIT",
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.programId, "BSIT");
+  assert.equal(report.stats.subjectRows, 2);
+  assert.equal(report.stats.normalizedSubjectRows, 1);
+  assert.equal(report.stats.scopedOutRows, 1);
+  assert.equal(report.stats.facultyRows, 1);
+  assert.equal(report.stats.assignments, 1);
+});
