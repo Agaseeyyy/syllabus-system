@@ -975,7 +975,7 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, onProgress = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -1161,9 +1161,6 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         courseSubject,
         callModel,
         onEvent,
-        // LIVE CITATION PROGRESS: the reporter is observability-only. Chunked
-        // callers do not pass one, so they keep their own per-chunk progress.
-        onProgress,
       },
     );
     if (!outcome) {

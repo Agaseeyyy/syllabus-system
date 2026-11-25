@@ -53,7 +53,6 @@ const {
   resolveDraftAnnotations,
   indexRetainedSources,
 } = require("./references/proposed-bindings");
-const { createCitationProgressReporter } = require("./references/citation-progress");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -2070,10 +2069,6 @@ async function runSyllabusSuggestion(params) {
       onEvent("citation_selection", `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.`);
     }
   }
-  // Observability only: create the single-call citation reporter once per run
-  // before building the arguments that carry it. Null when disabled, so the
-  // disabled path passes no new option and stays byte-identical.
-  const citationProgress = createCitationProgressReporter(onProgress);
   // §144 Phase 2 — the base citation arguments are identical on both paths.
   // Only the assisted branch adds proposal bindings + the transport state and
   // runs with a fresh plan map; the legacy branch passes this object unchanged.
@@ -2088,11 +2083,6 @@ async function runSyllabusSuggestion(params) {
         ? [...authorizedOutputKeys].filter(key => !requestStrategy?.regenerateKeys?.includes(key)) : [])])],
     course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
-    // LIVE CITATION PROGRESS: the single-call route reports citation phases on
-    // the same job-progress channel full generation uses. The reporter is null
-    // when AI_CITATION_PROGRESS=false (or no onProgress was supplied), so the
-    // disabled path passes no new option at all and stays byte-identical.
-    ...(citationProgress ? { onProgress: citationProgress } : {}),
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
     exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
     scopedRowIndices: requestStrategy?.scopedRowIndices ?? null,
@@ -2167,8 +2157,6 @@ async function runSyllabusSuggestion(params) {
       }
     }
   }
-  // Open the citation phase before either the assisted or legacy planner runs.
-  citationProgress?.start();
   const citationsStartedAt = Date.now();
   if (assistedArgs) {
     const planned = await runAssistedFillPlanWithFallback({

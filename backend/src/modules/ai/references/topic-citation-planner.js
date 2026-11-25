@@ -505,7 +505,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // the strict assessor still decides which of them actually supports a week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
   const exclusiveBooks = options.exclusiveBooks === true;
-  const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, onProgress = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
+  const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
   // §115 — TEMPORARY kill-switch. Default "false" is byte-identical to §114:
@@ -549,27 +549,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
     try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
   }
-  // LIVE CITATION PROGRESS — observability only. Real week labels come from the
-  // same requirements the planner assesses; dedup keeps one step per week even
-  // when a week's row produced several component items. Weeks excluded by the
-  // classification gate (CARE/orientation) are already final: no citation work
-  // will happen for them, so marking them done is honest.
-  const progressWeekLabels = weekScope
-    ? [...new Set(writableRequirements.map(requirement => weekGapWeekRef(requirement)))]
-    : [];
-  if (progressWeekLabels.length) {
-    const activeRows = new Set(active.map(item => item.rowIndex));
-    const skippedLabels = requirements
-      .filter(requirement => !activeRows.has(requirement.rowIndex))
-      .map(requirement => weekGapWeekRef(requirement));
-    try { onProgress?.setWeeks?.(progressWeekLabels, skippedLabels); } catch (_) {}
-    // Requirements are resolved; the catalog search/judge rounds begin here.
-    try { onProgress?.planningDone?.(); } catch (_) {}
-  }
-  if (!active.length) {
-    try { onProgress?.finish?.(progressWeekLabels); } catch (_) {}
-    return null;
-  }
+  if (!active.length) return null;
   // Inspect the small saved/selected bibliography directly. A cited record
   // must not disappear merely because it misses a whole-catalog top-N.
   const bibliographyLines = citationLinesFromReferenceText(referenceText).filter(line =>
@@ -1465,9 +1445,6 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         // The scheduler still reserves all 32 calls / 4 minutes atomically and
         // degrades to one slot on 429/timeout; no week is dropped.
         const markWeekSkipped = (round, reason) => {
-          // A skipped/budget-exhausted week is final: no further citation work
-          // will be attempted for it, so its status can honestly advance.
-          try { onProgress?.weekDone?.(weekGapWeekRef(round.item.requirement)); } catch (_) {}
           weekGapDiscovery.skippedReason = reason;
           if (!round.weekEntry) return;
           round.weekEntry.skippedReason = reason;
@@ -1514,9 +1491,6 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
                 ? WEEK_GAP_SOURCE_CAP_REASON : WEEK_GAP_NOT_JUDGED_REASON;
             }
           }
-          // One status per replayed week (the wave is consumed in input order),
-          // so `done` stays an ordered prefix of the surfaced week steps.
-          try { onProgress?.weekDone?.(weekGapWeekRef(round.item.requirement)); } catch (_) {}
           return "continue";
         };
         const weekBatchStartedAt = Date.now();
@@ -2035,12 +2009,6 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
   }
 
-  // Every catalog/search/judge round is over: each in-scope week is now final
-  // (resolved, honestly skipped, or budget-exhausted). Advance the progress
-  // prefix to the last week so the active status becomes "Finalizing
-  // references" for the selection and bibliography build below.
-  try { onProgress?.allWeeksDone?.(progressWeekLabels); } catch (_) {}
-
   // ---- §115 assumed-context term claims (LAST resort, default OFF) -------
   // Every normal evidence round above has finished. A week that is still empty
   // may now accept a book whose title/description/retained chunk literally
@@ -2389,9 +2357,6 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
     ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
   try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}
-  // Close the phase before returning. No timer and no post-return callback:
-  // the reporter can never emit after planning has ended.
-  try { onProgress?.finish?.(progressWeekLabels); } catch (_) {}
   return { mappings, referenceText: independentWeeklySources ? options.renderedReferenceText ?? referenceText : updatedReferenceText,
     sourceRegistryText: updatedReferenceText, additions: independentWeeklySources ? [] : additions,
     removals: independentWeeklySources ? [] : removals,
