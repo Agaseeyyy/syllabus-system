@@ -15,13 +15,29 @@ const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
 // Template labels such as "IX. COURSE ASSESSMENT MEASURES" and
 // "Continuous Quality Improvement Measures" are destinations, not source
-// content. These two roles are authored in the uploaded document; a string
+// content. These two sections are authored in the uploaded document; a string
 // fallback that is not grounded in the extraction must not be invented.
 const GROUNDED_USER_ROLES = new Set(["rubric", "cqi_measures"]);
 const GROUNDED_TOKEN_OVERLAP_MIN = 0.7;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
   TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE } = require("@syllabus-system/shared");
+
+// A template can name these two destinations differently: the confirmed
+// semantic role is canonical, but older/ad-hoc mappings may omit the role and
+// keep only a binding or a storage name (e.g. "course_assessment_measures"
+// with role "generic"). Identify the destination by role OR binding OR a
+// specific name/label so the grounding gate cannot be bypassed by a template
+// shape difference. Patterns are limited to these two authored sections, so
+// generic assessment/grading fields are unaffected. Grounded content is still
+// kept by the reference / token-overlap checks in dropUngroundedUserScalars.
+function isGroundedUserScalar(variable) {
+  const role = variable?.semanticRole ?? variable?.semantic?.role;
+  if (GROUNDED_USER_ROLES.has(role)) return true;
+  if (String(variable?.binding ?? "").toLowerCase() === "cqi_measures") return true;
+  const label = `${variable?.name ?? ""} ${variable?.label ?? ""}`.toLowerCase().replace(/[_-]+/g, " ");
+  return /continuous quality improvement|quality improvement measures|\bcqi\b|course assessment measures|assessment measures|\brubric\b/.test(label);
+}
 
 const ALLOWED_HTML_ELEMENTS = new Set([
   "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "sup", "sub",
@@ -463,8 +479,7 @@ function dropUngroundedUserScalars(parsed, variables, sourceText, references) {
   const source = sourceTokens(sourceText);
   const unmapped = Array.isArray(parsed?._unmapped) ? parsed._unmapped : [];
   for (const variable of variables || []) {
-    const role = variable?.semanticRole ?? variable?.semantic?.role;
-    if (!GROUNDED_USER_ROLES.has(role) || !variable.name || references.has(variable.name)) continue;
+    if (!isGroundedUserScalar(variable) || !variable.name || references.has(variable.name)) continue;
     const value = parsed?.[variable.name];
     if (typeof value !== "string" || !value.trim()) continue;
     const tokens = [...sourceTokens(value)];

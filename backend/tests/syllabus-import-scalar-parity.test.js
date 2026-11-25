@@ -95,6 +95,55 @@ test("verbatim source text for a grounded role survives the guard", async () => 
   assert.deepEqual(result.unmapped, []);
 });
 
+test("fabricated rubric/CQI fallbacks are dropped for alias template shapes too", async () => {
+  // Prod-style canonical roles are covered by the previous test. These are the
+  // shapes an older/ad-hoc template can use: canonical role omitted, destination
+  // identified only by binding, storage name, or visible label.
+  const aliasStructure = {
+    variables: [
+      { name: "overview", label: "Course Description", binding: "course_description" },
+      { name: "course_assessment_measures", label: "Section IX", binding: "user_input", semantic: { role: "generic", confirmed: true } },
+      { name: "cqi_by_binding", label: "Quality Improvement", binding: "cqi_measures", semantic: { role: "generic", confirmed: true } },
+      { name: "assessment_by_label", label: "IX. COURSE ASSESSMENT MEASURES", binding: "user_input", semantic: { role: "generic", confirmed: true } },
+    ],
+    loops: [],
+  };
+  const fabricatedCqi = "<p>1. The instructor reviews quiz and laboratory exercise results every two weeks and reteaches topics where class mastery falls below 75%.</p>";
+  const fabricatedRubric = "<p>MIDTERM PROJECT RUBRIC Criteria Rating 20 15 10 5 Data Model and Schema Entities keys and cardinality are complete and normalized.</p>";
+  const result = await mapResponse({
+    overview: "This course covers Node.js, Express and MySQL full-stack development.",
+    course_assessment_measures: fabricatedRubric,
+    cqi_by_binding: fabricatedCqi,
+    assessment_by_label: fabricatedRubric,
+  }, aliasStructure);
+  assert.equal(result.contents.course_assessment_measures, "");
+  assert.equal(result.contents.cqi_by_binding, "");
+  assert.equal(result.contents.assessment_by_label, "");
+  assert.equal(result.contents.overview, "This course covers Node.js, Express and MySQL full-stack development.");
+  assert.deepEqual(result.unmapped.map((item) => item.heading), [
+    "Section IX", "Quality Improvement", "IX. COURSE ASSESSMENT MEASURES",
+  ]);
+});
+
+test("grounded CQI/CAM fallbacks survive the guard for alias template shapes", async () => {
+  const grounded = "<p>The instructor reviews quiz results every two weeks and reteaches topics.</p>";
+  const source = [{ id: "p_cqi", type: "paragraph", fullText: "The instructor reviews quiz results every two weeks and reteaches topics." }];
+  const structure = {
+    variables: [
+      { name: "course_assessment_measures", label: "Section IX", binding: "user_input", semantic: { role: "generic", confirmed: true } },
+      { name: "cqi_by_binding", label: "Quality Improvement", binding: "cqi_measures", semantic: { role: "generic", confirmed: true } },
+    ],
+    loops: [],
+  };
+  const result = await mapResponse({
+    course_assessment_measures: grounded,
+    cqi_by_binding: grounded,
+  }, structure, source);
+  assert.match(result.contents.course_assessment_measures, /instructor reviews quiz results every two weeks/);
+  assert.match(result.contents.cqi_by_binding, /instructor reviews quiz results every two weeks/);
+  assert.deepEqual(result.unmapped, []);
+});
+
 test("parity: identical scalars across prod/local template shapes with inline references", async () => {
   const source = [{ id: "p_desc", type: "paragraph", fullText: "This course covers Node.js, Express and MySQL full-stack development." }];
   const scalarNames = ["course_title", "course_description", "suggested_additional_references"];
