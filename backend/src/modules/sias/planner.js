@@ -67,22 +67,36 @@ function buildLookups({ users, courses, programs, placements }) {
   };
 }
 
-function resolveInstructor(row, lookups, facultyByName) {
-  const byCode = lookups.userBySiasCode.get(
-    normalizeCode(row.instructorCode),
-  );
-  if (byCode) return { user: byCode, matchedBy: "code" };
-
-  const faculty = facultyByName.get(normalizeCode(row.instructorCode));
-  // A code is not a name. Only the faculty list can authorize the fallback,
-  // otherwise "AZZLER" could accidentally match a person named Azzler.
-  if (!faculty?.name) return { user: null, matchedBy: null, candidates: [] };
-  const name = normalizeName(faculty.name);
-  const candidates = lookups.usersByName.get(name) ?? [];
+function resolveByName(name, lookups) {
+  const normalized = normalizeName(name);
+  if (!normalized) return { user: null, matchedBy: null, candidates: [] };
+  const candidates = lookups.usersByName.get(normalized) ?? [];
   if (candidates.length === 1) {
-    return { user: candidates[0], matchedBy: "name" };
+    return { user: candidates[0], matchedBy: "name", candidates };
   }
   return { user: null, matchedBy: null, candidates };
+}
+
+function resolveInstructor(row, lookups, facultyByName) {
+  const code = normalizeCode(row.instructorCode);
+  if (code) {
+    const byCode = lookups.userBySiasCode.get(code);
+    if (byCode) return { user: byCode, matchedBy: "code" };
+
+    // A code is not a name. Only the faculty list can authorize this fallback,
+    // otherwise "AZZLER" could accidentally match a person named Azzler.
+    const faculty = facultyByName.get(code);
+    if (faculty?.name) {
+      const match = resolveByName(faculty.name, lookups);
+      if (match.user) return match;
+      if (match.candidates.length > 1) return match;
+    }
+  }
+
+  // Some subject-load shapes return the instructor's name without a code.
+  // Match it only when exactly one app user has that name.
+  if (row.instructorName) return resolveByName(row.instructorName, lookups);
+  return { user: null, matchedBy: null, candidates: [] };
 }
 
 function resolveCourse(row, lookups) {
@@ -151,10 +165,16 @@ function buildAssignmentPlan({
   for (const row of subjectRows) {
     const instructor = resolveInstructor(row, lookups, facultyByName);
     if (!instructor.user) {
-      const key = normalizeCode(row.instructorCode) || row.instructorCode;
+      const key =
+        normalizeCode(row.instructorCode) ||
+        normalizeName(row.instructorName) ||
+        "unknown";
       unmatchedInstructors.set(key, {
         code: row.instructorCode,
-        name: facultyByName.get(key)?.name ?? null,
+        name:
+          facultyByName.get(normalizeCode(row.instructorCode))?.name ??
+          row.instructorName ??
+          null,
         reason:
           instructor.candidates?.length > 1 ? "ambiguous_name" : "not_mapped",
       });

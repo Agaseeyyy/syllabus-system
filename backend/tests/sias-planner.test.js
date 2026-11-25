@@ -246,3 +246,26 @@ test("a legacy short semester still matches the term's long form", () => {
   assert.equal(plan.assignments.length, 1);
   assert.equal(plan.assignments[0].curriculumId, "cur-legacy");
 });
+
+test("a name-only subject-load row matches one app user by name", () => {
+  const plan = buildAssignmentPlan({
+    term,
+    facultyRows: [],
+    subjectRows: [
+      readSubjectLoadRow({
+        instructorName: "Ana Azzler",
+        subject: "IT 101",
+        section: "BSIT 1A",
+        class: "D-NAME",
+      }),
+    ],
+    users,
+    courses,
+    programs,
+    placements,
+  });
+
+  assert.equal(plan.assignments.length, 1);
+  assert.equal(plan.assignments[0].instructorId, "u-azzler");
+  assert.equal(plan.assignments[0].matchedBy.instructor, "name");
+});

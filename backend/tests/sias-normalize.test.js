@@ -116,3 +116,23 @@ test("codes compare without punctuation and names compare without case", () => {
   assert.equal(normalizeCode("BSIT 3B"), "BSIT3B");
   assert.equal(normalizeName("  Azzler,  Ana "), "azzler ana");
 });
+
+test("a subject-load row can carry an instructor name without a code", () => {
+  const row = readSubjectLoadRow({
+    instructorName: "Ana Azzler",
+    subject: "IT 101",
+    section: "BSIT 1A",
+  });
+  assert.equal(row.instructorCode, null);
+  assert.equal(row.instructorName, "Ana Azzler");
+  assert.equal(row.subjectCode, "IT 101");
+});
+
+test("an instructor object supplies its name when no code is present", () => {
+  const row = readSubjectLoadRow({
+    instructor: { name: "Ana Azzler" },
+    subject: "IT 101",
+    section: "BSIT 1A",
+  });
+  assert.equal(row.instructorName, "Ana Azzler");
+});

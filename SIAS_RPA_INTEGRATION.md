@@ -56,6 +56,47 @@ node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capt
 node scripts/sias-sync.js --period 25-1 --all --apply
 ```
 
+### Getting the instructor code
+
+The code is the instructor's **SIAS username** (for example `AZZLER`), not a
+number this app invents. It is the same value the SIAS subject-load request
+takes as `instructor`.
+
+```bash
+# Show the signed-in SIAS account, the faculty list, and the account's classes
+node scripts/sias-sync.js --discover --period 25-1
+```
+
+- If `/faculties/` returns data, the account can see the whole roster. Copy
+  each `code` into **Admin → Users → SIAS code**, or use the report below.
+- If `/faculties/` returns `403`, the account is instructor-level. It cannot
+  read other instructors' subject loads.
+- `/api/user-account/` still returns the signed-in account's own username, so
+  `--discover` shows at least that code.
+
+### If you only have a Program Chair / instructor SIAS account
+
+A Program Chair's SIAS login is usually an instructor account (`type: "inst"`),
+not the admin account the collection's `Admin | Subject Load` endpoint expects.
+That account can sync **its own** class list without any admin access:
+
+```bash
+SIAS_API_TYPE=inst node scripts/sias-sync.js --period 25-1 --self --capture ./sias-capture
+```
+
+`--self` uses `/api/class-list`, never calls `/api/faculties/`, and stamps the
+account's username and name onto each row. It is an instructor-scoped run, so it
+never deletes another instructor's rows.
+
+A program-wide sync still needs an admin or service SIAS account, because
+`/subject-load/` is the admin endpoint. If the Program Chair account can open
+the Subject Load screen in SIAS, its credentials are admin-level; test with
+`--discover` and look for a populated faculty list. If it cannot, either obtain
+an admin/service account for the sync, or let each instructor run `--self`.
+
+The sync also matches an unambiguous instructor **name** from the subject-load
+row when no code is mapped. Ambiguous names are reported, never guessed.
+
 `--apply` refuses an empty snapshot, a snapshot with zero matched assignments,
 or a partial parse with unrecognized rows, so a read failure cannot clear the
 term. `--force` overrides the partial-parse guard after the capture is reviewed.

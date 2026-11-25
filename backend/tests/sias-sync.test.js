@@ -327,3 +327,75 @@ test("a partial parse refuses to apply without force", async () => {
   assert.equal(forced.stats.created, 1);
   assert.equal(calls.created.length, 1);
 });
+
+function selfClient() {
+  return {
+    getFaculties: async () => {
+      throw new Error("self mode must not call the admin faculty list");
+    },
+    getAccountInfo: async () => ({
+      data: { username: "AZZLER", name: "Ana Azzler", type: "inst" },
+    }),
+    getClassList: async () => ({
+      data: [{ subject: "IT 101", section: "BSIT 1A", class: "D0001" }],
+    }),
+  };
+}
+
+test("self mode reads the signed-in instructor's class list", async () => {
+  const { db } = fakePrisma();
+  const report = await runSiasSync({
+    period: "25-1",
+    self: true,
+    client: selfClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.self, true);
+  assert.equal(report.instructorCode, "AZZLER");
+  assert.equal(report.stats.assignments, 1);
+  assert.equal(report.stats.facultyRows, 0);
+});
+
+test("self mode applies without treating the run as a full snapshot", async () => {
+  const { db, calls } = fakePrisma([
+    {
+      id: "ta-other",
+      courseId: "c-other",
+      instructorId: "u-other",
+      curriculumId: null,
+      programId: null,
+      yearLevel: null,
+      section: null,
+      classCode: null,
+      sectionKey: "default",
+      periodCode: "25-1",
+      schedule: null,
+    },
+  ]);
+  const report = await runSiasSync({
+    period: "25-1",
+    self: true,
+    apply: true,
+    client: selfClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.created, 1);
+  assert.equal(report.stats.deleted, 0);
+  assert.equal(calls.deleted.length, 0);
+});
+
+test("self mode stamps the account code and name on rows that omit them", async () => {
+  const { loadSelfRows } = require("../src/modules/sias/sync.service");
+  const load = await loadSelfRows({
+    client: selfClient(),
+    period: "25-1",
+  });
+
+  assert.equal(load.code, "AZZLER");
+  assert.equal(load.rows[0].instructor, "AZZLER");
+  assert.equal(load.rows[0].instructorName, "Ana Azzler");
+});

@@ -154,6 +154,15 @@ function readSubjectLoadRow(row) {
       row.username ??
       row.employeeId,
   );
+  const instructorName = text(
+    row.instructorName ??
+      row.instructor_name ??
+      row.facultyName ??
+      row.faculty_name ??
+      (row.instructor && typeof row.instructor === "object"
+        ? row.instructor.name ?? row.instructor.fullName
+        : null),
+  );
   // `subject` is the class subject. `course` in SIAS is the program
   // (BSIT/BSCS/...), not another spelling of the subject.
   const subject = row.subject ?? row.subjectCode ?? row.courseCode;
@@ -176,10 +185,11 @@ function readSubjectLoadRow(row) {
     text(row.course)?.toUpperCase() ??
     null;
 
-  if (!subjectCode || !instructorCode) return null;
+  if (!subjectCode || (!instructorCode && !instructorName)) return null;
 
   return {
     instructorCode,
+    instructorName,
     normalizedInstructorCode: normalizeCode(instructorCode),
     subjectCode,
     normalizedSubjectCode: normalizeCode(subjectCode),

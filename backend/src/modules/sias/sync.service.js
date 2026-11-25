@@ -9,6 +9,7 @@ const {
   readFacultyRow,
   readSubjectLoadRow,
   assignmentKey,
+  text,
 } = require("./normalize");
 const { buildAssignmentPlan } = require("./planner");
 
@@ -24,6 +25,38 @@ const LOAD_KEYS = [
   "items",
   "results",
 ];
+const CLASS_KEYS = [
+  "data",
+  "classList",
+  "class_list",
+  "classes",
+  "rows",
+  "items",
+  "results",
+];
+
+function firstObjectPayload(payload) {
+  if (!payload || typeof payload !== "object") return {};
+  if (Array.isArray(payload)) return payload[0] ?? {};
+  for (const key of ["data", "account", "user", "rows", "items", "results"]) {
+    if (payload[key] && typeof payload[key] === "object") {
+      return firstObjectPayload(payload[key]);
+    }
+  }
+  return payload;
+}
+
+function readAccountCode(payload) {
+  const row = firstObjectPayload(payload);
+  return text(
+    row?.username ?? row?.code ?? row?.instructorCode ?? row?.employeeId,
+  );
+}
+
+function readAccountName(payload) {
+  const row = firstObjectPayload(payload);
+  return text(row?.name ?? row?.fullName ?? row?.full_name ?? row?.facultyName);
+}
 
 function rowsOf(payload, keys) {
   return unwrapRows(payload, keys).filter((row) => row && typeof row === "object");
@@ -84,6 +117,31 @@ async function loadSubjectRows({
   return {
     raw: payloads,
     rows: payloads.flatMap((payload) => rowsOf(payload, LOAD_KEYS)),
+  };
+}
+
+async function loadSelfRows({ client, period, onRaw }) {
+  const account = await client.getAccountInfo();
+  onRaw?.("user-account", account);
+  const code = readAccountCode(account);
+  if (!code) {
+    throw new Error(
+      "SIAS did not return the signed-in account's username. Use --discover to inspect the response.",
+    );
+  }
+  const name = readAccountName(account);
+  const payload = await client.getClassList({ period, students: false });
+  onRaw?.("class-list", payload);
+  return {
+    raw: [account, payload],
+    code,
+    rows: rowsOf(payload, CLASS_KEYS).map((row) => ({
+      // The class-list endpoint is scoped to the caller; some shapes omit the
+      // instructor field, so stamp the account identity rather than dropping them.
+      ...row,
+      instructor: row.instructor ?? code,
+      instructorName: row.instructorName ?? name,
+    })),
   };
 }
 
@@ -239,6 +297,7 @@ async function runSiasSync({
   period,
   apply = false,
   force = false,
+  self = false,
   instructorCode = null,
   allInstructors = false,
   department = process.env.SIAS_DEPARTMENT || "CCS",
@@ -257,26 +316,38 @@ async function runSiasSync({
   if (instructorCode && allInstructors) {
     throw new Error("Choose either one instructor or allInstructors, not both.");
   }
+  if (self && (instructorCode || allInstructors)) {
+    throw new Error("--self syncs the signed-in account; do not also name instructors.");
+  }
 
   const sias = client || SiasClient.fromEnv();
   logger.info?.(`[sias] reading period ${term.periodCode} (${term.academicYear} ${term.semester})`);
 
-  const rawFaculties = await sias.getFaculties();
-  onRaw?.("faculties", rawFaculties);
-  const facultyRows = rowsOf(rawFaculties, FACULTY_KEYS)
-    .map(readFacultyRow)
-    .filter(Boolean);
+  // The faculty list is an admin endpoint. A Program Chair's own class list
+  // does not need it, so self mode must not fail on its 403.
+  let rawFaculties = null;
+  let facultyRows = [];
+  if (!self) {
+    rawFaculties = await sias.getFaculties();
+    onRaw?.("faculties", rawFaculties);
+    facultyRows = rowsOf(rawFaculties, FACULTY_KEYS)
+      .map(readFacultyRow)
+      .filter(Boolean);
+  }
 
-  const load = await loadSubjectRows({
-    client: sias,
-    period: term.periodCode,
-    level,
-    department,
-    instructorCode,
-    allInstructors,
-    facultyRows,
-    onRaw,
-  });
+  const load = self
+    ? await loadSelfRows({ client: sias, period: term.periodCode, onRaw })
+    : await loadSubjectRows({
+        client: sias,
+        period: term.periodCode,
+        level,
+        department,
+        instructorCode,
+        allInstructors,
+        facultyRows,
+        onRaw,
+      });
+  const effectiveInstructorCode = self ? load.code : instructorCode;
   const subjectRows = load.rows.map(readSubjectLoadRow).filter(Boolean);
   const unrecognizedRows = load.rows.length - subjectRows.length;
 
@@ -319,12 +390,12 @@ async function runSiasSync({
   }
   // A read failure must never look like "nobody teaches this term": a full
   // snapshot would then delete every SIAS row for the period.
-  if (apply && !instructorCode && load.rows.length === 0) {
+  if (apply && !effectiveInstructorCode && load.rows.length === 0) {
     throw new Error(
       "Refusing to apply an empty SIAS snapshot. No subject-load rows were returned, so existing term rows were left untouched.",
     );
   }
-  if (apply && !instructorCode && plan.assignments.length === 0) {
+  if (apply && !effectiveInstructorCode && plan.assignments.length === 0) {
     throw new Error(
       "Refusing to apply a snapshot with no matched assignments. Check the capture and mapping before clearing the term.",
     );
@@ -351,7 +422,7 @@ async function runSiasSync({
       prismaClient,
       plan,
       term,
-      fullSnapshot: !instructorCode,
+      fullSnapshot: !effectiveInstructorCode,
       stats,
     });
   }
@@ -361,7 +432,8 @@ async function runSiasSync({
     term,
     department,
     level,
-    instructorCode: instructorCode || null,
+    self,
+    instructorCode: effectiveInstructorCode || null,
     allInstructors,
     stats,
     unmatchedInstructors: plan.unmatchedInstructors,
@@ -370,7 +442,7 @@ async function runSiasSync({
     duplicateRows: plan.duplicateRows,
     responseShape: {
       faculties: firstObject(rawFaculties),
-      subjectLoad: firstObject(load.raw[0]),
+      subjectLoad: firstObject(load.raw.at(-1)),
     },
   };
 }
@@ -378,7 +450,9 @@ async function runSiasSync({
 module.exports = {
   runSiasSync,
   loadSubjectRows,
+  loadSelfRows,
   persistPlan,
   rowsOf,
   mapLimit,
+  readAccountCode,
 };

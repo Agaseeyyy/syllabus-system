@@ -189,8 +189,18 @@ class SiasClient {
     return payload;
   }
 
+  async getAccountInfo() {
+    return this.request("/user-account/");
+  }
+
   async getFaculties() {
     return this.request("/faculties/");
+  }
+
+  async getClassList({ period, students = false } = {}) {
+    return this.request("/class-list", {
+      query: { period, students: students ? "true" : undefined },
+    });
   }
 
   async getSubjectLoad({ period, level, department, instructor } = {}) {

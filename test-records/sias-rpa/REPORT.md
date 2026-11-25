@@ -34,7 +34,7 @@ Decisions:
 
 | Gate | Result |
 | --- | --- |
-| SIAS unit suites (`sias-client`, `sias-normalize`, `sias-planner`, `sias-sync`, `sias-assignment-resolver`) | 37/37 pass |
+| SIAS unit suites (`sias-client`, `sias-normalize`, `sias-planner`, `sias-sync`, `sias-assignment-resolver`) | 43/43 pass |
 | `users-list.test.js` | 20/20 pass |
 | ESLint on changed backend files | pass |
 | ESLint on changed frontend files | pass |
@@ -45,6 +45,8 @@ Decisions:
 | Resolver on the scratch clone | assigned `true`, other instructor `false`, unsynced term `null` |
 | Instructor picker on the scratch clone | returns IT 101 with the BSIT placement from the term row |
 | CLI against a local mock SIAS | login, faculties, subject-load, capture, dry-run, and `--apply` all completed |
+| `--discover` against a mock instructor account | prints account username, surfaces the `/faculties/` 403, and lists the account's own classes |
+| `--self` against a mock instructor account | reads `/user-account/` + `/class-list`, stamps code and name, skips `/faculties/`, and applies scoped rows |
 | `--replay` from the captured files | same report with no SIAS credentials |
 | Full backend suite | 51 failures in the worktree vs 59 on `main`; no SIAS-related new failure. The two worktree-only lines are environmental: the gitignored `tests/fixtures/grounding-evaluation.json` and one flaky grid test. The ten `main`-only lines are flaky AI tests that passed in the worktree run |
 

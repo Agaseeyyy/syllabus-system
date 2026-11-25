@@ -17,7 +17,13 @@ const path = require("node:path");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env"), quiet: true });
 
 const { SiasClient } = require("../src/modules/sias/client");
-const { firstObject, parsePeriod } = require("../src/modules/sias/normalize");
+const {
+  firstObject,
+  parsePeriod,
+  unwrapRows,
+  readFacultyRow,
+  readSubjectLoadRow,
+} = require("../src/modules/sias/normalize");
 
 function usage() {
   return [
@@ -29,11 +35,15 @@ function usage() {
     "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
     "  --all               Fetch each faculty code individually.",
+    "  --self              Sync the signed-in instructor's own class list",
+    "                      (SIAS_API_TYPE=inst). Needs no admin faculty access.",
     "  --department NAME   SIAS department filter (default: SIAS_DEPARTMENT or CCS).",
     "  --level NAME        SIAS level filter (default: SIAS_LEVEL or college).",
     "  --capture DIR       Save raw JSON responses under DIR for contract review.",
     "                      The files can contain staff names; sanitize before sharing.",
     "  --capture-only      Fetch and save captures, then stop. Skips the database entirely.",
+    "  --discover          Show the signed-in SIAS account, faculty codes, and own class list.",
+    "                      Needs no database; --period is optional (it limits the class list).",
     "  --replay DIR        Use captures from DIR instead of calling SIAS. Needs no credentials.",
     "  --json              Print the machine-readable report.",
     "  --help              Show this help.",
@@ -45,12 +55,14 @@ function parseArgs(argv) {
     period: null,
     apply: false,
     force: false,
+    self: false,
     instructorCode: null,
     allInstructors: false,
     department: undefined,
     level: undefined,
     captureDir: null,
     captureOnly: false,
+    discover: false,
     replayDir: null,
     json: false,
   };
@@ -81,6 +93,9 @@ function parseArgs(argv) {
       case "--all":
         args.allInstructors = true;
         break;
+      case "--self":
+        args.self = true;
+        break;
       case "--department":
         args.department = next();
         break;
@@ -92,6 +107,9 @@ function parseArgs(argv) {
         break;
       case "--capture-only":
         args.captureOnly = true;
+        break;
+      case "--discover":
+        args.discover = true;
         break;
       case "--replay":
         args.replayDir = next();
@@ -120,6 +138,101 @@ function captureWriter(directory) {
     fs.writeFileSync(file, JSON.stringify(payload, null, 2));
     process.stderr.write(`[sias] captured ${file}\n`);
   };
+}
+
+function firstObjectPayload(payload) {
+  if (!payload || typeof payload !== "object") return {};
+  if (Array.isArray(payload)) return payload[0] ?? {};
+  for (const key of ["data", "account", "user", "rows", "items", "results"]) {
+    if (payload[key] && typeof payload[key] === "object") {
+      return firstObjectPayload(payload[key]);
+    }
+  }
+  return payload;
+}
+
+function keysOf(payload) {
+  const row = firstObjectPayload(payload);
+  return row && typeof row === "object" ? Object.keys(row) : [];
+}
+
+async function discover({ period, captureDir, replayDir }) {
+  const write = captureWriter(captureDir);
+  const client = replayDir ? replayClient(replayDir) : SiasClient.fromEnv();
+  const term = period ? parsePeriod(period) : null;
+  if (period && !term) throw new Error(`Invalid SIAS period "${period}".`);
+  const result = {};
+
+  try {
+    const account = await client.getAccountInfo();
+    write?.("user-account", account);
+    const row = firstObjectPayload(account);
+    result.account = {
+      keys: keysOf(account),
+      data: Object.fromEntries(
+        [
+          "username",
+          "code",
+          "instructorCode",
+          "name",
+          "fullName",
+          "email",
+          "type",
+          "role",
+        ]
+          .filter((key) => row[key] != null)
+          .map((key) => [key, row[key]]),
+      ),
+    };
+  } catch (error) {
+    result.account = { error: error.message };
+  }
+
+  try {
+    const faculties = await client.getFaculties();
+    write?.("faculties", faculties);
+    const rows = unwrapRows(faculties, [
+      "data",
+      "faculties",
+      "faculty",
+      "rows",
+      "items",
+      "results",
+    ])
+      .map(readFacultyRow)
+      .filter(Boolean);
+    result.faculties = { keys: keysOf(faculties), rows };
+  } catch (error) {
+    // A Program Chair's SIAS login may not expose the admin faculty list.
+    result.faculties = { error: error.message };
+  }
+
+  if (term) {
+    try {
+      const classes = await client.getClassList({
+        period: term.periodCode,
+        students: false,
+      });
+      write?.(`class-list.${term.periodCode}`, classes);
+      const rows = unwrapRows(classes, [
+        "data",
+        "classList",
+        "class_list",
+        "classes",
+        "rows",
+        "items",
+        "results",
+      ])
+        .map(readSubjectLoadRow)
+        .filter(Boolean)
+        .map(({ raw: _raw, ...row }) => row);
+      result.classList = { keys: keysOf(classes), rows };
+    } catch (error) {
+      result.classList = { error: error.message };
+    }
+  }
+
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
 function replayClient(directory) {
@@ -197,7 +310,7 @@ async function captureOnly({
 function printSummary(report) {
   const { stats, term } = report;
   const lines = [
-    `SIAS ${report.mode} — ${term.periodCode} (${term.academicYear} ${term.semester})`,
+    `SIAS ${report.mode} — ${term.periodCode} (${term.academicYear} ${term.semester})${report.instructorCode ? ` — ${report.instructorCode}` : ""}`,
     `  faculty rows:          ${stats.facultyRows}`,
     `  subject-load rows:     ${stats.subjectRows} (${stats.normalizedSubjectRows} normalized, ${stats.unrecognizedRows} unrecognized)`,
     `  resolved assignments:  ${stats.assignments}`,
@@ -242,13 +355,22 @@ async function main() {
     process.stdout.write(`${usage()}\n`);
     return;
   }
-  if (!args.period) {
+  if (!args.period && !args.discover) {
     process.stderr.write(`--period is required.\n\n${usage()}\n`);
     process.exitCode = 2;
     return;
   }
 
   try {
+    if (args.discover) {
+      await discover({
+        period: args.period,
+        captureDir: args.captureDir,
+        replayDir: args.replayDir,
+      });
+      return;
+    }
+
     if (args.captureOnly) {
       await captureOnly({
         period: args.period,
@@ -267,6 +389,7 @@ async function main() {
       period: args.period,
       apply: args.apply,
       force: args.force,
+      self: args.self,
       instructorCode: args.instructorCode,
       allInstructors: args.allInstructors,
       department: args.department,
