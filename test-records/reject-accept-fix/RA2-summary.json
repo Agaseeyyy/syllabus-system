@@ -1,0 +1,671 @@
+{
+  "label": "RA2",
+  "base": "http://127.0.0.1:5000",
+  "clone": "ra_reject_accept_2",
+  "instruction": "Rewrite every Learning Plan content_area cell into a concise topic and add one verified catalog citation to each empty references cell. Leave Course Outcomes unchanged.",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "bookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "jobId": "789276f98def4f27391804ef",
+  "proposalId": "prop_c444cbe6a7a47e2f83a1f06f",
+  "status": "done",
+  "reasonCode": null,
+  "noChanges": null,
+  "resultMessage": null,
+  "error": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T00:16:27.705Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "allEvents": [
+    {
+      "at": "2026-11-25T00:14:17.804Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-25T00:15:54.357Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 4: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-25T00:16:01.419Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-25T00:16:07.298Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 13 – 14: 5 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-25T00:16:10.824Z",
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 19: 0 additional candidate(s)."
+    },
+    {
+      "at": "2026-11-25T00:16:25.049Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_reuse",
+      "message": "Tried 3 retained and 2 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 11 still-empty week(s) searched, 55 top-ranked candidate(s) replayed through the existing reviewer in 49705ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 4 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 20030ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 1 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 1815ms wall time; assessment model calls: 53252ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 2 summing 1815ms path time (title 649ms, vector 784ms, description 36"
+    },
+    {
+      "at": "2026-11-25T00:16:25.059Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 1 campus, 1 backup; 77 evidence pair(s). Assessment calls: 27/32; elapsed 71s/240s."
+    },
+    {
+      "at": "2026-11-25T00:16:27.705Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 1,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "learning_plan",
+      "operation": "REGENERATE",
+      "changeCount": 12,
+      "authorizationMode": "section_rows",
+      "mappingCount": 11,
+      "diagnostics": null,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "week1Orientation",
+        "weekGapDiscovery",
+        "relaxedSecondPass",
+        "assumeContext",
+        "searchStats"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Overview and Pre-Assessment",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images)",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "Final Project Development System planning and design Database schema design Feature implementation",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies SDG Focus: (4) Quality Education",
+      "care": false,
+      "refsLen": 303,
+      "refs": "Freeman, Adam. 2019. Pro react 16. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32044.\n\nGerd Wagner, Mircea Diaconescu. 2021. Web Applications with Javascript or Java: Volume 2: Associations and Class Hierarchies. De Gruyter eBooks. https://doi.org/10.1515/9783110500325."
+    },
+    {
+      "i": 1,
+      "week": "Week 2 – 3",
+      "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js and npm Creating a first Node.js application Using CommonJS modules (require, module.exports) SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 135,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508."
+    },
+    {
+      "i": 2,
+      "week": "Week 4",
+      "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 282,
+      "refs": "Indo-continental Academic Publishers. 2025. Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.17797670."
+    },
+    {
+      "i": 3,
+      "week": "Week 5 – 6",
+      "topic": "Advanced Routing and Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 371,
+      "refs": "Mehdia Ajana El Khaddar. 2021. Middleware Architecture. IntechOpen eBooks. https://doi.org/10.5772/intechopen.92536.\n\nGroßmann, Marcel. 2026. Development and Analysis of Middleware for Fog Computing On Energy Efficient Devices Suiting the Internet of Things. University of Bamberg Press. http://fis.uni-bamberg.de/bitstreams/1460b1bc-7eb8-417e-97bd-b1861b35dc6d/download."
+    },
+    {
+      "i": 4,
+      "week": "Week 7 – 8",
+      "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 170,
+      "refs": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397."
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "Integration of Server Architecture, Routing and Templating Server architecture and routing review Middleware and error handling review Dynamic templating with layouts and partials Data-driven front-end views SDG Focus: (9) Industry, Innovat",
+      "care": false,
+      "refsLen": 133,
+      "refs": "3G E.-Learning. 2020. Web engineering. 3G E-Learning LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=25930."
+    },
+    {
+      "i": 6,
+      "week": "Week 10 - 11",
+      "topic": "CARE WEEK",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Week 12",
+      "topic": "Project Structure and MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 134,
+      "refs": "Deinum, Martin. 2021. Pro spring MVC with WebFlux. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29293."
+    },
+    {
+      "i": 8,
+      "week": "Week 13 – 14",
+      "topic": "EJS Advanced Features Conditional rendering Loops and reusable components Template inheritance Static files (CSS, JS, images) SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 178,
+      "refs": "Brian Ding. 2024. Web Applications with ASP.NET Core Blazor: Create Powerful, Responsive, and Engaging Web Applications. De Gruyter eBooks. https://doi.org/10.1515/9781501519475."
+    },
+    {
+      "i": 9,
+      "week": "Week 15 – 16",
+      "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 403,
+      "refs": "Powers, David. 2022. PHP 8 solutions. Apress. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28305.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320.\n\nYadav, Anil Kumar. 2022. Fundamentals of web technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28032."
+    },
+    {
+      "i": 10,
+      "week": "Weeks 17 – 18",
+      "topic": "CRUD Operations (MySQL) SELECT, INSERT, UPDATE, DELETE Prepared statements Fetching and displaying data in EJS SDG Focus: (9) Industry, Innovation and Infrastructure",
+      "care": false,
+      "refsLen": 269,
+      "refs": "Pettit, Thomas. 2022. The MySQL workshop. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30508.\n\nDuckett, Jon. 2022. PHP & MySQL. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29320."
+    },
+    {
+      "i": 11,
+      "week": "Week 19",
+      "topic": "Full-Stack Integration and Final Project Development System planning and design Database schema design Feature implementation Integration of server logic, templating and relational storage SDG Focus: (9) Industry, Innovation and Infrastruct",
+      "care": false,
+      "refsLen": 165,
+      "refs": "Hinkula, Juha. 2022. Full stack development with spring boot and react. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30271."
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro react 16",
+        "Web Applications with Javascript or Java: Volume 2: Associations and Class Hierarchies"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Part I: Getting started with react -- Your first react application -- Understanding react -- HTML, JSX, and CSS primer -- Java script primer -- SportsStore: a real application -- SportsStore: rest and checkout -- SportsStore: administration -- SportsStore: aut"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Web Applications with Javascript or Java: Volume 2: Associations and Class Hierarchies Today, web applications are the most important type of software applications. This textbook shows how to design and implement them, using a model-based engineering approach "
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions -- Section 2: Managing your database -- Correlating data across tables -- Stored procedures a"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "6.4 Building REST APIs with Express.js 5.3 Routing and Navigation Contents: 8.2 Fetch API / Axios for HTTP Requests Description: ring that readers gain exposure to diverse perspectives, updated tools, and real-world best practices. This book integrates concept"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Middleware Architecture",
+        "Development and Analysis of Middleware for Fog Computing On Energy Efficient Devices Suiting the Internet of Things"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "Middleware refers to the intermediate software layer that bridges the gap between the heterogeneous hardware platforms and the backend applications requirements. It allows providing common services and programming abstractions and hiding the low-level manageme"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The emergence of next-generation infrastructures is facilitating the transition from centralized cloud computing to the cloud-to-fog continuum, wherein services are disseminated over many layers, ranging from centralized clouds to decentralized edge devices. T"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Learn enough HTML, CSS and layout to be dangerous"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Learn enough HTML, CSS and layout to be dangerous an introduction to modern website creation and templating systems"
+        }
+      ]
+    },
+    {
+      "rowIndex": 5,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Web engineering."
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Chapter 1 Introduction to web technologies -- Chapter 2 HTML -- Chapter 3 Extensible markup language (XML) -- Chapter 4 Cascading style sheets (CSS) -- Chapter 5 Web servers and servlets -- Chapter 6 Javaserver pages (JSP) -- Chapter 7 Web API Essentials. Tabl"
+        }
+      ]
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro spring MVC with WebFlux"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Setting up a local development environment -- Spring framework fundamentals -- Web application architecture -- Spring MVC architecture -- implementing controller -- implementing controllers advanced -- Rest and ajax -- Resolving and implementing views -- intro"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Web Applications with ASP.NET Core Blazor: Create Powerful, Responsive, and Engaging Web Applications."
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "This book covers many different aspects of developing Blazor applications, a modern way to build rich UI web apps. It also introduces methods to leverage .NET and its eco-systems to build a modern enterprise application. It features WebAssembly and how it can "
+        }
+      ]
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "PHP 8 solutions",
+        "PHP & MySQL",
+        "Fundamentals of web technology"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Co"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction to web technology -- Basics of HTML -- Introduction to CSS -- Basic of JavaScript -- Introduction to XML -- Introduction to PHP -- PHP with MySQL -- Introduction to web to Phyton. \"Provides students and web developers with an understandable introd"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "What is PHP 8? -- Getting ready to work with PHP -- How to write PHP scripts --- PHP: a quick reference -- Lightening your workload with includes -- Bringing forms to life -- Using PHP to manage files -- Working with arrays -- Uploading files -- Generating thu"
+        }
+      ]
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop",
+        "PHP & MySQL"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Section A. Basic programming instructions -- Variables, expressions & operators -- Control structures -- Functions -- Objects & classes -- Section B. Dynamic web pages -- Built-in functions -- Getting data from browsers -- Images & files -- Dates & times -- Co"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "The MySQL workshop: a practical guide to working with data and managing databases with MySQL Section 1: Creating your database -- Background concepts -- Creating a database -- Using SQL to work with a database -- Selecting, aggregating, and applying functions "
+        }
+      ]
+    },
+    {
+      "rowIndex": 11,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full stack development with spring boot and react"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Full stack development with spring boot and react: build modern and scalable web applications using the power of java and react"
+        }
+      ]
+    }
+  ],
+  "perWeekReview": [
+    {
+      "rowIndex": 0,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 1,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 2,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 3,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 4,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 5,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 7,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 8,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 9,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 10,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    },
+    {
+      "rowIndex": 11,
+      "rowStatus": "complete",
+      "advisoryVerdict": "supported",
+      "evidenceStatus": "candidate",
+      "uncoveredSubtopics": []
+    }
+  ],
+  "citationPlan": [
+    "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 1 campus, 1 backup; 77 evidence pair(s). Assessment calls: 27/32; elapsed 71s/240s."
+  ],
+  "citationReuse": [
+    "Tried 3 retained and 2 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.",
+    "Week-gap targeted discovery (§66, bounded): 11 still-empty week(s) searched, 55 top-ranked candidate(s) replayed through the existing reviewer in 49705ms; 0 timeout(s). No prompt, policy or grading rule changed.",
+    "Adaptive relaxed second pass (§113): 4 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 20030ms. No judge criterion, cap or verdict class changed.",
+    "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 1 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  ],
+  "groundingGap": [
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 4: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 13 – 14: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 19: 0 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    }
+  ],
+  "weekGap": [
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 4: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 7 – 8: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 13 – 14: 5 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Relaxed second-pass discovery for Week 19: 0 additional candidate(s)."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 11 still-empty week(s) searched, 55 top-ranked candidate(s) replayed through the existing reviewer in 49705ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 4 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 20030ms. No judge criterion, cap or verdict class changed."
+    }
+  ],
+  "judgeEvents": [
+    {
+      "type": "citation_reuse",
+      "message": "Tried 3 retained and 2 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 11 still-empty week(s) searched, 55 top-ranked candidate(s) replayed through the existing reviewer in 49705ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 4 still-empty week(s) given one deeper/lower-floor discovery, 15 additional judgeable candidate(s) replayed through the same reviewer in 20030ms. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 1 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 1 campus, 1 backup; 77 evidence pair(s). Assessment calls: 27/32; elapsed 71s/240s."
+    }
+  ],
+  "dropReasons": [],
+  "durationMs": 132102
+}

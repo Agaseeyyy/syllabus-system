@@ -1,0 +1,205 @@
+{
+  "groupIds": [
+    "group_1"
+  ],
+  "fieldDecisions": [
+    {
+      "groupId": "group_1",
+      "rowIndex": 0,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 0,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 0,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 1,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 1,
+      "field": "content_area",
+      "decision": "reject"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 1,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 2,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 2,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 2,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 3,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 3,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 3,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 4,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 4,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 4,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 5,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 5,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 6,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 6,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 7,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 7,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 7,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 8,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 8,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 8,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 9,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 9,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 9,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 10,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 10,
+      "field": "content_area",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 10,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 11,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 11,
+      "field": "content_area",
+      "decision": "accept"
+    }
+  ]
+}
