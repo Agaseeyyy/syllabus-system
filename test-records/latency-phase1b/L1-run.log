@@ -1,0 +1,2 @@
+L1 submit 202 {"jobId":"fae3d60eb1c3692707555785","status":"pending","standardsRevision":"124d5272acfd9ee48cd8cc4c19ff96d12e4c56d9a9f1aabd5f0c50ef8660099d"}
+{"label":"L1","jobId":"fae3d60eb1c3692707555785","proposalId":"prop_fee983f9fc412603faa5ac14","status":"done","wallMs":140353,"phaseMs":["plan=12414","sections=43566","citations=77228","review=261","assemble=3138"],"weeks":10,"cited":9}

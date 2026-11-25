@@ -1,0 +1,227 @@
+{
+  "label": "L1",
+  "base": "http://127.0.0.1:5000",
+  "clone": "latency143_fill_L1",
+  "instruction": "Fill every empty cell in Course Outcomes, Learning Plan, IX. COURSE ASSESSMENT MEASURES and 1 other section without changing existing content.",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "course_assessment_measures",
+    "continuous_quality_improvement_measures",
+    "course_outcomes",
+    "learning_plan"
+  ],
+  "jobId": "fae3d60eb1c3692707555785",
+  "proposalId": "prop_fee983f9fc412603faa5ac14",
+  "status": "done",
+  "wallMs": 140353,
+  "phases": [
+    {
+      "name": "plan",
+      "startedAt": "2026-11-25T17:29:02.357Z",
+      "endedAt": "2026-11-25T17:29:14.771Z",
+      "ms": 12414,
+      "route": "fill"
+    },
+    {
+      "name": "sections",
+      "startedAt": "2026-11-25T17:29:14.866Z",
+      "endedAt": "2026-11-25T17:29:58.432Z",
+      "ms": 43566,
+      "route": "fill"
+    },
+    {
+      "name": "citations",
+      "startedAt": "2026-11-25T17:29:58.604Z",
+      "endedAt": "2026-11-25T17:31:15.832Z",
+      "ms": 77228,
+      "route": "fill"
+    },
+    {
+      "name": "review",
+      "startedAt": "2026-11-25T17:31:15.832Z",
+      "endedAt": "2026-11-25T17:31:16.093Z",
+      "ms": 261,
+      "route": "fill"
+    },
+    {
+      "name": "assemble",
+      "startedAt": "2026-11-25T17:31:16.094Z",
+      "endedAt": "2026-11-25T17:31:19.232Z",
+      "ms": 3138,
+      "route": "fill"
+    }
+  ],
+  "reasonCode": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T17:31:19.233Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 4,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0
+    },
+    {
+      "id": "group_2",
+      "target": "continuous_quality_improvement_measures",
+      "changeCount": 0,
+      "mappingCount": 0
+    },
+    {
+      "id": "group_3",
+      "target": "course_outcomes",
+      "changeCount": 7,
+      "mappingCount": 0
+    },
+    {
+      "id": "group_4",
+      "target": "learning_plan",
+      "changeCount": 12,
+      "mappingCount": 10
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "unavailable",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "shortlist_truncated"
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro spring MVC with WebFlux",
+        "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan",
+        "Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Pro react 16",
+        "Middleware Architecture",
+        "Adaptive Middleware for the Internet of Things"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Learn enough HTML, CSS and layout to be dangerous"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production",
+        "High performance with Laravel octane",
+        "Pro spring MVC with WebFlux"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 7,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "React application architecture for production"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "PHP 8 solutions",
+        "PHP & MySQL",
+        "Fundamentals of web technology"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 9,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The MySQL workshop",
+        "PHP 8 solutions",
+        "PHP & MySQL"
+      ],
+      "gaps": []
+    },
+    {
+      "rowIndex": 10,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Database systems",
+        "Metasys 4.0"
+      ],
+      "gaps": []
+    }
+  ],
+  "citationEvents": [
+    {
+      "type": "citation_timing",
+      "message": "Week-level judge batches (§143): 10 staged week(s) replayed in waves of up to 3 in 19042ms; assessor peak 2 in flight, 7/32 calls. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 41412ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 8 retained and 7 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 49 top-ranked candidate(s) replayed through the existing reviewer in 41412ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 4 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 5423ms wall time; assessment model calls: 52764ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 18486ms path time (title 7087ms, vector 12234ms, descriptio"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 4 campus, 3 backup; 70 evidence pair(s). Assessment calls: 14/32; elapsed 52s/240s."
+    },
+    {
+      "type": "phase_timing",
+      "message": "phase=citations route=fill ms=77228"
+    }
+  ]
+}

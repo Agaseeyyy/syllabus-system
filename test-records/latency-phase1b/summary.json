@@ -1,0 +1,116 @@
+{
+  "baseline": {
+    "source": "§142 owner run",
+    "jobId": "49da64ef279b6215aa58aa58",
+    "proposalId": "prop_180a199e9e1f18feac813e15",
+    "wallMs": 191106,
+    "phases": {
+      "plan": 12449,
+      "sections": 74150,
+      "citations": 102035,
+      "review": 239,
+      "assemble": 1958
+    },
+    "weekGapMs": 48338,
+    "oracleMs": 24148,
+    "oracleFetches": 6,
+    "oracleLines": 0,
+    "judgeCalls": "15/32",
+    "judgeCumulativeMs": 36713,
+    "judgePeakInFlight": 1,
+    "invalidJsonRetries": 1,
+    "coverage": "9/10"
+  },
+  "runs": {
+    "L1": {
+      "jobId": "fae3d60eb1c3692707555785",
+      "proposalId": "prop_fee983f9fc412603faa5ac14",
+      "base": "http://127.0.0.1:5000",
+      "wallMs": 140353,
+      "phases": {
+        "plan": 12414,
+        "sections": 43566,
+        "citations": 77228,
+        "review": 261,
+        "assemble": 3138
+      },
+      "weekGapMs": 41412,
+      "weekLevel": {
+        "wavesOf": 3,
+        "elapsedMs": 19042,
+        "peakInFlight": 2,
+        "calls": "7/32"
+      },
+      "judgeOverall": {
+        "calls": "14/32",
+        "elapsed": "52s"
+      },
+      "oracleEvents": 0,
+      "invalidJsonRetries": 0,
+      "coverage": "9/10",
+      "gapReasons": [
+        "shortlist_truncated"
+      ]
+    },
+    "L2": {
+      "jobId": "ab0bcb1a493b0324c37e6121",
+      "proposalId": "prop_2a1d2ebca236a52d295c1b8e",
+      "base": "http://127.0.0.1:5000",
+      "wallMs": 112653,
+      "phases": {
+        "plan": 9513,
+        "sections": 36689,
+        "citations": 62506,
+        "review": 208,
+        "assemble": 3170
+      },
+      "weekGapMs": 43138,
+      "weekLevel": {
+        "wavesOf": 3,
+        "elapsedMs": 21138,
+        "peakInFlight": 2,
+        "calls": "9/32"
+      },
+      "judgeOverall": {
+        "calls": "16/32",
+        "elapsed": "39s"
+      },
+      "oracleEvents": 0,
+      "invalidJsonRetries": 0,
+      "coverage": "9/10",
+      "gapReasons": [
+        "shortlist_truncated"
+      ]
+    },
+    "L3": {
+      "jobId": "29bf81afacc719351ef78ca1",
+      "proposalId": "prop_1584b33da4e46db4a109990f",
+      "base": "http://127.0.0.1:5001",
+      "wallMs": 126055,
+      "phases": {
+        "plan": 13064,
+        "sections": 34101,
+        "citations": 71484,
+        "review": 255,
+        "assemble": 4837
+      },
+      "weekGapMs": 45079,
+      "weekLevel": {
+        "wavesOf": 1,
+        "elapsedMs": 21904,
+        "peakInFlight": 1,
+        "calls": "8/32"
+      },
+      "judgeOverall": {
+        "calls": "16/32",
+        "elapsed": "46s"
+      },
+      "oracleEvents": 0,
+      "invalidJsonRetries": 0,
+      "coverage": "9/10",
+      "gapReasons": [
+        "shortlist_truncated"
+      ]
+    }
+  }
+}

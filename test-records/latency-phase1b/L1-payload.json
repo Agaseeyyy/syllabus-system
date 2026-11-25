@@ -1,0 +1,428 @@
+{
+  "syllabusId": "latency143_fill_L1",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "course_assessment_measures",
+    "continuous_quality_improvement_measures",
+    "course_outcomes",
+    "learning_plan"
+  ],
+  "currentContents": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure",
+    "_importMeta": {
+      "stats": {
+        "rows": 37,
+        "fields": 20,
+        "tables": 7,
+        "matched": 14
+      },
+      "filename": "Web-System-3-old.docx",
+      "unmapped": [
+        {
+          "excerpt": "CSPC envisions a dynamic, inclusive, resilient and globally competitive polytechnic educational institution...",
+          "heading": "Vision, Mission, Quality and Environmental Policy, Goals and Objectives, Core Values, CCS General Objectives"
+        },
+        {
+          "excerpt": "CSPC shall pursue its mission and vision with fervor steered by the values... ILO1: CRITICAL THINKING AND PROBLEM SOLVING...",
+          "heading": "I. OUTCOME-BASED CURRICULUM FRAMEWORK (Core Values, ILOs, PEOs)"
+        },
+        {
+          "excerpt": "These classroom management strategies aim to guide the students in achieving the learning outcomes...",
+          "heading": "IX. CLASSROOM POLICIES"
+        },
+        {
+          "excerpt": "Midterm Grade (MG) = Class Standing (0.40) + Midterm Examination (0.30) + Project (0.30)...",
+          "heading": "Computation for Final Midterm Grade / Tentative Final Grade / Final Grade"
+        },
+        {
+          "excerpt": "FREDDIE B. PRIANES, MIT (Program Chair, BSIT); ROSEL O. ONESA, PhD. (OIC Dean, CCS)",
+          "heading": "Reviewed and Approved signatures"
+        }
+      ],
+      "warnings": [],
+      "importedAt": "2026-11-25T10:13:10.244Z",
+      "selectionEvidence": {
+        "choices": [],
+        "version": 2,
+        "outcomes": [
+          "PO1: Apply knowledge of computing, science, and mathematics appropriate to the discipline .",
+          "PO2: Understand best practices and standards and their applications",
+          "PO3: Analyze complex problems and identify and define the computing requirements appropriate to its solution",
+          "PO4: Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems",
+          "PO5: Design, implement and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints",
+          "PO6: Integrate IT-based solutions into the user environment effectively"
+        ],
+        "outcomeRows": [
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 0,
+            "evidenceIndex": 0
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 1,
+            "evidenceIndex": 1
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 2,
+            "evidenceIndex": 2
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 3,
+            "evidenceIndex": 3
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 4,
+            "evidenceIndex": 4
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 5,
+            "evidenceIndex": 5
+          }
+        ]
+      },
+      "documentProgramOutcomes": [
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO1:</strong></span><span> Apply knowledge of computing, science, and mathematics appropriate to </span><span>the discipline</span><span>.</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO1:</strong></span><span> Apply knowledge of computing, science, and mathematics appropriate to </span><span>the discipline</span><span>.</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO2: </strong></span><span>Understand best practices and standards and their applications</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO2: </strong></span><span>Understand best practices and standards and their applications</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO3: </strong></span><span>Analyze complex problems and identify and define the computing requirements appropriate to </span><span>its</span><span> solution</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO3: </strong></span><span>Analyze complex problems and identify and define the computing requirements appropriate to </span><span>its</span><span> solution</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO4: </strong></span><span>Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO4: </strong></span><span>Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO5: </strong></span><span>Design, implement and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO5: </strong></span><span>Design, implement and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO6: </strong></span><span>Integrate IT-based solutions into the user environment effectively</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>PO6: </strong></span><span>Integrate IT-based solutions into the user environment effectively</span></p>"
+        }
+      ]
+    },
+    "course_code": "ITEC 321",
+    "prepared_by": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span><strong>VINCENT B. CORTEZ , MIT</strong></span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Instructor I</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span><strong>JAYVEE NIEL S. SIAS</strong></span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Instructor I</span></p>",
+    "course_title": "<p><strong>WEB SYSTEM AND TECHNOLOGIES 3</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+    "learning_plan": [
+      {
+        "_rowId": "e82baf52-b078-4baa-86a3-4398f9c04f9d",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 1</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Course Overview and Pre-Assessment</strong></span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Course Overview and Pre-Assessment</strong></span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Be familiar with the school policies as far as classroom instruction is concerned</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Appreciate</span><span> the significance of the course as an IT student</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Pre-Assessment</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p>"
+      },
+      {
+        "_rowId": "c007e019-648b-4427-a556-127cb62d872e",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 2</span><span> – 3</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Node.js Fundamentals</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Node.js architecture (Event Loop, Non-blocking I/O)</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Installing Node.js &amp; </span><span>npm</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Creating first Node.js application</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Using </span><span>CommonJS</span><span> modules (require, </span><span>module.exports</span><span>)</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Node.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Node.js architecture (Event Loop, Non-blocking I/O)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing Node.js &amp; </span><span>npm</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating first Node.js application</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Using </span><span>CommonJS</span><span> modules (require, </span><span>module.exports</span><span>)</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Understand asynchronous programming</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Create and run a basic Node.js application</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "9058186b-599d-41fb-8988-bf8f6fcb5d5c",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>4</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Express.js Fundamentals</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>What is Express.js</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Creating an Express server</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Handling HTTP requests and responses</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:1.15\\\"><span>Routing basics</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Express.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>What is Express.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating an Express server</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handling HTTP requests and responses</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:1.15\"><span>Routing basics</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Build a basic Express web server</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Implement simple routes</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "920ef782-abcc-40b9-b6e9-cc4c6b059029",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>5</span><span> – </span><span>6</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Advanced Routing &amp; Middleware</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Route parameters and query strings</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Middleware concepts</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Built-in and custom middleware</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Error handling middleware</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Advanced Routing &amp; Middleware</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Route parameters and query strings</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Middleware concepts</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Built-in and custom middleware</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Error handling middleware</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Apply middleware for request processing</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handle application errors properly</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "247990e2-7318-47aa-a338-1b37776f954e",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 7 – 8</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span><strong>Introduction to EJS Templating</strong></span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>What is EJS</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>EJS syntax (&lt;%= %&gt;, &lt;% %&gt;)</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Passing data to views</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Layouts and partials</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Introduction to EJS Templating</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>What is EJS</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>EJS syntax (&lt;%= %&gt;, &lt;% %&gt;)</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Passing data to views</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Layouts and partials</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Examination</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Project</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Create dynamic HTML using EJS</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Compare EJS with Laravel Blade</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "e6f10de2-a3f6-41f2-b83f-66c177127568",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 9</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE WEEK</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>",
+        "assessment_tasks": "",
+        "resources_materials": "",
+        "desired_learning_outcomes": "",
+        "teaching_learning_activities": ""
+      },
+      {
+        "_rowId": "5ed2ed9f-031c-4d5e-979d-a4b31284907b",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 10 - 11</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>P</strong></span><span><strong>roject Structure &amp; MVC Pattern</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>MVC architecture in Node.js</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Folder structure (routes, controllers, models, views)</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Separating concerns using modules</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>P</strong></span><span><strong>roject Structure &amp; MVC Pattern</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MVC architecture in Node.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Folder structure (routes, controllers, models, views)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Separating concerns using modules</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Q</span><span>uiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Implement</span><span> MVC structure</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Organize a scalable Node.js project</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "2bc13a79-babb-4c29-a92c-6dfe19095fbe",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 12</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span><strong>EJS Advanced Features</strong></span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Conditional rendering</span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Loops and reusable components</span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Template inheritance</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Static files (CSS, JS, images)</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span><strong>EJS Advanced Features</strong></span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Conditional rendering</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Loops and reusable components</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Template inheritance</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Static files (CSS, JS, images)</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Build reusable UI components</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Render dynamic content efficiently</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Cooperative Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Test Questions</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem Solving</span></p>"
+      },
+      {
+        "_rowId": "995a3c72-0c64-47c4-aef9-2f8792c90256",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 13 – 14</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>MySQL Integration using mysql2</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>MySQL overview</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Installing mysql2</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Database connection and pooling</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\\\"><span>Environment</span><span> variables</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>MySQL Integration using mysql2</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MySQL overview</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing mysql2</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Database connection and pooling</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Environment</span><span> variables</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Connect Node.js to MySQL</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Manage database connections securely</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "8eb2e99a-0630-4c26-9d54-da981e6ea2fe",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 15 – 16</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>CRUD Operations (MySQL)</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>SELECT, INSERT, UPDATE, DELETE</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Prepared statements</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:10pt;line-height:0.8625\\\"><span>Fetching and displaying data in EJS</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CRUD Operations (MySQL)</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>SELECT, INSERT, UPDATE, DELETE</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prepared statements</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:10pt;line-height:0.8625\"><span>Fetching and displaying data in EJS</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Perform full CRUD operations</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Display database records dynamically</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "22f5c5b9-1533-4830-bb05-cedc4e849778",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 17 – 18</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span><strong>Final Project Development</strong></span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>System planning and design</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Database schema design</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Feature implementation</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Final Project Development</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>System planning and design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Database schema design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Feature implementation</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Examination</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Project</span><span> </span></p>",
+        "resources_materials": "",
+        "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Apply all learned concepts in a real project</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Build a complete web system</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Present and defend a web system project</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Demonstrate mastery of Node.js technologies</span></p>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+      },
+      {
+        "_rowId": "564dd73a-3488-4ef2-90e4-6cdd8b36c3dc",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 19</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE WEEK</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>",
+        "assessment_tasks": "",
+        "resources_materials": "",
+        "desired_learning_outcomes": "",
+        "teaching_learning_activities": ""
+      }
+    ],
+    "prerequisites": "NONE",
+    "course_outline": [
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 1</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Course Overview and Pre-Assessment</strong></span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 2</span><span> – 3</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Node.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Node.js architecture (Event Loop, Non-blocking I/O)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing Node.js &amp; </span><span>npm</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating first Node.js application</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Using </span><span>CommonJS</span><span> modules (require, </span><span>module.exports</span><span>)</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>4</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Express.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>What is Express.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating an Express server</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handling HTTP requests and responses</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:1.15\"><span>Routing basics</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>5</span><span> – </span><span>6</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Advanced Routing &amp; Middleware</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Route parameters and query strings</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Middleware concepts</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Built-in and custom middleware</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Error handling middleware</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 7 – 8</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Introduction to EJS Templating</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>What is EJS</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>EJS syntax (&lt;%= %&gt;, &lt;% %&gt;)</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Passing data to views</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Layouts and partials</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 9</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 10 - 11</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>P</strong></span><span><strong>roject Structure &amp; MVC Pattern</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MVC architecture in Node.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Folder structure (routes, controllers, models, views)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Separating concerns using modules</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 12</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span><strong>EJS Advanced Features</strong></span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Conditional rendering</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Loops and reusable components</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Template inheritance</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Static files (CSS, JS, images)</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 13 – 14</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>MySQL Integration using mysql2</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MySQL overview</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing mysql2</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Database connection and pooling</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Environment</span><span> variables</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 15 – 16</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CRUD Operations (MySQL)</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>SELECT, INSERT, UPDATE, DELETE</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prepared statements</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:10pt;line-height:0.8625\"><span>Fetching and displaying data in EJS</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 17 – 18</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Final Project Development</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>System planning and design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Database schema design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Feature implementation</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 19</span></p>",
+        "learning_content": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>"
+      }
+    ],
+    "course_title_2": "Web System and Technologies 3",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "grading_system": [
+      {
+        "criteria": "<strong>Class Standing</strong> (Learning Activities Score, Short/Long Quizzes Score, Participation Score)",
+        "percentage": "<p style=\"text-align:center\">40%</p>"
+      },
+      {
+        "criteria": "<strong>Examination</strong> (Written/Hands-on)",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>Project</strong> (Web Front-End Development, Full-Stack Web Application)",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO1:</strong></span><span> Demonstrate understanding of the Software Development Life Cycle, its phases, and techniques.</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO2: </strong></span><span>Explore </span><span>some of</span><span> cutting edge or emerging technologies in Web Development.</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO3:</strong></span><span> Demonstrate understanding of the legal and ethical issues that are important for software development.</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO4: </strong></span><span>De</span><span>velop specifications for a software development effort that precisely articulates the functional requirements expected execution paths, and the explicit use of cutting edge or emerging technologies, which includes hardware devices and software library APIs</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO5:</strong></span><span> Select and use </span><span>a defined</span><span> coding, documenting writing, and li</span><span>censing standard in a sufficiently complex software project where coding idioms and mechanisms for implementing designs to achieve desired properties such as reliability, efficiency, and robustness are practiced concerning legal and ethical considerations.</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO6: </strong></span><span>Undertake, as part of a team activity, an inspection of the source code and unit testing of the functional units of a sufficiently complex software project.</span></p>",
+        "course_indicator": ""
+      },
+      {
+        "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO7: </strong></span><span>Make use of </span><span>a cutting edge</span><span> or emerging technologies in Web Development to be able to develop an effective web-based application.</span></p>",
+        "course_indicator": ""
+      }
+    ],
+    "instructor_email": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>vincentcortez@cspc.edu.ph</span></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>jayveesias@cspc.edu.ph</span></p>",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}",
+    "contact_hours_lab": "3",
+    "contact_hours_lec": "2",
+    "consultation_hours": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Cortez</span><span>: Fri (1:00PM - 4:00PM)</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sias: Wed &amp; Fri (10:00AM – 11:30AM)</span></p>",
+    "course_description": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>T</span><span>his course provides a comprehensive dive into building data-driven, full-stack JavaScript applications that bridge the gap between client-side interfaces and complex server-side logic. Students will master the core components of modern development by utili</span><span>z</span><span>ing Node.js and Express for server architecture, EJS for dynamic front-end templating, and MySQL for robust relational database management. Students will design, develop, and deploy data-driven web solutions that integrate EJS templating and relational dat</span><span>abases while following professional best practices in modern JavaScript development.</span></p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Web </strong></span><span><strong>Front-End Development</strong></span><span><strong> – </strong></span><span>A</span><span> responsiv</span><span>e, interactive website using HTML, CSS, and EJS for dynamic client-side templating. This project focuses on mastering the front-end user experience, requiring a polished interface that effectively renders data-driven components across various screen sizes.</span></p>",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Full-Stack Web Application</strong></span><span><strong> </strong></span><span>- A </span><span>comp</span><span>rehensive full-stack application using Node.js, Express, EJS, and MySQL. This project requires the integration of server-side logic and relational databases to create a dynamic, data-driven system capable of persistent storage and secure user interactions.</span></p>",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.40) + Midterm Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.40) + Final Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 9999-LATENCY-143-1795627719347",
+    "alignment_assessment_tasks": [],
+    "course_assessment_measures": "",
+    "__docLoopRows:program_outcomes": [],
+    "suggested_additional_references": "<ol start=\"1\" data-list-style=\"alpha-upper\" data-list-indent=\"49.65\" data-list-hanging=\"18\" style=\"--list-indent:49.65pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span><strong>Instructional Tools</strong></span></p></li></ol>\n<ol start=\"1\" data-list-style=\"decimal\" data-list-indent=\"70.9\" data-list-hanging=\"18\" style=\"--list-indent:70.9pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>CSPC </span><span>LeOns</span><span> as Learning Management System (LMS) </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Google Meet </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>PowerPoint Presentations</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Created Video Lectures</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Formative for Interactive Quiz/Activity</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Visual Studio Code</span><span>/Sublime</span></p></li></ol>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"></p>\n<ol start=\"2\" data-list-style=\"alpha-upper\" data-list-indent=\"49.65\" data-list-hanging=\"18\" style=\"--list-indent:49.65pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span><strong>Resource</strong></span></p></li></ol>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"></p>\n<ol start=\"1\" data-list-style=\"decimal\" data-list-indent=\"90\" data-list-hanging=\"18\" style=\"--list-indent:90pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Build Customized Apps with Amazon </span><span>Honeycode</span><span> :</span><span> Quickly Create Interactive Web and Mobile Apps for Your Teams Without Programming. 2022. Aniruddha Loya</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mobile applications development technologies. 2022. 3G Learning</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Web </span><span>technology :</span><span> a developer's perspective. 2021. Kamal Nain</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>PHPUnit</span><span>. 2023. Retrieved from https://docs.phpunit.de/en/10.0/writing-tests-for-phpunit.html</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Tutorialspoint</span><span>. 2023. SDLC Tutorial. Retrieved from </span><span>https://www.tutorialspoint.com/sdlc/index.htm</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Guru99. 2023. Software Engineering Tutorial. Retrieved from </span><span>https://www.guru99.com/software-engineering-tutorial.html</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Perforce. How to Write </span><span>a Software</span><span> Requirements Specification (SRS Document). Retrieved from </span><span>https://www.perforce.com/blog/alm/how-write-software-requirements-specification-srs-document</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Soriano, Nicole. 2021. Introduction to Application Development and Emerging Technologies. Retrieved from https://www.scribd.com/presentation/493073679/Introduction-to-Application-Development-and-Emerging-Technologies</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Emerging Technologies. Retrieved February 25, </span><span>2021</span><span> from https://www.cienotes.com/wp-content/uploads/2018/07/Emerging-Technology.pdf </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Pandya, Maulik. 2023. Top 10 Web Development Trends in 2023. Customer Thinks. Retrieved from https://customerthink.com/top-10-wordpress-web-development-trends-2023/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Lozhko</span><span>, Mariia. 2021. 15 Top Web Development Trends in 2021. </span><span>Lanars</span><span>. Retrieved from https://lanars.com/blog/top-web-development-trends </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Bochmann, Gregor V. Introduction to Requirements Analysis and Specification. Retrieved February 25, </span><span>2021</span><span> from https://www.site.uottawa.ca/~bochmann/SEG3101/Notes/SEG3101-ch3-1%20-%20Intro%20to%20Analysis%20and%20Specification.pdf  </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Northcutt, Stephen. IT Ethics Handbook: Right and Wrong for IT Professionals. Retrieved February 25, </span><span>2021</span><span> from http://www.ergen.gr/files/IT_Ethics_Handbook_IT_Professionals.pdf</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Version Control with Git. Retrieved February 25, 2021 from </span><span>https://www.foo.be/cours/dess-20122013/b/OReilly%20Version%20Control%20with%20GIT.pdf</span><span> </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Martin, Sophia. 2020. Top Technologies That Will Transform Web Development in 2021 (Updated). Medium. Retrieved from https://medium.com/quick-code/top-technologies-that-will-transform-the-web-development-in-2020-cccb8abe8f4e</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Javatpoint</span><span>. 2018. Software Design Principles. Retrieved from https://www.javatpoint.com/software-engineering-software-design-principles</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E-Learning. 2018. Web Programming. 3G E-Learning.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Larsen &amp; Keller. 2017. Software Engineering. Larsen &amp; Keller.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sommerville, Ian. 2016. Software Engineering, 10th edition. Pearson Education. Retrieved March 18, </span><span>2021</span><span> from https://dl101.zlibcdn.com/dtoken/5171d2ef75099b5c8c457ba6d1b30e13</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Brian Hogan. 2020. Web Design for Developers: A Programmer’s Guide to Design Tools and Techniques.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mili, Ali and Fairouz, </span><span>Tchier</span><span>. 2015. Software Testing: Concepts and Operations. John Wiley &amp; Sons Inc.</span></p></li></ol>",
+    "continuous_quality_improvement_measures": ""
+  },
+  "instruction": "Fill every empty cell in Course Outcomes, Learning Plan, IX. COURSE ASSESSMENT MEASURES and 1 other section without changing existing content.",
+  "withBookLookup": true,
+  "exclusiveBooks": false,
+  "requestId": "c143-L1-1795627741866",
+  "baseUpdatedAt": "2026-11-25T17:28:39.462Z",
+  "standardsRevision": "124d5272acfd9ee48cd8cc4c19ff96d12e4c56d9a9f1aabd5f0c50ef8660099d"
+}
