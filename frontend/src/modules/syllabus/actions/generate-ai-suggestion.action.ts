@@ -141,12 +141,6 @@ export type GetSyllabusGenerationJobResult =
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
       reasonCode?: string;
-      // §145 — the job returns the content proposal first and attaches a
-      // separate references proposal later. Both are additive/absent on the
-      // legacy one-proposal path.
-      citationsPending?: boolean;
-      referencesProposal?: AiUpdateProposal | null;
-      citationsError?: string | null;
     }
   | {
       ok: true;
@@ -161,12 +155,6 @@ export type GetSyllabusGenerationJobResult =
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
       reasonCode?: string;
-      // §145 — the job returns the content proposal first and attaches a
-      // separate references proposal later. Both are additive/absent on the
-      // legacy one-proposal path.
-      citationsPending?: boolean;
-      referencesProposal?: AiUpdateProposal | null;
-      citationsError?: string | null;
     }
   | {
       ok: false;
@@ -180,12 +168,6 @@ export type GetSyllabusGenerationJobResult =
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
       reasonCode?: string;
-      // §145 — the job returns the content proposal first and attaches a
-      // separate references proposal later. Both are additive/absent on the
-      // legacy one-proposal path.
-      citationsPending?: boolean;
-      referencesProposal?: AiUpdateProposal | null;
-      citationsError?: string | null;
       // A failed JOB status is terminal (a transport/auth failure is not).
       // §72: the poll loop must stop on it instead of retrying five times with
       // a stale "Generating…" panel and a raw failure card on screen.
@@ -245,9 +227,6 @@ export async function getSyllabusGenerationJob(
       // §63: a neutral terminal outcome (e.g. ALREADY_SATISFIED) travels on the
       // same failed-status job; the reasonCode distinguishes it from a defect.
       const reasonCode = (body.reasonCode as string | undefined) ?? undefined;
-      const citationsPending = Boolean(body.citationsPending);
-      const referencesProposal = (body.referencesProposal as AiUpdateProposal | undefined) ?? null;
-      const citationsError = (body.citationsError as string | undefined) ?? null;
 
       if (body.status === "done") {
         const result = (body.result ?? {}) as SyllabusAiSuggestion;
@@ -271,9 +250,6 @@ export async function getSyllabusGenerationJob(
           clarificationKind,
           clarificationAction,
           reasonCode,
-          citationsPending,
-          referencesProposal,
-          citationsError,
         };
       }
       if (body.status === "failed") {
@@ -289,9 +265,6 @@ export async function getSyllabusGenerationJob(
           clarificationKind,
           clarificationAction,
           reasonCode,
-          citationsPending,
-          referencesProposal,
-          citationsError,
         };
       }
       return {
@@ -307,9 +280,6 @@ export async function getSyllabusGenerationJob(
         clarificationKind,
         clarificationAction,
         reasonCode,
-        citationsPending,
-        referencesProposal,
-        citationsError,
       };
     } catch (error) {
       if (attempt === 0) continue;
