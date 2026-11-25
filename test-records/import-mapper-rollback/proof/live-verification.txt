@@ -1,0 +1,32 @@
+Live verification — throwaway drafts only (2026-11-25)
+======================================================
+DOCX: Web-System-3-old.docx, md5 f92775511a0f3b60e69bc400d209db66 (same as §124)
+
+LOCAL (http://127.0.0.1:5000, backend PID 462474, cwd /home/agaseeyyy/Documents/projects/personal/syllabus-system/backend)
+  prior syllabus: sbfix_web3_clone2_20261125 (DRAFT) on course cmud81jig0002vnsekugbie4a
+    course_assessment_measures (rubric) = 6817 chars; continuous_quality_improvement_measures = 1028 chars
+  throwaway draft:  cmwvkn33h0001uise6716nikf  (HTTP 200, 38982 ms)
+  stored fields:   course_assessment_measures = "" (0), continuous_quality_improvement_measures = "" (0)
+  deleted:         HTTP 200 {"message":"Syllabus deleted successfully","resources":{"count":1}}
+  DB count Web-3:  40 before -> 40 after; row cmwvkn33h0001uise6716nikf = 0
+  parity:          25/27 scalar/loop fields byte-identical to §124 local-verify-C;
+                   grading_system (same 4 rows, differing shape) and learning_plan
+                   (14 vs 13 rows) differ — documented provider run-to-run variance.
+
+PROD (ssh my-oracle-vps, loopback http://127.0.0.1:5000, PM2 node PID 2156450)
+  prior syllabus: cmwpqz4vo0007ln8knh3imanz (APPROVED) on course cmuoxfgy10005xb8kbp0i164p (IT 213)
+    rubric = 8623 chars; CQI = 1094 chars
+  throwaway draft:  cmwvkoxzt0001xe8k79qbp9u8  (HTTP 200, 42769 ms)
+  stored fields:   rubric = "" (0), CQI = "" (0)
+  deleted:         HTTP 200 {"message":"Syllabus deleted successfully","resources":{"count":1}}
+  DB count IT213:  1 before -> 1 after; row cmwvkoxzt0001xe8k79qbp9u8 = 0
+  parity:          25/27 fields byte-identical to §124 prod-verify-C; same two
+                   provider-variance fields.
+
+Live tree proof:
+  local process cwd mapper: no inlineScalarReferences / IMPORT_TRACE_DIR /
+    temperature: 0, / maxRetries: 0; temperature: 0.1 present; diff vs afb80380^ empty.
+  reuseLatestContents:false present at syllabus-import.service.js:188 and :363;
+    guard at course-metadata.js:191.
+  IMPORT_TRACE_DIR unset in local process env; 0 occurrences in prod backend/.env.
+No API keys or unmasked cookies were printed or stored.
