@@ -2103,6 +2103,7 @@ module.exports = {
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
   citationCourseSubjectFrom,
+  deriveEmptyInstructionSegmentRows,
   countReferenceEntries,
   trimReferenceEntries,
   planSectionReferenceCitations,

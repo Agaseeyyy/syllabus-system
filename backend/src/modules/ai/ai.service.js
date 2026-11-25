@@ -38,6 +38,21 @@ const { postProcessSectionReferences } = require("./generation/section-reference
 const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
 const { createPhaseTimer } = require("./generation/phase-timing");
 const { runSectionPasses, sectionConcurrency, sectionSplitEnabled } = require("./generation/run-section-passes");
+// §144 Phase 2 — the same assisted eligibility contract as full/auto, applied
+// only to learning-plan-scoped fill/segment runs behind AI_ASSISTED_FILL.
+const {
+  assistedFillEnabled,
+  resolveAssistedFillEligibility,
+  announceAssistedFillDecision,
+  chooseAnnotationPass,
+  annotationTransportFor,
+  runAssistedFillPlanWithFallback,
+} = require("./generation/assisted-fill");
+const {
+  parseDraftAnnotations,
+  resolveDraftAnnotations,
+  indexRetainedSources,
+} = require("./references/proposed-bindings");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -172,23 +187,36 @@ async function generateSingleCallWithQualityRetry({
   toolTexts,
   loops,
   validateCandidate = () => {},
+  // §144 — only supplied on an assisted fill run. Collects the internal draft
+  // annotations of EACH attempt, strips them from the document payload and
+  // never touches the response when absent (legacy runs stay byte-identical).
+  annotationCollector = null,
 }) {
-  let result = await aiQueue.enqueue({
-    signal,
-    fn: () =>
-      generateChunkWithRetry({
-        signal,
-        llmModel,
-        systemPrompt,
-        syllabusPrompt,
-        zodSchema,
-        structure,
-        schemaOptions,
-        tools,
-        toolCollector: toolTexts,
-        generateAttempt: generateOnce,
-      }),
-  });
+  const generateAttempt = async (prompt) => {
+    const generated = await aiQueue.enqueue({
+      signal,
+      fn: () =>
+        generateChunkWithRetry({
+          signal,
+          llmModel,
+          systemPrompt,
+          syllabusPrompt: prompt,
+          zodSchema,
+          structure,
+          schemaOptions,
+          tools,
+          toolCollector: toolTexts,
+          generateAttempt: generateOnce,
+        }),
+    });
+    if (annotationCollector) {
+      const present = Object.hasOwn(generated ?? {}, "scheduledContentAnnotations");
+      annotationCollector.push({ present, value: generated?.scheduledContentAnnotations });
+      if (present) delete generated.scheduledContentAnnotations;
+    }
+    return generated;
+  };
+  let result = await generateAttempt(syllabusPrompt);
 
   const partialDefects = findRowDefects(result, loops);
   const rubricErrors = findRubricStructureErrors(result, structure);
@@ -200,22 +228,7 @@ async function generateSingleCallWithQualityRetry({
   if (partialDefects.length > 0 || rubricErrors.length > 0 || sdgErrors.length > 0) {
     const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${[...rubricErrors, ...sdgErrors].join("\n")}`;
     try {
-      const retried = await aiQueue.enqueue({
-        signal,
-        fn: () =>
-          generateChunkWithRetry({
-            signal,
-            llmModel,
-            systemPrompt,
-            syllabusPrompt: retryPrompt,
-            zodSchema,
-            structure,
-            schemaOptions,
-            tools,
-            toolCollector: toolTexts,
-            generateAttempt: generateOnce,
-          }),
-      });
+      const retried = await generateAttempt(retryPrompt);
       const problemKeys = new Set(partialDefects.map((d) => d.key));
       if (sdgErrors.length) for (const key of Object.keys(result)) {
         if (sdgErrorsFor({ [key]: result[key] }).length) problemKeys.add(key);
@@ -1604,7 +1617,7 @@ async function runSyllabusSuggestion(params) {
         : `${jsonShapeGuide}${selectedSectionHint}`,
     useToolLookup: includesReferences,
   };
-  const systemPrompt = getSystemPrompt(systemPromptArgs);
+  let systemPrompt = getSystemPrompt(systemPromptArgs);
 
   const revisionBaseContents = await loadRevisionBaseContents(oldSyllabusContents, revisionSourceId);
   const shouldUseRevision = isRevision || !!revisionBaseContents || !!revisionSourceId;
@@ -1667,6 +1680,47 @@ async function runSyllabusSuggestion(params) {
     // tool with the generated weekly topics as extra gate lines.
     lookupSubjectForChunked = lookupSubject;
   }
+
+  // §144 Phase 2 — assisted eligibility for the SINGLE-CALL fill/segment path.
+  // Computed before drafting so the schema/prompt can solicit the same inline
+  // source proposals as the chunked block draft. The final gate is re-checked
+  // after generation against the shipped rows, before the planner is told to
+  // use the assisted proposal-first path. With the flag off nothing here runs.
+  const assistedCandidateKeys = mode === "full" ? null : mode === "section"
+    ? (targetSection ? [targetSection] : [])
+    : (Array.isArray(includeKeys) ? includeKeys : []);
+  const assistedCandidate = resolveAssistedFillEligibility({
+    env: process.env,
+    mode,
+    includeKeys,
+    selectedGenerationKeys: assistedCandidateKeys,
+    structure,
+    result: generationContents,
+    tools,
+    lookupSubject: lookupSubjectForChunked,
+    exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
+    priorityBookIds: (selectionApplies ? priorityBooks : []).map(book => book.id),
+    useSectionSplit: sectionSplitEnabled() && assistedCandidateKeys.length > 1,
+  });
+  announceAssistedFillDecision({
+    env: process.env, mode, eligibility: assistedCandidate, onEvent,
+  });
+  let assistedPromptNote = "";
+  if (assistedCandidate.eligible) {
+    const { CONTENT_PURPOSES } = require("./references/proposed-bindings");
+    systemPromptArgs.scheduledBlocksStage = true;
+    systemPromptArgs.catalogAssistedDraft = true;
+    systemPromptArgs.jsonShapeGuide = `${systemPromptArgs.jsonShapeGuide}\n- "scheduledContentAnnotations" (internal array; return after catalog searches, omit only when no search ran). This is a permitted top-level key, not a template field or a verified citation.\n  Each entry: {"planKey":"<one of ${assistedCandidate.planKeys.join(", ")}>","blockKey":"<the row's exact week range>","items":[{"text":"<one exact content line>","purpose":"<${CONTENT_PURPOSES.join(" | ")}>","sourceIds":["<returned RefId or BookId>"]}]}.\n  Return one entry per in-scope teaching block and one item per content line. Use only source identifiers returned in this request, or [] when none do. Keep book citations out of teaching-block cells.`;
+    systemPrompt = getSystemPrompt(systemPromptArgs);
+    const weeksInScope = assistedCandidate.planKeys.flatMap(key => {
+      const columns = learningPlanColumnRoles(structure.loops.find(loop => loop.name === key));
+      return (generationContents[key] ?? []).map(row => String(row?.[columns.weekField] ?? "").trim()).filter(Boolean);
+    });
+    assistedPromptNote = `\nCATALOG-ASSISTED FILL (internal, not a template field): Issue your catalog searches in ONE parallel block, then return "scheduledContentAnnotations" for THIS request's fill scope only${weeksInScope.length ? ` (${weeksInScope.slice(0, 20).join("; ")})` : ""}. One entry per in-scope learning-plan row, one item per exact content line, exact week text as blockKey, purpose from the declared enum, and sourceIds taken only from identifiers returned by your searches ([] when none fit). Judge every record by its Evidence line, never by title alone. Do not annotate rows outside the fill scope and do not write citations into any teaching-block cell.`;
+  }
+  const generationZodSchema = assistedCandidate.eligible
+    ? zodSchema.extend({ scheduledContentAnnotations: z.unknown().optional() })
+    : zodSchema;
 
   // Whole-section regeneration may share a schedule; bounded edits and
   // preservation requests must keep their original write ownership.
@@ -1812,6 +1866,7 @@ async function runSyllabusSuggestion(params) {
   const loops = activeLoopsFor(structure, schemaOptions);
   const sectionsStartedAt = Date.now();
   const splitKeys = Array.isArray(selectedGenerationKeys) ? selectedGenerationKeys : [];
+  let assistedDraft = null;
   // §138 Phase 2: default OFF in code. A/B verification decides whether the
   // flag is enabled in any deployment; the A/B itself uses inline env only.
   const useSectionSplit = sectionSplitEnabled() && splitKeys.length > 1;
@@ -1870,19 +1925,31 @@ async function runSyllabusSuggestion(params) {
     for (const passTexts of passToolTexts) toolTexts.push(...passTexts);
     lookupBudget.count = passBudgets.reduce((sum, budget) => sum + budget.count, 0);
   } else {
+    const annotationPasses = [];
     result = await generateSingleCallWithQualityRetry({
       signal,
       llmModel,
       systemPrompt,
-      syllabusPrompt: syllabusPrompt + documentContext.prompt,
-      zodSchema,
+      syllabusPrompt: syllabusPrompt + documentContext.prompt + assistedPromptNote,
+      zodSchema: generationZodSchema,
       structure,
       schemaOptions,
       tools,
       toolTexts,
       loops,
       validateCandidate: documentContext.validate,
+      annotationCollector: assistedCandidate.eligible ? annotationPasses : null,
     });
+    if (assistedCandidate.eligible) {
+      const chosenPass = chooseAnnotationPass(annotationPasses);
+      const parsed = parseDraftAnnotations(chosenPass.value);
+      assistedDraft = {
+        annotations: parsed.annotations,
+        error: parsed.error,
+        present: chosenPass.present,
+        transport: annotationTransportFor({ present: chosenPass.present, error: parsed.error }, lookupBudget.count),
+      };
+    }
   }
   phaseTimer.mark("sections", Date.now() - sectionsStartedAt);
   await postProcessSectionReferences({
@@ -2002,8 +2069,10 @@ async function runSyllabusSuggestion(params) {
       onEvent("citation_selection", `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.`);
     }
   }
-  const citationsStartedAt = Date.now();
-  await planSectionReferenceCitations(result, structure, {
+  // §144 Phase 2 — the base citation arguments are identical on both paths.
+  // Only the assisted branch adds proposal bindings + the transport state and
+  // runs with a fresh plan map; the legacy branch passes this object unchanged.
+  const baseCitationArgs = {
     signal,
     assessmentRun,
     catalogEvidence,
@@ -2027,7 +2096,82 @@ async function runSyllabusSuggestion(params) {
       : mode !== "full" && !singleCallPriorityIds.length && !exclusiveBooks && requestStrategy?.fillMissingRequested
         ? { fillMissingSegment: true }
         : {}),
-  });
+  };
+  let assistedArgs = null;
+  if (assistedDraft && assistedFillEnabled()) {
+    let finalCheck = resolveAssistedFillEligibility({
+      env: process.env, mode, includeKeys, selectedGenerationKeys: splitKeys, structure, result,
+      tools, lookupSubject: lookupSubjectForChunked,
+      exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
+      priorityBookIds: singleCallPriorityIds,
+      useSectionSplit: useSectionSplit,
+      wholeFullGeneration, coordinatedGeneration,
+    });
+    // Without a usable annotation payload there are no draft proposals to
+    // review. Rather than collapse coverage to week-gap alone, degrade to the
+    // proven legacy sweep and say why (the same honesty rule as the planner's
+    // annotation-transport boundary).
+    if (assistedDraft.transport !== "ok") finalCheck = { eligible: false, reason: `annotation_transport_${assistedDraft.transport}` };
+    if (!finalCheck.eligible) {
+      onEvent?.("assisted_fill_fallback", `Assisted learning-plan citation planning was not applicable (${finalCheck.reason}); the legacy post-hoc citation sweep was used for this run. Generated content was preserved.`);
+    } else {
+      try {
+        const { buildTopicRequirements } = require("./references/plan-topics");
+        const { citationCourseSubjectFrom, deriveEmptyInstructionSegmentRows } = require("./generation/reference-postprocess");
+        const { CATALOG_SOURCE_TAGS } = require("./references/constants");
+        const requirementsByPlan = new Map();
+        let inScopeRows = 0;
+        for (const key of finalCheck.planKeys) {
+          const loop = structure.loops.find(entry => entry.name === key);
+          const columns = learningPlanColumnRoles(loop);
+          const allRequirements = buildTopicRequirements(result[key], columns);
+          const explicitRows = requestStrategy?.scopedRowIndices?.[key];
+          const derivedRows = !singleCallPriorityIds.length && !exclusiveBooks &&
+            (requestStrategy?.fillMissingRequested || !instruction?.trim())
+            ? deriveEmptyInstructionSegmentRows({ columns, planRows: result[key], currentRows: generationContents[key] ?? [] })
+            : null;
+          const scopedRows = Array.isArray(explicitRows) && explicitRows.length ? explicitRows : derivedRows;
+          const inScope = scopedRows?.length ? allRequirements.filter(item => scopedRows.includes(item.rowIndex)) : [];
+          inScopeRows += inScope.length;
+          requirementsByPlan.set(key, inScope);
+        }
+        if (!inScopeRows) throw new Error("no in-scope learning-plan rows to plan");
+        const retained = catalogEvidence.read({
+          courseSubject: citationCourseSubjectFrom([...(structure.variables ?? []), ...(structure.loops ?? [])], result,
+            generationContents, { ...course, description: effectiveCourseDescription }),
+          citationPolicy: citationRequest, sourceTags: CATALOG_SOURCE_TAGS, yearFloor: referenceYearWindow(instruction),
+        });
+        const resolved = resolveDraftAnnotations(assistedDraft.annotations, requirementsByPlan,
+          indexRetainedSources(retained?.candidates ?? []));
+        const diagnostics = resolved.diagnostics;
+        onEvent?.("citation_proposals", `Assisted fill proposed source bindings for ${finalCheck.planKeys.length} learning plan(s), ${inScopeRows} in-scope row(s), against ${retained?.candidates?.length ?? 0} retained catalog record(s) (transport ${assistedDraft.transport}). Refused ${diagnostics.unknownSourceIds} identifier(s) this request never returned and ${diagnostics.ambiguousSourceIds} that matched more than one record; ${diagnostics.unmatchedBlocks} block key(s) matched no in-scope row and ${diagnostics.incompleteBlocks} block(s) did not account for every content line.`);
+        assistedArgs = {
+          catalogAssisted: true,
+          proposedBindings: resolved.bindings,
+          declaredBindings: resolved.declared,
+          annotationTransport: assistedDraft.transport,
+          citationPlans: new Map(),
+        };
+      } catch (error) {
+        onEvent?.("assisted_fill_fallback", `Assisted learning-plan citation planning could not be prepared (${String(error?.message ?? error).replace(/[\r\n]+/g, " ").slice(0, 240)}); the legacy post-hoc citation sweep was used for this run.`);
+      }
+    }
+  }
+  const citationsStartedAt = Date.now();
+  if (assistedArgs) {
+    const planned = await runAssistedFillPlanWithFallback({
+      result,
+      structure,
+      baseArgs: baseCitationArgs,
+      assistedArgs,
+      planner: planSectionReferenceCitations,
+      onEvent,
+      makeAssessmentRun: () => require("./references/citation-assessment-run").createCitationAssessmentRun({ signal }),
+    });
+    Object.assign(result, planned.result);
+  } else {
+    await planSectionReferenceCitations(result, structure, baseCitationArgs);
+  }
   phaseTimer.mark("citations", Date.now() - citationsStartedAt);
   const reviewStartedAt = Date.now();
   documentContext.validate(result);
