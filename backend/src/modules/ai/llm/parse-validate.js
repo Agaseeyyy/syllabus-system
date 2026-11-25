@@ -85,30 +85,113 @@ function extractJsonText(rawText) {
   return cleanText;
 }
 
+// §143 — kill switch for the envelope repair below. Default ON (the fixed
+// behaviour); `AI_SECTION_JSON_REPAIR=false` restores the strict pre-fix path.
+function sectionJsonRepairEnabled(envValue = process.env.AI_SECTION_JSON_REPAIR) {
+  return String(envValue ?? "true").toLowerCase() !== "false";
+}
+
+const MAX_ENVELOPE_REPAIR_CHARS = 500000;
+
+/**
+ * Repair ONLY the JSON envelope — never content, keys or row counts. A long
+ * section generation can emit an unescaped `"` inside an HTML attribute or a
+ * quoted phrase: the first closing quote terminates the JSON string early and
+ * JSON.parse reports "Expected ',' or '}' after property value". Escape those
+ * interior quotes in place and re-parse. Every repaired payload still goes
+ * through the SAME zod validation, so a malformed shape or a failed schema
+ * check fails exactly as before.
+ * @returns {{value: object, changes: number}|null} null when no safe repair applied
+ */
+function repairJsonEnvelope(cleanText) {
+  if (!cleanText || cleanText.length > MAX_ENVELOPE_REPAIR_CHARS) return null;
+  const stack = [];
+  let expectingKey = false;
+  let inString = false;
+  let keyString = false;
+  let escaped = false;
+  let changes = 0;
+  let repaired = "";
+  const nextNonSpace = (text, from) => {
+    for (let i = from; i < text.length; i += 1) if (!/\s/.test(text[i])) return text[i];
+    return "";
+  };
+  for (let i = 0; i < cleanText.length; i += 1) {
+    const ch = cleanText[i];
+    if (inString) {
+      if (escaped) { repaired += ch; escaped = false; continue; }
+      if (ch === "\\") { repaired += ch; escaped = true; continue; }
+      if (ch === '"') {
+        const after = nextNonSpace(cleanText, i + 1);
+        const terminator = keyString && stack[stack.length - 1] === "object"
+          ? after === ":"
+          : after === "" || after === "," || after === "}" || after === "]";
+        if (!terminator) { repaired += '\\"'; changes += 1; continue; }
+        repaired += ch;
+        inString = false;
+        if (keyString) { keyString = false; expectingKey = false; }
+        continue;
+      }
+      repaired += ch;
+      continue;
+    }
+    if (/\s/.test(ch)) { repaired += ch; continue; }
+    if (ch === '"') {
+      inString = true;
+      keyString = stack[stack.length - 1] === "object" && expectingKey;
+      repaired += ch;
+      continue;
+    }
+    if (ch === "{") { stack.push("object"); expectingKey = true; repaired += ch; continue; }
+    if (ch === "[") { stack.push("array"); expectingKey = false; repaired += ch; continue; }
+    if (ch === "}") { stack.pop(); expectingKey = false; repaired += ch; continue; }
+    if (ch === "]") { stack.pop(); expectingKey = false; repaired += ch; continue; }
+    if (ch === ":") { expectingKey = false; repaired += ch; continue; }
+    if (ch === ",") { expectingKey = stack[stack.length - 1] === "object"; repaired += ch; continue; }
+    repaired += ch;
+  }
+  if (!changes) return null;
+  try {
+    return { value: JSON.parse(repaired), changes };
+  } catch (_) {
+    return null;
+  }
+}
+
 // The LLM sometimes emits raw control characters inside JSON strings; escape
 // the legal ones and drop the rest, then retry the parse.
 function parseJsonLeniently(cleanText, rawText) {
+  let parseError;
   try {
     return JSON.parse(cleanText);
-  } catch (_) {
-    try {
-      // eslint-disable-next-line no-control-regex -- intentional: strip raw control characters the LLM emits
-      const sanitized = cleanText.replace(/[\u0000-\u001F]+/g, (match) => {
-        if (match === "\n") return "\\n";
-        if (match === "\r") return "\\r";
-        if (match === "\t") return "\\t";
-        return "";
-      });
-      return JSON.parse(sanitized);
-    } catch (parseError) {
-      logBadPayload(rawText, "AI_INVALID_JSON");
-      console.warn(`[ai/parse-validate] JSON parse error: ${String(parseError.message).slice(0, 240)}`);
-      const err = new AppError("AI returned invalid JSON", 502);
-      err.status = "AI_INVALID_JSON";
-      err.parseError = String(parseError.message).slice(0, 240);
-      throw err;
+  } catch (_) {}
+  // eslint-disable-next-line no-control-regex -- intentional: strip raw control characters the LLM emits
+  const sanitized = cleanText.replace(/[\u0000-\u001F]+/g, (match) => {
+    if (match === "\n") return "\\n";
+    if (match === "\r") return "\\r";
+    if (match === "\t") return "\\t";
+    return "";
+  });
+  try {
+    return JSON.parse(sanitized);
+  } catch (error) {
+    parseError = error;
+  }
+  if (sectionJsonRepairEnabled()) {
+    // Repair on the control-char-sanitized text so both boundary fixes can
+    // compose instead of one masking the other.
+    const repaired = repairJsonEnvelope(sanitized);
+    if (repaired) {
+      console.warn(`[ai/parse-validate] repaired JSON envelope: ${repaired.changes} unescaped quote(s); original error: ${String(parseError?.message ?? "").slice(0, 160)}`);
+      return repaired.value;
     }
   }
+  logBadPayload(rawText, "AI_INVALID_JSON");
+  console.warn(`[ai/parse-validate] JSON parse error: ${String(parseError?.message ?? "").slice(0, 240)}`);
+  const err = new AppError("AI returned invalid JSON", 502);
+  err.status = "AI_INVALID_JSON";
+  err.parseError = String(parseError?.message ?? "").slice(0, 240);
+  throw err;
 }
 
 // Graceful fallback for pinned row-count mismatches: truncate arrays above
@@ -284,4 +367,5 @@ function validationFailure(rawText, zodError) {
 
 module.exports = {
   parseAndValidate,
+  sectionJsonRepairEnabled,
 };

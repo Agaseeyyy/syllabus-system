@@ -1437,33 +1437,38 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           gapRounds.push({ item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length,
             weekEntry: keepWeek ? weekEntry : null });
         }
-        for (const round of gapRounds) {
+        // §143 — bounded WEEK-level judge batches. The old loop awaited one
+        // staged week at a time, so the assessor's 3-slot scheduler saw only one
+        // case per week and stayed at peak 1. Weeks are now admitted in waves
+        // of up to AI_JUDGE_CONCURRENCY (1 restores the exact legacy sequence);
+        // each week keeps its own stage, fixed record, eligibility and verdicts.
+        // The scheduler still reserves all 32 calls / 4 minutes atomically and
+        // degrades to one slot on 429/timeout; no week is dropped.
+        const markWeekSkipped = (round, reason) => {
+          weekGapDiscovery.skippedReason = reason;
+          if (!round.weekEntry) return;
+          round.weekEntry.skippedReason = reason;
+          round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
+            .map(entry => ({ bookId: entry.bookId, title: entry.title }));
+          if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
+        };
+        const weeksPerWave = judgeConcurrency();
+        weekGapDiscovery.weekConcurrency = weeksPerWave;
+        const runWeekGapRound = async round => {
           signal?.throwIfAborted();
           // §138 — the combined wall cap also governs the replay judge time,
           // not just discovery call starts. Legacy's budget is infinite here.
           if (rescueBudget.remainingMs <= 0) {
-            weekGapDiscovery.skippedReason = "total_budget_exhausted";
-            if (round.weekEntry) {
-              round.weekEntry.skippedReason = "total_budget_exhausted";
-              round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
-                .map(entry => ({ bookId: entry.bookId, title: entry.title }));
-              if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
-            }
-            break;
+            markWeekSkipped(round, "total_budget_exhausted");
+            return "stop_total";
           }
           if (assessmentExhausted()) {
             const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
             round.item.budgetExhausted = true;
             round.item.budgetExhaustionReason = reason;
             round.item.retrievalStatus.truncated = true;
-            weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
-            if (round.weekEntry) {
-              round.weekEntry.skippedReason = "assessment_budget_exhausted";
-              round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
-                .map(entry => ({ bookId: entry.bookId, title: entry.title }));
-              if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
-            }
-            break;
+            markWeekSkipped(round, "assessment_budget_exhausted");
+            return "stop_assessment";
           }
           // §69 — hand the FULL staged set to the week-gap replay; the round
           // keeps its own limit/per-week isolation and uses the same assessor.
@@ -1485,9 +1490,29 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               round.weekEntry.notJudgedReason = !round.item.budgetExhausted && round.item.supported.length >= MAX_SOURCES_PER_WEEK
                 ? WEEK_GAP_SOURCE_CAP_REASON : WEEK_GAP_NOT_JUDGED_REASON;
             }
-            if (round.item.budgetExhausted && !weekGapDiscovery.skippedReason) weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
           }
+          return "continue";
+        };
+        const weekBatchStartedAt = Date.now();
+        for (let offset = 0; offset < gapRounds.length; offset += weeksPerWave) {
+          const wave = gapRounds.slice(offset, offset + weeksPerWave);
+          // allSettled keeps completion order out of the result contract; the
+          // wave is consumed in INPUT order below, so diagnostics, the first
+          // failure and skippedReason stay deterministic.
+          const settled = await Promise.allSettled(wave.map(round => runWeekGapRound(round)));
+          let stop = false;
+          for (const [index, result] of settled.entries()) {
+            if (result.status === "rejected") throw result.reason;
+            const round = wave[index];
+            if (result.value !== "continue") stop = true;
+            if (round.weekEntry && round.item.budgetExhausted && !weekGapDiscovery.skippedReason) weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
+          }
+          if (stop) break;
         }
+        weekGapDiscovery.weekBatchElapsedMs = Date.now() - weekBatchStartedAt;
+        try {
+          onEvent?.("citation_timing", `Week-level judge batches (§143): ${gapRounds.length} staged week(s) replayed in waves of up to ${weeksPerWave} in ${weekGapDiscovery.weekBatchElapsedMs}ms; assessor peak ${assessmentRun.stats.peakInFlight} in flight, ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls} calls${assessmentRun.stats.degraded ? ", degraded to 1" : ""}. No judge criterion, cap or verdict class changed.`);
+        } catch (_) {}
         weekGapDiscovery.elapsedMs = Date.now() - startedAt;
 
         // ---- §113 adaptive relaxed second-pass discovery -----------------
