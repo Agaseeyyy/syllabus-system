@@ -34,7 +34,7 @@ Decisions:
 
 | Gate | Result |
 | --- | --- |
-| SIAS unit suites (`sias-client`, `sias-normalize`, `sias-planner`, `sias-sync`, `sias-assignment-resolver`) | 36/36 pass |
+| SIAS unit suites (`sias-client`, `sias-normalize`, `sias-planner`, `sias-sync`, `sias-assignment-resolver`) | 37/37 pass |
 | `users-list.test.js` | 20/20 pass |
 | ESLint on changed backend files | pass |
 | ESLint on changed frontend files | pass |

@@ -288,3 +288,42 @@ test("a full snapshot with no matched assignments is refused", async () => {
   );
   assert.equal(calls.deleted.length, 0);
 });
+
+test("a partial parse refuses to apply without force", async () => {
+  const { db, calls } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({ data: [{ code: "AZZLER", name: "Ana Azzler" }] }),
+    getSubjectLoad: async () => ({
+      data: [
+        { instructor: "AZZLER", subject: "IT 101", section: "BSIT 1A", class: "D0001" },
+        { subject: "IT 101", section: "BSIT 1A", class: "D0002" },
+      ],
+    }),
+  };
+
+  await assert.rejects(
+    () =>
+      runSiasSync({
+        period: "25-1",
+        apply: true,
+        instructorCode: "AZZLER",
+        client,
+        prismaClient: db,
+        logger,
+      }),
+    /did not match the expected shape/,
+  );
+  assert.equal(calls.created.length, 0);
+
+  const forced = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    force: true,
+    instructorCode: "AZZLER",
+    client,
+    prismaClient: db,
+    logger,
+  });
+  assert.equal(forced.stats.created, 1);
+  assert.equal(calls.created.length, 1);
+});

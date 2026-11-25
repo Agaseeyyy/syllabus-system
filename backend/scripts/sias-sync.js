@@ -25,6 +25,7 @@ function usage() {
     "  --period YY-S       SIAS period, for example 25-1 or 25-2 (required)",
     "  --apply             Write the assignments. Without it the run is a dry-run.",
     "  --dry-run           Explicit dry-run (default).",
+    "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
     "  --all               Fetch each faculty code individually.",
     "  --department NAME   SIAS department filter (default: SIAS_DEPARTMENT or CCS).",
@@ -41,6 +42,7 @@ function parseArgs(argv) {
   const args = {
     period: null,
     apply: false,
+    force: false,
     instructorCode: null,
     allInstructors: false,
     department: undefined,
@@ -66,6 +68,9 @@ function parseArgs(argv) {
         break;
       case "--dry-run":
         args.apply = false;
+        break;
+      case "--force":
+        args.force = true;
         break;
       case "--instructor":
         args.instructorCode = next();
@@ -196,6 +201,7 @@ async function main() {
     const report = await runSiasSync({
       period: args.period,
       apply: args.apply,
+      force: args.force,
       instructorCode: args.instructorCode,
       allInstructors: args.allInstructors,
       department: args.department,

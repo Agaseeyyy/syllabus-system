@@ -53,11 +53,13 @@ node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capt
 node scripts/sias-sync.js --period 25-1 --all --apply
 ```
 
-`--apply` refuses an empty snapshot or a snapshot with zero matched
-assignments, so a read failure cannot clear the term. A full run deletes only
-stale `source = SIAS` rows for the same period; `MANUAL` rows and other periods
-are untouched. An instructor-scoped run never deletes. `--capture` files can
-contain staff names; sanitize them before sharing.
+`--apply` refuses an empty snapshot, a snapshot with zero matched assignments,
+or a partial parse with unrecognized rows, so a read failure cannot clear the
+term. `--force` overrides the partial-parse guard after the capture is reviewed.
+A full run deletes only stale `source = SIAS` rows for the same period;
+`MANUAL` rows and other periods are untouched. An instructor-scoped run never
+deletes. `--capture` files can contain staff names; sanitize them before
+sharing.
 
 Environment (backend only, never `NEXT_PUBLIC_*`):
 

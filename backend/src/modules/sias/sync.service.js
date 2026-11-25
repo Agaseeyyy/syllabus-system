@@ -238,6 +238,7 @@ async function persistPlan({ prismaClient, plan, term, fullSnapshot, stats }) {
 async function runSiasSync({
   period,
   apply = false,
+  force = false,
   instructorCode = null,
   allInstructors = false,
   department = process.env.SIAS_DEPARTMENT || "CCS",
@@ -309,6 +310,13 @@ async function runSiasSync({
     placements,
   });
 
+  // A partially parsed response is as dangerous as an empty one: the rows it
+  // dropped look stale and a full snapshot would delete them.
+  if (apply && unrecognizedRows > 0 && !force) {
+    throw new Error(
+      `Refusing to apply: ${unrecognizedRows} subject-load row(s) did not match the expected shape. Inspect the capture, then rerun with force only if the omissions are intended.`,
+    );
+  }
   // A read failure must never look like "nobody teaches this term": a full
   // snapshot would then delete every SIAS row for the period.
   if (apply && !instructorCode && load.rows.length === 0) {
