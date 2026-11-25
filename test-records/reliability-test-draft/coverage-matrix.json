@@ -1,0 +1,1368 @@
+{
+  "section": "133",
+  "mode": "read-only",
+  "generatedRuns": 0,
+  "db": "syllabus_catalog_prod_clone_20261103",
+  "draft": "cmwvz3p2n0002gxsea1ptvodo",
+  "runs": [
+    {
+      "tag": "full-1",
+      "id": "prop_1e59ec728b39207b5808ad4a",
+      "createdAt": "2026-11-25T10:23:54.269Z",
+      "status": "PROPOSED",
+      "groups": 9,
+      "lpRows": 13,
+      "nonCareRows": 11,
+      "citedNonCare": 7,
+      "emptyNonCare": 4,
+      "coveragePct": 64,
+      "invalidDecisionReadings": 0,
+      "weekGap": {
+        "elapsedMs": 26102,
+        "weeksAttempted": 3,
+        "candidatesAdded": 15,
+        "timeouts": 0,
+        "skippedReason": null
+      },
+      "relaxedSecondPass": null,
+      "assumeContext": {
+        "enabled": true,
+        "weeksAttempted": 1,
+        "candidatesAccepted": 3,
+        "entries": [
+          {
+            "week": "Week 1",
+            "matchedTerm": "computing",
+            "matchedField": "title",
+            "title": "Past, Present and Future of Computing Education Research"
+          },
+          {
+            "week": "Week 1",
+            "matchedTerm": "computing",
+            "matchedField": "title",
+            "title": "Toward Modern Models of Introductory Computing Courses – CS1 and CS2 Course Exemplars infused with Parallel and Distributed Computing Concepts"
+          },
+          {
+            "week": "Week 1",
+            "matchedTerm": "recommendations",
+            "matchedField": "description",
+            "title": "THE COLLECTION OF PRACTICUM TASKS: C PROGRAMMING LANGUAGE, UNIX OS"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "rowIndex": 0,
+          "time_frame": "Week 1",
+          "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Toward Modern Models of Introductory Computing Courses – CS1 and CS2 Course Exemplars infused with Parallel and Distributed Computing Concepts",
+            "THE COLLECTION OF PRACTICUM TASKS: C PROGRAMMING LANGUAGE, UNIX OS",
+            "Past, Present and Future of Computing Education Research"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_description"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory, Turing machines and computational complexity; no treatment of course orientation, VMG/VMGO, computing history, professional roles, or ACM curriculum areas."
+            },
+            {
+              "title": "Introduction to computer programming and numerical methods",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog contents cover programming and numerical methods (arrays, functions, matrices, differential equations); no constituent concept of orientation, VMG/VMGO, computing history, professional roles, or ACM curriculum is evidenced."
+            },
+            {
+              "title": "Algorythmics. Technologically and artistically enhanced computer science education",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: AlgoRythmics description addresses algorithm visualization and computing education broadly; it does not teach computing history/milestones, professional roles, ACM curriculum areas, or VMG/VMGO—only general computing-education adjacency."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Computing",
+              "method": "direct_phrase",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "Computing",
+              "method": "direct_phrase",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "recommendations",
+              "method": "direct_phrase",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 1,
+          "time_frame": "Weeks 2-3",
+          "topic": "Computer System Components and Organization Hardware organization: CPU, memory, input/output, storage System architectur",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "The architecture of computer hardware, systems software, & networking"
+          ],
+          "evidenceBasis": [
+            "catalog_title"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "Computer architecture is concerned with the operational methods of the hardware; with the services provided by operating system software; with the acquisition, processing, storage, and output of data",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 2,
+          "time_frame": "Weeks 4-5",
+          "topic": "Binary and Data Representation Positional number systems and conversion methods Binary arithmetic and complements Charac",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer systems and networking technology"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "Conversion between different number systems -- Integer and floating number representation",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 3,
+          "time_frame": "Week 6",
+          "topic": "Networking Principles and Internet Protocols Network types, topologies and devices Layered network models Internet proto",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer fundamentals"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 4,
+          "time_frame": "Weeks 7-8",
+          "topic": "Cybersecurity, Malware Awareness and Digital Citizenship Threat landscape: phishing, malware, social engineering Safe co",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Cybersecurity threats, malware trends, and strategies",
+            "The cybersecurity playbook for modern enterprises",
+            "Human dimensions of cybersecurity"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_contents"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Computer systems and networking technology",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers networking and 'Wireless network security' only; no treatment of phishing, malware, social engineering, safe computing, ethics, or digital citizenship."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "The evolution of malware -- Internet-based threats",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "This cybersecurity book starts by defining the modern security and regulatory landscape, helping you understand the challenges related to human behavior and how attacks take place.",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "It describes the structure of the Internet and how it is compromised by malware, and examines some of the more common security issues.",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 5,
+          "time_frame": "Week 9",
+          "topic": "Integration of Weeks 1-8 Lessons Computing discipline, professional roles and ACM recommendations Computer system compon",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Introduction to computing systems",
+            "Introduction to computing",
+            "Computer fundamentals"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_contents"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "Introduction to computing systems: from bits & gates to C/C++ & beyond Subjects: Computer science., C (Computer program language)., Computer systems.",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 10",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        },
+        {
+          "rowIndex": 7,
+          "time_frame": "Weeks 11-12",
+          "topic": "Computational Thinking and Problem Analysis Problem decomposition and abstraction Algorithmic thinking and stepwise refi",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "Computational Thinking and Problem Analysis; Problem decomposition and abstraction; Algorithmic thinking and stepwise refinement; Pseudocode formulation; Flowcharting with standard symbols"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory and algorithms; no treatment of problem decomposition, stepwise refinement, pseudocode formulation, or flowcharting with standard symbols."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 8,
+          "time_frame": "Weeks 13-14",
+          "topic": "Software Engineering Tools and Responsible AI Use Integrated development environments: editing, running and debugging Ve",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "Software Engineering Tools and Responsible AI Use; Integrated development environments: editing, running and debugging; Version control concepts: repositories, commits and history; AI prompt engineering tools and responsible use guidelines; Self-directed learning log for new tools"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory and computational models; no treatment of IDEs, version control, AI prompt engineering, or self-directed learning logs."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 9,
+          "time_frame": "Weeks 15-16",
+          "topic": "HTML5 and CSS Web Development Standards HTML5 document structure and semantic elements CSS styling, layout and responsiv",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "HTML5 and CSS Web Development Standards; HTML5 document structure and semantic elements; CSS styling, layout and responsive presentation; Web accessibility practices and inclusive design; Content organization for an e-portfolio"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory and Turing machines; no treatment of HTML5 structure, CSS styling, web accessibility, or e-portfolio content organization."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 10,
+          "time_frame": "Week 17",
+          "topic": "Integration of Weeks 11-16 Lessons Computational thinking, pseudocode and flowcharting Development tools, version contro",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "Integration of Weeks 11-16 Lessons; Computational thinking, pseudocode and flowcharting; Development tools, version control concepts and responsible AI use; HTML5/CSS standards and accessibility practices; E-portfolio content: work samples, local heritage and technology needs, professional reflections"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory and algorithms only; no specific constituent concept of computational thinking, development tools, HTML5/CSS, or e-portfolio content is evidenced."
+            },
+            {
+              "title": "Introduction to computing systems",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: The excerpt only gives a general catalog description of a computing-systems book (computer science, C, computer systems). It does not teach any specific constituent concept such as pseudocode/flowcharting, version control, HTML5/CSS accessibility, or e-portfolio content; only broad-field adjacency i"
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 11,
+          "time_frame": "Week 18",
+          "topic": "Comprehensive Integration of Course Lessons Computing fundamentals, systems and data representation Networking, cybersec",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer fundamentals"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 19",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        }
+      ]
+    },
+    {
+      "tag": "full-2",
+      "id": "prop_a5dee28605fe6902054c1e5a",
+      "createdAt": "2026-11-25T10:28:49.003Z",
+      "status": "PROPOSED",
+      "groups": 9,
+      "lpRows": 14,
+      "nonCareRows": 12,
+      "citedNonCare": 10,
+      "emptyNonCare": 2,
+      "coveragePct": 83,
+      "invalidDecisionReadings": 0,
+      "weekGap": {
+        "elapsedMs": 19296,
+        "weeksAttempted": 3,
+        "candidatesAdded": 15,
+        "timeouts": 0,
+        "skippedReason": null
+      },
+      "relaxedSecondPass": {
+        "elapsedMs": 22527,
+        "weeksAttempted": 2,
+        "skippedReason": "total_budget_exhausted"
+      },
+      "assumeContext": {
+        "enabled": true,
+        "weeksAttempted": 1,
+        "candidatesAccepted": 3,
+        "entries": [
+          {
+            "week": "Week 13",
+            "matchedTerm": "engineering",
+            "matchedField": "title",
+            "title": "Software Engineering Made Easy"
+          },
+          {
+            "week": "Week 13",
+            "matchedTerm": "tools",
+            "matchedField": "description",
+            "title": "AI Integration in Software Development and Operations"
+          },
+          {
+            "week": "Week 13",
+            "matchedTerm": "tools",
+            "matchedField": "description",
+            "title": "Software design"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "rowIndex": 0,
+          "time_frame": "Week 1",
+          "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Introduction to computing"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 1,
+          "time_frame": "Weeks 2-3",
+          "topic": "History of Computing and Computer System Components History and generations of computers Basic organization and function",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Introduction to computing"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "The electronic computer is one of the most important developments of the twentieth century",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 2,
+          "time_frame": "Weeks 4-5",
+          "topic": "Data Representation and Number Systems Number systems and conversion between bases Integer and floating-point representa",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer systems and networking technology"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "Conversion between different number systems -- Integer and floating number representation",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 3,
+          "time_frame": "Week 6",
+          "topic": "Operating System Concepts Operating system tasks and components Types of operating systems Process, memory and file mana",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "The architecture of computer hardware, systems software, & networking"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "Operating systems: an overview -- The user view of operating systems -- File management",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 4,
+          "time_frame": "Week 7",
+          "topic": "Networking Principles and Internet Protocols Basics of computer networks and network types Network devices and topologie",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer fundamentals"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": 5,
+          "time_frame": "Week 8",
+          "topic": "Cybersecurity, Malware Awareness and Digital Citizenship Cybersecurity threats and malware awareness Safe computing prac",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Principles of computer security",
+            "CompTIA CySA+",
+            "Cybersecurity threats, malware trends, and strategies"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_contents"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Computer systems and networking technology",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Only 'Wireless network security' appears; no cybersecurity threats, malware awareness, safe computing practices, or ethical/legal digital citizenship concepts are evidenced."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "The evolution of malware -- Internet-based threats",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "External threats and internal vulnerabilities -- Enterprise threats and vulnerabilities",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "Types of attacks and malicious software",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 6,
+          "time_frame": "Week 9",
+          "topic": "Integration of Midterm Topics Computing fundamentals, history and professional roles Hardware organization, data represe",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer fundamentals"
+          ],
+          "evidenceBasis": [
+            "catalog_description"
+          ],
+          "judgeQuotes": [],
+          "quoteMethod": [
+            {
+              "quote": "The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations.",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 10",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        },
+        {
+          "rowIndex": 8,
+          "time_frame": "Weeks 11-12",
+          "topic": "Computational Thinking, Pseudocode and Flowcharting Problem analysis and decomposition Pseudocode formulation Flowchart ",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Introduction to computer programming with java",
+            "C programming"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer theory.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt covers automata theory, Turing machines and algorithms—general computation theory—not pseudocode formulation, flowchart symbols, or problem decomposition."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Algorithms, pseudocode, and flowchart",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "Problem solving through flowcharts and algorithms",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 2
+        },
+        {
+          "rowIndex": 9,
+          "time_frame": "Week 13",
+          "topic": "Software Engineering Tools Modern integrated development environments Version control concepts and basic operations AI p",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Software design",
+            "AI Integration in Software Development and Operations",
+            "Software Engineering Made Easy"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_description"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computing",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt only broadly describes computing and programming; no IDE, version control, or AI prompt engineering concepts are evidenced."
+            },
+            {
+              "title": "Software engineering",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog title/description covers general software engineering (process, design, modeling) but evidences no specific constituent concept: no IDE features, version control operations, or AI prompt engineering guidelines."
+            },
+            {
+              "title": "Software engineering",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog title/description covers general software engineering methodology and life cycle; no specific constituent concept such as IDE features, version control operations, or AI prompt engineering guidelines is evidenced."
+            },
+            {
+              "title": "Introduction to software engineering",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog title/contents list only general software engineering topics (requirements, design, testing, project management); no specific constituent concept such as IDEs, version control operations, or AI prompt engineering tools is evidenced."
+            },
+            {
+              "title": "Software design.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Chapter 2 'Relevant tools, standards and/or engineering constraints' is a broad heading with no explicit IDE, version control, or AI prompt engineering concept; only general software engineering field adjacency is shown."
+            },
+            {
+              "title": "Software architecture",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog contents list only broad software engineering/architecture topics (software development models, modular design, metrics). No specific constituent concept—IDE features, version control operations, or AI prompt engineering guidelines—is evidenced; only general field adjacency."
+            },
+            {
+              "title": "Discrete mathematics.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Discrete mathematics catalog description; only broad mention of 'software engineering' as an application field, no IDE, version control, or AI prompt engineering concept taught."
+            },
+            {
+              "title": "Discrete mathematics.",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Discrete mathematics catalog description; only broad-field adjacency via 'software engineering' application mention, no specific constituent concept of IDEs, version control, or AI prompt tools."
+            },
+            {
+              "title": "Requirements engineering for software and systems",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Requirements engineering title/contents share only the broad software engineering field; no IDE, version control operations, or AI prompt engineering concept is evidenced."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Engineering",
+              "method": "direct_phrase",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "tools",
+              "method": "direct_phrase",
+              "basis": "catalog_description"
+            },
+            {
+              "quote": "tools",
+              "method": "direct_phrase",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 10,
+          "time_frame": "Weeks 14-15",
+          "topic": "Web Development Standards and Accessibility HTML5 document structure and semantic elements CSS styling and layout fundam",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "The web accessibility project",
+            "The Web Accessibility Project",
+            "Design for Web"
+          ],
+          "evidenceBasis": [
+            "catalog_title"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Principles of computer security",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Excerpt is a security textbook; 'Web components' is security-related, not HTML5 structure, CSS layout, or accessible web design practices."
+            },
+            {
+              "title": "IoT security",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: IoT authentication and security book; no HTML5 structure, CSS layout, web standards, or accessibility design practices taught. Only a tangential 'web based framework' title appears, not web development standards."
+            },
+            {
+              "title": "Keycloak - identity and access management for modern applications",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Keycloak identity/access management covers authentication standards (OAuth, OpenID Connect), not HTML5 document structure, CSS layout, or accessible web design practices. Only broad 'standards' word overlap."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "The web accessibility project: development and testing best practices",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "curated resources support progressive skill development in HTML and CSS",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "Web Content Accessibility Guidelines (WCAG) is a global guide on accessibility recommendations",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 11,
+          "time_frame": "Weeks 16-17",
+          "topic": "E-Portfolio Construction and Professional Reflection Building accessible portfolio pages with work samples Local heritag",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "E-Portfolio Construction and Professional Reflection; Building accessible portfolio pages with work samples; Local heritage and technology needs section; Professional reflections and continuing development planning"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Computer fundamentals",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog description covers computer fundamentals, operating systems, networks, security, graphics; no e-portfolio construction, accessible portfolio pages, heritage/technology needs, or professional reflection/development planning."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 12,
+          "time_frame": "Week 18",
+          "topic": "Integration of Final Term Topics Web standards, accessibility and responsible AI use Software engineering tools and vers",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unsupported",
+          "reason": [
+            "no_supported_evidence"
+          ],
+          "gapPhrase": [
+            "Integration of Final Term Topics; Web standards, accessibility and responsible AI use; Software engineering tools and version control practice; Professional practice, ethics and continuing development"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "C++ programming",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: C++ programming catalog description covers language concepts, compilers, algorithms, data structures; no web standards/accessibility, responsible AI, version control practice, or professional ethics/development."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 19",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        }
+      ]
+    },
+    {
+      "tag": "full-3",
+      "id": "prop_4f2ff17967c34a586c7d612b",
+      "createdAt": "2026-11-25T10:30:41.557Z",
+      "status": "PROPOSED",
+      "groups": 9,
+      "lpRows": 13,
+      "nonCareRows": 11,
+      "citedNonCare": 7,
+      "emptyNonCare": 4,
+      "coveragePct": 64,
+      "invalidDecisionReadings": 10,
+      "weekGap": {
+        "elapsedMs": 8170,
+        "weeksAttempted": 1,
+        "candidatesAdded": 5,
+        "timeouts": 0,
+        "skippedReason": null
+      },
+      "relaxedSecondPass": null,
+      "assumeContext": null,
+      "rows": [
+        {
+          "rowIndex": 0,
+          "time_frame": "Week 1",
+          "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unavailable",
+          "reason": [
+            "provider_unavailable"
+          ],
+          "gapPhrase": [
+            "Course Orientation; objectives (VMG/VMGO); The computing discipline and professional roles in computing"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computing",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 1,
+          "time_frame": "Weeks 2-3",
+          "topic": "Computing History, Discipline and Professional Practice Historical development of computing and major milestones ACM rec",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "A Brief History of Computing",
+            "The History of Computing: A Very Short Introduction"
+          ],
+          "evidenceBasis": [
+            "catalog_title"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computing",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "This book describes the central events, machines, and people in the history of computing",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "A Brief History of Computing",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            }
+          ],
+          "rendered": 2
+        },
+        {
+          "rowIndex": 2,
+          "time_frame": "Weeks 4-5",
+          "topic": "Computer System Components and Hardware Organization Functional components of a computer system CPU, memory, and input/o",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "The architecture of computer hardware, systems software, & networking",
+            "Computer architecture and organization"
+          ],
+          "evidenceBasis": [
+            "catalog_title"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Modern computer architecture and organization",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/output and buses -- Computer peripherals -- Computer system organization",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "Computer architecture and organization",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            }
+          ],
+          "rendered": 2
+        },
+        {
+          "rowIndex": 3,
+          "time_frame": "Weeks 6-7",
+          "topic": "Binary and Data Representation; Operating System Concepts Number systems and binary arithmetic Data representation of ch",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Operating systems",
+            "Principles of computer science",
+            "Computer System Architecture"
+          ],
+          "evidenceBasis": [
+            "catalog_contents",
+            "catalog_title",
+            "catalog_description"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "The architecture of computer hardware, systems software, & networking",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "Operating systems: an introduction -- Components of OS -- Classification of operating system",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "In Unit I, the book covers Data Representation, which includes topics like data types, complements",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 4,
+          "time_frame": "Week 8",
+          "topic": "Computational Thinking, Pseudocode and Flowcharting Problem analysis and decomposition Pseudocode formulation and logic ",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unavailable",
+          "reason": [
+            "provider_unavailable"
+          ],
+          "gapPhrase": [
+            "Computational Thinking, Pseudocode and Flowcharting; Problem analysis and decomposition; Pseudocode formulation and logic conventions; Flowchart symbols and construction"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computer programming with java",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 5,
+          "time_frame": "Week 9",
+          "topic": "Integration of Computing Fundamentals and Computational Thinking Computing discipline, history, and professional roles H",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Introduction to computer programming with java",
+            "The architecture of computer hardware, systems software, & networking",
+            "The History of Computing: A Very Short Introduction"
+          ],
+          "evidenceBasis": [
+            "catalog_contents",
+            "catalog_title"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Introduction to computing",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Algorithms, pseudocode, and flowchart",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "This book describes the central events, machines, and people in the history of computing",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 10",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        },
+        {
+          "rowIndex": 7,
+          "time_frame": "Weeks 11-12",
+          "topic": "Networking, Internet Protocols and Cybersecurity Awareness Networking principles and Internet protocols Cybersecurity th",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer security",
+            "Computer security",
+            "Fundamentals of Cyber Security"
+          ],
+          "evidenceBasis": [
+            "catalog_title",
+            "catalog_contents",
+            "catalog_description"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Principles of computer security",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Network and internet security -- Malicious software: computer threats -- Computer security software",
+              "method": "semantic_judgment",
+              "basis": "catalog_title"
+            },
+            {
+              "quote": "Network and internet security measures -- Understanding malicious software",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "This book introduces cybersecurity as a structured discipline centered on protecting assets and managing risk, not merely as a set of tools or isolated “hacking” techniques.",
+              "method": "semantic_judgment",
+              "basis": "catalog_description"
+            }
+          ],
+          "rendered": 3
+        },
+        {
+          "rowIndex": 8,
+          "time_frame": "Weeks 13-14",
+          "topic": "Software Engineering Tools and Web Development Standards Modern IDEs and version control concepts AI prompt engineering ",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unavailable",
+          "reason": [
+            "provider_unavailable"
+          ],
+          "gapPhrase": [
+            "Software Engineering Tools and Web Development Standards; Modern IDEs and version control concepts; AI prompt engineering tools and responsible use; HTML5 and CSS web development standards"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "New perspectives on computer concepts",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 9,
+          "time_frame": "Weeks 15-16",
+          "topic": "Digital Accessibility, Ethics and E-Portfolio Construction Digital accessibility practices for web content Legal, social",
+          "care": false,
+          "referencesCell": "empty",
+          "status": "unavailable",
+          "reason": [
+            "provider_unavailable"
+          ],
+          "gapPhrase": [
+            "Digital Accessibility, Ethics and E-Portfolio Construction; Digital accessibility practices for web content; Legal, social, and professional issues in computing; E-portfolio sections for work samples and local heritage and technology needs"
+          ],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [
+            {
+              "title": "Principles of computer security",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            },
+            {
+              "title": "New perspectives on computer concepts",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog contents list only broad topics (web, digital security, software); no specific constituent concept such as digital accessibility practices, legal/social/professional issues, or e-portfolio construction is evidenced."
+            }
+          ],
+          "quoteMethod": [],
+          "rendered": 0
+        },
+        {
+          "rowIndex": 10,
+          "time_frame": "Week 17",
+          "topic": "Self-Directed Learning and Professional Reflection Learning logs and independent study documentation Oral presentation a",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Reflective teaching in early education",
+            "Reflective practice in social work"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Computer fundamentals",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: The excerpt is a computer-fundamentals catalog description covering operating systems, networks, security, and graphics. It does not teach self-directed learning, learning logs, oral presentation, or professional reflection/continuing development needs."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "There are sections on writing reflective journals, communicating well with service users and carers and reflective practice while on placements",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            },
+            {
+              "quote": "Becoming a reflective professional -- Creating conditions for learning -- Teaching for learning -- Reflecting on consequences -- Deepening understanding",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 2
+        },
+        {
+          "rowIndex": 11,
+          "time_frame": "Week 18",
+          "topic": "Integration of Cybersecurity, Ethics, Accessibility and Web Standards Cybersecurity threats, safe computing, and ethical",
+          "care": false,
+          "referencesCell": "present",
+          "status": "complete",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [
+            "Computer security"
+          ],
+          "evidenceBasis": [
+            "catalog_contents"
+          ],
+          "judgeQuotes": [
+            {
+              "title": "Principles of computer security",
+              "verdict": "unavailable",
+              "reason": "review could not be completed (invalid decision)"
+            },
+            {
+              "title": "New perspectives on computer concepts",
+              "verdict": "not_suitable",
+              "reason": "reviewed as different instructional meaning: Catalog contents list only broad topics (digital security, web, software); no specific constituent concept such as accessibility practices, ethical digital citizenship, or web standards is explicitly evidenced."
+            }
+          ],
+          "quoteMethod": [
+            {
+              "quote": "Malicious software: computer threats",
+              "method": "semantic_judgment",
+              "basis": "catalog_contents"
+            }
+          ],
+          "rendered": 1
+        },
+        {
+          "rowIndex": null,
+          "time_frame": "Week 19",
+          "topic": "CARE WEEK",
+          "care": true,
+          "referencesCell": "empty",
+          "status": "no_mapping",
+          "reason": [],
+          "gapPhrase": [],
+          "sources": [],
+          "evidenceBasis": [],
+          "judgeQuotes": [],
+          "quoteMethod": [],
+          "rendered": null
+        }
+      ]
+    }
+  ]
+}
