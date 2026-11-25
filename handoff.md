@@ -1637,3 +1637,41 @@ leaves all five refs converged there.
 - **Live:** four generation jobs on fresh clones (`prop_c5968a1a…`, `prop_23bcce70…`, `prop_b3194a1c…`, `prop_3f8c1d43…`) all `done`, CARE untouched, but the request-strategy classifier routed them away from the catalog-assisted path, so no fallback event fired in those jobs. D1 direct live planner run (real catalog + real Mistral judge) exercised the changed path: 4 transparent events, 20 candidates staged, honest 5/5 refusals on Weeks 1/4-5/6-7 and 4 supported on Weeks 15-16 (capped to 3 citations).
 - **Deploy:** feature and `Agaseeyyy/main` clean FF to `e4a31f62` (no force); local parent `main` FF-merged; backend :5000 restarted from parent backend dir as PID 115140 with stdout/stderr → `/tmp/opencode/backend-main.log` (verified `/proc` fds), healthz 200. No migration, `ai_config` or draft write.
 - **Rollback:** `git revert c86c5126` removes the relaxed pass, its tests and diagnostics lift. Docs commits may stay.
+
+## §122 — DOCX import parity: inline scalar refs + no fabricated rubric/CQI (2026-11-25)
+
+- Brief said prod imported `Web-System-3-old.docx` with all 20 scalars empty while the local clone
+  filled them. Ground truth (`test-records/prod-import-parity/REPORT.md`): the DOCX **does**
+  contain description/grading computation/references but **does not** contain CQI or assessment
+  measures. Prod is right to leave those two empty; the local clone **synthesized** the quoted
+  "instructor reviews quiz and laboratory exercise results every two weeks…" and
+  "MIDTERM PROJECT RUBRIC Criteria Rating 20 15 10 5…" text. The prod DB row actually stores 18/20
+  scalars filled (stats 14/20 matched, 10 unmapped) — the "all empty" state was an intermediate
+  model response, not the stored draft. Both facts recorded.
+- Root cause: `mapper.js` `sanitizeMapped` coerces every non-string scalar to `""`, while
+  `normalizeSourceBlockReferences` read only top-level `_sourceBlocks`. Captured raw LLM JSON
+  (`raw-llm-inline-scalar-refs.json`) shows scalars returned as inline `{"sourceBlocks":[…]}`
+  objects, which were silently discarded. Model-shape variance, not template metadata: all 20
+  normalized variables are identical across both templates; a copy of prod's `CCS Official
+  Template` imported locally filled the scalars. No LLM/timeout, route, provider or file-byte
+  difference was found. Prompt also lacked an explicit "absent content → empty" rule.
+- One revertible code+tests commit **`afb80380`**: `inlineScalarReferences` merges inline
+  `sourceBlocks`/`sourceCell` into validated references; `dropUngroundedUserScalars` drops
+  rubric/CQI fallbacks with <0.7 token overlap with the extraction and reports them as unmapped;
+  prompt forbids inventing template-labelled content. New parity suite + 5 tests. No schema,
+  `ai_config`, template, citation or §112 byte change; no user draft touched.
+- Gates: new suite 5/5; 7-suite focused import batch 47/50 with 3 pre-existing failures reproduced
+  on clean `0ba1686a`; eslint exit 0; no full suite.
+- Live (fresh clones / throwaways only): local full API import against a clone of prod's template
+  `cmwvh5qxv0002zbsexd3u2pye`, prod post-deploy `cmwvhd7ef0006zr8kkx9huaxq`, plus one stray
+  `cmwvh9a440001zr8krgiuqr7e` created by a public-proxy timeout — **all three deleted**. Post-fix
+  local and prod both fill 18/20 scalars (description 744/748, grading 518/520, references 7086)
+  and all loops; assessment/CQI/SDG stay empty, matching the DOCX.
+- Deploy: verified `0ba1686a` at both worktrees and remote; clean FF push of feature and
+  `Agaseeyyy/main` to `afb80380` (no force); parent `main` FF-merged; backend :5000 restarted from
+  parent backend dir as PID 377021 with fds → `/tmp/opencode/backend-main.log`, healthz 200. Prod
+  CI/CD deployed `afb80380` automatically (prod HEAD verified, clean tree); public healthz 200.
+- Caveat: the public Next.js proxy cuts imports at ~30s while the backend needs ~35–40s; use the
+  direct backend for large imports. Prod `.env` `CITATION_ASSUME_CONTEXT=true` was observed only,
+  never changed. Off-limits drafts never touched.
+- **Rollback:** `git revert afb80380`; docs commits may stay.
