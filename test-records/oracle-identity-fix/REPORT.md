@@ -131,7 +131,7 @@ D2 receipt (verbatim `live-repro.json`): `skippedReason:"per_week_fetch_budget"`
 | `Agaseeyyy/main` | `4b417259` (FF `d77e73be..4b417259`) |
 | Parent checkout `main` | FF merge to `4b417259`, unrelated local user files preserved |
 | Local `:5000` | PID **490530** (was 462474), cwd parent `backend`, fds → `/tmp/opencode/backend-main.log`, healthz **200**; `EVIDENCE_ORACLE_ENABLED` absent in process env and parent `.env` |
-| Prod VPS (`my-oracle-vps`, `/home/ubuntu/projects/syllabus-system`) | `HEAD=4b4172598e09627b909b4723f1aa6e34bde27176`, `SUBJECT=fix(ai): gate DOI evidence on external title identity; surface budget before disabled rung`, `DIRTY=0` |
+| Prod VPS (`my-oracle-vps`, `/home/ubuntu/projects/syllabus-system`) | At code deploy: `HEAD=4b4172598e09627b909b4723f1aa6e34bde27176`, `SUBJECT=fix(ai): gate DOI evidence on external title identity; surface budget before disabled rung`, `DIRTY=0`. After the docs-only commit was FF pushed, prod auto-deployed and converged to `HEAD=d712cc35a1c5e7cbc96d2e3a5f15746fa32f0a70` (`SUBJECT=docs(record): §127 oracle identity-gate fix report and handoff`, `DIRTY=0`). |
 | Prod health | `https://cspc-sam.agatech.dev/api/v1/book-lookup/healthz` → **200** |
 | Prod flag-off proof | command `grep -n "EVIDENCE_ORACLE_ENABLED" backend/.env \|\| echo "EVIDENCE_ORACLE_ENABLED ABSENT from backend/.env"` → **`EVIDENCE_ORACLE_ENABLED ABSENT from backend/.env`**; `pm2 jlist` scan found no `EVIDENCE_ORACLE_ENABLED` entry. No prod env/flag change. |
 

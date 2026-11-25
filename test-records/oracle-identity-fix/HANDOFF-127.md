@@ -8,7 +8,7 @@ Next free section: **§128**.
 
 **Tests:** 20/20 oracle unit+integration pass (5 new: D1 matrix, Zenodo PASS/PASS/REJECT/missing, `fetchDoiLanding` counterpart, D2 ordering). §117 integration, topic-evidence byte-pin, unified-chain green; 5 failures in week-gap/refusals are pre-existing (baseline-verified). Eslint clean on changed files.
 
-**Deploy:** feature + `Agaseeyyy/main` + parent `main` + prod VPS HEAD all `4b417259` (FF only). Local `:5000` restarted from parent backend: PID **490530**, fds → `/tmp/opencode/backend-main.log`, healthz **200**. Prod healthz **200**; `EVIDENCE_ORACLE_ENABLED` **ABSENT** in prod `backend/.env` and pm2 env — oracle stays disabled.
+**Deploy:** at the code deploy all refs (feature + `Agaseeyyy/main` + parent `main` + prod VPS) were `4b417259` (FF only); a docs-only commit was then FF pushed to feature + `main`, and parent + prod auto-deploy converged to the tip of that same line. Local `:5000` restarted from parent backend: PID **490530**, fds → `/tmp/opencode/backend-main.log`, healthz **200**. Prod healthz **200**; `EVIDENCE_ORACLE_ENABLED` **ABSENT** in prod `backend/.env` and pm2 env — oracle stays disabled.
 
 **Rollback:** `git revert 4b417259`, FF push, restart backend. Candidate `:5001` stopped; no user-draft writes; no prod env/DB change.
 
