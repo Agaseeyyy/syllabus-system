@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-11-25T04:34:45.843Z",
+  "db": {
+    "oracleTaggedRows": 0,
+    "sourceUrl_credentialHits": 0,
+    "sourceUrl_credentialHits_oracleTagged": 0,
+    "pageIdentity_credentialHits": 0,
+    "pageIdentity_credentialHits_oracleTagged": 0,
+    "scannedColumns": [
+      "book.sourceUrls",
+      "book_chunk.pageIdentity",
+      "book_chunk.sourceUrl",
+      "email_outbox.attempts"
+    ],
+    "otherCredentialHits": []
+  },
+  "notes": []
+}
