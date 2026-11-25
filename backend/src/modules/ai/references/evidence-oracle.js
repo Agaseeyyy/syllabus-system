@@ -82,6 +82,37 @@ const wordCount = text => collapse(text).split(/\s+/).filter(Boolean).length;
 const normalizeIsbn = value => String(value ?? "").replace(/[\s-]/g, "").trim();
 const normalizeText = value => collapse(String(value ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"'));
 
+// ---- §129 — secret hygiene at every non-fetch boundary ----------------------
+// A keyed URL may exist ONLY as the argument to ctx.get(). These two helpers
+// are the single choke point for provenance, cache rows, attempts/events and
+// diagnostics, so a future rung cannot persist a credential by accident.
+const MASKED_KEY = "AIza<MASKED>";
+const CREDENTIAL_QUERY_KEYS = new Set(["key", "api_key", "apikey", "token", "access_token"]);
+function sanitizeSourceUrl(url) {
+  if (typeof url !== "string" || !url) return url;
+  const hashAt = url.indexOf("#");
+  const hash = hashAt === -1 ? "" : url.slice(hashAt);
+  const beforeHash = hashAt === -1 ? url : url.slice(0, hashAt);
+  const queryAt = beforeHash.indexOf("?");
+  if (queryAt === -1) return url;
+  const head = beforeHash.slice(0, queryAt);
+  // Preserve benign parameters byte-for-byte; drop only credential names,
+  // including percent-encoded / mixed-case spellings and repeats.
+  const kept = beforeHash.slice(queryAt + 1).split("&").filter(Boolean).filter(param => {
+    let name = param.split("=", 1)[0];
+    try { name = decodeURIComponent(name.replace(/\+/g, " ")); } catch { /* compare raw */ }
+    return !CREDENTIAL_QUERY_KEYS.has(name.toLowerCase());
+  });
+  return head + (kept.length ? `?${kept.join("&")}` : "") + hash;
+}
+// Errors are joined into attempts[]/events, so sanitize the whole message.
+function redactUrlText(text) {
+  return String(text ?? "")
+    .replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&#\s"'`)]+/gi, "$1<REDACTED>")
+    .replace(/\bAIza[A-Za-z0-9_-]{8,}\b/g, MASKED_KEY)
+    .slice(0, 160);
+}
+
 function authorsOf(book) {
   return (Array.isArray(book?.authors) ? book.authors : [])
     .map(author => typeof author === "string" ? author : author?.name)
@@ -265,7 +296,7 @@ function makeRecord(text, identity, prov) {
   return withOracleProvenance({
     basis: prov.basis, sourceId: prov.bookId, text: clean, locator: prov.locator,
   }, {
-    sourceUrl: prov.sourceUrl, method: prov.method, license: prov.license ?? null,
+    sourceUrl: sanitizeSourceUrl(prov.sourceUrl), method: prov.method, license: prov.license ?? null,
     retrievedAt: prov.retrievedAt,
     matchedIdentity: { via: identity.via, value: identity.value, proof: identity.proof },
     pageIdentity: prov.pageIdentity ?? null,
@@ -302,7 +333,7 @@ async function fetchZenodoOa(identity, ctx) {
     json = JSON.parse(text);
   } catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "record_unavailable";
-    attempts.push({ source: "zenodo", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "zenodo", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   const recordDoi = String(json.doi ?? json.metadata?.doi ?? "").toLowerCase();
@@ -346,7 +377,7 @@ async function fetchZenodoOa(identity, ctx) {
     ({ buffer } = await ctx.get(sourceUrl, { raw: true, maxBytes: ctx.maxPdfBytes }));
   } catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "pdf_unavailable";
-    attempts.push({ source: "zenodo", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "zenodo", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   const pdfText = extractPdfText(buffer);
@@ -374,7 +405,7 @@ async function fetchDoiLanding(identity, ctx) {
     html = response.text;
   } catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "landing_unavailable";
-    attempts.push({ source: "doi_landing", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "doi_landing", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   if (!normalizeText(html).includes(normalizeText(identity.value))) {
@@ -397,7 +428,7 @@ async function fetchDoiLanding(identity, ctx) {
   try { ({ buffer } = await ctx.get(pdfUrl, { raw: true, maxBytes: ctx.maxPdfBytes })); }
   catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "pdf_unavailable";
-    attempts.push({ source: "doi_landing", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "doi_landing", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   const pdfText = extractPdfText(buffer);
@@ -422,7 +453,7 @@ async function fetchOpenLibrary(identity, ctx) {
     json = JSON.parse(response.text);
   } catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "search_unavailable";
-    attempts.push({ source: "openlibrary", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "openlibrary", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   const hits = Array.isArray(json?.hits?.hits) ? json.hits.hits : [];
@@ -455,18 +486,25 @@ async function fetchGoogleBooks(identity, ctx) {
   const key = oracleEnv("GOOGLE_BOOKS_API_KEY", "", ctx.env);
   if (!key) { attempts.push({ source: "google_books", status: "no_api_key" }); return { status: "no_api_key", attempts }; }
   const query = identity.via === "isbn" ? `isbn:${identity.value}` : `"${identity.proof.title}"+inauthor:${identity.proof.author ?? ""}`;
-  const sourceUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=3&key=${encodeURIComponent(key)}`;
+  // The keyed URL is the argument to ctx.get() and nothing else. Every
+  // provenance/cache/event boundary below uses the key-free sibling.
+  const fetchUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=3&key=${encodeURIComponent(key)}`;
+  const sourceUrl = sanitizeSourceUrl(fetchUrl);
   let json;
-  try { ({ text: json } = await ctx.get(sourceUrl, { headers: { Accept: "application/json" } })); json = JSON.parse(json); }
+  try { ({ text: json } = await ctx.get(fetchUrl, { headers: { Accept: "application/json" } })); json = JSON.parse(json); }
   catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "quota_unavailable";
-    attempts.push({ source: "google_books", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "google_books", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   const items = Array.isArray(json?.items) ? json.items : [];
   const records = [];
+  const rejectionReasons = [];
   for (const item of items) {
-    if (!identityGateGoogle(item, identity)) continue;
+    if (!identityGateGoogle(item, identity)) {
+      rejectionReasons.push(googleIdentityReason(item, identity));
+      continue;
+    }
     const snippet = stripHtml(item.searchInfo?.textSnippet ?? "");
     const line = collapse(snippet);
     if (line.length < 12 || !lineMentions(line, ctx.topic)) continue;
@@ -477,8 +515,30 @@ async function fetchGoogleBooks(identity, ctx) {
     }));
     if (records.length >= ctx.maxLines) break;
   }
-  attempts.push({ source: "google_books", status: records.length ? "ok" : "no_admissible_volumes", lines: records.length, volumes: items.length });
-  return { status: records.length ? "ok" : "no_admissible_volumes", attempts, records, sourceUrl };
+  // §128 D2 — mirror titleRejectAttempt(): a gate failure is an explicit,
+  // reasoned attempt, not a silent `continue`. Keep no_admissible_volumes for
+  // the truly-empty / no-snippet cases.
+  if (records.length) {
+    attempts.push({ source: "google_books", status: "ok", lines: records.length, volumes: items.length });
+    return { status: "ok", attempts, records, sourceUrl };
+  }
+  if (items.length && rejectionReasons.length) {
+    const reasons = [...new Set(rejectionReasons)];
+    const attempt = { source: "google_books", status: "identity_rejected", detail: reasons[0],
+      reasons, rejected: rejectionReasons.length, volumes: items.length };
+    attempts.push(attempt);
+    return { status: "identity_rejected", attempts, records, sourceUrl };
+  }
+  attempts.push({ source: "google_books", status: "no_admissible_volumes", lines: 0, volumes: items.length });
+  return { status: "no_admissible_volumes", attempts, records, sourceUrl };
+}
+function googleIdentityReason(item, identity) {
+  if (!item) return "no_volume";
+  if (identity?.via === "isbn") {
+    const ids = item.volumeInfo?.industryIdentifiers;
+    return Array.isArray(ids) && ids.length ? "isbn_mismatch" : "no_volume";
+  }
+  return normalizeText(item.volumeInfo?.title ?? "") ? "title_mismatch" : "no_volume";
 }
 function identityGateGoogle(item, identity) {
   if (!item || !identity) return false;
@@ -501,7 +561,7 @@ async function fetchPublisher(identity, ctx) {
   try { ({ text: html } = await ctx.get(sourceUrl, { headers: { Accept: "text/html", "User-Agent": BROWSER_UA } })); }
   catch (error) {
     const status = error instanceof OracleBudgetError ? "budget" : "page_unavailable";
-    attempts.push({ source: "publisher", status, detail: String(error?.message ?? error).slice(0, 160) });
+    attempts.push({ source: "publisher", status, detail: redactUrlText(error?.message ?? error) });
     return { status, attempts };
   }
   if (/captcha|access denied|bot check/i.test(html.slice(0, 4000))) {
@@ -532,7 +592,7 @@ async function readCache(client, { bookId, identity, now = Date.now, ttlMs = DEF
   }).map(row => {
     const prov = row.pageIdentity?.prov ?? {};
     return makeRecord(row.content, identity, {
-      bookId, basis: prov.basis ?? ORACLE_BASIS.ZENODO_TOC, sourceUrl: row.sourceUrl ?? prov.sourceUrl,
+      bookId, basis: prov.basis ?? ORACLE_BASIS.ZENODO_TOC, sourceUrl: sanitizeSourceUrl(row.sourceUrl ?? prov.sourceUrl),
       license: prov.license ?? null, method: prov.method ?? null, retrievedAt: prov.retrievedAt ?? null,
       locator: prov.locator ?? "cache", pageIdentity: prov.pageIdentity ?? null,
     });
@@ -541,7 +601,7 @@ async function readCache(client, { bookId, identity, now = Date.now, ttlMs = DEF
 
 async function writeCache(client, { bookId, identity, records, now = Date.now }) {
   if (!records.length) return { written: 0 };
-  const sourceUrls = [...new Set(records.map(record => record.provenance?.sourceUrl).filter(Boolean))];
+  const sourceUrls = [...new Set(records.map(record => sanitizeSourceUrl(record.provenance?.sourceUrl)).filter(Boolean))];
   for (const sourceUrl of sourceUrls) {
     await client.$executeRaw(Prisma.sql`
       DELETE FROM book_chunk WHERE "bookId" = ${bookId} AND "sourceUrl" = ${sourceUrl}
@@ -553,9 +613,11 @@ async function writeCache(client, { bookId, identity, records, now = Date.now })
   `);
   const key = identityFingerprint(identity);
   const values = records.map((record, index) => {
-    const prov = { ...record.provenance, oracleIdentity: key };
+    // Both the column and the embedded provenance copy are boundaries.
+    const sourceUrl = sanitizeSourceUrl(record.provenance?.sourceUrl ?? null);
+    const prov = { ...record.provenance, sourceUrl, oracleIdentity: key };
     const pageIdentity = JSON.stringify({ oracle: true, version: 1, oracleIdentity: key, prov });
-    return Prisma.sql`(${randomUUID()}, ${bookId}, ${nextIndex + index}, ${record.text}, ${wordCount(record.text)}, ${record.provenance?.sourceUrl ?? null}, ${pageIdentity}::jsonb, ${new Date(now()).toISOString()}::timestamptz)`;
+    return Prisma.sql`(${randomUUID()}, ${bookId}, ${nextIndex + index}, ${record.text}, ${wordCount(record.text)}, ${sourceUrl}, ${pageIdentity}::jsonb, ${new Date(now()).toISOString()}::timestamptz)`;
   });
   await client.$executeRaw(Prisma.sql`
     INSERT INTO book_chunk (id, "bookId", "chunkIndex", content, "tokenCount", "sourceUrl", "pageIdentity", "embeddedAt")
@@ -581,11 +643,20 @@ function createEvidenceOracle({ client = prisma, fetchImpl = null, now = Date.no
     if (reason) throw new OracleBudgetError(reason);
     state.globalFetches += 1;
     state.weekFetches.set(weekKey, (state.weekFetches.get(weekKey) ?? 0) + 1);
-    const response = await fetcher(url, {
-      signal: AbortSignal.timeout(int("EVIDENCE_ORACLE_WEEK_TIMEOUT_MS", DEFAULTS.weekTimeoutMs)),
-      headers: { ...DEFAULT_HEADERS, ...headers }, redirect: "follow",
-    });
-    if (!response?.ok) throw new Error(`HTTP ${response?.status ?? 0} for ${url}`);
+    let response;
+    try {
+      response = await fetcher(url, {
+        signal: AbortSignal.timeout(int("EVIDENCE_ORACLE_WEEK_TIMEOUT_MS", DEFAULTS.weekTimeoutMs)),
+        headers: { ...DEFAULT_HEADERS, ...headers }, redirect: "follow",
+      });
+    } catch (error) {
+      // A transport error may quote the keyed URL. Re-wrap with a clean stack
+      // and preserve `name` so AbortError still propagates to collect().
+      const wrapped = new Error(redactUrlText(error?.message ?? error));
+      wrapped.name = error?.name ?? "Error";
+      throw wrapped;
+    }
+    if (!response?.ok) throw new Error(`HTTP ${response?.status ?? 0} for ${sanitizeSourceUrl(url)}`);
     if (raw) {
       const buffer = Buffer.from(await response.arrayBuffer());
       if (maxBytes && buffer.byteLength > maxBytes) throw new Error(`body_too_large (${buffer.byteLength} > ${maxBytes})`);
@@ -614,7 +685,7 @@ function createEvidenceOracle({ client = prisma, fetchImpl = null, now = Date.no
         return result;
       }
     } catch (error) {
-      result.attempts.push({ source: "cache", status: "unavailable", detail: String(error?.message ?? error).slice(0, 160) });
+      result.attempts.push({ source: "cache", status: "unavailable", detail: redactUrlText(error?.message ?? error) });
     }
 
     const getForWeek = (url, options = {}) => get(url, { ...options, weekKey });
@@ -639,14 +710,14 @@ function createEvidenceOracle({ client = prisma, fetchImpl = null, now = Date.no
       try { outcome = await rung.fetch(identity, ctx); }
       catch (error) {
         if (error?.name === "AbortError") throw error;
-        outcome = { status: "error", attempts: [{ source: rung.name, status: "error", detail: String(error?.message ?? error).slice(0, 160) }] };
+        outcome = { status: "error", attempts: [{ source: rung.name, status: "error", detail: redactUrlText(error?.message ?? error) }] };
       }
       result.attempts.push(...(outcome.attempts ?? []));
       if (outcome.records?.length) {
         result.records = outcome.records;
         result.sources = [rung.name];
         try { await writeCache(client, { bookId: book.id, identity, records: outcome.records, now }); }
-        catch (error) { result.attempts.push({ source: "cache", status: "write_failed", detail: String(error?.message ?? error).slice(0, 160) }); }
+        catch (error) { result.attempts.push({ source: "cache", status: "write_failed", detail: redactUrlText(error?.message ?? error) }); }
         break; // ladder-ordered: the first admissible rung wins
       }
     }
@@ -670,7 +741,7 @@ function weekScopeTopic(topic) {
 module.exports = {
   ORACLE_ENV_KEYS, DEFAULTS, OracleBudgetError, TITLE_OVERLAP_THRESHOLD,
   isOracleEnabled, oracleEnv, oracleFlag, resolveIdentity, identityGate, identityGateGoogle,
-  isThinRecord, lineMentions, topicScore, extractPdfText, identityFingerprint,
+  isThinRecord, lineMentions, topicScore, extractPdfText, identityFingerprint, sanitizeSourceUrl,
   distinctiveTokens, authorTokens, titleIdentityMatch, landingTitle, landingAuthors,
   readCache, writeCache, createEvidenceOracle,
 };

@@ -19,7 +19,7 @@ test.after(() => { assert.deepEqual(violations, [], `offline fixtures reached a 
 const {
   ORACLE_ENV_KEYS, DEFAULTS, isOracleEnabled, resolveIdentity, identityGate, identityGateGoogle,
   isThinRecord, lineMentions, createEvidenceOracle, writeCache, readCache,
-  TITLE_OVERLAP_THRESHOLD, distinctiveTokens, titleIdentityMatch,
+  TITLE_OVERLAP_THRESHOLD, distinctiveTokens, titleIdentityMatch, identityFingerprint, sanitizeSourceUrl,
 } = require("../src/modules/ai/references/evidence-oracle");
 const { ORACLE_BASIS } = require("../src/modules/ai/references/constants");
 const { withOracleProvenance } = require("../src/modules/ai/references/evidence-bundle");
@@ -372,4 +372,138 @@ test("§112 judge criteria stay byte-identical (no oracle file edits to the judg
     const text = fs.readFileSync(path.join(__dirname, `../src/modules/ai/references/${file}`), "utf8");
     assert.ok(!text.includes("assessmentRules") && !text.includes("systemPrompt"), `${file} must not own judge criteria`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// §129 — D1 key hygiene + D2 reasoned Google identity rejection.
+// FAKE_KEY is synthetic test material; no real credential is used or printed.
+// ---------------------------------------------------------------------------
+const FAKE_KEY = "AIza" + "TESTTESTTESTTEST";
+const GOOGLE_ENV = {
+  EVIDENCE_ORACLE_ENABLED: "true", EVIDENCE_ORACLE_ZENODO: "false",
+  EVIDENCE_ORACLE_OPENLIBRARY: "false", EVIDENCE_ORACLE_PUBLISHER: "false",
+  EVIDENCE_ORACLE_GOOGLE_BOOKS: "true", GOOGLE_BOOKS_API_KEY: FAKE_KEY,
+};
+const SNIPPET = "PHP and MySQL with Jon Duckett covers database queries and SQL statements";
+const googleBook = () => book({ sourceUrls: [], rawData: {}, isbn13: "9781119149224" });
+const googleVolume = (id = "v1", identifier = "9781119149224") => ({
+  id, searchInfo: { textSnippet: SNIPPET },
+  volumeInfo: { industryIdentifiers: [{ identifier }], title: "PHP & MySQL", authors: ["Jon Duckett"] },
+});
+function recordingClient() {
+  const executed = [];
+  const queried = [];
+  return {
+    executed, queried,
+    $queryRaw: async sql => {
+      const text = sql.strings.join("?");
+      queried.push(text);
+      return text.includes(`MAX("chunkIndex")`) ? [{ nextIndex: 0 }] : [];
+    },
+    $executeRaw: async sql => executed.push(`${sql.strings.join("?")}|${JSON.stringify(sql.values ?? [])}`),
+  };
+}
+
+test("sanitizeSourceUrl: every credential param removed (repeats, encoded names); benign params intact", () => {
+  const base = "https://www.googleapis.com/books/v1/volumes";
+  for (const name of ["key", "api_key", "apikey", "token", "access_token"]) {
+    const clean = sanitizeSourceUrl(`${base}?q=sql&${name}=SECRET&limit=3`);
+    assert.equal(clean, `${base}?q=sql&limit=3`, `${name} must be stripped`);
+    assert.equal(clean.includes("SECRET"), false);
+  }
+  assert.equal(sanitizeSourceUrl(`${base}?key=A&q=x&key=B&token=C&page=2`), `${base}?q=x&page=2`);
+  assert.equal(sanitizeSourceUrl(`${base}?k%65y=SECRET&Q=a%20b&nested=%26`), `${base}?Q=a%20b&nested=%26`);
+  assert.equal(sanitizeSourceUrl(`${base}?KEY=SECRET&Access_Token=X`), base);
+  assert.equal(sanitizeSourceUrl(`${base}?key=only`), base);
+  assert.equal(sanitizeSourceUrl(`${base}#frag`), `${base}#frag`);
+  assert.equal(sanitizeSourceUrl(null), null);
+});
+
+test("D1 Google rung: keyed URL only reaches ctx.get; provenance + book_chunk write are key-free", async () => {
+  const fetched = [];
+  const client = recordingClient();
+  const oracle = createEvidenceOracle({ client, env: GOOGLE_ENV,
+    fetchImpl: async url => { fetched.push(url); return response(JSON.stringify({ items: [googleVolume()] })); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements", weekRef: "hygiene" });
+  assert.equal(result.records.length, 1);
+  assert.equal(fetched.length, 1);
+  assert.equal(fetched[0].includes("key="), true, "the outbound call is the ONLY keyed boundary");
+  const prov = result.records[0].provenance;
+  assert.equal(prov.sourceUrl.includes("key="), false);
+  assert.equal(prov.sourceUrl.includes("AIza"), false);
+  assert.ok(prov.sourceUrl.includes("googleapis.com/books/v1/volumes?q=isbn%3A9781119149224"));
+  assert.ok(client.executed.some(sql => sql.includes("INSERT INTO book_chunk")), "a chunk row write was recorded");
+  const persisted = JSON.stringify({ attempts: result.attempts, records: result.records, prov,
+    executed: client.executed, queried: client.queried });
+  assert.equal(persisted.includes("AIza"), false, "no key token in any persisted payload or event");
+  assert.equal(persisted.includes("key="), false, "no key= in any persisted payload or event");
+});
+
+test("D1 error path: a transport error quoting the keyed URL is redacted in attempts", async () => {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env: GOOGLE_ENV,
+    fetchImpl: async () => { throw new Error(`HTTP 429 for https://www.googleapis.com/books/v1/volumes?q=isbn&key=${FAKE_KEY}`); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements" });
+  const attempt = result.attempts.find(entry => entry.source === "google_books");
+  assert.equal(attempt.status, "quota_unavailable");
+  assert.equal(attempt.detail.includes("AIza"), false);
+  assert.equal(attempt.detail.includes("key=AIza"), false, "credential value is masked");
+  assert.ok(attempt.detail.includes("key=<REDACTED>"), "masked key= form retained for readability");
+  assert.equal(JSON.stringify(result).includes("AIza"), false);
+});
+
+test("D1 cache read: a legacy keyed sourceUrl is sanitized before it reaches records", async () => {
+  const identity = resolveIdentity(googleBook());
+  const keyed = `https://www.googleapis.com/books/v1/volumes?q=isbn&key=${FAKE_KEY}`;
+  const pi = { oracle: true, oracleIdentity: identityFingerprint(identity),
+    prov: { basis: ORACLE_BASIS.GOOGLE_SNIPPET, method: "google_volumes",
+      retrievedAt: new Date(Date.now() - 1000).toISOString(), sourceUrl: keyed,
+      pageIdentity: { kind: "product_snippet", pageRef: null } } };
+  const client = { $queryRaw: async () => [{ content: SNIPPET, sourceUrl: keyed, pageIdentity: pi }], $executeRaw: async () => {} };
+  const oracle = createEvidenceOracle({ client, env: GOOGLE_ENV,
+    fetchImpl: async () => { throw new Error("cache hit must not fetch"); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements" });
+  assert.equal(result.fromCache, true);
+  assert.equal(result.records[0].provenance.sourceUrl.includes("key="), false);
+  assert.equal(JSON.stringify(result).includes("AIza"), false);
+});
+
+async function googleRun(items, env = GOOGLE_ENV) {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env,
+    fetchImpl: async () => response(JSON.stringify(items.length ? { items } : {})) });
+  return oracle.collect({ book: googleBook(), topic: "database queries and SQL statements", weekRef: "d2-google" });
+}
+
+test("D2 Google reason matrix: isbn_mismatch / no_volume / no_admissible_volumes / ok", async () => {
+  const wrongIsbn = await googleRun([googleVolume("wrong", "9780000000000")]);
+  assert.deepEqual(wrongIsbn.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "identity_rejected", detail: "isbn_mismatch",
+      reasons: ["isbn_mismatch"], rejected: 1, volumes: 1 });
+  assert.equal(wrongIsbn.records.length, 0);
+
+  const withoutIds = { id: "none", searchInfo: { textSnippet: SNIPPET }, volumeInfo: { title: "Some Other Book" } };
+  const noIds = await googleRun([withoutIds]);
+  assert.deepEqual(noIds.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "identity_rejected", detail: "no_volume",
+      reasons: ["no_volume"], rejected: 1, volumes: 1 });
+
+  const empty = await googleRun([]);
+  assert.deepEqual(empty.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "no_admissible_volumes", lines: 0, volumes: 0 });
+  assert.equal(empty.records.length, 0);
+
+  const pass = await googleRun([googleVolume("good", "9781119149224")]);
+  assert.deepEqual(pass.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "ok", lines: 1, volumes: 1 });
+  assert.equal(pass.records.length, 1);
+});
+
+test("D2 title+author volume mismatch is identity_rejected/title_mismatch", async () => {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env: GOOGLE_ENV,
+    fetchImpl: async () => response(JSON.stringify({ items: [googleVolume()] })) });
+  const result = await oracle.collect({ book: book({ sourceUrls: [], rawData: {} }),
+    topic: "database queries and SQL statements", weekRef: "d2-title" });
+  const attempt = result.attempts.find(entry => entry.source === "google_books");
+  assert.equal(attempt.status, "identity_rejected");
+  assert.equal(attempt.detail, "title_mismatch");
+  assert.equal(result.records.length, 0);
 });
