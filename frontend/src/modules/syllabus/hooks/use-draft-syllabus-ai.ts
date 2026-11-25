@@ -118,6 +118,12 @@ export function useDraftSyllabusAi({
   // shape but must not render as a red error toast/card.
   const [generationReasonCode, setGenerationReasonCode] = useState<string | null>(null);
   const [latestRequest, setLatestRequest] = useState<string | null>(null);
+  // §145 — the content proposal reaches `done` first; a references proposal
+  // is attached to the same job later. Both stay separate and immutably
+  // reviewable; the second is staged only after the first is applied.
+  const [citationsPending, setCitationsPending] = useState(false);
+  const [citationsError, setCitationsError] = useState<string | null>(null);
+  const deferredReferencesRef = useRef<AiUpdateProposal | null>(null);
 
   const currentUpdatedAtRef = useRef<string>(
     externalUpdatedAt ?? syllabi.updatedAt ?? "",
@@ -211,6 +217,20 @@ export function useDraftSyllabusAi({
     }
   }, [pendingAiByKey, sections, setActiveIndex, onReviewSection]);
 
+  // §145 — stage the second (references-only) proposal through the SAME review
+  // surface as every other proposal. No new UI: `currentProposal`/`pendingByKey`
+  // are the existing pending-updates contracts, so two applies reuse one flow.
+  const stageReferencesProposal = useCallback((proposal: AiUpdateProposal) => {
+    setCurrentProposal(proposal);
+    proposalRef.current = proposal;
+    const preview = pickEditableSuggestionKeys(
+      deriveSuggestionPreviewFromProposal(proposal, form.getValues("contents")),
+      editableSectionIds,
+    );
+    const scoped = filterSuggestionToAiCopilotEligibleSections(preview, sections, form.getValues("contents"));
+    if (Object.keys(scoped).length > 0) setPendingByKey(prev => ({ ...prev, ...scoped }));
+  }, [editableSectionIds, form, sections]);
+
   // instructionOverride lets a caller start the run in the same tick it seeds
   // fullDraftInstruction (e.g. the pending-revision auto-run), avoiding the
   // stale-closure window before the state update re-renders.
@@ -254,6 +274,9 @@ export function useDraftSyllabusAi({
       setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
       proposalRef.current = null;
+      setCitationsPending(false);
+      setCitationsError(null);
+      deferredReferencesRef.current = null;
       setLinkedUpdates([]);
       setResolvedClarificationKeys([]);
 
@@ -377,6 +400,7 @@ export function useDraftSyllabusAi({
 
       // Poll client-side so chunk progress streams into the UI.
       let data: SyllabusAiSuggestion | null = null;
+      let donePoll: Awaited<ReturnType<typeof getSyllabusGenerationJob>> | null = null;
       let failed: string | null = null;
       let reasonCode: string | null = null;
       let authNoticeShown = false;
@@ -426,6 +450,7 @@ export function useDraftSyllabusAi({
         }
         consecutivePollErrors = 0;
         if (polled.status === "done") {
+          donePoll = polled;
           data = {
             ...polled.result,
             standardsRevision:
@@ -480,6 +505,50 @@ export function useDraftSyllabusAi({
 
       setIsGenerating(false);
       try { sessionStorage.removeItem(storageKey); } catch { /* Optional recovery storage. */ }
+
+      // §145 — the deferred references proposal lands on the SAME job after
+      // the content proposal was surfaced. Keep polling that job (existing 2 s
+      // cadence, existing pending-updates review surface) until the second
+      // immutable proposal appears or the backend reports an honest failure.
+      if (donePoll?.ok && donePoll.status === "done" && donePoll.citationsPending) {
+        setCitationsPending(true);
+        let resolved = false;
+        for (let attempt = 0; attempt < 90; attempt++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const follow = await getSyllabusGenerationJob(started.jobId);
+          if (follow.events.length > 0) setGenerationEvents(follow.events);
+          if (!follow.ok) {
+            if (follow.terminal) { resolved = true; break; }
+            continue;
+          }
+          if (follow.status === "done") {
+            if (follow.referencesProposal) {
+              resolved = true;
+              deferredReferencesRef.current = follow.referencesProposal;
+              setCitationsPending(false);
+              if (proposalRef.current) {
+                toast.message("References are ready. Apply the content suggestion first, then this one.");
+              } else {
+                stageReferencesProposal(follow.referencesProposal);
+                toast.message("References are ready. Review and apply them.");
+              }
+              break;
+            }
+            if (follow.citationsError || follow.events.some((event) => event.type === "citations_deferred_failed")) {
+              resolved = true;
+              setCitationsError(follow.citationsError ?? "References could not be added. Use Add citations to retry.");
+              setCitationsPending(false);
+              toast.message("References could not be added. The content suggestion stays available; use Add citations to retry.");
+              break;
+            }
+            continue;
+          }
+        }
+        if (!resolved) {
+          setCitationsPending(false);
+          setCitationsError("References did not arrive in time. Use Add citations to retry.");
+        }
+      }
 
       // §72 — one state rule for a terminal clarification: clear the
       // generating/progress state and suppress the raw failure entirely. The
@@ -599,6 +668,7 @@ export function useDraftSyllabusAi({
       sections,
       selectedSectionIds,
       setSuggestedBooks,
+      stageReferencesProposal,
       syllabi.id,
       syllabi.selectedProgramOutcomes.length,
       syllabi.standardsRevision,
@@ -876,6 +946,12 @@ export function useDraftSyllabusAi({
           });
 
           toast.success(fieldDecision?.decision === "reject" ? "Rejected field change." : "Applied and saved suggestion.");
+          if (deferredReferencesRef.current) {
+            const references = deferredReferencesRef.current;
+            deferredReferencesRef.current = null;
+            stageReferencesProposal(references);
+            toast.message("References are ready. Review and apply them.");
+          }
           return;
         }
 
@@ -948,6 +1024,7 @@ export function useDraftSyllabusAi({
       showApplyRefusal,
       pendingRevisions,
       protectedKeys,
+      stageReferencesProposal,
       syllabi.id,
       syllabi.standardsRevision,
       syllabi.template.structure,
@@ -1036,6 +1113,12 @@ export function useDraftSyllabusAi({
         });
 
         toast.success("Applied and saved all suggestions.");
+        if (deferredReferencesRef.current) {
+          const references = deferredReferencesRef.current;
+          deferredReferencesRef.current = null;
+          stageReferencesProposal(references);
+          toast.message("References are ready. Review and apply them.");
+        }
         return;
       }
 
@@ -1102,6 +1185,7 @@ export function useDraftSyllabusAi({
     pendingRevisions,
     protectedKeys,
     showApplyRefusal,
+    stageReferencesProposal,
     syllabi.id,
     syllabi.standardsRevision,
     syllabi.template.structure,
@@ -1137,6 +1221,8 @@ export function useDraftSyllabusAi({
     failureMessage,
     generationReasonCode,
     latestRequest,
+    citationsPending,
+    citationsError,
     setClarificationPrompt,
 
     // --- Chunk 4: Suggested books ---

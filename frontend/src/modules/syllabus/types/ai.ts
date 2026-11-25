@@ -291,7 +291,12 @@ export type GenerationEvent = {
     | "degraded"
     | "no_changes"
     | "done"
-    | "failed";
+    | "failed"
+    // §145 — the deferred two-proposal lifecycle reuses the event timeline.
+    | "citations_deferred"
+    | "citations_pending"
+    | "citations_ready"
+    | "citations_deferred_failed";
   message: string;
 };
 

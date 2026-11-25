@@ -59,6 +59,12 @@ function createJob(params) {
     // the grounded half (plan + references) still generates. Replaced by
     // the full result on completion.
     partialResult: null,
+    // §145 — the content proposal can be surfaced before the deferred
+    // references pass finishes. These additive fields keep the first job's
+    // single-proposal contract intact while the second proposal lands.
+    citationsPending: false,
+    referencesProposal: null,
+    citationsError: null,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -190,6 +196,42 @@ function unsurfacedProposalsForSyllabus(syllabusId) {
   return found;
 }
 
+/**
+ * §145 — the content proposal was surfaced; a references proposal is still
+ * being planned. Works on a `done` job without reopening its status.
+ */
+function markCitationsPending(jobId, contentProposalId = null) {
+  const job = jobs.get(jobId);
+  if (!job) return false;
+  job.citationsPending = true;
+  job.contentProposalId = contentProposalId;
+  job.referencesProposal = null;
+  job.citationsError = null;
+  job.updatedAt = Date.now();
+  return true;
+}
+
+/** Attach the second immutable proposal to the already-done job. */
+function attachReferencesProposal(jobId, proposal) {
+  const job = jobs.get(jobId);
+  if (!job) return false;
+  job.citationsPending = false;
+  job.referencesProposal = proposal ?? null;
+  job.citationsError = null;
+  job.updatedAt = Date.now();
+  return true;
+}
+
+/** Honest terminal for a failed references pass; content stays valid. */
+function markCitationsFailed(jobId, reason = "unknown") {
+  const job = jobs.get(jobId);
+  if (!job) return false;
+  job.citationsPending = false;
+  job.citationsError = String(reason).slice(0, 300);
+  job.updatedAt = Date.now();
+  return true;
+}
+
 function publicView(job) {
   if (!job) return null;
   for (const group of job.result?.proposal?.groups ?? []) {
@@ -213,6 +255,10 @@ function publicView(job) {
     // §68 — structured week-gap detail, present for done AND failed runs.
     weekGapDiagnostics: job.weekGapDiagnostics ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
+    // §145 — additive two-proposal contract; absent on every legacy job.
+    citationsPending: job.citationsPending ? true : undefined,
+    referencesProposal: job.referencesProposal ?? undefined,
+    citationsError: job.citationsError ?? undefined,
     error: job.status === "failed" ? job.error : undefined,
     reasonCode: job.status === "failed" ? job.reasonCode : undefined,
     requiresClarification: job.status === "failed" ? Boolean(job.requiresClarification) : undefined,
@@ -226,4 +272,4 @@ function publicView(job) {
   };
 }
 
-module.exports = { createJob, getJob, updateJob, addJobEvent, updateJobPhase, supersedeRunningJobsForSyllabus, markJobDelivered, unsurfacedProposalsForSyllabus, publicView };
+module.exports = { createJob, getJob, updateJob, addJobEvent, updateJobPhase, supersedeRunningJobsForSyllabus, markJobDelivered, unsurfacedProposalsForSyllabus, markCitationsPending, attachReferencesProposal, markCitationsFailed, publicView };

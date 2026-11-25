@@ -54,6 +54,32 @@ function runJob(job) {
     jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
   }, deadlineMinutes * 60 * 1000);
   jobStore.updateJob(job.id, { status: "running" });
+
+  // The single place a job reaches `done`. §145's content callback calls it as
+  // soon as the content proposal is durable; the promise tail calls it on the
+  // legacy one-proposal path. A duplicate call can never flip a finished job.
+  const surfaceResult = async (result) => {
+    if (job.status === "done" || job.status === "failed") return;
+    controller.signal.throwIfAborted();
+    // A retry for the same draft may have superseded this job while it kept
+    // running. Its work still completes, but the proposal must not appear as
+    // a second pending proposal the instructor never asked for (breadth §42).
+    if (job.superseded && result?.proposal?.proposalId) {
+      try {
+        await require("./generation/proposal-service").demoteProposalToSuperseded(result.proposal.proposalId);
+        job.demoted = true;
+        result.proposal.status = "SUPERSEDED";
+        jobStore.addJobEvent(job.id, "superseded", "Superseded by a newer generation for this draft; its proposal is not pending.");
+      } catch (error) {
+        // demotion is best-effort: never fail a job that finished its work.
+        console.warn("[ai/controller] could not demote superseded proposal", error?.message);
+      }
+    }
+    // result is a parsed object. res.json escapes strings through JSON.stringify.
+    jobStore.addJobEvent(job.id, "done", "Draft completed.");
+    jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
+  };
+
   aiService
     .generateSyllabusSuggestion({
       ...job.params,
@@ -84,29 +110,22 @@ function runJob(job) {
       },
       // Deliver completed sections early so users can review content during generation.
       onPartial: (partial) => !controller.signal.aborted && jobStore.updateJob(job.id, { partialResult: partial }),
+      // §145 — both hooks are inert when the flag is off (ai.service.js never
+      // calls them), so the legacy job transition stays byte-identical.
+      onContentProposal: async (result) => {
+        if (result?.proposal?.proposalId) jobStore.markCitationsPending(job.id, result.proposal.proposalId);
+        await surfaceResult(result);
+      },
+      onReferencesProposal: ({ status, proposal, error, reason } = {}) => {
+        if (status === "ready" && proposal?.proposalId) jobStore.attachReferencesProposal(job.id, proposal);
+        else jobStore.markCitationsFailed(job.id, reason ?? error?.message ?? "unknown");
+      },
     })
     .then(async (result) => {
-      controller.signal.throwIfAborted();
-      // A retry for the same draft may have superseded this job while it kept
-      // running. Its work still completes, but the proposal must not appear as
-      // a second pending proposal the instructor never asked for (breadth §42).
-      if (job.superseded && result?.proposal?.proposalId) {
-        try {
-          await require("./generation/proposal-service").demoteProposalToSuperseded(result.proposal.proposalId);
-          job.demoted = true;
-          result.proposal.status = "SUPERSEDED";
-          jobStore.addJobEvent(job.id, "superseded", "Superseded by a newer generation for this draft; its proposal is not pending.");
-        } catch (error) {
-          // demotion is best-effort: never fail a job that finished its work.
-          console.warn("[ai/controller] could not demote superseded proposal", error?.message);
-        }
-      }
-      // result is a parsed object. res.json escapes strings through JSON.stringify.
-      jobStore.addJobEvent(job.id, "done", "Draft completed.");
-      jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
+      await surfaceResult(result);
     })
     .catch((error) => {
-      if (job.status === "failed") return;
+      if (job.status === "done" || job.status === "failed") return;
       // §54 FIX #5: for the generic no-op, append the verbatim grounding/event
       // reasons already recorded on this job so the failed-alert explains WHY.
       // All other failures, and jobs with no reason events, stay byte-identical.

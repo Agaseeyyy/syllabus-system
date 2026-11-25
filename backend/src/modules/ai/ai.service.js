@@ -35,7 +35,7 @@ const { ensureTableSeparationInContents } = require("./generation/table-spacing"
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { enforceWeek1Orientation } = require("./generation/week1-orientation-guard");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
-const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
+const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting, dropPlaceholderReferenceCells } = require("./generation/reference-postprocess");
 const { createPhaseTimer } = require("./generation/phase-timing");
 const { runSectionPasses, sectionConcurrency, sectionSplitEnabled } = require("./generation/run-section-passes");
 // §144 Phase 2 — the same assisted eligibility contract as full/auto, applied
@@ -48,6 +48,13 @@ const {
   annotationTransportFor,
   runAssistedFillPlanWithFallback,
 } = require("./generation/assisted-fill");
+// §145 — two immutable proposals behind AI_ASYNC_CITATIONS. Pure helpers only;
+// planning/caps/persistence stay on the existing paths in this file.
+const {
+  shouldDeferCitations,
+  buildProposedContents,
+  buildReferencesProposal,
+} = require("./generation/async-citations");
 const {
   parseDraftAnnotations,
   resolveDraftAnnotations,
@@ -753,6 +760,10 @@ async function runSyllabusSuggestion(params) {
     onProgress = null,
     onEvent = null,
     onPartial = null,
+    // §145 — controller hooks for the two-proposal flow. Both are inert when
+    // AI_ASYNC_CITATIONS is off; the single job keeps today's done transition.
+    onContentProposal = null,
+    onReferencesProposal = null,
     deps = null,
     structuredRequest = null,
     // Set on the recursive call a linked update makes: the follow-up must not
@@ -2097,8 +2108,28 @@ async function runSyllabusSuggestion(params) {
         ? { fillMissingSegment: true }
         : {}),
   };
+  // §145 — only the durable fresh-generation fill/segment route defers.
+  // Bounded edits keep their in-pass citations even with the flag on, so the
+  // kill switch cannot widen behavior outside the measured route.
+  const freshGenerationPath = Boolean(
+    syllabusId &&
+    intent?.operation === "REGENERATE" &&
+    !intent.authorization &&
+    (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim()),
+  );
+  const deferCitations = shouldDeferCitations({
+    env: process.env,
+    freshGeneration: freshGenerationPath,
+    syllabusId,
+    proposedRows: result,
+    structure,
+  });
+  if (deferCitations) {
+    onEvent?.("citations_deferred", "Citations deferred: the content proposal is returned first; a separate references proposal is planned against its rows.");
+  }
+
   let assistedArgs = null;
-  if (assistedDraft && assistedFillEnabled()) {
+  if (!deferCitations && assistedDraft && assistedFillEnabled()) {
     let finalCheck = resolveAssistedFillEligibility({
       env: process.env, mode, includeKeys, selectedGenerationKeys: splitKeys, structure, result,
       tools, lookupSubject: lookupSubjectForChunked,
@@ -2158,21 +2189,29 @@ async function runSyllabusSuggestion(params) {
     }
   }
   const citationsStartedAt = Date.now();
-  if (assistedArgs) {
-    const planned = await runAssistedFillPlanWithFallback({
-      result,
-      structure,
-      baseArgs: baseCitationArgs,
-      assistedArgs,
-      planner: planSectionReferenceCitations,
-      onEvent,
-      makeAssessmentRun: () => require("./references/citation-assessment-run").createCitationAssessmentRun({ signal }),
-    });
-    Object.assign(result, planned.result);
+  if (!deferCitations) {
+    if (assistedArgs) {
+      const planned = await runAssistedFillPlanWithFallback({
+        result,
+        structure,
+        baseArgs: baseCitationArgs,
+        assistedArgs,
+        planner: planSectionReferenceCitations,
+        onEvent,
+        makeAssessmentRun: () => require("./references/citation-assessment-run").createCitationAssessmentRun({ signal }),
+      });
+      Object.assign(result, planned.result);
+    } else {
+      await planSectionReferenceCitations(result, structure, baseCitationArgs);
+    }
+    phaseTimer.mark("citations", Date.now() - citationsStartedAt);
   } else {
-    await planSectionReferenceCitations(result, structure, baseCitationArgs);
+    // §145 — the deferred content proposal still needs the planner's cheap
+    // placeholder scrub. Without it a model-emitted "N/A" reference cell is
+    // persisted as a new uncited citation and apply honestly 409s. This is
+    // the same deterministic helper the planner runs at its own entry.
+    dropPlaceholderReferenceCells(result, structure?.loops ?? [], generationContents);
   }
-  phaseTimer.mark("citations", Date.now() - citationsStartedAt);
   const reviewStartedAt = Date.now();
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
@@ -2365,7 +2404,65 @@ async function runSyllabusSuggestion(params) {
     proposal,
   });
   phaseTimer.mark("assemble", Date.now() - assembleStartedAt);
-  return linked;
+  const assembled = linked;
+
+  // §145 — the content proposal is complete and durable. Surface it first so
+  // the job reaches `done` at content-only latency; the references planner then
+  // continues inside this same invocation, reusing the untouched assessment
+  // run and catalog evidence. Failures here are honest events, never a failed
+  // content job and never a silent loss.
+  if (deferCitations && typeof onContentProposal === "function" && proposal?.proposalId) {
+    const proposedContents = buildProposedContents(currentContents, proposal);
+    onEvent?.("citations_pending", "Content suggestion is ready. A separate references suggestion is being prepared; apply the content first, then the references.");
+    try {
+      await onContentProposal(assembled);
+    } catch (error) {
+      console.warn("[ai/async-citations] content proposal could not be surfaced", error?.message);
+    }
+    try {
+      signal?.throwIfAborted();
+      const plannedRows = structuredClone(proposedContents);
+      const referencesStartedAt = Date.now();
+      await planSectionReferenceCitations(plannedRows, structure, {
+        ...baseCitationArgs,
+        currentContents: proposedContents,
+      });
+      phaseTimer.mark("references", Date.now() - referencesStartedAt);
+      // A newer submission may have demoted the content proposal while the
+      // planner ran. Never publish a second orphan PROPOSED row for it.
+      if (proposalService.getProposal(proposal.proposalId)?.status !== "PROPOSED") {
+        onEvent?.("citations_deferred_failed", "References were not proposed because the content proposal is no longer pending. Generate again if you still need them.");
+        onReferencesProposal?.({ status: "failed", reason: "content_proposal_not_pending" });
+      } else {
+        const referencesProposal = buildReferencesProposal({
+          plannedRows,
+          contentProposal: proposal,
+          structure,
+          baselineContents: proposedContents,
+          curriculumContext,
+          course,
+        });
+        if (!referencesProposal) {
+          onEvent?.("citations_deferred_failed", "The references pass produced no citable cells. The content proposal stays valid; use Add citations to retry.");
+          onReferencesProposal?.({ status: "failed", reason: "no_reference_cells" });
+        } else {
+          const persisted = await proposalService.persistProposal(referencesProposal, { signal });
+          onEvent?.("citations_ready", `A separate references proposal (${persisted.proposalId}) is ready. Apply the content proposal first, then this one.`);
+          onReferencesProposal?.({ status: "ready", proposal: persisted });
+        }
+      }
+    } catch (error) {
+      // Never rethrow: the content proposal is already durable and surfaced.
+      // An aborted job's onEvent is a no-op in the controller, so this stays
+      // honest without turning a completed content job into a failed run.
+      const detail = String(error?.message ?? error).replace(/[\r\n]+/g, " ").slice(0, 240);
+      onEvent?.("citations_deferred_failed", `References could not be proposed (${detail}). The content proposal stays valid; use Add citations to retry.`);
+      try {
+        onReferencesProposal?.({ status: "failed", error });
+      } catch (_) {}
+    }
+  }
+  return assembled;
 }
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;
