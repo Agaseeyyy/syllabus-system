@@ -105,6 +105,24 @@ A full run deletes only stale `source = SIAS` rows for the same period;
 deletes. `--capture` files can contain staff names; sanitize them before
 sharing.
 
+### When the REST subject-load endpoint is empty
+
+The SIAS web UI does not call `/api/subject-load/`; it posts to the legacy
+`/cspc/sias/instload` endpoint and receives `{list, sectionDict, subjectDict,
+instDict}`. Some accounts get an empty `list` from the REST wrapper even when
+the UI shows a full teaching load. Capture the UI response once and replay it:
+
+```bash
+# subject-load.json = the /instload response body
+# faculties.json    = [{ "facultyCode", "facultyName" }, ...] from instDict
+node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1
+```
+
+`--replay` auto-detects the legacy shape and expands its positional rows with
+the three dictionaries. Rows without an instructor are unassigned placeholders
+and are skipped; an assigned row that cannot resolve is reported as
+unrecognized and blocks `--apply` unless forced.
+
 Environment (backend only, never `NEXT_PUBLIC_*`):
 
 ```dotenv

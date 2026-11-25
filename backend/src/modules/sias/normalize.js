@@ -145,6 +145,70 @@ function parseSection(section) {
   };
 }
 
+/**
+ * The SIAS web UI and the REST /subject-load/raw endpoint share one shape:
+ * a positional row list plus id dictionaries. The UI uses it because the
+ * normalized REST endpoint can be empty for an account whose department is not
+ * set. Expand it into the same object rows readSubjectLoadRow understands.
+ */
+function isLegacySubjectLoad(payload) {
+  return Boolean(
+    payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      Array.isArray(payload.list) &&
+      payload.sectionDict &&
+      typeof payload.sectionDict === "object" &&
+      payload.subjectDict &&
+      typeof payload.subjectDict === "object" &&
+      payload.instDict &&
+      typeof payload.instDict === "object",
+  );
+}
+
+function scaledNumber(value, divisor) {
+  const raw = text(value);
+  if (!raw) return null;
+  const number = Number(raw);
+  return Number.isFinite(number) ? number / divisor : null;
+}
+
+function readLegacySubjectLoad(payload) {
+  if (!isLegacySubjectLoad(payload)) return [];
+  const rows = [];
+  for (const raw of payload.list) {
+    if (!Array.isArray(raw) || raw.length <= 19) continue;
+    const instructorId = text(raw[19]);
+    // Rows without a class or instructor are unassigned placeholders, not
+    // assignments. They must not look like a partial parse.
+    if (!instructorId || instructorId === "0") continue;
+
+    const instructor = payload.instDict[instructorId] ?? null;
+    const subjectId = text(raw[2]);
+    const subject = subjectId ? payload.subjectDict[subjectId] ?? null : null;
+    const sectionId = text(raw[1]);
+    const section = sectionId ? payload.sectionDict[sectionId] ?? null : null;
+
+    // Keep a row even when the ids do not resolve. readSubjectLoadRow returns
+    // null for it, which raises the unrecognized-row count and blocks --apply
+    // unless the omission is deliberate.
+    rows.push({
+      instructor: text(instructor?.Code),
+      instructorName: text(instructor?.Name),
+      subject: text(subject?.Code),
+      subjectTitle: text(subject?.Name),
+      section: section ?? null,
+      class: text(raw[0]),
+      schedule: text(raw[11]),
+      room: text(raw[13]),
+      units: scaledNumber(raw[4], 100),
+      size: scaledNumber(raw[18], 1),
+      component: text(raw[12]),
+    });
+  }
+  return rows;
+}
+
 function readSubjectLoadRow(row) {
   if (!row || typeof row !== "object") return null;
 
@@ -234,6 +298,8 @@ module.exports = {
   unwrapRows,
   firstObject,
   readFacultyRow,
+  isLegacySubjectLoad,
+  readLegacySubjectLoad,
   readSubjectLoadRow,
   parseSection,
   normalizeCode,

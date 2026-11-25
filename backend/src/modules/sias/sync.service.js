@@ -7,6 +7,8 @@ const {
   unwrapRows,
   firstObject,
   readFacultyRow,
+  isLegacySubjectLoad,
+  readLegacySubjectLoad,
   readSubjectLoadRow,
   assignmentKey,
   text,
@@ -69,6 +71,11 @@ function rowsOf(payload, keys) {
   return unwrapRows(payload, keys).filter((row) => row && typeof row === "object");
 }
 
+function subjectRowsOf(payload, keys) {
+  if (isLegacySubjectLoad(payload)) return readLegacySubjectLoad(payload);
+  return rowsOf(payload, keys);
+}
+
 async function mapLimit(items, limit, mapper) {
   const results = new Array(items.length);
   let cursor = 0;
@@ -101,13 +108,13 @@ async function loadSubjectRows({
       instructor: instructorCode,
     });
     onRaw?.(`subject-load.${instructorCode}`, payload);
-    return { raw: [payload], rows: rowsOf(payload, LOAD_KEYS) };
+    return { raw: [payload], rows: subjectRowsOf(payload, LOAD_KEYS) };
   }
 
   if (!allInstructors) {
     const payload = await client.getSubjectLoad({ period, level, department });
     onRaw?.("subject-load", payload);
-    return { raw: [payload], rows: rowsOf(payload, LOAD_KEYS) };
+    return { raw: [payload], rows: subjectRowsOf(payload, LOAD_KEYS) };
   }
 
   const codes = [...new Set(facultyRows.map((row) => row.code).filter(Boolean))];
@@ -123,7 +130,7 @@ async function loadSubjectRows({
   });
   return {
     raw: payloads,
-    rows: payloads.flatMap((payload) => rowsOf(payload, LOAD_KEYS)),
+    rows: payloads.flatMap((payload) => subjectRowsOf(payload, LOAD_KEYS)),
   };
 }
 
