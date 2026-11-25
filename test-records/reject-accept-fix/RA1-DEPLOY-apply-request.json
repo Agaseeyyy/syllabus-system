@@ -1,0 +1,278 @@
+{
+  "groupIds": [
+    "group_1",
+    "group_2"
+  ],
+  "fieldDecisions": [
+    {
+      "groupId": "group_1",
+      "rowIndex": 0,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 1,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 2,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 3,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 4,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_1",
+      "rowIndex": 5,
+      "field": "course_indicator",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 0,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 0,
+      "field": "content_area",
+      "decision": "reject"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 0,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 0,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 1,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 1,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 1,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 2,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 2,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 2,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 3,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 3,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 3,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 4,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 4,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 4,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 5,
+      "field": "assessment_tasks",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 5,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 5,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 5,
+      "field": "teaching_learning_activities",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 6,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 6,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 6,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 7,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 7,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 7,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 8,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 8,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 8,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 9,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 9,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 9,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 10,
+      "field": "references",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 10,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 10,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 11,
+      "field": "assessment_tasks",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 11,
+      "field": "resources_materials",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 11,
+      "field": "desired_learning_outcomes",
+      "decision": "accept"
+    },
+    {
+      "groupId": "group_2",
+      "rowIndex": 11,
+      "field": "teaching_learning_activities",
+      "decision": "accept"
+    }
+  ]
+}
