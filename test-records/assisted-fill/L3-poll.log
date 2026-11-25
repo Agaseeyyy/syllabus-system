@@ -1,0 +1,3 @@
+2026-11-25T17:59:12.264Z 202 {"id":"c803cd13567fb322daa248a1","status":"running","standardsRevision":"227ea2ddde3b519be187a0e7d47e611d298ad1fffcc9204a0ea8cf57b56bbcb0","contractVersion":2,"events":[{"at":"2026
+2026-11-25T17:59:19.160Z 202 {"id":"c803cd13567fb322daa248a1","status":"running","standardsRevision":"227ea2ddde3b519be187a0e7d47e611d298ad1fffcc9204a0ea8cf57b56bbcb0","contractVersion":2,"progress":{"steps":[
+2026-11-25T17:59:24.238Z 200 {"id":"c803cd13567fb322daa248a1","status":"done","standardsRevision":"227ea2ddde3b519be187a0e7d47e611d298ad1fffcc9204a0ea8cf57b56bbcb0","result":{"mode":"segment","suggestion":{"co

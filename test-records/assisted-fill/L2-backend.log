@@ -1,0 +1,114 @@
+[0mGET /api/v1/syllabus/assisted144_fill_L2 [32m200 [0m252.843 ms - 162369[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m343.645 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m79.443 ms - 317[0m
+[llm-client] ttfb=1013ms
+[llm-client] total=1325ms chunks=55
+[llm-client] ttfb=1573ms
+[llm-client] total=1952ms chunks=57
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["course_assessment_measures","continuous_quality_improvement_measures","course_outcomes","learning_plan"],"regenerateKeys":["course_assessment_measures","continuous_quality_improvement_measures"],"fillMissingKeys":["course_outcomes","learning_plan"],"fillFieldKeys":{},"scopeKeys":[],"requestedConcepts":["ASSESSME","MEASURES"],"sdgRequest":false}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m39.446 ms - 317[0m
+[llm-client] ttfb=1508ms
+[llm-client] total=1509ms chunks=2
+[llm-client] ttfb=755ms
+[llm-client] total=933ms chunks=9
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m105.065 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m33.478 ms - 618[0m
+[llm-client] ttfb=7323ms
+[llm-client] total=8070ms chunks=59
+[ai/catalog-tool] subject gate rejected query (best similarity 30%): "Express.js web application framework routing middleware HTTP requests"
+[ai/catalog-tool] subject gate rejected query (best similarity 26%): "MySQL relational database connection pooling environment variables"
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m1923.773 ms - 618[0m
+[llm-client] ttfb=1714ms
+[llm-client] total=1757ms chunks=13
+[ai/references] course relevance excluded 9/19 catalog candidates
+[llm-client] ttfb=760ms
+[llm-client] total=817ms chunks=8
+[ai/references] course relevance excluded 16/19 catalog candidates
+[llm-client] ttfb=834ms
+[llm-client] total=888ms chunks=10
+[ai/references] course relevance excluded 12/15 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m38.545 ms - 618[0m
+[llm-client] ttfb=1229ms
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m84.162 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m25.797 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m28.867 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m49.586 ms - 618[0m
+[llm-client] total=24976ms chunks=2466
+[ai/parse-validate] LLM bad payload: len=35043 status=AI_INVALID_JSON head={\"course_outcomes\":[{\"course_outcome\":\"<p><strong>CO1:</strong> Apply core computing and mathematical concepts to analyz
+[ai/parse-validate] JSON parse error: Expected ',' or '}' after property value in JSON at position 16139 (line 1 column 16140)
+[ai/llm-call] invalid JSON: finishReason=stop outputTokens=10080 maxOutputTokens=16000
+[ai/llm-call] chunk attempt 0 failed in 45.1s (busy=false): AI returned invalid JSON
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m32.845 ms - 618[0m
+[llm-client] ttfb=3414ms
+[llm-client] total=3963ms chunks=27
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m23.465 ms - 618[0m
+[llm-client] ttfb=1167ms
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m37.591 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m29.825 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m30.530 ms - 618[0m
+[llm-client] total=17633ms chunks=1838
+[ai/llm-call] chunk attempt 1 succeeded in 23.6s
+[ai.service (section path)] instruction-bleed scrub: removed 1 sub-bullet(s) with instruction-only vocabulary from learning_plan
+[week1-orientation] week1_repaired: 'learning_plan' Week 1 repaired (empty, missing-orientation); orientation preserved, later weeks untouched.
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m47.524 ms - 1218[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m20.754 ms - 1218[0m
+[llm-client] ttfb=3464ms
+[llm-client] total=8120ms chunks=177
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m35.992 ms - 1218[0m
+[llm-client] ttfb=1361ms
+[llm-client] total=1654ms chunks=32
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m180.084 ms - 1218[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m53.524 ms - 1218[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m51.269 ms - 1218[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m70.224 ms - 1218[0m
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m50.610 ms - 1218[0m
+[llm-client] ttfb=2638ms
+[llm-client] total=3631ms chunks=109
+[llm-client] ttfb=4529ms
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m55.173 ms - 1218[0m
+[llm-client] total=6487ms chunks=111
+[llm-client] ttfb=1023ms
+[llm-client] total=2188ms chunks=136
+[llm-client] ttfb=3947ms
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m66.730 ms - 1218[0m
+[llm-client] total=5779ms chunks=202
+[llm-client] ttfb=2275ms
+[llm-client] total=3466ms chunks=107
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m20.974 ms - 1218[0m
+[llm-client] ttfb=4794ms
+[llm-client] total=6961ms chunks=199
+[llm-client] ttfb=1380ms
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m202 [0m79.908 ms - 1218[0m
+[llm-client] total=2295ms chunks=91
+[ai/generation] Week-1 orientation guard: {"repaired":[{"plan":"learning_plan","week1Index":0,"reasons":["empty","missing-orientation"],"explicitEvidence":false}],"issues":[]}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title"}
+[ai/generation] proposal drop no_sections_generated {"section":"semester_academic_year"}
+[ai/generation] proposal drop no_sections_generated {"section":"degree_program"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_code"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title_2"}
+[ai/generation] proposal drop no_sections_generated {"section":"credit_units"}
+[ai/generation] proposal drop no_sections_generated {"section":"sdg_focus"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lec"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lab"}
+[ai/generation] proposal drop no_sections_generated {"section":"prerequisites"}
+[ai/generation] proposal drop no_sections_generated {"section":"consultation_hours"}
+[ai/generation] proposal drop no_sections_generated {"section":"instructor_email"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_description"}
+[ai/generation] proposal drop no_sections_generated {"section":"suggested_additional_references"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_computation"}
+[ai/generation] proposal drop no_sections_generated {"section":"prepared_by"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_chair_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"dean_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outline"}
+[ai/generation] proposal drop no_sections_generated {"section":"alignment_assessment_tasks"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_requirements"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_system"}
+[llm-client] ttfb=441ms
+[llm-client] total=1022ms chunks=34
+[ai.service] counterpart adjudication returned no usable pair (6 proposed, 1 candidate section(s))
+[llm-client] ttfb=680ms
+[llm-client] total=689ms chunks=4
+[ai.service] mention adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/c2a2d66832884e131148553a [32m200 [0m42.131 ms - 713752[0m

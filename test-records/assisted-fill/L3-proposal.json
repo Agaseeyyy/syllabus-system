@@ -1,0 +1,127 @@
+{
+  "proposalId": "prop_681a25fd73d5b51876096e95",
+  "syllabusId": "assisted144_fill_L3",
+  "actorId": "usr_qa_instructor",
+  "requestId": "c144-L3-1795629551591",
+  "baseUpdatedAt": "2026-11-25T17:52:55.094Z",
+  "standardsRevision": "227ea2ddde3b519be187a0e7d47e611d298ad1fffcc9204a0ea8cf57b56bbcb0",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "2f8724e3dd144bbc",
+  "contextHash": "66d9f0631bf1d0c0",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "course_outcomes",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outcomes",
+        "fields": [
+          "course_outcome",
+          "course_indicator"
+        ]
+      },
+      "changes": [
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO1:</strong></span><span> Demonstrate understanding of the Software Development Life Cycle, its phases, and techniques.</span></p>",
+          "course_indicator": "<p><strong>CI1:</strong> Solutions to server-side and database exercises show correct application of computational logic and data-handling principles.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO2: </strong></span><span>Explore </span><span>some of</span><span> cutting edge or emerging technologies in Web Development.</span></p>",
+          "course_indicator": "<p><strong>CI2:</strong> Project code and documentation follow agreed naming, modularity, security, and documentation conventions.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO3:</strong></span><span> Demonstrate understanding of the legal and ethical issues that are important for software development.</span></p>",
+          "course_indicator": "<p><strong>CI3:</strong> Requirements lists separate functional from non-functional needs and are traceable to system features.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO4: </strong></span><span>De</span><span>velop specifications for a software development effort that precisely articulates the functional requirements expected execution paths, and the explicit use of cutting edge or emerging technologies, which includes hardware devices and software library APIs</span></p>",
+          "course_indicator": "<p><strong>CI4:</strong> Documented user-needs assessment is translated into concrete interface and data specifications.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO5:</strong></span><span> Select and use </span><span>a defined</span><span> coding, documenting writing, and li</span><span>censing standard in a sufficiently complex software project where coding idioms and mechanisms for implementing designs to achieve desired properties such as reliability, efficiency, and robustness are practiced concerning legal and ethical considerations.</span></p>",
+          "course_indicator": "<p><strong>CI5:</strong> Working system modules satisfy the stated requirements within time, security, and usability limits.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO6: </strong></span><span>Undertake, as part of a team activity, an inspection of the source code and unit testing of the functional units of a sufficiently complex software project.</span></p>",
+          "course_indicator": "<p><strong>CI6:</strong> Deployment and integration plan shows the solution operating with existing data and user workflows.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO7: </strong></span><span>Make use of </span><span>a cutting edge</span><span> or emerging technologies in Web Development to be able to develop an effective web-based application.</span></p>",
+          "course_indicator": ""
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "70d1c1400bb39f27",
+        "dependencyHashes": {
+          "course_title": "a1d40c9a9baec461",
+          "semester_academic_year": "4242bfdb88bdc0e9",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4eefa9836d4cb4af",
+          "course_title_2": "4e4f8016f3c9ca3a",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "93eee5f1d864b8c2",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "aadb0d74ba280137",
+          "course_outline": "4d32b006387b305a",
+          "course_requirements": "9c50f49839a871c9",
+          "grading_system": "0e7e2c4d6f7a8fce",
+          "learning_plan": "2851967520f24399",
+          "_courseSdgIds": "af833844db17e2bb"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-25T18:29:22.094Z",
+  "createdAt": "2026-11-25T17:59:22.094Z",
+  "status": "PROPOSED"
+}
