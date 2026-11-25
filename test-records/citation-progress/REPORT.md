@@ -103,7 +103,16 @@ New tests cover: prefix/total/current invariant, real week labels + dedup + skip
 
 ## Deploy state
 
-_(filled after push/merge; see handoff-146.md)_
+| Step | State |
+|---|---|
+| Code+tests commit | `8192dd8f` — `feat(ai): report live citation phases on the job-progress channel` |
+| Docs commit | `61d2e8ae` — `docs(record): §146 live citation progress report, handoff and live receipts` |
+| FF push feature | `Agaseeyyy/fix/concept-match-judge-tier`: `2708e3a1 → 61d2e8ae` |
+| FF push `Agaseeyyy/main` | `2708e3a1 → 61d2e8ae` |
+| FF-merge parent | `/home/agaseeyyy/Documents/projects/personal/syllabus-system` `main` = `61d2e8ae`, tracking `Agaseeyyy/main` |
+| Local `:5000` | restarted from parent code with the verified `setsid nohup … & disown` pattern; PID 980357; `GET /api/v1/book-lookup/healthz` = 200 |
+| Prod auto-deploy | push to `Agaseeyyy/main` triggered deploy; `https://cspc-sam.agatech.dev/api/v1/book-lookup/healthz` = 200 (first probe 502 during rollout, second 200) `{"ok":true,"status":"healthy"}` |
+| Candidate servers | `:5001` stopped; only parent `:5000` remains |
 
 ## Exact undo
 

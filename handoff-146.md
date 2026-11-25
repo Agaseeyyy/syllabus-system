@@ -2,7 +2,8 @@
 
 ## State
 
-- Branch `fix/concept-match-judge-tier` at `2708e3a1` + two commits: **code+tests** first, **docs** second (this file and `test-records/citation-progress/REPORT.md`).
+- Branch `fix/concept-match-judge-tier` at `2708e3a1` + code commit `8192dd8f`, docs commit `61d2e8ae` (this file and `test-records/citation-progress/REPORT.md`), plus a deploy-state docs follow-up. All FF.
+- `Agaseeyyy/main` and parent `main` = `61d2e8ae`; local `:5000` PID 980357 healthy; prod healthz 200 after auto-deploy.
 - `main` and `Agaseeyyy/main` were confirmed equal to `2708e3a1` before work; all updates are FF-only.
 - Parent backend on `:5000` (PID 951101) was never modified; candidate backend on `:5001` used for live proof and is stopped.
 - Clones `citation_progress_L1/L2` were deleted; seed `cmwvyts630001gxse9gqwv27z` hash unchanged.
