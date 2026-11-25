@@ -66,7 +66,17 @@ L1 vs L3 cited-week *indices/statuses* are identical; per-week **source counts**
 
 ## 6. Deploy state
 
-_(filled after FF push / restart; see final section below)_
+| Item | State |
+|---|---|
+| Code/tests commit | **`ddb8c4ff0d65053d98e9b81a46b811c3c4c4211b`** — `feat(ai): phase 1 unified latency (bounded judges, adaptive rescue, timing)` |
+| Feature branch | `fix/concept-match-judge-tier` → `ddb8c4ff` (FF push, no force) |
+| `Agaseeyyy/main` | `ddb8c4ff` (FF push, no force); `git fetch Agaseeyyy` confirms |
+| Parent `main` (worktree `/home/agaseeyyy/Documents/projects/personal/syllabus-system`) | FF-merged to `ddb8c4ff`; pre-existing untracked/modified user files untouched |
+| Prod VPS (`my-oracle-vps`, `/home/ubuntu/projects/syllabus-system`) | auto-deployed to **`ddb8c4ff`**, `DIRTY=0`, `/api/v1/book-lookup/healthz` **200** |
+| Prod env | new vars all **ABSENT** → defaults active (3 / adaptive / 45000); `CITATION_ASSUME_CONTEXT=true` unchanged; `EVIDENCE_ORACLE_ENABLED` remains absent on prod (owner choice, unchanged) |
+| Local backend `:5000` | restarted from parent backend; **PID 775129**; `/proc/775129/fd/{1,2}` → `/tmp/opencode/backend-main.log`; healthz **200**; local flags still `CITATION_ASSUME_CONTEXT=true`, `EVIDENCE_ORACLE_ENABLED=true` |
+| Candidate `:5001` | stopped (last PID 771669); stdout logs archived in `/tmp/opencode/backend-phase1-candidate*.log` |
+| Clones | `latency138_fill_clone`, `latency138_full_clone` deleted; source hashes unchanged; no proposal applied |
 
 ## 7. Rollback
 
