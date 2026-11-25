@@ -1,0 +1,441 @@
+{
+  "label": "PRE-C1-STRICT",
+  "base": "http://127.0.0.1:5001",
+  "clone": "bookguard141_full_clone",
+  "instruction": "",
+  "mode": "full",
+  "auto": true,
+  "includeKeys": null,
+  "jobId": "12c0dc4daf90bb15fe31f405",
+  "proposalId": "prop_60a07b2ff4a17bfe9b384cc7",
+  "status": "done",
+  "reasonCode": null,
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T15:41:05.388Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 9,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "suggested_additional_references",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceEvidence"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_3",
+      "target": "continuous_quality_improvement_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_4",
+      "target": "course_outcomes",
+      "changeCount": 5,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_5",
+      "target": "course_outline",
+      "changeCount": 13,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_6",
+      "target": "alignment_assessment_tasks",
+      "changeCount": 7,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_7",
+      "target": "learning_plan",
+      "changeCount": 13,
+      "mappingCount": 11,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "weekGapDiscovery",
+        "relaxedSecondPass",
+        "assumeContext",
+        "searchStats"
+      ]
+    },
+    {
+      "id": "group_8",
+      "target": "course_requirements",
+      "changeCount": 2,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_9",
+      "target": "grading_system",
+      "changeCount": 4,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "",
+      "topic": "",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies The Computing Discipline and Professional Roles C",
+      "care": false,
+      "refsLen": 176,
+      "refs": "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268."
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "topic": "Computer System Components Hardware organization and functional units Architecture and the stored-program concept Binary and data representation: number systems, integer and character encoding SDG Foc",
+      "care": false,
+      "refsLen": 142,
+      "refs": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "topic": "Operating System Concepts and Networking Principles Operating system tasks, types and resource management Software and hardware interaction Networking principles and Internet protocols SDG Focus: (4) ",
+      "care": false,
+      "refsLen": 142,
+      "refs": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+    },
+    {
+      "i": 3,
+      "week": "Weeks 6-7",
+      "topic": "Cybersecurity, Malware Awareness and Digital Citizenship Cybersecurity threats and malware awareness Safe computing practices Ethical digital citizenship, legal issues and digital accessibility SDG Fo",
+      "care": false,
+      "refsLen": 490,
+      "refs": "Rains, Tim. 2023. Cybersecurity threats, malware trends, and strategies. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29302.\n\nJahankhani, Hamid. 2020. Cyber security practitioner's guide. World Scientific Publishing Co. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26297.\n\nBossomaier, Terry R. J. 2020. Human dimensions of cybersecuri"
+    },
+    {
+      "i": 4,
+      "week": "Week 8",
+      "topic": "Computational Thinking and Problem Analysis Problem analysis: inputs, processes and outputs Pseudocode formulation Flowcharting with standard symbols Decomposition of local heritage and technology nee",
+      "care": false,
+      "refsLen": 420,
+      "refs": "Thomas Mailund. 2021. Introduction to Computational Thinking. Apress eBooks. https://doi.org/10.1007/978-1-4842-7077-6.\n\nPaolo Ferragina, Fabrizio Luccio. 2024. Computational Thinking. Undergraduate topics in computer science. https://doi.org/10.1007/978-3-031-59922-4.\n\nZhiwei Xu, Jialin Zhang. 2021. Computational Thinking: A Perspective on Computer Science. Springer eBooks. https://doi.org/10.100"
+    },
+    {
+      "i": 5,
+      "week": "Week 9",
+      "topic": "Integration of Weeks 1-8 Lessons Computing discipline, professional roles and ACM recommendations Hardware organization, architecture and binary data representation Operating system concepts and netwo",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 6,
+      "week": "Week 10",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 7,
+      "week": "Weeks 11-12",
+      "topic": "Modern Software Engineering Tools Modern integrated development environments Version control concepts AI prompt engineering tools and responsible use SDG Focus: (4) Quality Education; (9) Industry, In",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Weeks 13-14",
+      "topic": "Web Development Standards and Accessibility HTML5 document structure and semantic elements CSS styling and layout Web accessibility standards and inclusive design SDG Focus: (4) Quality Education; (9)",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 9,
+      "week": "Weeks 15-16",
+      "topic": "E-Portfolio Construction and Professional Reflection Integration of work samples and local heritage content Accessible page construction and design documentation Professional reflections and self-dire",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Week 17",
+      "topic": "E-Portfolio Presentation and Peer Review Oral presentation of the e-portfolio Design documentation and user instructions Peer review and refinement Continuing professional development planning SDG Foc",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Week 18",
+      "topic": "Integration of Weeks 11-17 Lessons Modern software engineering tools and version control concepts AI prompt engineering tools and responsible use HTML5/CSS web standards and accessibility E-portfolio ",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 12,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Professionals and careers in computer science and technology"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Professionals and careers in computer science and technology: edited by Adele Kuzmiakova. Emerging jobs in computer science and technology -- Professionalism in computer science -- Regulating technology -- Computer knowledge management -- ICT and the society -"
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Computer fundamentals"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Computer fundamentals"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Cybersecurity threats, malware trends, and strategies",
+        "Cyber security practitioner's guide",
+        "Human dimensions of cybersecurity"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Cybersecurity threats, malware trends, and strategies: discover risk mitigation strategies for modern threats to your organization \"Tim Rains is Microsoft's former Global Chief Security Advisor and Amazon Web Services' former Global Security Leader for Worldwi"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Attack vectors and the challenge of preventing data theft -- Management of a cyber attack -- Practical cyber security for digital trains -- An approach to identify risk-based human behavior profiling within an office environment -- Ransomware -- protecting and"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Case studies -- Networks and norms -- Consumer choice -- Risk perspectives in cybersecurity -- Government policy and statecraft in cyber security -- Technical perspectives -- The future. \"The book identifies the technological features that give rise to securit"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Introduction to Computational Thinking",
+        "Computational Thinking",
+        "Computational Thinking: A Perspective on Computer Science"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Computational Thinking"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Computational Thinking: A Perspective on Computer Science"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Introduction to Computational Thinking"
+        }
+      ]
+    },
+    {
+      "rowIndex": 5,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 7,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 8,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 9,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 10,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 11,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    }
+  ],
+  "citationEvents": [
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 104 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 11 block(s) did not account for every co"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 11 short content item(s) - 5 distinct record(s), 11 pair(s), 2"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 17502ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 0 additional judgeable candidate(s) replayed through the same reviewer in 20021ms; stopped: total_budget_exhausted. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 3 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 17384ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 5 complete, 0 partial, 6 without support, 6 uncovered component(s). Searches: 0 campus, 0 backup; 24 evidence pair(s). Assessment calls: 7/32; elapsed 44s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 11s."
+    },
+    {
+      "type": "phase_timing",
+      "message": "phase=citations route=full ms=107"
+    }
+  ]
+}

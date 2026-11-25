@@ -1,0 +1,132 @@
+[
+  {
+    "at": "2026-11-25T16:04:54.938Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-25T16:04:55.214Z",
+    "type": "phase_timing",
+    "message": "phase=plan route=full ms=302"
+  },
+  {
+    "at": "2026-11-25T16:05:02.808Z",
+    "type": "chunk_done",
+    "message": "Generated \"outcomes\" in 8s."
+  },
+  {
+    "at": "2026-11-25T16:05:35.862Z",
+    "type": "chunk_done",
+    "message": "Generated \"scheduled_blocks\" in 33s (10 library lookups)."
+  },
+  {
+    "at": "2026-11-25T16:05:35.993Z",
+    "type": "citation_proposals",
+    "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 104 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+  },
+  {
+    "at": "2026-11-25T16:06:14.876Z",
+    "type": "grounding_gap",
+    "message": "Relaxed second-pass discovery for Weeks 11-12: 5 additional candidate(s)."
+  },
+  {
+    "at": "2026-11-25T16:06:18.457Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Weeks 11-12: \"Software Engineering Made Easy\" matched on \"engineering\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T16:06:18.457Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Weeks 11-12: \"AI-Driven Software Engineering Automated Development, Testing and Maintenance\" matched on \"engineering\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T16:06:18.457Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Weeks 11-12: \"AI Integration in Software Development and Operations\" matched on \"tools\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T16:06:18.546Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 23 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (18 component(s) supported; 3 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 3 short content item(s) - 1 distinct record(s), 3 pair(s), "
+  },
+  {
+    "at": "2026-11-25T16:06:18.546Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 17796ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-25T16:06:18.547Z",
+    "type": "citation_reuse",
+    "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 10474ms. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-25T16:06:18.547Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 1 still-empty week(s), 3 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-25T16:06:18.547Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 26856ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-25T16:06:18.547Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 44 evidence pair(s). Assessment calls: 14/32; elapsed 42s/240s."
+  },
+  {
+    "at": "2026-11-25T16:06:20.982Z",
+    "type": "chunk_done",
+    "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+  },
+  {
+    "at": "2026-11-25T16:06:25.557Z",
+    "type": "chunk_done",
+    "message": "Generated \"learning_plan_detail\" in 5s."
+  },
+  {
+    "at": "2026-11-25T16:06:25.565Z",
+    "type": "chunk_done",
+    "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+  },
+  {
+    "at": "2026-11-25T16:06:25.591Z",
+    "type": "phase_timing",
+    "message": "phase=section.course_outline route=full ms=30"
+  },
+  {
+    "at": "2026-11-25T16:06:37.639Z",
+    "type": "chunk_done",
+    "message": "Generated \"assessment\" in 12s."
+  },
+  {
+    "at": "2026-11-25T16:06:37.639Z",
+    "type": "phase_timing",
+    "message": "phase=section.assessment route=full ms=12073"
+  },
+  {
+    "at": "2026-11-25T16:06:37.812Z",
+    "type": "phase_timing",
+    "message": "phase=sections route=full ms=102591"
+  },
+  {
+    "at": "2026-11-25T16:06:37.944Z",
+    "type": "phase_timing",
+    "message": "phase=citations route=full ms=132"
+  },
+  {
+    "at": "2026-11-25T16:06:38.117Z",
+    "type": "phase_timing",
+    "message": "phase=review route=full ms=173"
+  },
+  {
+    "at": "2026-11-25T16:06:42.310Z",
+    "type": "phase_timing",
+    "message": "phase=assemble route=full ms=4193"
+  },
+  {
+    "at": "2026-11-25T16:06:42.310Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

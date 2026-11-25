@@ -1,0 +1,229 @@
+[
+  {
+    "label": "PRE-C1-STRICT",
+    "jobId": "12c0dc4daf90bb15fe31f405",
+    "status": "done",
+    "proposalId": "prop_60a07b2ff4a17bfe9b384cc7",
+    "groups": 9,
+    "wallMs": 131089,
+    "phaseMs": {
+      "plan": 299,
+      "sections": 126986,
+      "citations": 107,
+      "review": 204,
+      "assemble": 3475,
+      "sectionEntries": []
+    },
+    "llm": {
+      "calls": 21,
+      "totalMs": 85166
+    },
+    "judge": {
+      "calls": 7,
+      "budget": 32
+    },
+    "coverage": {
+      "weeks": 11,
+      "citedWeeks": 5,
+      "careWeeks": 0,
+      "citedCareWeeks": 0,
+      "reasons": []
+    },
+    "guardEvents": [],
+    "retries": [],
+    "terminal": [
+      {
+        "at": "2026-11-25T15:41:05.388Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  },
+  {
+    "label": "PRE-C2-STRICT",
+    "jobId": "b3bc3c70c76581af75dbb2c4",
+    "status": "done",
+    "proposalId": "prop_28938cd74de6c04a0fb8f382",
+    "groups": 9,
+    "wallMs": 132276,
+    "phaseMs": {
+      "plan": 308,
+      "sections": 128306,
+      "citations": 195,
+      "review": 284,
+      "assemble": 3176,
+      "sectionEntries": [
+        {
+          "name": "section.course_outline",
+          "ms": 48
+        },
+        {
+          "name": "section.assessment",
+          "ms": 16029
+        }
+      ]
+    },
+    "llm": {
+      "calls": 20,
+      "totalMs": 95838
+    },
+    "judge": {
+      "calls": 8,
+      "budget": 32
+    },
+    "coverage": {
+      "weeks": 12,
+      "citedWeeks": 9,
+      "careWeeks": 0,
+      "citedCareWeeks": 0,
+      "reasons": []
+    },
+    "guardEvents": [],
+    "retries": [],
+    "terminal": [
+      {
+        "at": "2026-11-25T15:44:09.097Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  },
+  {
+    "label": "A1-C1",
+    "jobId": "513ccf6cf0f64d7af4d414f5",
+    "status": "done",
+    "proposalId": "prop_cfd801bf39eda24b5e460544",
+    "groups": 9,
+    "wallMs": 109611,
+    "phaseMs": {
+      "plan": 350,
+      "sections": 107238,
+      "citations": 145,
+      "review": 215,
+      "assemble": 1638,
+      "sectionEntries": []
+    },
+    "llm": {
+      "calls": 22,
+      "totalMs": 84450
+    },
+    "judge": {
+      "calls": 9,
+      "budget": 32
+    },
+    "coverage": {
+      "weeks": 13,
+      "citedWeeks": 8,
+      "careWeeks": 0,
+      "citedCareWeeks": 0,
+      "reasons": []
+    },
+    "guardEvents": [],
+    "retries": [],
+    "terminal": [
+      {
+        "at": "2026-11-25T16:01:42.575Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  },
+  {
+    "label": "A2-C2",
+    "jobId": "bb9d41807d14651d9f7ddf9d",
+    "status": "done",
+    "proposalId": "prop_1ddf5817b29c11e2daec221c",
+    "groups": 9,
+    "wallMs": 98999,
+    "phaseMs": {
+      "plan": 287,
+      "sections": 96106,
+      "citations": 132,
+      "review": 202,
+      "assemble": 2258,
+      "sectionEntries": [
+        {
+          "name": "section.course_outline",
+          "ms": 27
+        },
+        {
+          "name": "section.assessment",
+          "ms": 11875
+        }
+      ]
+    },
+    "llm": {
+      "calls": 27,
+      "totalMs": 75695
+    },
+    "judge": {
+      "calls": 14,
+      "budget": 32
+    },
+    "coverage": {
+      "weeks": 11,
+      "citedWeeks": 7,
+      "careWeeks": 0,
+      "citedCareWeeks": 0,
+      "reasons": []
+    },
+    "guardEvents": [],
+    "retries": [],
+    "terminal": [
+      {
+        "at": "2026-11-25T16:03:59.057Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  },
+  {
+    "label": "A3-C2-REPEAT",
+    "jobId": "c415fe02066063bb394fd461",
+    "status": "done",
+    "proposalId": "prop_37ed245e289f793f6a62d7cb",
+    "groups": 9,
+    "wallMs": 107399,
+    "phaseMs": {
+      "plan": 302,
+      "sections": 102591,
+      "citations": 132,
+      "review": 173,
+      "assemble": 4193,
+      "sectionEntries": [
+        {
+          "name": "section.course_outline",
+          "ms": 30
+        },
+        {
+          "name": "section.assessment",
+          "ms": 12073
+        }
+      ]
+    },
+    "llm": {
+      "calls": 27,
+      "totalMs": 78684
+    },
+    "judge": {
+      "calls": 14,
+      "budget": 32
+    },
+    "coverage": {
+      "weeks": 11,
+      "citedWeeks": 11,
+      "careWeeks": 0,
+      "citedCareWeeks": 0,
+      "reasons": []
+    },
+    "guardEvents": [],
+    "retries": [],
+    "terminal": [
+      {
+        "at": "2026-11-25T16:06:42.310Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ]
+  }
+]
