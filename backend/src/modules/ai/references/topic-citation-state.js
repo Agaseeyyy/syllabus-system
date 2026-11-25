@@ -6,17 +6,23 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { topicSnapshotHash, buildTopicRequirements } = require("./plan-topics");
 const { validateRowMapping, citationCellHash, catalogSourceFingerprint, courseContextFingerprint } = require("./topic-citation-bindings");
-const { citationLinesFromReferenceText, extractCatalogLinkId } = require("./citation-matching");
+const { citationLinesFromReferenceText, extractCatalogLinkId, updateBibliographyText } = require("./citation-matching");
 const { bookMeetsCitationPolicy } = require("./citation-policy");
 
-function materializeCitationState(contents, groups, structure, baselineContents = {}, courseSubject = null) {
+function materializeCitationState(contents, groups, structure, baselineContents = {}, courseSubject = null, options = {}) {
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
-  const bibliography = entries.filter(entry => entry.resourceContent !== "tools" &&
-    (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
+  const bibliographyEntries = entries.filter(entry => entry.resourceContent !== "tools" &&
+    (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)));
+  const bibliography = bibliographyEntries
     .flatMap(entry => typeof contents[entry.name] === "string" ? citationLinesFromReferenceText(contents[entry.name]) : []);
+  // Lines that were already in the saved draft must survive a declined-topic
+  // cascade — only the proposal's *new* bibliography entries are withdrawn.
+  const baselineBibliography = new Set(bibliographyEntries
+    .flatMap(entry => typeof baselineContents[entry.name] === "string" ? citationLinesFromReferenceText(baselineContents[entry.name]) : []));
   const ids = new Set(bibliography.map(extractCatalogLinkId).filter(Boolean));
   const independentWeeklySources = allowsIndependentWeeklySources(structure);
   const installed = [];
+  const droppedLines = new Set();
   const conflict = reason => { throw new AppError(`Citation selection is stale or incomplete (${reason}). Accept the matching topics, citations and bibliography together, or regenerate the suggestion. Your saved content has not changed.`, 409); };
   for (const entry of entries) {
     const sectionGroups = (groups ?? []).filter(group => group.targetSection === entry.name);
@@ -52,7 +58,27 @@ function materializeCitationState(contents, groups, structure, baselineContents 
         continue;
       }
       if (!citationChanged && topicSnapshotHash(row[topicField]) !== planned.topicHash) continue;
-      if ((row._rowId ?? `legacy-row:${index}`) !== planned.rowId || topicField !== planned.topicField || topicSnapshotHash(row[topicField]) !== planned.topicHash) conflict("selected topic differs from the cited topic");
+      // A field-level rejection leaves the topic at its BASELINE value while
+      // the accepted citation cell still carries the proposal's binding. That
+      // pair is not a valid joint acceptance: the citation was assessed against
+      // the proposed topic, not the one the instructor kept. Drop both the
+      // citation and its new bibliography line together (the guard's own
+      // "accept together" contract). A topic edited to any THIRD value is a
+      // genuine divergence and still conflicts below — neither baseline nor
+      // proposed, so no citation could be assessed against it.
+      const topicHash = topicSnapshotHash(row[topicField]);
+      if (topicHash === topicSnapshotHash(previous?.[topicField]) && topicHash !== planned.topicHash) {
+        row[referencesField] = previous?.[referencesField] ?? "";
+        delete row._referenceMapping;
+        for (const citation of planned.renderedCitations ?? []) {
+          if (bibliography.includes(citation) && !baselineBibliography.has(citation)) droppedLines.add(citation);
+        }
+        if (Array.isArray(options.dropped)) options.dropped.push({
+          rowId: planned.rowId, rowIndex: index, topicField, citations: [...(planned.renderedCitations ?? [])],
+        });
+        continue;
+      }
+      if ((row._rowId ?? `legacy-row:${index}`) !== planned.rowId || topicField !== planned.topicField || topicHash !== planned.topicHash) conflict("selected topic differs from the cited topic");
       if (courseSubject && planned.courseContextHash !== courseContextFingerprint(courseSubject)) conflict("selected course context differs from the assessed context");
       for (const scope of planned.assessmentScope ?? []) {
         const scopedRow = contents[entry.name].find(candidate => candidate._rowId === scope.rowId);
@@ -83,6 +109,17 @@ function materializeCitationState(contents, groups, structure, baselineContents 
       }
       row._referenceMapping = planned;
       installed.push(planned);
+    }
+  }
+  // Withdraw only the bibliography lines belonging to dropped citations. This
+  // keeps the saved bibliography consistent with the cells that actually
+  // carry a mapping; other entries (including pre-existing ones) stay byte-
+  // identical. updateBibliographyText preserves the cell's HTML/plain shape.
+  if (droppedLines.size) {
+    for (const entry of bibliographyEntries) {
+      if (typeof contents[entry.name] === "string") {
+        contents[entry.name] = updateBibliographyText(contents[entry.name], { remove: [...droppedLines] });
+      }
     }
   }
   return installed;

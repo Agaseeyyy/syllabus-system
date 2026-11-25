@@ -393,10 +393,19 @@ test("weekly citation apply is independent of additional views but rejects stale
           { groupId: "citations", rowIndex: 1, field: "refs", decision: "accept" },
         ] } : {}),
       };
-      if (["additional-rejected", "additional-pending", "additional-first", "additional-edited"].includes(scenario)) {
+      if (["additional-rejected", "additional-pending", "additional-first", "additional-edited", "topic-rejected"].includes(scenario)) {
         const result = await db.apply(request);
-        assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].bookId, book.id, scenario);
-        assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].inBibliography, false, scenario);
+        if (scenario === "topic-rejected") {
+          // The declined topic keeps its baseline text and its citation is
+          // withdrawn atomically instead of failing the whole apply.
+          assert.equal(result.contents.learning_plan[1].topic, "Algorithms", "declined topic stays at baseline");
+          assert.equal(result.contents.learning_plan[1].refs, "Authored reader", "proposed citation cell is reverted");
+          assert.equal(result.contents.learning_plan[1]._referenceMapping, undefined, "no mapping installed on the declined row");
+          assert.equal(result.diffSummary?.droppedCitations?.[0]?.rowId, "week-two", "withdrawal is reported in the existing diff summary");
+        } else {
+          assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].bookId, book.id, scenario);
+          assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].inBibliography, false, scenario);
+        }
         assert.equal(result.contents.additional, before.additional, scenario);
         if (scenario === "additional-pending") {
           const completed = await db.apply({ ...request, groupIds: ["additional"] });
@@ -509,12 +518,12 @@ test("v4 retained web snapshots and mixed catalog sources persist only for the e
           { groupId: "citations", rowIndex: 1, field: "refs", decision: scenario === "reject-citation" ? "reject" : "accept" },
         ] } : {}),
       };
-      if (["mixed", "web-only", "old-snapshot", "bibliography", "saved-snapshot", "partial", "reject-citation"].includes(scenario)) {
+      if (["mixed", "web-only", "old-snapshot", "bibliography", "saved-snapshot", "partial", "reject-citation", "reject-topic"].includes(scenario)) {
         const result = await db.apply(request);
         assert.equal(result.contents.references, before.references, scenario);
         assert.deepEqual(result.contents.learning_plan[0], before.learning_plan[0], scenario);
-        assert.equal(result.contents.learning_plan[1].topic, topic, scenario);
-        if (scenario === "reject-citation") {
+        assert.equal(result.contents.learning_plan[1].topic, scenario === "reject-topic" ? "Algorithms" : topic, scenario);
+        if (["reject-citation", "reject-topic"].includes(scenario)) {
           assert.equal(result.contents.learning_plan[1].refs, "Authored reader");
           assert.equal(result.contents.learning_plan[1]._referenceMapping, undefined);
         } else {
@@ -597,11 +606,20 @@ test("citation-bearing apply validates the selected fields, bibliography, contex
         ] } : {}),
         ...(scenario === "rejected-bibliography" ? { rejectedGroupIds: ["bibliography"] } : {}),
       };
-      if (["valid", "topic-only"].includes(scenario)) {
+      if (["valid", "topic-only", "rejected-topic"].includes(scenario)) {
         const result = await db.apply(request);
-        assert.equal(result.contents.learning_plan[1].topic, "CPU", scenario);
-        assert.equal(result.contents.learning_plan[1].refs, citation, scenario);
-        assert.equal(result.contents.learning_plan[1]._referenceMapping?.status, scenario === "valid" ? "complete" : undefined, scenario);
+        if (scenario === "rejected-topic") {
+          // Declining the proposed topic withdraws its citation atomically;
+          // the pre-existing bibliography line is authored content and stays.
+          assert.equal(result.contents.learning_plan[1].topic, "Algorithms", scenario);
+          assert.equal(result.contents.learning_plan[1].refs, "Authored reader", scenario);
+          assert.equal(result.contents.learning_plan[1]._referenceMapping, undefined, scenario);
+          assert.equal(result.contents.bibliography, citation, "baseline bibliography line survives");
+        } else {
+          assert.equal(result.contents.learning_plan[1].topic, "CPU", scenario);
+          assert.equal(result.contents.learning_plan[1].refs, citation, scenario);
+          assert.equal(result.contents.learning_plan[1]._referenceMapping?.status, scenario === "valid" ? "complete" : undefined, scenario);
+        }
         assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED", scenario);
       } else {
         const reason = { "rejected-topic": /selected topic differs/, "rejected-bibliography": /absent from the selected bibliography/,

@@ -434,8 +434,14 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
     const placement = await tx.curriculumCourse.findUnique({ where: { curriculumId_courseId: { curriculumId: syllabus.curriculumId, courseId: syllabus.courseId } }, select: { courseDescription: true } });
     contextDescription = placement?.courseDescription;
   }
+  // A declined topic drops its proposed citation (and the bibliography line)
+  // atomically. Surface the withdrawals through the existing diffSummary so a
+  // partial apply reports what was withheld without changing the response shape.
+  const droppedCitations = [];
   const citationMappings = materializeReferenceMappings(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents,
-    { title: syllabus.courses?.title ?? null, code: syllabus.courses?.courseCode ?? null, description: contextDescription ?? null });
+    { title: syllabus.courses?.title ?? null, code: syllabus.courses?.courseCode ?? null, description: contextDescription ?? null },
+    { dropped: droppedCitations });
+  if (droppedCitations.length) aggregatedDiff.droppedCitations = droppedCitations;
   await aiModule.validateCitationCatalog(citationMappings, tx);
   await aiModule.validateBibliographyPolicy(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents, tx);
 
