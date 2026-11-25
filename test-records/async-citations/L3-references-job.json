@@ -1,0 +1,147 @@
+{
+  "status": "done",
+  "phases": [
+    {
+      "name": "plan",
+      "startedAt": "2026-11-25T18:54:17.934Z",
+      "endedAt": "2026-11-25T18:54:28.333Z",
+      "ms": 10399,
+      "route": "fill"
+    },
+    {
+      "name": "sections",
+      "startedAt": "2026-11-25T18:54:28.370Z",
+      "endedAt": "2026-11-25T18:54:56.437Z",
+      "ms": 28067,
+      "route": "fill"
+    },
+    {
+      "name": "review",
+      "startedAt": "2026-11-25T18:54:56.512Z",
+      "endedAt": "2026-11-25T18:54:56.624Z",
+      "ms": 112,
+      "route": "fill"
+    },
+    {
+      "name": "assemble",
+      "startedAt": "2026-11-25T18:54:56.624Z",
+      "endedAt": "2026-11-25T18:54:59.900Z",
+      "ms": 3276,
+      "route": "fill"
+    },
+    {
+      "name": "references",
+      "startedAt": "2026-11-25T18:54:59.903Z",
+      "endedAt": "2026-11-25T18:56:06.388Z",
+      "ms": 66485,
+      "route": "fill"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-25T18:54:17.945Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-25T18:54:28.334Z",
+      "type": "phase_timing",
+      "message": "phase=plan route=fill ms=10399"
+    },
+    {
+      "at": "2026-11-25T18:54:56.437Z",
+      "type": "phase_timing",
+      "message": "phase=sections route=fill ms=28067"
+    },
+    {
+      "at": "2026-11-25T18:54:56.511Z",
+      "type": "citations_deferred",
+      "message": "Citations deferred: the content proposal is returned first; a separate references proposal is planned against its rows."
+    },
+    {
+      "at": "2026-11-25T18:54:56.624Z",
+      "type": "phase_timing",
+      "message": "phase=review route=fill ms=112"
+    },
+    {
+      "at": "2026-11-25T18:54:59.900Z",
+      "type": "phase_timing",
+      "message": "phase=assemble route=fill ms=3276"
+    },
+    {
+      "at": "2026-11-25T18:54:59.901Z",
+      "type": "citations_pending",
+      "message": "Content suggestion is ready. A separate references suggestion is being prepared; apply the content first, then the references."
+    },
+    {
+      "at": "2026-11-25T18:54:59.901Z",
+      "type": "done",
+      "message": "Draft completed."
+    },
+    {
+      "at": "2026-11-25T18:55:46.686Z",
+      "type": "citation_timing",
+      "message": "Week-level judge batches (§143): 10 staged week(s) replayed in waves of up to 4 in 18444ms; assessor peak 2 in flight, 8/32 calls. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "at": "2026-11-25T18:55:46.686Z",
+      "type": "citation_reuse",
+      "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 44878ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+    },
+    {
+      "at": "2026-11-25T18:56:06.312Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-25T18:56:06.312Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Pro spring MVC with WebFlux\" matched on \"routing\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-25T18:56:06.312Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 4: \"Teachers as AI Developers\" matched on \"http\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-25T18:56:06.343Z",
+      "type": "grounding_gap",
+      "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+    },
+    {
+      "at": "2026-11-25T18:56:06.363Z",
+      "type": "citation_reuse",
+      "message": "Tried 8 retained and 7 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-25T18:56:06.363Z",
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 49 top-ranked candidate(s) replayed through the existing reviewer in 44878ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "at": "2026-11-25T18:56:06.363Z",
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 4 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "at": "2026-11-25T18:56:06.363Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 7134ms wall time; assessment model calls: 38775ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 24415ms path time (title 8104ms, vector 15287ms, descriptio"
+    },
+    {
+      "at": "2026-11-25T18:56:06.363Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 4 campus, 3 backup; 70 evidence pair(s). Assessment calls: 15/32; elapsed 38s/240s."
+    },
+    {
+      "at": "2026-11-25T18:56:06.388Z",
+      "type": "phase_timing",
+      "message": "phase=references route=fill ms=66485"
+    },
+    {
+      "at": "2026-11-25T18:56:06.467Z",
+      "type": "citations_ready",
+      "message": "A separate references proposal (prop_e7875bd8bdb24e4f7bf0263e) is ready. Apply the content proposal first, then this one."
+    }
+  ]
+}

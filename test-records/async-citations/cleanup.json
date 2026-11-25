@@ -1,0 +1,48 @@
+{
+  "at": "2026-11-25T19:03:44.918Z",
+  "deleted": [
+    {
+      "id": "async145_fill_L1",
+      "count": {
+        "count": 1
+      }
+    },
+    {
+      "id": "async145_fill_L2",
+      "count": {
+        "count": 1
+      }
+    },
+    {
+      "id": "async145_fill_L3",
+      "count": {
+        "count": 1
+      }
+    },
+    {
+      "id": "async145_fill_L4",
+      "count": {
+        "count": 1
+      }
+    }
+  ],
+  "remaining": [
+    {
+      "id": "async145_fill_L1",
+      "present": false
+    },
+    {
+      "id": "async145_fill_L2",
+      "present": false
+    },
+    {
+      "id": "async145_fill_L3",
+      "present": false
+    },
+    {
+      "id": "async145_fill_L4",
+      "present": false
+    }
+  ],
+  "sourceUnchanged": true
+}

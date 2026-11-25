@@ -1,0 +1,514 @@
+{
+  "proposalId": "prop_addba7b101d4c50f6cdbf22d",
+  "syllabusId": "async145_fill_L3",
+  "actorId": "usr_qa_instructor",
+  "requestId": "c145-L3-1795632857626",
+  "baseUpdatedAt": "2026-11-25T18:49:37.622Z",
+  "standardsRevision": "f391739d14104a73b5bdee969ca3e6334130ba9643cf5d2150e5d0f88ff4cde3",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "2f8724e3dd144bbc",
+  "contextHash": "419e44fc3d97480b",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "course_assessment_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "course_assessment_measures"
+      },
+      "changes": "<p style=\"text-align:center\"><strong>Web Front-End Development Rubric</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Dynamic Templating</strong></td><td>Renders all data-driven views correctly through templating syntax, with layouts and partials applied consistently across every page.</td><td>Renders most data-driven views correctly; one or two layouts or partials are applied inconsistently.</td><td>Renders only half of the required views; partials are duplicated instead of reused.</td><td>Renders fewer than half of the views; templating syntax produces visible output errors.</td></tr><tr><td><strong>Interface Responsiveness</strong></td><td>Interface displays correctly on mobile, tablet and desktop widths with no broken layout in any tested view.</td><td>Interface displays correctly on two of the three tested widths with minor spacing issues.</td><td>Interface displays correctly on one tested width; other widths show overlapping elements.</td><td>Interface breaks on most widths and requires horizontal scrolling to read content.</td></tr><tr><td><strong>Server-Side Routing</strong></td><td>All declared routes respond with correct status codes and pass parameters to views without error.</td><td>Most routes respond correctly; one route returns an incorrect status code or drops a parameter.</td><td>Half of the routes respond correctly; several parameters are not passed to views.</td><td>Fewer than half of the routes respond; unhandled requests terminate the server.</td></tr><tr><td><strong>Code Organization</strong></td><td>Files follow the agreed folder structure and naming conventions, with reusable modules separated from route handlers.</td><td>Files follow the folder structure with minor naming deviations and one duplicated module.</td><td>Folder structure is partially followed; logic is repeated across several files.</td><td>No recognizable structure; all logic is written in a single file.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Full-Stack Web Application Rubric</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">25</th><th style=\"text-align:center\">19</th><th style=\"text-align:center\">14</th><th style=\"text-align:center\">8</th></tr></thead><tbody><tr><td><strong>Database Integration</strong></td><td>Connects to the relational database through a pooled connection and retrieves records for every declared feature.</td><td>Connects successfully and retrieves records for most features; one query fails under repeated requests.</td><td>Connection works intermittently; several features return empty record sets.</td><td>Connection is hard-coded and fails when the application restarts.</td></tr><tr><td><strong>CRUD Operations</strong></td><td>Performs create, read, update and delete operations with prepared statements and confirms each result in the interface.</td><td>Performs all four operations; one operation lacks input validation or confirmation feedback.</td><td>Performs two or three operations; delete or update leaves stale records on screen.</td><td>Performs only read operations; write operations raise unhandled errors.</td></tr><tr><td><strong>Data Presentation</strong></td><td>Displays retrieved records in templated views with correct formatting, empty-state handling and pagination where required.</td><td>Displays records correctly; empty-state or pagination handling is incomplete.</td><td>Displays records but formatting is inconsistent and empty states show raw errors.</td><td>Records are printed without structure and cannot be read reliably.</td></tr><tr><td><strong>Configuration and Security</strong></td><td>Stores credentials in environment variables and validates all user input before it reaches the database.</td><td>Stores credentials in environment variables; input validation covers most forms.</td><td>Credentials appear in source files; validation is applied to only one form.</td><td>Credentials are committed openly and no input validation is performed.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Midterm Examination Rubric</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Server Architecture Concepts</strong></td><td>Explains the event loop and non-blocking input/output with accurate examples of request handling.</td><td>Explains the event loop with one inaccurate example of request handling.</td><td>Describes the event loop in general terms without connecting it to request handling.</td><td>Confuses synchronous and asynchronous execution in most answers.</td></tr><tr><td><strong>Routing and Middleware</strong></td><td>Traces a request through route parameters, middleware chain and error handler in the correct order.</td><td>Traces the request correctly but misplaces one middleware in the chain.</td><td>Identifies middleware roles but cannot order the chain correctly.</td><td>Cannot distinguish route handlers from middleware functions.</td></tr><tr><td><strong>Templating Logic</strong></td><td>Writes correct templating expressions for conditionals, loops and data passing in all items.</td><td>Writes correct expressions in most items; one loop or conditional is malformed.</td><td>Writes correct expressions in half of the items.</td><td>Writes fewer than half of the expressions correctly.</td></tr><tr><td><strong>Hands-On Debugging</strong></td><td>Locates and corrects every seeded fault in the provided application within the allotted time.</td><td>Corrects most seeded faults; one fault remains unresolved.</td><td>Corrects half of the seeded faults.</td><td>Corrects fewer than half of the seeded faults.</td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>Final Examination Rubric</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">25</th><th style=\"text-align:center\">19</th><th style=\"text-align:center\">14</th><th style=\"text-align:center\">8</th></tr></thead><tbody><tr><td><strong>System Demonstration</strong></td><td>Demonstrates every planned feature end to end with persistent data surviving a restart.</td><td>Demonstrates most features; one feature loses data after a restart.</td><td>Demonstrates half of the features; several actions produce no stored record.</td><td>Demonstrates fewer than half of the features; the application stops during the walkthrough.</td></tr><tr><td><strong>Schema and Query Defense</strong></td><td>Justifies table relationships, keys and prepared statements for each defended query.</td><td>Justifies most schema decisions; one relationship is left unexplained.</td><td>Describes the schema but cannot justify key choices.</td><td>Cannot explain how tables relate to one another.</td></tr><tr><td><strong>Integration and Deployment</strong></td><td>Explains how the solution is deployed into the user environment with configuration steps and rollback plan.</td><td>Explains deployment steps; rollback plan is incomplete.</td><td>Lists deployment steps without configuration detail.</td><td>Cannot describe how the solution reaches the user environment.</td></tr><tr><td><strong>Response to Panel Queries</strong></td><td>Answers all panel queries with accurate technical evidence drawn from the working system.</td><td>Answers most queries; one answer lacks supporting evidence.</td><td>Answers half of the queries with partial evidence.</td><td>Answers fewer than half of the queries accurately.</td></tr></tbody></table><p></p>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "a1d40c9a9baec461",
+          "semester_academic_year": "3c14f3dd095395fa",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4eefa9836d4cb4af",
+          "course_title_2": "4e4f8016f3c9ca3a",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "93eee5f1d864b8c2",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "aadb0d74ba280137",
+          "course_outcomes": "70d1c1400bb39f27",
+          "course_outline": "4d32b006387b305a",
+          "course_requirements": "9c50f49839a871c9",
+          "grading_system": "0e7e2c4d6f7a8fce",
+          "learning_plan": "2851967520f24399",
+          "_courseSdgIds": "af833844db17e2bb"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_2",
+      "operation": "REGENERATE",
+      "targetSection": "continuous_quality_improvement_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "continuous_quality_improvement_measures"
+      },
+      "changes": "<ol><li>Instructors review midterm examination item analysis before Week 10 and revise weak items for the final examination.</li><li>Students scoring below 75% in any quiz receive a scheduled consultation during CARE Week to address the missed competency.</li><li>Laboratory activities are re-demonstrated whenever more than 30% of the class fails the same hands-on task.</li><li>Project rubrics are returned with written feedback within five working days so revisions can be completed before the next milestone.</li><li>Peer review of code organization is conducted each grading period to reinforce naming and folder conventions.</li><li>Instructors update reference materials and laboratory datasets annually to keep practice aligned with current professional standards.</li><li>Students who miss a milestone submit a recovery plan approved by the instructor before the following assessment.</li><li>Class standing records are posted before CARE Week so students can reconcile scores and resolve academic concerns.</li></ol>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "a1d40c9a9baec461",
+          "semester_academic_year": "3c14f3dd095395fa",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4eefa9836d4cb4af",
+          "course_title_2": "4e4f8016f3c9ca3a",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "93eee5f1d864b8c2",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "aadb0d74ba280137",
+          "course_outcomes": "70d1c1400bb39f27",
+          "course_outline": "4d32b006387b305a",
+          "course_requirements": "9c50f49839a871c9",
+          "grading_system": "0e7e2c4d6f7a8fce",
+          "learning_plan": "2851967520f24399",
+          "_courseSdgIds": "af833844db17e2bb"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_3",
+      "operation": "REGENERATE",
+      "targetSection": "course_outcomes",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outcomes",
+        "fields": [
+          "course_outcome",
+          "course_indicator"
+        ]
+      },
+      "changes": [
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO1:</strong></span><span> Demonstrate understanding of the Software Development Life Cycle, its phases, and techniques.</span></p>",
+          "course_indicator": "<p><strong>CI1:</strong> Working components compute and return correct results for the stated input cases.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO2: </strong></span><span>Explore </span><span>some of</span><span> cutting edge or emerging technologies in Web Development.</span></p>",
+          "course_indicator": "<p><strong>CI2:</strong> Source files follow agreed naming, folder and configuration conventions documented in the project log.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO3:</strong></span><span> Demonstrate understanding of the legal and ethical issues that are important for software development.</span></p>",
+          "course_indicator": "<p><strong>CI3:</strong> Requirements list separates functional and non-functional needs with traceable acceptance criteria.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO4: </strong></span><span>De</span><span>velop specifications for a software development effort that precisely articulates the functional requirements expected execution paths, and the explicit use of cutting edge or emerging technologies, which includes hardware devices and software library APIs</span></p>",
+          "course_indicator": "<p><strong>CI4:</strong> User requirement notes are translated into concrete interface and data specifications.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO5:</strong></span><span> Select and use </span><span>a defined</span><span> coding, documenting writing, and li</span><span>censing standard in a sufficiently complex software project where coding idioms and mechanisms for implementing designs to achieve desired properties such as reliability, efficiency, and robustness are practiced concerning legal and ethical considerations.</span></p>",
+          "course_indicator": "<p><strong>CI5:</strong> Delivered modules satisfy the stated requirements and remain functional under the tested constraints.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO6: </strong></span><span>Undertake, as part of a team activity, an inspection of the source code and unit testing of the functional units of a sufficiently complex software project.</span></p>",
+          "course_indicator": "<p><strong>CI6:</strong> Deployment plan and walkthrough show the solution running in the target environment with configuration steps.</p>"
+        },
+        {
+          "course_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO7: </strong></span><span>Make use of </span><span>a cutting edge</span><span> or emerging technologies in Web Development to be able to develop an effective web-based application.</span></p>",
+          "course_indicator": ""
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "70d1c1400bb39f27",
+        "dependencyHashes": {
+          "course_title": "a1d40c9a9baec461",
+          "semester_academic_year": "3c14f3dd095395fa",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4eefa9836d4cb4af",
+          "course_title_2": "4e4f8016f3c9ca3a",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "93eee5f1d864b8c2",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "aadb0d74ba280137",
+          "course_outline": "4d32b006387b305a",
+          "course_requirements": "9c50f49839a871c9",
+          "grading_system": "0e7e2c4d6f7a8fce",
+          "learning_plan": "2851967520f24399",
+          "_courseSdgIds": "af833844db17e2bb"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_4",
+      "operation": "REGENERATE",
+      "targetSection": "learning_plan",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "learning_plan",
+        "fields": [
+          "desired_learning_outcomes",
+          "content_area",
+          "resources_materials",
+          "teaching_learning_activities",
+          "assessment_tasks",
+          "references",
+          "time_frame"
+        ]
+      },
+      "changes": [
+        {
+          "_rowId": "e82baf52-b078-4baa-86a3-4398f9c04f9d",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 1</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Course Overview and Pre-Assessment</strong></span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Course Overview and Pre-Assessment</strong></span></p><p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview and requirements</li><li>Grading system and classroom policies</li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Course Overview and Pre-Assessment</strong></span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p>",
+          "resources_materials": "<p>Course Syllabus</p>\n<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>",
+          "desired_learning_outcomes": "<p><span>Be familiar with the school policies as far as classroom instruction is concerned</span></p>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Pre-Assessment</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p>"
+        },
+        {
+          "_rowId": "c007e019-648b-4427-a556-127cb62d872e",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 2</span><span> – 3</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Node.js Fundamentals</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Node.js architecture (Event Loop, Non-blocking I/O)</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Installing Node.js &amp; </span><span>npm</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Creating first Node.js application</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Using </span><span>CommonJS</span><span> modules (require, </span><span>module.exports</span><span>)</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Node.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Node.js architecture (Event Loop, Non-blocking I/O)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing Node.js &amp; </span><span>npm</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating first Node.js application</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Using </span><span>CommonJS</span><span> modules (require, </span><span>module.exports</span><span>)</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Node.js and npm installer</p>",
+          "desired_learning_outcomes": "<ol><li><span>Understand asynchronous programming</span></li><li><span>Create and run a basic Node.js application</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "9058186b-599d-41fb-8988-bf8f6fcb5d5c",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>4</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Express.js Fundamentals</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>What is Express.js</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Creating an Express server</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Handling HTTP requests and responses</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:1.15\\\"><span>Routing basics</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Express.js Fundamentals</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>What is Express.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creating an Express server</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handling HTTP requests and responses</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:1.15\"><span>Routing basics</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Created Video Lectures</p>",
+          "desired_learning_outcomes": "<ol><li><span>Build a basic Express web server</span></li><li><span>Implement simple routes</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "920ef782-abcc-40b9-b6e9-cc4c6b059029",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week </span><span>5</span><span> – </span><span>6</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Advanced Routing &amp; Middleware</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Route parameters and query strings</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Middleware concepts</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Built-in and custom middleware</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Error handling middleware</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Advanced Routing &amp; Middleware</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Route parameters and query strings</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Middleware concepts</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Built-in and custom middleware</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Error handling middleware</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Formative interactive quiz</p>",
+          "desired_learning_outcomes": "<ol><li><span>Apply middleware for request processing</span></li><li><span>Handle application errors properly</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Assigned Reading</span><span> </span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "247990e2-7318-47aa-a338-1b37776f954e",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 7 – 8</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span><strong>Introduction to EJS Templating</strong></span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>What is EJS</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>EJS syntax (&lt;%= %&gt;, &lt;% %&gt;)</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Passing data to views</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Layouts and partials</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Introduction to EJS Templating</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>What is EJS</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>EJS syntax (&lt;%= %&gt;, &lt;% %&gt;)</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Passing data to views</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Layouts and partials</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Examination</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Project</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Web Front-End Development rubric</p>",
+          "desired_learning_outcomes": "<ol><li><span>Create dynamic HTML using EJS</span></li><li><span>Compare EJS with Laravel Blade</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "e6f10de2-a3f6-41f2-b83f-66c177127568",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 9</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE WEEK</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>",
+          "assessment_tasks": "<p>Midterm Examination</p>\n<p>Midterm Project</p>",
+          "resources_materials": "<p>Midterm Examination Rubric</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Laboratory computers</p>",
+          "desired_learning_outcomes": "<ol><li>Analyze server architecture, routing and templating concepts in preparation for the midterm examination.</li><li>Apply debugging techniques to correct faults in a provided web application.</li><li>Demonstrate accurate responses to written items on request handling and templating logic.</li></ol>",
+          "teaching_learning_activities": "<p>Written Examination</p>\n<p>Hands-On Debugging</p>\n<p>Real Time Consultations</p>"
+        },
+        {
+          "_rowId": "5ed2ed9f-031c-4d5e-979d-a4b31284907b",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 10 - 11</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>P</strong></span><span><strong>roject Structure &amp; MVC Pattern</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>MVC architecture in Node.js</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Folder structure (routes, controllers, models, views)</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Separating concerns using modules</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>P</strong></span><span><strong>roject Structure &amp; MVC Pattern</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MVC architecture in Node.js</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Folder structure (routes, controllers, models, views)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Separating concerns using modules</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Q</span><span>uiz</span></p>",
+          "resources_materials": "<p>N/A</p>",
+          "desired_learning_outcomes": "<ol><li><span>Implement</span><span> MVC structure</span></li><li><span>Organize a scalable Node.js project</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "2bc13a79-babb-4c29-a92c-6dfe19095fbe",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 12</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span><strong>EJS Advanced Features</strong></span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Conditional rendering</span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Loops and reusable components</span></p><p style=\\\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\\\"><span>Template inheritance</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Static files (CSS, JS, images)</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span><strong>EJS Advanced Features</strong></span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Conditional rendering</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Loops and reusable components</span></p><p style=\"text-align:left;margin-top:5pt;margin-bottom:5pt;line-height:1\"><span>Template inheritance</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Static files (CSS, JS, images)</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Created Video Lectures</p>",
+          "desired_learning_outcomes": "<ol><li><span>Build reusable UI components</span></li><li><span>Render dynamic content efficiently</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prior Understanding</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Cooperative Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Test Questions</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem Solving</span></p>"
+        },
+        {
+          "_rowId": "995a3c72-0c64-47c4-aef9-2f8792c90256",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 13 – 14</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>MySQL Integration using mysql2</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>MySQL overview</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Installing mysql2</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Database connection and pooling</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\\\"><span>Environment</span><span> variables</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>MySQL Integration using mysql2</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>MySQL overview</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Installing mysql2</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Database connection and pooling</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Environment</span><span> variables</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>Formative interactive quiz</p>",
+          "desired_learning_outcomes": "<ol><li><span>Connect Node.js to MySQL</span></li><li><span>Manage database connections securely</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "8eb2e99a-0630-4c26-9d54-da981e6ea2fe",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 15 – 16</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>CRUD Operations (MySQL)</strong></span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>SELECT, INSERT, UPDATE, DELETE</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Prepared statements</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:10pt;line-height:0.8625\\\"><span>Fetching and displaying data in EJS</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CRUD Operations (MySQL)</strong></span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>SELECT, INSERT, UPDATE, DELETE</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Prepared statements</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:10pt;line-height:0.8625\"><span>Fetching and displaying data in EJS</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>MySQL server</p>",
+          "desired_learning_outcomes": "<ol><li><span>Perform full CRUD operations</span></li><li><span>Display database records dynamically</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "22f5c5b9-1533-4830-bb05-cedc4e849778",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 17 – 18</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span><strong>Final Project Development</strong></span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>System planning and design</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Database schema design</span></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"></p><p style=\\\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\\\"><span>Feature implementation</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span><strong>Final Project Development</strong></span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>System planning and design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Database schema design</span></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"></p><p style=\"text-align:left;margin-top:0.65pt;margin-bottom:0pt;line-height:0.8625\"><span>Feature implementation</span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Learning Activity</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Examination</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Project</span><span> </span></p>",
+          "resources_materials": "<p>PowerPoint Presentation</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>\n<p>MySQL server</p>",
+          "desired_learning_outcomes": "<ol><li><span>Apply all learned concepts in a real project</span></li><li><span>Build a complete web system</span></li><li><span>Present and defend a web system project</span></li><li><span>Demonstrate mastery of Node.js technologies</span></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Live Lecture</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Module-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Class Solution and Consequence</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Problem-Based Learning</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive Quiz/Q&amp;A</span></p>"
+        },
+        {
+          "_rowId": "564dd73a-3488-4ef2-90e4-6cdd8b36c3dc",
+          "_sdgIds": "[]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 19</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE WEEK</span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE WEEK</span></p>",
+          "assessment_tasks": "<p>Final Project</p>\n<p>Final Examination</p>\n<p>Participation</p>",
+          "resources_materials": "<p>Full-Stack Web Application rubric</p>\n<p>Final Examination Rubric</p>\n<p>CSPC LeOnS Learning Management System</p>\n<p>Visual Studio Code</p>",
+          "desired_learning_outcomes": "<ol><li>Analyze user needs and translate them into functional and non-functional requirements for the final project.</li><li>Apply schema design and feature implementation to complete the full-stack application.</li><li>Demonstrate the deployed solution in the target user environment.</li><li>Defend design decisions and integration steps before the panel.</li></ol>",
+          "teaching_learning_activities": "<p>Project-Based Learning</p>\n<p>Laboratory Work</p>\n<p>Real Time Consultations</p>\n<p>Oral Presentation</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "week1Orientation": {
+          "plan": "learning_plan",
+          "week1Index": 0,
+          "reasons": [
+            "empty",
+            "missing-orientation"
+          ],
+          "explicitEvidence": false
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "2851967520f24399",
+        "dependencyHashes": {
+          "course_title": "a1d40c9a9baec461",
+          "semester_academic_year": "3c14f3dd095395fa",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "4eefa9836d4cb4af",
+          "course_title_2": "4e4f8016f3c9ca3a",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "93eee5f1d864b8c2",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "aadb0d74ba280137",
+          "course_outcomes": "70d1c1400bb39f27",
+          "course_outline": "4d32b006387b305a",
+          "course_requirements": "9c50f49839a871c9",
+          "grading_system": "0e7e2c4d6f7a8fce",
+          "_courseSdgIds": "af833844db17e2bb"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-25T19:24:56.540Z",
+  "createdAt": "2026-11-25T18:54:56.540Z",
+  "status": "PROPOSED"
+}
