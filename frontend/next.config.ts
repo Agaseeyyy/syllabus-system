@@ -27,7 +27,12 @@ const nextConfig: NextConfig = {
     ];
   },
   // Temporary Cloudflare tunnel for preview access.
-  allowedDevOrigins: ["localhost:3000", "agatech.indevs.in", "shopping-down-daniel-hayes.trycloudflare.com"],
+  allowedDevOrigins: [
+    "localhost:3000",
+    "127.0.0.1",
+    "agatech.indevs.in",
+    "shopping-down-daniel-hayes.trycloudflare.com",
+  ],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
