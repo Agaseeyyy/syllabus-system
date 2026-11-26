@@ -264,11 +264,10 @@ It has no curriculum ID and includes the student's grades. It is a student
 record, not a catalog, so the sync does not import it. The raw form,
 `/api/student-curriculum/raw?student=<id>`, returns the full curriculum for
 that student (BSIT 2019 returned 57 rows across years 1–4), including
-`PreReqs`, so one representative student per curriculum is enough for an
-import. There is no bulk curriculum endpoint. The data can be incomplete: that
-BSIT record had `PreReqs` on only 1 of 57 subjects. The import must report that
-coverage gap instead of treating the record as complete. The prospectus is a
-reference only, not the production source. That import is not implemented.
+`PreReqs`. There is no bulk curriculum endpoint. The data can be incomplete:
+that BSIT record had `PreReqs` on only 1 of 57 subjects, and no co-requisite
+field is exposed. Prerequisites and co-requisites therefore remain manual
+curriculum data; the sync does not import them. The UI must say so.
 
 ### Why not the official SIAS PDF?
 

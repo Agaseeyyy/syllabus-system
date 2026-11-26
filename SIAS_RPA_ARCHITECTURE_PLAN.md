@@ -41,9 +41,9 @@ recommended design, and the rollout phases.
 3. The overwrite-manual-courses option is **per run**, not a persistent
    global setting.
 4. Prerequisites and co-requisites are required data. They stay.
-   SIAS exposes prerequisites through `student-curriculum`, but not through
-   subject loads, and no co-requisite field has been found yet. Both remain
-   manual/curriculum data until a reviewed import or an endpoint is available.
+   They are **not imported by the RPA sync**. The sync creates courses and
+   teaching assignments only; PCs/admins maintain requisites in Curriculum.
+   The UI must say so explicitly.
 5. Historical curricula and historical syllabi are always kept.
 6. Production has duplicate course codes. Do **not** add a unique constraint
    on `courseCode` or a normalized code key. `Courses.id` remains the unique
@@ -86,57 +86,24 @@ recommended design, and the rollout phases.
 
 - Subject loads do **not** carry requisites:
   - `subjectDict` has only `Code`, `Name`, and `Units`.
-  - Normalized rows have only `subjectCode`, `subjectName`, `subjectUnits`,
-    `loadUnits`, `sectionCode`, `classCode`, `classSize`, and
-    `classSchedules`.
-  - Raw rows are 20 positions wide. Positions 3 and 14 are empty in every
-    captured row, and nothing in the captured response identifies them as
-    requisites. They must not be inferred.
+  - Normalized rows have only subject, section, class, units, size, and
+    schedule fields.
   - `/api/class-schedules/` and `/api/enrolled-subjects/` also return no
     requisites.
-- Prerequisites **are** exposed by the per-student curriculum endpoint:
-  - `GET /api/student-curriculum/?student=<id>` returns
-    `curriculumSegments[].curriculumSubjects[].subjectPrerequisite`.
-  - Verified examples:
-    - BSIT 2019: `NSTP 2(ROTC)` → `NSTP 1(ROTC)`
-    - MIT 2023: `Capstone 2` → `MITCP7111`
-  - The field is a free-text string and can list several codes, for example
-    `EN 315, EN 111 A, EN 122 A`.
-- No `subjectCorequisite` field has been found in any tested response.
-  Co-requisites may exist in the SIAS database/UI, but the RPA endpoints we
-  have do not expose them. Do not assume they are available.
-- The raw form, `GET /api/student-curriculum/raw?student=<id>`, returns the
-  full curriculum for that student:
-  - `Data[]` rows have `SubjCode`, `SubjName`, `Units`, `Year`, `Term`, and
-    `PreReqs`.
-  - A BSIT 2019 student returned 57 rows across years 1–4, not only completed
-    subjects. One representative student per curriculum is enough; there is no
-    need to fetch every student.
-  - There is still no bulk `?curriculum=` or `?program=` parameter. The
-    endpoint requires a student.
-- The student-curriculum endpoint is a student record, not a clean catalog:
+- `student-curriculum` exposes only `subjectPrerequisite`, and it is a
+  per-student record:
   - It includes the student's name, grades, and attempt history.
-  - It may be incomplete for a student who transferred or has unsettled
-    records.
-  - SIAS prerequisite data is itself incomplete. The BSIT 2019 student record
-    had `PreReqs` on only 1 of 57 subjects. Do not assume the record is
-    complete.
-  - It is usable as a **reviewed** import source, but the import must report
-    its coverage.
-- Therefore:
+  - SIAS prerequisite data is incomplete. The BSIT 2019 record had `PreReqs` on
+    only 1 of 57 subjects.
+  - No `subjectCorequisite` field exists in any tested endpoint.
+  - Choosing a "new curriculum" source student is not reliable; admission year
+    and student ID do not identify the curriculum.
+- Decision: **do not import prerequisites or co-requisites in this phase.**
   - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
-    remain the source of truth.
-  - SIAS-created courses start with no prerequisites.
-  - The RPA source for a curriculum snapshot is one
-    `student-curriculum/raw?student=<id>` record per program/curriculum. It
-    returns the full curriculum and `PreReqs` in one call. This is not a
-    prospectus import.
-  - The prospectus PDFs are validation/reference only. They are not the
-    production source.
-  - If SIAS's `PreReqs` coverage is incomplete, the import reports the gap and
-    leaves those fields empty. It does not invent data.
-  - Curriculum cannot be dropped until prerequisites and co-requisites have
-    another home.
+    remain the source of truth and stay manually maintained.
+  - SIAS-created courses start with none.
+  - The sync report and UI must state that requisites are not included.
+  - Curriculum cannot be dropped until requisites have another home.
 
 ### 3.3 Curriculum
 
@@ -297,9 +264,8 @@ This handles the production duplicate-code case without a unique constraint.
 - Class size and lecture/lab hours are not stored today; leave them out or add
   columns later.
 - The sync does not write curriculum, prerequisites, or placements.
-- Prerequisites can be imported separately from one representative
-  `student-curriculum/raw` record per curriculum. The load sync never invents
-  them.
+- Prerequisites and co-requisites are maintained manually in Curriculum. The
+  load sync never invents them.
 
 ### 4.4 Sync job and rate limiting
 
@@ -352,53 +318,24 @@ AI, dashboard, repository, notifications, and courses.
 - Existing curricula, placements, prerequisites, co-requisites, and syllabi
   remain intact.
 - Course creation and assignment sync work without a curriculum.
-- Prerequisites and placements can be imported from one representative
-  `student-curriculum/raw` record per curriculum. Co-requisites remain manual
-  until SIAS exposes a corequisite field.
+- Prerequisites and co-requisites remain manual. The RPA sync does not import
+  them.
 - Deprecation is deferred until prerequisites and co-requisites have another
   home and all references are audited.
 
-#### 4.5.1 Curriculum snapshot import (separate from load sync)
+#### 4.5.1 Requisite import is out of scope
 
-The RPA curriculum source is SIAS, not the prospectus.
+Do not build a student-curriculum snapshot import in this phase.
 
-- Input: one designated `student-curriculum/raw?student=<id>` record per
-  program/curriculum. One representative student is enough; do not fetch every
-  student.
-- Source student selection:
-  - Do **not** infer the curriculum from the student ID prefix, admission year,
-    or year level. Transferees, shiftees, and delayed records break that.
-  - The PC/admin designates one source student per app `Curriculum`.
-  - Add nullable fields to `Curriculum`:
-    `siasCurriculumName`, `siasSourceStudentId`, `siasLastSyncedAt`,
-    `siasCoverage`.
-  - `siasCurriculumName` is the exact `studentCurriculum` label from SIAS,
-    for example `BSIT 2019 NEW` or `BSIT 2023`.
-  - Before import, validate the record's `studentCurriculum` against
-    `siasCurriculumName`. A mismatch aborts the import and reports the actual
-    label. Never import a student from a different curriculum.
-  - Discovery flow: search by name or student ID, show the
-    `studentCurriculum` label for each candidate, and let the PC/admin pick the
-    matching student. Query only the candidates the user selected; do not scan
-    all students.
-  - If no source student is configured, skip that curriculum and report it.
-- Require the app `Curriculum` record to exist first. Do not auto-create a
-  curriculum from a student record.
-- Parse each `Data[]` row:
-  - `SubjCode` → course code
-  - `SubjName` → title
-  - `Units` ÷ 100 → units
-  - `Year` → year level
-  - `Term` → semester
-  - `PreReqs` → prerequisites
-- Upsert `Curriculum` and `CurriculumCourse` with review. Do not overwrite
-  manually edited placements without explicit confirmation.
-- Leave `corequisites` null until SIAS exposes a corequisite field.
-- Report coverage per curriculum: subjects with `PreReqs` versus total
-  subjects. For BSIT 2019, SIAS currently returns 1 of 57, so the import must
-  show that gap.
-- Never fill missing `PreReqs` from the prospectus automatically. The
-  prospectus is a reference for review only.
+- The only SIAS source is a per-student record with PII and incomplete data.
+- Determining whether a student belongs to the new curriculum is not reliable
+  from the student ID or admission year.
+- The sync's job is courses and teaching assignments. Prerequisites and
+  co-requisites are curriculum data.
+- The UI must say: "Prerequisites and co-requisites are not synced. Manage them
+  in Curriculum."
+- If SIAS later exposes a proper curriculum endpoint with both fields, revisit
+  this decision.
 
 ### 4.6 Onboarding and signatories (later)
 
@@ -423,17 +360,17 @@ The RPA curriculum source is SIAS, not the prospectus.
   - "Sync now" button
   - "Overwrite manual course edits for this run" checkbox
   - next scheduled run (read-only for now)
+  - notice: "Courses and teaching assignments only. Prerequisites and
+    co-requisites are not synced."
 - The schedule editor is deferred.
 - Course form:
   - show a small `Manual` / `SIAS` badge derived from
     `manualOverride` and `siasSyncedAt`
   - no per-course switch in this phase
 - Curriculum page:
-  - add a small "Link SIAS source student" action
-  - look up by student ID or name, show `studentCurriculum`,
-    `studentCourseName`, subject count, and `PreReqs` coverage
-  - confirm only when the label matches the curriculum
-  - no bulk student scan
+  - no source-student lookup
+  - show a small notice: "Prerequisites and co-requisites are not synced.
+    Maintain them here."
 - Both Program Chairs and admins see and can use "Sync now" on Courses.
   The normal run is available to both.
 - The "Overwrite manual course edits for this run" checkbox is admin-only by
@@ -463,13 +400,9 @@ The RPA curriculum source is SIAS, not the prospectus.
    not needed.
 3. Keep curriculum reads for prerequisites, placements, and history.
 4. Stop any SIAS curriculum writes.
-5. Import a curriculum snapshot from one representative
-   `student-curriculum/raw` record per program, with review: code, title,
-   units, year, semester, and `PreReqs`. Keep co-requisites manual until a
-   source is confirmed.
-6. Report `PreReqs` coverage per curriculum. For BSIT 2019, SIAS currently
-   populates only 1 of 57 subjects, so the import must show that gap instead
-   of claiming completeness.
+5. Keep prerequisites and co-requisites manual. Add the "not synced" notice.
+6. Revisit automatic import only if SIAS adds a proper curriculum endpoint
+   with complete `PreReqs` and `CoReqs`.
 
 ### Phase 3 — Curriculum deprecation (deferred)
 
@@ -494,9 +427,9 @@ The RPA curriculum source is SIAS, not the prospectus.
   never guessed.
 - Course codes can change between curricula; a new code creates a new course
   by design.
-- Subject loads do not carry prerequisites or co-requisites. Prerequisites are
-  available only through the per-student curriculum record; co-requisites are
-  not exposed at all. New SIAS courses start without them.
+- Subject loads do not carry prerequisites or co-requisites. They are not
+  imported by the sync and must be maintained manually. New SIAS courses start
+  without them.
 - Curriculum has 267 references; dropping it early will break syllabus flows.
 - Faculty cache contains staff names; access control and retention matter.
 - Unlinked faculty cannot receive teaching assignments until onboarding links
@@ -512,12 +445,6 @@ The RPA curriculum source is SIAS, not the prospectus.
 3. May PCs use the forced-overwrite checkbox, or is it admin-only?
    "Sync now" itself is available to both. Recommended: admin-only overwrite,
    because the run covers all CCS.
-4. Where did you see co-requisites in SIAS? The current RPA endpoints expose
-   only `subjectPrerequisite`. If SIAS has a co-requisite screen or endpoint,
-   point to it and we can capture it.
-5. Which student record should be the curriculum template for each program?
-   The RPA import needs one representative student per curriculum. Can you
-   designate one, or should we select a graduate with a complete record?
-6. If curriculum is eventually dropped, where should prerequisites and
+4. If curriculum is eventually dropped, where should prerequisites and
    co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
    table, or a minimal placement table. Not needed for Phase 1.
