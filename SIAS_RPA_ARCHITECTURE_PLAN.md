@@ -53,8 +53,11 @@ recommended design, and the rollout phases.
 8. The database used for this work was cloned from the existing clone:
    `sias_migration_test` → `sias_rpa_arch_20261126`.
 9. "Sync now" is available on the Courses page to both Program Chairs and
-   admins, not admins only. The forced overwrite option is still a separate
-   permission decision.
+   admins, not admins only.
+10. A forced overwrite sets `manualOverride = false`, so the course resumes
+    SIAS management.
+11. The forced-overwrite checkbox is admin-only. Program Chairs can run the
+    normal sync.
 
 ## 3. Findings that constrain the design
 
@@ -248,9 +251,10 @@ This handles the production duplicate-code case without a unique constraint.
   - long-term operation if the RPA integration is removed.
 - The app must remain usable without SIAS. Manual course CRUD and manual
   assignments stay.
-- Recommended migration: protect existing courses with
-  `manualOverride = true` until an admin adopts them into SIAS management.
-  New SIAS courses are RPA-managed.
+- This clone DB starts with existing courses managed
+  (`manualOverride = false`), per the 2026-11-27 decision. Manual create/edit
+  sets `manualOverride = true`. A production migration can revisit protection
+  before the first real sync.
 - A manual edit is an exception, not the primary workflow. The sync skips and
   reports it.
 
@@ -386,7 +390,8 @@ the fallback; do not build new manual bulk/import UI.
    `Courses.manualOverride/siasSyncedAt`.
 2. Backfill `SiasFaculty` from `/faculties/`; link users by
    `User.siasInstructorCode` where the match is unique.
-3. Mark every existing course as `manualOverride = true`.
+3. Set every existing course to `manualOverride = false` (managed) on the
+   clone DB. Manual create/edit sets `manualOverride = true`.
 4. Implement course upsert with duplicate-aware matching and per-run override.
 5. Implement assignment sync without curriculum.
 6. Add the scheduled job and a manual run.
@@ -438,17 +443,6 @@ the fallback; do not build new manual bulk/import UI.
 
 ## 8. Open questions
 
-1. `SiasFaculty` cache: confirm the new cache table is acceptable instead of
-   creating 1,521 `User` rows with placeholder emails. Recommended: cache.
-2. Forced overwrite: after `overwriteManualCourses` runs, should the course
-   resume SIAS management (`manualOverride = false`, recommended), or stay
-   manual (`manualOverride = true`)?
-3. May PCs use the forced-overwrite checkbox, or is it admin-only?
-   "Sync now" itself is available to both. Recommended: admin-only overwrite,
-   because the run covers all CCS.
-4. Existing courses: protect them on migration (`manualOverride = true`,
-   recommended) or let RPA update them immediately? Protecting them avoids a
-   first-run overwrite of curated titles and units.
-5. If curriculum is eventually dropped, where should prerequisites and
+1. If curriculum is eventually dropped, where should prerequisites and
    co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
    table, or a minimal placement table. Not needed for Phase 1.
