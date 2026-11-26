@@ -1,8 +1,8 @@
 # SIAS RPA Architecture Plan
 
-Status: proposed, not implemented. This document records the proposed
-architecture, the review findings, the decisions taken on 2026-11-26, the
-recommended design, and the rollout phases.
+Status: Phase 1 implemented on `feature/sias-course-assignment-rpa`. This
+document records the architecture, the review findings, the decisions taken on
+2026-11-26/27, the design, and the rollout phases. Not pushed or merged.
 
 ## 1. Original architectural idea
 
@@ -378,6 +378,41 @@ AI, dashboard, repository, notifications, and courses.
 - The "Overwrite manual course edits for this run" checkbox is admin-only by
   default, because one PC would overwrite curated courses across all CCS
   programs. If PCs should also force overwrites, that is a separate decision.
+
+### 5.1 Implementation status (2026-11-27)
+
+Phase 1 is implemented on `feature/sias-course-assignment-rpa`.
+
+| Piece | Status |
+| --- | --- |
+| `SiasFaculty` cache + migration | Done |
+| `SiasSyncConfig` + weekly job | Done, disabled by default |
+| `Courses.manualOverride/siasSyncedAt` | Done; all 100 clone courses managed |
+| All-CCS course sync with duplicate matching | Done |
+| Teaching assignment sync without curriculum | Done |
+| `GET /v1/sias/status`, `POST /v1/sias/sync-now` | Done |
+| Courses-page sync card | Done |
+| Requisite import | Removed from implementation |
+| Prerequisites/co-requisites | Manual only |
+
+Validated against the local mock:
+
+- SIAS suite: 81/81 pass.
+- Full backend suite: 48 pre-existing failures unrelated to SIAS; no SIAS
+  failures.
+- Clone sync: 101 instructors queried, 8 subject rows, 8 assignments, 0
+  failures, 0 unmatched, term `26-1`.
+- Clone state after the run: 100 managed courses, 1,521 cached faculty, 3
+  linked users, 8 SIAS assignments.
+- App term was set to `2026-2027 1st Semester` to match SIAS. The app term must
+  match the SIAS period or term-scoped screens will not use the synced rows.
+
+Remaining operational notes:
+
+- The scheduled job is disabled until reviewed.
+- The clone DB migration was baselined because it was previously pushed, not
+  migrated. Production needs a normal migration plan.
+- No real SIAS calls were made during implementation.
 
 ## 6. Rollout plan
 
