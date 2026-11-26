@@ -60,7 +60,7 @@ export function RpaSyncCard({ status, error }: Props) {
       });
       setMessage(
         result.ok
-          ? `Sync complete: ${result.report.stats.coursesCreated ?? 0} courses created, ${result.report.stats.assignmentsCreated ?? 0} assignments created.`
+          ? `Sync complete: ${result.report.stats.coursesCreated ?? 0} courses created, ${result.report.stats.assignments ?? 0} assignments synced.`
           : result.error,
       );
       if (result.ok) router.refresh();
@@ -108,7 +108,7 @@ export function RpaSyncCard({ status, error }: Props) {
                   <Stat label="Courses updated" value={stats.coursesUpdated} />
                   <Stat label="Manual skipped" value={stats.coursesSkippedManual} />
                   <Stat label="Ambiguous codes" value={stats.ambiguousCourses} />
-                  <Stat label="Assignments synced" value={stats.assignmentsCreated} />
+                  <Stat label="Assignments synced" value={stats.assignments} />
                   <Stat label="Unmatched instructors" value={stats.unmatchedInstructors} />
                   <Stat label="Instructors queried" value={stats.instructorsQueried} />
                   <Stat label="Failed fetches" value={stats.failedInstructors} />
