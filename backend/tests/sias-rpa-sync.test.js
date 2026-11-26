@@ -687,7 +687,7 @@ test("normalized load builds the catalog and assignment with LEC/LAB detail", as
   assert.equal(assignment.courseId, courses[0].id);
   assert.equal(assignment.instructorId, "u-1");
   assert.equal(assignment.classCode, "D0001");
-  assert.equal(assignment.schedule.raw, "Friday 1:00 PM 3:00 PM");
+  assert.equal(assignment.schedule.raw, "Friday 1:00 PM-3:00 PM");
   assert.equal(assignment.schedule.room, "AB4-R005");
   assert.equal(assignment.schedule.component, "Lecture");
   assert.equal(assignment.schedule.lectureHours, 2);

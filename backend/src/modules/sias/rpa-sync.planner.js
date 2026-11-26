@@ -96,7 +96,10 @@ function contactHours(value) {
 function scheduleForRow(row) {
   const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
   const readable = schedules
-    .map((entry) => [entry?.day, entry?.start, entry?.end].filter(Boolean).join(" "))
+    .map((entry) => {
+      const time = [entry?.start, entry?.end].filter(Boolean).join("-");
+      return [entry?.day, time].filter(Boolean).join(" ");
+    })
     .filter(Boolean)
     .join("; ");
   const componentText = [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))];
