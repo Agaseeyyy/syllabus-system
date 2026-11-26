@@ -5,6 +5,11 @@ validated against the fixed RPA API (`26-1`, instructor-scoped).
 Branch: `feature/sias-course-assignment-rpa` (worktree `syllabus-system-rpa`).
 Base: `532f563d` (same commit as production).
 
+> Phase 1 update (2026-11-27): the Program Chair dialog described below was
+> replaced by the all-CCS Courses-page sync card. The authoritative design is
+> `SIAS_RPA_ARCHITECTURE_PLAN.md`. The CLI, capture, and legacy upload paths
+> remain available.
+
 Decisions accepted:
 
 - Pull SIAS subject loads into the app. No schedule writes.
