@@ -197,6 +197,8 @@ GET /api/student-curriculum/raw?student=C20100889
 
 `Data` contains the full curriculum (BSIT 2019 returned 57 rows across years
 1–4), not only completed subjects. There is no bulk `?curriculum=` or
-`?program=` parameter; the endpoint requires a student. SIAS prerequisite data
-can be incomplete: that BSIT record had `PreReqs` on only 1 of 57 subjects.
-Use the prospectus as the primary source and this as a cross-check.
+`?program=` parameter; the endpoint requires a student. One representative
+student per curriculum is therefore enough for an import. SIAS prerequisite
+data can be incomplete: that BSIT record had `PreReqs` on only 1 of 57
+subjects. The import must report that coverage gap instead of treating the
+record as complete.
