@@ -400,6 +400,17 @@ test("assignments match by unique normalized name when no SIAS code is saved", (
   assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
 });
 
+test("course units never fall back to SIAS load units", () => {
+  const catalog = buildSubjectCatalog([
+    { subject: "CCIT 106", subjectTitle: "Application Development", subjectUnits: "3.00", loadUnits: "5.00" },
+    { subject: "NO UNIT", subjectTitle: "No unit", loadUnits: "5.00" },
+  ]);
+  const appDev = catalog.find((row) => row.code === "CCIT 106");
+  const noUnit = catalog.find((row) => row.code === "NO UNIT");
+  assert.equal(appDev.units, 3);
+  assert.equal(noUnit.units, null);
+});
+
 test("assignments fall back to first+last when Google has a full middle name", () => {
   const payload = rawLoad({
     rows: [loadRow({ code: "D0003" })],
@@ -769,10 +780,10 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
 
   assert.equal(rows[0].subjectCode, "IT 101");
   assert.equal(rows[0].subjectUnits, "3");
-  assert.equal(rows[0].lectureHours, 2);
+  assert.equal(rows[0].lectureHours, 3);
   assert.equal(rows[0].laboratoryHours, 0);
   assert.equal(rows[1].laboratoryHours, 3);
-  assert.equal(rows[0].classDuration, 2);
+  assert.equal(rows[0].classDuration, 3);
   assert.equal(rows[0].lectureUnits, "3");
   assert.equal(rows[1].laboratoryUnits, "3");
   assert.equal(rows[0].loadUnits, "3");

@@ -131,7 +131,9 @@ function readNormalizedRow(row, { instructorCode, instructorName }) {
     subjectTitle: text(row.subjectName ?? row.subjectTitle ?? row.descriptiveTitle),
     section: text(row.sectionCode ?? row.section ?? row.sectionName),
     classCode: text(row.classCode ?? row.class ?? row.classId),
-    units: asNumber(row.subjectUnits ?? row.loadUnits ?? row.units),
+    // Course units are subject units, never load units. CCIT 106 is 3 subject
+    // units with a 5.0 load, so falling back to loadUnits would corrupt it.
+    units: asNumber(row.subjectUnits ?? row.units),
     schedule: readable || row.schedule || null,
     room: text(row.room) || schedules.map((entry) => text(entry?.room)).filter(Boolean).join(", ") || null,
     component:

@@ -67,7 +67,7 @@ function buildSubjectCatalog(input) {
     const key = normalizeCode(code);
     if (!key) continue;
     const title = text(row?.subjectTitle ?? row?.subjectName);
-    const units = toNumber(row?.units ?? row?.subjectUnits ?? row?.loadUnits);
+    const units = toNumber(row?.units ?? row?.subjectUnits);
     const current = byCode.get(key) ?? { code, title: title ?? null, units: null };
     if (units != null) {
       current.units = current.units == null ? units : Math.max(current.units, units);

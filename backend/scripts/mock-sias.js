@@ -159,9 +159,11 @@ function normalizeLoad(payload) {
     const subject = payload.subjectDict?.[row[2]] ?? {};
     const component = row[12] ?? null;
     const isLab = String(component).toLowerCase() === "lab";
-    const lectureHours = isLab ? 0 : 2;
-    const laboratoryHours = isLab ? 3 : 0;
     const units = row[4] ? Number(row[4]) / 100 : 0;
+    // The mock has no separate component split. Use the subject units for the
+    // one component the row names: lecture-only -> LEC 3, lab-only -> LAB 3.
+    const lectureHours = isLab ? 0 : units;
+    const laboratoryHours = isLab ? units : 0;
     const slot = scheduleParts(row[11]);
     return {
       subjectCode: subject.Code ?? null,
