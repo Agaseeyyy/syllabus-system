@@ -33,6 +33,33 @@ test("query values that are empty are not sent", () => {
   );
 });
 
+test("the raw subject load uses the /raw endpoint", async () => {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    if (url.endsWith("/api/login/")) return response({ accessToken: "t" });
+    return response({ list: [] });
+  };
+  const client = new SiasClient({
+    baseUrl: "https://sias.example",
+    username: "svc",
+    password: "secret",
+    fetchImpl,
+  });
+
+  await client.getSubjectLoadRaw({
+    period: "26-1",
+    level: "college",
+    department: "CCS",
+    instructor: "AZZLER",
+  });
+
+  assert.equal(
+    calls.at(-1),
+    "https://sias.example/api/subject-load/raw?period=26-1&level=college&department=CCS&instructor=AZZLER",
+  );
+});
+
 test("login tokens are read from the common shapes", () => {
   assert.equal(readAccessToken({ accessToken: "a" }), "a");
   assert.equal(readAccessToken({ access_token: "b" }), "b");

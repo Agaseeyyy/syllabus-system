@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowRight, FileJson, ShieldCheck } from "lucide-react";
 
 import {
+  runSiasLiveSyncAction,
   runSiasSyncAction,
   type SiasPlacementGap,
   type SiasSyncReport,
@@ -235,6 +236,7 @@ function PlacementGapTable({ rows }: { rows: SiasPlacementGap[] }) {
 }
 
 export function SiasSyncPanel() {
+  const [source, setSource] = useState<"live" | "capture">("live");
   const [period, setPeriod] = useState("26-1");
   const [createCourses, setCreateCourses] = useState(true);
   const [payload, setPayload] = useState<LegacyPayload | null>(null);
@@ -266,15 +268,18 @@ export function SiasSyncPanel() {
   }
 
   async function run(apply: boolean) {
-    if (!payload) return;
+    if (source === "capture" && !payload) return;
     setPending(apply ? "apply" : "preview");
     setError(null);
-    const result = await runSiasSyncAction({
+    const input = {
       period: period.trim(),
-      payload,
       createCourses,
       apply,
-    });
+    };
+    const result =
+      source === "live"
+        ? await runSiasLiveSyncAction(input)
+        : await runSiasSyncAction({ ...input, payload: payload as LegacyPayload });
     setPending(null);
     if (!result.ok) {
       setError(result.error);
@@ -287,6 +292,7 @@ export function SiasSyncPanel() {
     report?.mode === "dry-run" &&
     report.stats.subjectRows > 0 &&
     report.stats.unrecognizedRows === 0 &&
+    report.stats.failedInstructors === 0 &&
     pending === null;
 
   return (
@@ -304,40 +310,76 @@ export function SiasSyncPanel() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>1. Capture</CardTitle>
+            <CardTitle>1. Source</CardTitle>
             <CardDescription>
-              In SIAS, open Instructors Load, set the period and department,
-              leave Inst blank, refresh, then save or paste the response JSON.
+              {source === "live"
+                ? "The server signs in to SIAS with its service account and queries only the instructors in your program whose SIAS code is set."
+                : "In SIAS, open Instructors Load, set the period and department, leave Inst blank, refresh, then save the response JSON."}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="sias-capture">Subject-load JSON</Label>
-              <Input
-                id="sias-capture"
-                type="file"
-                accept=".json,application/json"
-                className="cursor-pointer"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  void handleFile(file);
+            <div className="mb-4 flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={source === "live" ? "default" : "outline"}
+                onClick={() => {
+                  setSource("live");
+                  invalidateReport();
+                  setError(null);
                 }}
-              />
-              {summary && fileName ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2">
-                  <FileJson className="size-4 text-muted-foreground" />
-                  <span className="max-w-56 truncate text-xs font-medium">
-                    {fileName}
-                  </span>
-                  <Badge variant="outline">{summary.rows} rows</Badge>
-                  <Badge variant="outline">
-                    {summary.instructors} instructors
-                  </Badge>
-                  <Badge variant="outline">{summary.subjects} subjects</Badge>
-                </div>
-              ) : null}
+              >
+                Live from SIAS
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={source === "capture" ? "default" : "outline"}
+                onClick={() => {
+                  setSource("capture");
+                  invalidateReport();
+                  setError(null);
+                }}
+              >
+                Upload a capture
+              </Button>
             </div>
+
+            {source === "capture" ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="sias-capture">Subject-load JSON</Label>
+                <Input
+                  id="sias-capture"
+                  type="file"
+                  accept=".json,application/json"
+                  className="cursor-pointer"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    void handleFile(file);
+                  }}
+                />
+                {summary && fileName ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2">
+                    <FileJson className="size-4 text-muted-foreground" />
+                    <span className="max-w-56 truncate text-xs font-medium">
+                      {fileName}
+                    </span>
+                    <Badge variant="outline">{summary.rows} rows</Badge>
+                    <Badge variant="outline">
+                      {summary.instructors} instructors
+                    </Badge>
+                    <Badge variant="outline">{summary.subjects} subjects</Badge>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+                SIAS has no department-wide subject-load endpoint. The live sync
+                sends one request per mapped instructor code in your program, so
+                every code must be correct. Preview lists any code that fails.
+              </p>
+            )}
 
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <div className="flex flex-col gap-2 sm:col-span-1">
@@ -373,7 +415,9 @@ export function SiasSyncPanel() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={!payload || pending !== null}
+                disabled={
+                  pending !== null || (source === "capture" && !payload)
+                }
                 onClick={() => void run(false)}
               >
                 {pending === "preview" ? <Spinner /> : null}
@@ -392,7 +436,8 @@ export function SiasSyncPanel() {
             {report?.mode === "dry-run" ? (
               <p className="mt-4 text-xs text-muted-foreground">
                 Apply is enabled only after a clean preview. A clean preview has
-                at least one subject row and zero unrecognized rows.
+                at least one subject row, zero unrecognized rows, and no failed
+                instructor fetches.
               </p>
             ) : null}
           </CardContent>
@@ -428,7 +473,9 @@ export function SiasSyncPanel() {
                     {report.term.periodCode} · {report.term.academicYear} ·{" "}
                     {report.term.semester}
                   </Badge>
-                  <Badge variant="outline">{report.department}</Badge>
+                  {report.department ? (
+                    <Badge variant="outline">{report.department}</Badge>
+                  ) : null}
                   {report.programId ? (
                     <Badge variant="outline">Program {report.programId}</Badge>
                   ) : null}
@@ -436,6 +483,10 @@ export function SiasSyncPanel() {
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Stat label="Instructors" value={report.stats.facultyRows} />
+                  <Stat
+                    label="Queried instructors"
+                    value={report.stats.queriedInstructors}
+                  />
                   <Stat
                     label="Subject rows"
                     value={report.stats.subjectRows}
@@ -484,6 +535,21 @@ export function SiasSyncPanel() {
                       {report.stats.unrecognizedRows} row(s) did not match the
                       expected shape. The capture is incomplete or uses a new
                       format.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+
+                {report.stats.failedInstructors > 0 ? (
+                  <Alert variant="destructive">
+                    <AlertTitle>Apply is blocked</AlertTitle>
+                    <AlertDescription>
+                      These instructor codes failed to fetch:{" "}
+                      <span className="font-mono text-xs">
+                        {report.failedInstructors
+                          .map((failure) => failure.code)
+                          .join(", ")}
+                      </span>
+                      . Fix them in Users, then preview again.
                     </AlertDescription>
                   </Alert>
                 ) : null}

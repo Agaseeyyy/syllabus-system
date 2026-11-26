@@ -1,14 +1,17 @@
 # SIAS RPA Integration — Course Assignment per Semester
 
-Status: implemented through the CLI + fallback resolver; live SIAS parsing is
-not yet validated because the collection has no response bodies.
+Status: implemented through the CLI + fallback resolver. Live SIAS parsing is
+validated against the fixed RPA API (`26-1`, instructor-scoped).
 Branch: `feature/sias-course-assignment-rpa` (worktree `syllabus-system-rpa`).
 Base: `532f563d` (same commit as production).
 
 Decisions accepted:
 
 - Pull SIAS subject loads into the app. No schedule writes.
-- First surface is a CLI run on the production host.
+- Live sync uses the fixed RPA `/api/subject-load/raw` endpoint, one request per
+  mapped instructor code. The legacy UI capture remains a fallback.
+- First surface is a CLI run on the production host; Program Chairs also have a
+  program-scoped page.
 - SIAS instructor identity is `User.siasInstructorCode`, maintained in the
   admin Users table.
 
@@ -45,6 +48,9 @@ node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-cap
 
 # Contract capture and a one-instructor dry-run
 node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture
+
+# Batch dry-run for a known list of instructors (one request each)
+node scripts/sias-sync.js --period 26-1 --codes AZZLER,PRIANES
 
 # A whole-department dry-run, one API call per faculty code
 node scripts/sias-sync.js --period 25-1 --all
@@ -105,12 +111,14 @@ A full run deletes only stale `source = SIAS` rows for the same period;
 deletes. `--capture` files can contain staff names; sanitize them before
 sharing.
 
-### When the REST subject-load endpoint is empty
+### Fallback: legacy UI capture
 
-The SIAS web UI does not call `/api/subject-load/`; it posts to the legacy
-`/cspc/sias/instload` endpoint and receives `{list, sectionDict, subjectDict,
-instDict}`. Some accounts get an empty `list` from the REST wrapper even when
-the UI shows a full teaching load. Capture the UI response once and replay it:
+The fixed REST API now returns real per-instructor loads. It has **no
+department-wide list**: `/api/subject-load/` requires `instructor` and returns
+`400 Instructor parameter is required.` without it. Batch runs therefore send
+one request per mapped code. If a deployment still returns an empty REST list,
+the SIAS web UI's legacy `/cspc/sias/instload` response remains a replayable
+fallback:
 
 ```bash
 # subject-load.json = the /instload response body (required)
@@ -134,27 +142,34 @@ are left untouched.
 
 ### Program Chair UI
 
-Program Chairs use **/program-chair/sias-sync** instead of the CLI. Upload the
-captured `/instload` JSON, set the period, preview, then apply. The import is
-PC-owned: administrators cannot run it, and only rows whose section matches the
-PC's assigned program are planned. The preview lists unmatched instructor codes,
-unmatched subjects, and placement gaps, with links to Faculty, Courses, and
-Curricula. Manual changes made there are picked up by the next preview. The page
-calls the same `runSiasSync` service as the CLI, records the PC on the audit
-entry, and refuses a partial parse.
+Program Chairs use **/program-chair/sias-sync** instead of the CLI. **Live from
+SIAS** is the default: the backend signs in with its service account, reads the
+PC's program members that have a `siasInstructorCode`, queries each code once,
+and scopes the result to the PC's program. No SIAS credentials or files leave
+the browser. **Upload a capture** stays available for the legacy fallback.
 
-The CLI equivalent for a program-scoped run is:
+The import is PC-owned: administrators cannot run it, and only rows whose
+section matches the PC's assigned program are planned. Preview lists failed
+instructor fetches, unmatched instructor codes, unmatched subjects, and
+placement gaps, with links to Faculty, Courses, and Curricula. Apply is blocked
+while any instructor fetch fails or any row is unrecognized. A program-scoped
+apply never deletes rows outside its snapshot. Manual changes made in the admin
+pages are picked up by the next preview. The page calls the same `runSiasSync`
+service as the CLI and records the PC on the audit entry.
+
+The CLI equivalent for a program-scoped live run is:
 
 ```bash
-node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1 --program BSIT --create-courses
+node scripts/sias-sync.js --period 26-1 --codes AZZLER,PRIANES --program BSIT --create-courses
 ```
 
 ### Why not the official SIAS PDF?
 
 The SIAS **PDF** export is portrait and clips the table at the Schedule column.
 The `Inst Code` and `Instructor Name` columns are not in the PDF, so it cannot
-create instructor assignments. It can seed courses and sections, but the
-`/instload` capture remains the assignment source.
+create instructor assignments. It can seed courses and sections, but the live
+subject-load API (or the legacy `/instload` replay) remains the assignment
+source.
 
 Environment (backend only, never `NEXT_PUBLIC_*`):
 

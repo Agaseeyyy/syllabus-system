@@ -486,3 +486,109 @@ test("a program-scoped run drops rows outside the program", async () => {
   assert.equal(report.stats.facultyRows, 1);
   assert.equal(report.stats.assignments, 1);
 });
+
+test("a code-list run queries each instructor once", async () => {
+  const { db } = fakePrisma();
+  const calls = [];
+  const client = {
+    getFaculties: async () => ({
+      data: [{ code: "AZZLER", name: "Ana Azzler" }],
+    }),
+    getSubjectLoad: async ({ instructor }) => {
+      calls.push(instructor);
+      return { data: [] };
+    },
+  };
+  const report = await runSiasSync({
+    period: "25-1",
+    instructorCodes: ["AZZLER", "AZZLER", "OTHER"],
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.deepEqual(calls.sort(), ["AZZLER", "OTHER"]);
+  assert.equal(report.stats.queriedInstructors, 2);
+});
+
+test("a failed instructor fetch is reported, not fatal", async () => {
+  const { db } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({ data: [] }),
+    getSubjectLoad: async ({ instructor }) => {
+      if (instructor === "BROKEN") {
+        const error = new Error("Instructor code BROKEN doesn't exist.");
+        error.status = 400;
+        throw error;
+      }
+      return { data: [] };
+    },
+  };
+  const report = await runSiasSync({
+    period: "25-1",
+    instructorCodes: ["AZZLER", "BROKEN"],
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.queriedInstructors, 2);
+  assert.equal(report.stats.failedInstructors, 1);
+  assert.equal(report.failedInstructors[0].code, "BROKEN");
+  assert.match(report.failedInstructors[0].reason, /doesn't exist/);
+});
+
+test("apply refuses a batch with a failed instructor", async () => {
+  const { db, calls } = fakePrisma();
+  const client = {
+    getFaculties: async () => ({ data: [] }),
+    getSubjectLoad: async ({ instructor }) => {
+      if (instructor === "BROKEN") throw new Error("SIAS is down");
+      return { data: [] };
+    },
+  };
+
+  await assert.rejects(
+    runSiasSync({
+      period: "25-1",
+      apply: true,
+      instructorCodes: ["AZZLER", "BROKEN"],
+      client,
+      prismaClient: db,
+      logger,
+    }),
+    /Refusing to apply: 1 instructor fetch\(es\) failed \(BROKEN\)/,
+  );
+  assert.equal(calls.created.length, 0);
+});
+
+test("a program-scoped apply never deletes rows outside its snapshot", async () => {
+  const existing = [
+    {
+      id: "old",
+      courseId: "c-it101",
+      instructorId: "u-azzler",
+      curriculumId: null,
+      programId: "BSIT",
+      yearLevel: 1,
+      section: "BSIT 1A",
+      classCode: "D0001",
+      sectionKey: "D0001",
+      schedule: null,
+      periodCode: "25-1",
+    },
+  ];
+  const { db, calls } = fakePrisma(existing);
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    programId: "BSIT",
+    instructorCodes: ["AZZLER"],
+    client: fakeClient(),
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(calls.deleted.length, 0);
+  assert.equal(report.stats.deleted, 0);
+});

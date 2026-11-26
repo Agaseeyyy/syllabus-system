@@ -34,6 +34,7 @@ function usage() {
     "  --dry-run           Explicit dry-run (default).",
     "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
+    "  --codes A,B,C       Sync a specific list of instructor codes in one batch.",
     "  --program CODE      Only rows for this program (PC-scoped import).",
     "  --all               Fetch each faculty code individually.",
     "  --create-courses    Create missing courses from the subject dictionary (needs --apply).",
@@ -59,6 +60,7 @@ function parseArgs(argv) {
     force: false,
     self: false,
     instructorCode: null,
+    codes: null,
     program: null,
     allInstructors: false,
     createCourses: false,
@@ -93,6 +95,12 @@ function parseArgs(argv) {
         break;
       case "--instructor":
         args.instructorCode = next();
+        break;
+      case "--codes":
+        args.codes = next()
+          .split(",")
+          .map((code) => code.trim())
+          .filter(Boolean);
         break;
       case "--program":
         args.program = next();
@@ -302,9 +310,17 @@ async function captureOnly({
   replayDir,
 }) {
   if (!captureDir) throw new Error("--capture-only needs --capture DIR.");
+  if (instructorCode && allInstructors) {
+    throw new Error("Choose either one instructor or allInstructors, not both.");
+  }
   if (allInstructors) {
     throw new Error(
-      "--capture-only fetches one instructor or the department-wide list; omit --all.",
+      "--capture-only fetches one instructor; omit --all and pass --instructor.",
+    );
+  }
+  if (!instructorCode && !replayDir) {
+    throw new Error(
+      "--capture-only needs --instructor CODE; SIAS rejects a subject-load without one.",
     );
   }
   const term = parsePeriod(period);
@@ -314,12 +330,16 @@ async function captureOnly({
   const client = replayDir ? replayClient(replayDir) : SiasClient.fromEnv();
   const faculties = await client.getFaculties();
   write("faculties", faculties);
-  const loads = await client.getSubjectLoad({
+  const loadArgs = {
     period: term.periodCode,
     level,
     department,
     instructor: instructorCode || undefined,
-  });
+  };
+  const loads =
+    typeof client.getSubjectLoadRaw === "function"
+      ? await client.getSubjectLoadRaw(loadArgs)
+      : await client.getSubjectLoad(loadArgs);
   write(
     instructorCode ? `subject-load.${instructorCode}` : "subject-load",
     loads,
@@ -342,6 +362,7 @@ function printSummary(report) {
   const lines = [
     `SIAS ${report.mode} — ${term.periodCode} (${term.academicYear} ${term.semester})${report.programId ? ` — ${report.programId}` : ""}${report.instructorCode ? ` — ${report.instructorCode}` : ""}`,
     `  faculty rows:          ${stats.facultyRows}`,
+    `  instructors queried:   ${stats.queriedInstructors}`,
     `  subject-load rows:     ${stats.subjectRows} (${stats.normalizedSubjectRows} normalized, ${stats.unrecognizedRows} unrecognized)`,
     ...(stats.scopedOutRows > 0
       ? [`  rows outside program:  ${stats.scopedOutRows}`]
@@ -349,6 +370,7 @@ function printSummary(report) {
     `  resolved assignments:  ${stats.assignments}`,
     `  created / updated / unchanged / deleted: ${stats.created} / ${stats.updated} / ${stats.unchanged} / ${stats.deleted}`,
     `  unmatched instructors: ${stats.unmatchedInstructors}`,
+    `  failed fetches:        ${stats.failedInstructors ?? 0}`,
     `  unmatched subjects:    ${stats.unmatchedSubjects}`,
     `  ambiguous curricula:   ${stats.ambiguousCurricula}`,
     `  duplicate rows merged: ${stats.duplicateRows}`,
@@ -367,6 +389,12 @@ function printSummary(report) {
     lines.push("  unmatched instructor codes:");
     for (const row of report.unmatchedInstructors.slice(0, 20)) {
       lines.push(`    - ${row.code}${row.name ? ` (${row.name})` : ""} — ${row.reason}`);
+    }
+  }
+  if (report.failedInstructors?.length > 0) {
+    lines.push("  failed instructor fetches:");
+    for (const row of report.failedInstructors.slice(0, 20)) {
+      lines.push(`    - ${row.code} — ${row.reason}`);
     }
   }
   if (report.unmatchedSubjects.length > 0) {
@@ -429,6 +457,7 @@ async function main() {
       force: args.force,
       self: args.self,
       instructorCode: args.instructorCode,
+      instructorCodes: args.codes,
       programId: args.program,
       allInstructors: args.allInstructors,
       createCourses: args.createCourses,

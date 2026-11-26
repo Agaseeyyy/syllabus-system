@@ -7,6 +7,7 @@ import { mutateResult } from "@/shared/lib/mutate-result";
 
 export type SiasSyncStats = {
   facultyRows: number;
+  queriedInstructors: number;
   subjectRows: number;
   normalizedSubjectRows: number;
   unrecognizedRows: number;
@@ -21,6 +22,7 @@ export type SiasSyncStats = {
   unchanged: number;
   deleted: number;
   unmatchedInstructors: number;
+  failedInstructors: number;
   unmatchedSubjects: number;
   ambiguousCurricula: number;
   placementGaps: number;
@@ -48,6 +50,11 @@ export type SiasPlacementGap = {
   reason: string;
 };
 
+export type SiasFailedInstructor = {
+  code: string;
+  reason: string;
+};
+
 export type SiasSyncReport = {
   mode: "dry-run" | "apply";
   term: {
@@ -55,11 +62,12 @@ export type SiasSyncReport = {
     academicYear: string;
     semester: string;
   };
-  department: string;
+  department: string | null;
   level: string;
   programId: string | null;
   stats: SiasSyncStats;
   unmatchedInstructors: SiasUnmatchedInstructor[];
+  failedInstructors: SiasFailedInstructor[];
   unmatchedSubjects: SiasUnmatchedSubject[];
   placementGaps: SiasPlacementGap[];
 };
@@ -94,6 +102,41 @@ export async function runSiasSyncAction(
       method: "POST",
       body: input,
       resource: "run SIAS sync",
+    },
+  );
+  if (!result.ok) return result;
+
+  if (!result.json.report) {
+    return { ok: false, error: "The server did not return a sync report." };
+  }
+  return { ok: true, report: result.json.report };
+}
+
+export type SiasLiveSyncInput = {
+  period: string;
+  createCourses: boolean;
+  apply: boolean;
+};
+
+/**
+ * Live RPA sync. The server uses its SIAS service account and queries only the
+ * mapped instructors in the PC's program; no file or SIAS password is sent
+ * from the browser.
+ */
+export async function runSiasLiveSyncAction(
+  input: SiasLiveSyncInput,
+): Promise<SiasSyncResult> {
+  const user = await requireUser([ROLES.PC]);
+  if (user.user.role !== ROLES.PC) {
+    return { ok: false, error: "Only Program Chairs can run the SIAS sync." };
+  }
+
+  const result = await mutateResult<{ report?: SiasSyncReport }>(
+    `${API_BASE_URL}/v1/sias/sync-live`,
+    {
+      method: "POST",
+      body: input,
+      resource: "run SIAS live sync",
     },
   );
   if (!result.ok) return result;

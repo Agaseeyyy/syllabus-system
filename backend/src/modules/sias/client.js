@@ -209,6 +209,12 @@ class SiasClient {
     });
   }
 
+  async getSubjectLoadRaw({ period, level, department, instructor } = {}) {
+    return this.request("/subject-load/raw", {
+      query: { period, level, department, instructor },
+    });
+  }
+
   async getCourses() {
     return this.request("/courses/");
   }

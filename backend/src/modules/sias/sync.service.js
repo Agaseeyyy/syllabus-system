@@ -78,6 +78,17 @@ function subjectRowsOf(payload, keys) {
   return rowsOf(payload, keys);
 }
 
+// The normalized /subject-load/ response drops the dictionaries that
+// --create-courses needs, and its field names do not match the row reader.
+// Prefer /subject-load/raw; a capture-backed client only exposes the plain
+// method and keeps working.
+function fetchSubjectLoad(client, args) {
+  if (typeof client.getSubjectLoadRaw === "function") {
+    return client.getSubjectLoadRaw(args);
+  }
+  return client.getSubjectLoad(args);
+}
+
 async function mapLimit(items, limit, mapper) {
   const results = new Array(items.length);
   let cursor = 0;
@@ -98,30 +109,79 @@ async function loadSubjectRows({
   level,
   department,
   instructorCode,
+  instructorCodes,
   allInstructors,
   facultyRows,
   onRaw,
 }) {
   if (instructorCode) {
-    const payload = await client.getSubjectLoad({
+    const payload = await fetchSubjectLoad(client, {
       period,
       level,
       department,
       instructor: instructorCode,
     });
     onRaw?.(`subject-load.${instructorCode}`, payload);
-    return { raw: [payload], rows: subjectRowsOf(payload, LOAD_KEYS) };
+    return {
+      raw: [payload],
+      rows: subjectRowsOf(payload, LOAD_KEYS),
+      queriedInstructors: 1,
+    };
+  }
+
+  if (instructorCodes?.length) {
+    const codes = [
+      ...new Set(
+        instructorCodes.map((code) => String(code).trim()).filter(Boolean),
+      ),
+    ];
+    // One stale code must not abort the whole batch, but it must not vanish
+    // either: the report carries the failure and apply is blocked.
+    const results = await mapLimit(codes, 3, async (code) => {
+      try {
+        const payload = await fetchSubjectLoad(client, {
+          period,
+          level,
+          department,
+          instructor: code,
+        });
+        onRaw?.(`subject-load.${code}`, payload);
+        return { code, payload };
+      } catch (error) {
+        return { code, error };
+      }
+    });
+    const payloads = results
+      .filter((result) => result.payload)
+      .map((result) => result.payload);
+    return {
+      raw: payloads,
+      rows: payloads.flatMap((payload) => subjectRowsOf(payload, LOAD_KEYS)),
+      queriedInstructors: codes.length,
+      failures: results
+        .filter((result) => result.error)
+        .map((result) => ({
+          code: result.code,
+          reason: result.error instanceof Error
+            ? result.error.message
+            : String(result.error),
+        })),
+    };
   }
 
   if (!allInstructors) {
-    const payload = await client.getSubjectLoad({ period, level, department });
+    const payload = await fetchSubjectLoad(client, { period, level, department });
     onRaw?.("subject-load", payload);
-    return { raw: [payload], rows: subjectRowsOf(payload, LOAD_KEYS) };
+    return {
+      raw: [payload],
+      rows: subjectRowsOf(payload, LOAD_KEYS),
+      queriedInstructors: 1,
+    };
   }
 
   const codes = [...new Set(facultyRows.map((row) => row.code).filter(Boolean))];
   const payloads = await mapLimit(codes, 3, async (code) => {
-    const payload = await client.getSubjectLoad({
+    const payload = await fetchSubjectLoad(client, {
       period,
       level,
       department,
@@ -133,6 +193,7 @@ async function loadSubjectRows({
   return {
     raw: payloads,
     rows: payloads.flatMap((payload) => subjectRowsOf(payload, LOAD_KEYS)),
+    queriedInstructors: codes.length,
   };
 }
 
@@ -151,6 +212,7 @@ async function loadSelfRows({ client, period, onRaw }) {
   return {
     raw: [account, payload],
     code,
+    queriedInstructors: 1,
     rows: rowsOf(payload, CLASS_KEYS).map((row) => ({
       // The class-list endpoint is scoped to the caller; some shapes omit the
       // instructor field, so stamp the account identity rather than dropping them.
@@ -323,6 +385,7 @@ async function runSiasSync({
   force = false,
   self = false,
   instructorCode = null,
+  instructorCodes = null,
   allInstructors = false,
   createCourses = false,
   actorId = null,
@@ -343,7 +406,12 @@ async function runSiasSync({
   if (instructorCode && allInstructors) {
     throw new Error("Choose either one instructor or allInstructors, not both.");
   }
-  if (self && (instructorCode || allInstructors)) {
+  if (instructorCode && instructorCodes?.length) {
+    throw new Error(
+      "Choose either one instructor or a list of instructor codes, not both.",
+    );
+  }
+  if (self && (instructorCode || allInstructors || instructorCodes?.length)) {
     throw new Error("--self syncs the signed-in account; do not also name instructors.");
   }
 
@@ -370,6 +438,7 @@ async function runSiasSync({
         level,
         department,
         instructorCode,
+        instructorCodes,
         allInstructors,
         facultyRows,
         onRaw,
@@ -440,6 +509,14 @@ async function runSiasSync({
   if (apply && unrecognizedRows > 0 && !force) {
     throw new Error(
       `Refusing to apply: ${unrecognizedRows} subject-load row(s) did not match the expected shape. Inspect the capture, then rerun with force only if the omissions are intended.`,
+    );
+  }
+  // A failed instructor fetch means the snapshot is incomplete. Never write a
+  // partial plan; the report names the codes to fix.
+  if (apply && load.failures?.length) {
+    const codes = load.failures.map((failure) => failure.code).join(", ");
+    throw new Error(
+      `Refusing to apply: ${load.failures.length} instructor fetch(es) failed (${codes}). Fix the SIAS codes, then preview again.`,
     );
   }
   // A read failure must never look like "nobody teaches this term": a full
@@ -516,6 +593,7 @@ async function runSiasSync({
 
   const stats = {
     facultyRows: facultyRows.length,
+    queriedInstructors: load.queriedInstructors ?? 0,
     subjectRows: load.rows.length,
     normalizedSubjectRows: subjectRows.length,
     unrecognizedRows,
@@ -530,18 +608,25 @@ async function runSiasSync({
     unchanged: 0,
     deleted: 0,
     unmatchedInstructors: plan.unmatchedInstructors.length,
+    failedInstructors: load.failures?.length ?? 0,
     unmatchedSubjects: plan.unmatchedSubjects.length,
     ambiguousCurricula: plan.ambiguousCurricula.length,
     placementGaps: placementGaps.length,
     duplicateRows: plan.duplicateRows.length,
   };
 
+  // A program-scoped or code-list run is partial: it must never delete rows it
+  // did not query. Only an unscoped department snapshot owns the term.
+  const fullSnapshot = Boolean(
+    !effectiveInstructorCode && !programId && !instructorCodes?.length,
+  );
+
   if (apply) {
     await persistPlan({
       prismaClient,
       plan,
       term,
-      fullSnapshot: !effectiveInstructorCode,
+      fullSnapshot,
       stats,
       actorId,
     });
@@ -558,6 +643,7 @@ async function runSiasSync({
     allInstructors,
     stats,
     unmatchedInstructors: plan.unmatchedInstructors,
+    failedInstructors: load.failures ?? [],
     unmatchedSubjects: plan.unmatchedSubjects,
     ambiguousCurricula: plan.ambiguousCurricula,
     placementGaps,
