@@ -1,0 +1,160 @@
+# SIAS API response shapes
+
+Captured from `https://sias.erza-scarlet.com` on 2026-11-26 (period `26-1`).
+Use these shapes with `backend/scripts/mock-sias.js`; do not call the real API
+for routine development.
+
+## Authentication
+
+```http
+POST /api/login/
+Content-Type: application/json
+
+{ "type": "admin", "username": "...", "password": "..." }
+```
+
+```json
+{ "accessToken": "<token>" }
+```
+
+Send `Authorization: Bearer <token>` on every other call. `/api/test` returns
+`401 { "error": "No access token provided." }` without one.
+
+## Faculty list
+
+```http
+GET /api/faculties/
+```
+
+```json
+[
+  {
+    "facultyId": "33",
+    "facultyCode": "LORCA",
+    "facultyName": "Lorca, John Ryan B.",
+    "departmentCode": "CCS",
+    "departmentName": "College of Computer Studies"
+  }
+]
+```
+
+1,521 rows; 100 are `CCS`. Some real faculty rows (including the service
+account) have `departmentCode: ""`.
+
+## Subject load, raw
+
+```http
+GET /api/subject-load/raw?period=26-1&level=college&department=CCS&instructor=LORCA
+```
+
+The raw response is the legacy SIAS shape:
+
+```json
+{
+  "list": [
+    ["D0142", "76", "2081", "", "300", "200", "200", "100", "200", "300", "200", "1-3 pm F", "", "AB4-R005", "", "0", "0", "0", "33", "10"]
+  ],
+  "sectionDict": { "76": "BSIT 3B" },
+  "subjectDict": {
+    "2081": { "Code": "CCIT 106", "Name": "Application Development and Emerging Technologies" }
+  },
+  "instDict": { "10": { "Code": "MAM ANNA", "Name": "Romulo, Anna Loretta C." } }
+}
+```
+
+Row indices used by the app:
+
+| Index | Meaning |
+| --- | --- |
+| 0 | class code |
+| 1 | section id (`sectionDict` key) |
+| 2 | subject id (`subjectDict` key) |
+| 4 | units × 100 |
+| 11 | schedule |
+| 12 | component type |
+| 13 | room |
+| 18 | class size |
+| 19 | instructor id (`instDict` key) |
+
+`instructor` is mandatory. Without it the API returns
+`400 { "error": "Instructor parameter is required." }`. An unknown code returns
+`400 { "error": "Instructor code X doesn't exist." }`.
+
+## Subject load, normalized
+
+```http
+GET /api/subject-load/?period=26-1&level=college&department=CCS&instructor=LORCA
+```
+
+```json
+[
+  {
+    "subjectCode": "CCIT 106",
+    "subjectName": "Application Development and Emerging Technologies",
+    "sectionCode": "BSIT 3B",
+    "classCode": "D0142",
+    "classSize": "33",
+    "classSchedules": [
+      { "type": "Lecture", "day": "Friday", "start": "1:00 PM", "end": "3:00 PM", "room": "AB4-R005" }
+    ],
+    "subjectUnits": "3.00",
+    "loadUnits": "5.00"
+  }
+]
+```
+
+The sync uses the raw shape because it keeps `subjectDict` for course seeding.
+
+## Programs (`/courses/`)
+
+`/api/courses/` does not return subjects; it returns degree programs.
+
+```json
+[{ "courseId": "78", "courseCode": "AB ELS", "courseName": "Bachelor of Arts in English Language Studies" }]
+```
+
+## Sections and departments
+
+```json
+[{ "sectionId": "826", "sectionCode": "5BC1 MNE", "sectionName": "5 Batch Cluster 1 MNE" }]
+[{ "departmentId": "5", "departmentCode": "BUHI", "departmentName": "BUHI CAMPUS" }]
+```
+
+## Academic year
+
+```json
+{ "periodCode": "26-1", "periodName": "First Semester, 2026 - 2027" }
+```
+
+## Student curriculum
+
+```http
+GET /api/student-curriculum/?student=25102697
+```
+
+```json
+{
+  "studentId": "25102697",
+  "studentName": "Paguio, Noel",
+  "studentCurriculum": "MIT 2023",
+  "studentCourseName": "Master In Information Technology",
+  "curriculumSegments": [
+    {
+      "curriculumLevel": "First Year",
+      "curriculumSemester": "First Semester",
+      "curriculumSubjects": [
+        {
+          "subjectCode": "MITC6101",
+          "subjectName": "Advanced Operating System And Networking",
+          "subjectUnits": "3.00",
+          "studentRemark": "Passed",
+          "studentGrades": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+This is a student record, not a curriculum catalog. The mock replaces it with a
+synthetic record unless a local fixture was captured with `--student`.

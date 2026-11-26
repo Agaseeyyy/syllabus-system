@@ -77,77 +77,6 @@ function resolveByName(name, lookups) {
   return { user: null, matchedBy: null, candidates };
 }
 
-/**
- * Derive the SIAS instructor codes for a program from the SIAS faculty list.
- *
- * A saved `User.siasInstructorCode` always wins. Users without one are matched
- * by order-insensitive name, and only when both the faculty name and the app
- * name are unique. Everything else is returned as unmapped for the report; the
- * import never guesses.
- */
-function resolveProgramInstructorCodes({ programUsers, facultyRows }) {
-  const facultyByName = new Map();
-  for (const faculty of facultyRows) {
-    const key = nameKey(faculty.name);
-    if (!key) continue;
-    const bucket = facultyByName.get(key) ?? [];
-    bucket.push(faculty);
-    facultyByName.set(key, bucket);
-  }
-
-  const usersByName = new Map();
-  for (const user of programUsers) {
-    if (user.siasInstructorCode) continue;
-    const key = nameKey(user.name);
-    if (!key) continue;
-    const bucket = usersByName.get(key) ?? [];
-    bucket.push(user);
-    usersByName.set(key, bucket);
-  }
-
-  const codes = [];
-  const seen = new Set();
-  const unmapped = [];
-
-  for (const user of programUsers) {
-    const saved = user.siasInstructorCode?.trim();
-    if (saved) {
-      const normalized = normalizeCode(saved);
-      if (!seen.has(normalized)) {
-        seen.add(normalized);
-        codes.push(saved);
-      }
-      continue;
-    }
-
-    const key = nameKey(user.name);
-    const faculty = key ? facultyByName.get(key) ?? [] : [];
-    if (faculty.length === 0) {
-      unmapped.push({ name: user.name, reason: "not_found" });
-      continue;
-    }
-    if (faculty.length > 1) {
-      unmapped.push({ name: user.name, reason: "ambiguous_name" });
-      continue;
-    }
-    if ((usersByName.get(key) ?? []).length > 1) {
-      unmapped.push({ name: user.name, reason: "ambiguous_user" });
-      continue;
-    }
-
-    const code = faculty[0].code;
-    const normalized = normalizeCode(code);
-    if (seen.has(normalized)) {
-      unmapped.push({ name: user.name, reason: "duplicate_code" });
-      continue;
-    }
-    seen.add(normalized);
-    codes.push(code);
-  }
-
-  return { codes, unmapped };
-}
-
 function resolveInstructor(row, lookups, facultyByName) {
   const code = normalizeCode(row.instructorCode);
   if (code) {
@@ -342,6 +271,5 @@ module.exports = {
   resolveInstructor,
   resolveCourse,
   resolveCurriculum,
-  resolveProgramInstructorCodes,
   mergeSchedule,
 };

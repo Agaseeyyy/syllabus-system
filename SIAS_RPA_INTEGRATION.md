@@ -8,12 +8,16 @@ Base: `532f563d` (same commit as production).
 Decisions accepted:
 
 - Pull SIAS subject loads into the app. No schedule writes.
-- Live sync uses the fixed RPA `/api/subject-load/raw` endpoint, one request per
-  mapped instructor code. The legacy UI capture remains a fallback.
-- First surface is a CLI run on the production host; Program Chairs also have a
-  program-scoped page.
+- Live sync reads the SIAS faculty list, keeps department `CCS`, and queries one
+  load per faculty code. The legacy UI capture remains a fallback.
+- First surface is a CLI run on the production host; Program Chairs run the same
+  sync from the **Courses** page, not a separate SIAS page.
 - SIAS instructor identity prefers `User.siasInstructorCode`; when it is empty,
-  the sync resolves the code from the SIAS faculty list by unique name.
+  a department-missing faculty row is matched by unique name.
+- SIAS exposes no curriculum catalog. `GET /api/student-curriculum/?student=`
+  is per student and includes grades, so it is not a safe catalog import.
+- A local mock API (`backend/scripts/mock-sias.js`) replays captured shapes so
+  development does not hammer SIAS.
 
 ## 1. Problem
 
@@ -37,8 +41,11 @@ synchronous call to SIAS while a user is waiting.
 | Dry-run/apply sync service | `backend/src/modules/sias/sync.service.js` |
 | Term-authority fallback resolver | `backend/src/modules/sias/assignment-resolver.js` |
 | CLI | `backend/scripts/sias-sync.js` |
+| PC sync dialog on Courses | `frontend/src/modules/courses/components/sias-sync-dialog.tsx` |
+| Local mock API | `backend/scripts/mock-sias.js` |
+| Shape capture | `backend/scripts/capture-sias-fixtures.js`, `SIAS_API_SHAPES.md` |
 | Schema + migration | `TeachingAssignment`, `User.siasInstructorCode`, `Courses.siasCourseCode` |
-| Admin identity field | `PATCH /api/v1/users/:id/sias-code`, Users table |
+| Admin identity field (optional) | `PATCH /api/v1/users/:id/sias-code`, Users table |
 
 Run it from `backend/`:
 
@@ -52,8 +59,8 @@ node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-cap
 # Batch dry-run for a known list of instructors (one request each)
 node scripts/sias-sync.js --period 26-1 --codes AZZLER,PRIANES
 
-# A whole-department dry-run, one API call per faculty code
-node scripts/sias-sync.js --period 25-1 --all
+# A CCS dry-run: filter the faculty list by department, one call per CCS code
+node scripts/sias-sync.js --period 26-1 --program BSIT
 
 # Re-run the parser on the captured files without SIAS credentials
 node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capture
@@ -144,29 +151,67 @@ are left untouched.
 
 ### Program Chair UI
 
-Program Chairs use **/program-chair/sias-sync** instead of the CLI. **Live from
-SIAS** is the default: the backend signs in with its service account, reads the
-PC's program instructors, takes a saved `siasInstructorCode` when present, and
-otherwise resolves the code from the SIAS faculty list by unique name. It
-queries each resolved code once and scopes the rows to the PC's program. No SIAS
-credentials or files leave the browser. **Upload a capture** stays available for
-the legacy fallback.
+There is no separate SIAS page. Program Chairs open **Program Chair → Courses**
+and click **Sync from SIAS**. **Live from SIAS** is the default: the backend
+signs in with its service account, reads the SIAS faculty list, keeps department
+`CCS`, and queries each CCS faculty load once. Rows are then scoped to the PC's
+program before planning. No SIAS credentials or files leave the browser.
+**Upload a capture** stays available for the legacy fallback.
+
+Faculty rows whose SIAS department is empty (the service account is one) are
+added only when a saved `siasInstructorCode` says so, or when the name matches
+exactly one such faculty row. This avoids importing unrelated staff.
 
 The import is PC-owned: administrators cannot run it, and only rows whose
-section matches the PC's assigned program are planned. Preview lists program
-instructors that could not be matched by name, failed fetches, unmatched
-instructor codes, unmatched subjects, and placement gaps, with links to
-Faculty, Courses, and Curricula. Apply is blocked while any instructor fetch
+section matches the PC's assigned program are planned. Preview lists failed
+fetches, unmatched instructor codes, unmatched subjects, and placement gaps,
+with links to Faculty and Curricula. Apply is blocked while any instructor fetch
 fails or any row is unrecognized. A program-scoped apply never deletes rows
-outside its snapshot. Manual changes made in the admin pages are picked up by
-the next preview. The page calls the same `runSiasSync` service as the CLI and
-records the PC on the audit entry.
+outside its snapshot. The dialog calls the same `runSiasSync` service as the CLI
+and records the PC on the audit entry.
 
 The CLI equivalent for a program-scoped live run is:
 
 ```bash
 node scripts/sias-sync.js --period 26-1 --program BSIT --create-courses
 ```
+
+### Local SIAS mock
+
+Do not hammer the real API while developing. Capture the response shapes once,
+then run the mock:
+
+```bash
+cd backend
+node scripts/capture-sias-fixtures.js --period 26-1 --instructor PRIANES
+node scripts/mock-sias.js --port 5099
+
+# In another terminal, point the backend at the mock:
+SIAS_API_BASE_URL=http://127.0.0.1:5099 node server.js
+```
+
+Fixtures go to `backend/.sias-fixtures/` (gitignored, may contain staff names).
+Without fixtures the mock uses synthetic data with the same shapes. The mock
+covers login, account, faculties, raw and normalized subject-load, courses,
+sections, departments, academic year, and student curriculum. See
+`SIAS_API_SHAPES.md` for the field shapes.
+
+### Curriculum data in SIAS
+
+There is no curriculum catalog endpoint. `/api/curriculums/`, `/api/curricula/`,
+`/api/program-curriculum/`, and `/api/courses/` do not return a curriculum;
+`/api/courses/` actually returns the 50 degree programs.
+
+The only curriculum response is:
+
+```http
+GET /api/student-curriculum/?student=25102697
+```
+
+It returns one student's `studentCurriculum` and `curriculumSegments` by year and
+semester, including grades. It is a student record, not a catalog, so the sync
+does not import it automatically. A per-program curriculum import would need a
+chosen representative student and a review step; that is not implemented.
 
 ### Why not the official SIAS PDF?
 

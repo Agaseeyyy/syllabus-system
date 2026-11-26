@@ -6,7 +6,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "lint": "eslint",
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\"",
+    "mock:sias": "node scripts/mock-sias.js",
+    "capture:sias": "node scripts/capture-sias-fixtures.js"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.107",

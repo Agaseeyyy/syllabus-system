@@ -69,8 +69,8 @@ router.post("/sync", async (req, res, next) => {
 });
 
 // Live sync from the RPA REST API. There is no department-wide subject-load
-// endpoint, so query only the mapped instructors in the PC's program. The
-// service account comes from SIAS_API_* and never leaves the server.
+// endpoint, so read the faculty list, keep the CCS department, and query each
+// code once. The service account never leaves the server.
 router.post("/sync-live", async (req, res, next) => {
   if (req.user?.role !== ROLES.PC) {
     return res.status(403).json({
@@ -107,7 +107,7 @@ router.post("/sync-live", async (req, res, next) => {
       apply: Boolean(apply),
       createCourses: Boolean(createCourses),
       programId,
-      autoResolveProgramCodes: true,
+      facultyDepartment: department || process.env.SIAS_DEPARTMENT || "CCS",
       client: SiasClient.fromEnv(),
       actorId: req.user.id,
       // The instructor itself scopes the response. A department filter can

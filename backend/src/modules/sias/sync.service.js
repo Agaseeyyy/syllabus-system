@@ -13,9 +13,10 @@ const {
   readSubjectLoadRow,
   assignmentKey,
   normalizeCode,
+  nameKey,
   text,
 } = require("./normalize");
-const { buildAssignmentPlan, resolveProgramInstructorCodes } = require("./planner");
+const { buildAssignmentPlan } = require("./planner");
 
 const FACULTY_KEYS = ["data", "faculties", "faculty", "rows", "items", "results"];
 const LOAD_KEYS = [
@@ -386,7 +387,7 @@ async function runSiasSync({
   self = false,
   instructorCode = null,
   instructorCodes = null,
-  autoResolveProgramCodes = false,
+  facultyDepartment = null,
   allInstructors = false,
   createCourses = false,
   actorId = null,
@@ -431,39 +432,61 @@ async function runSiasSync({
       .filter(Boolean);
   }
 
-  // A Program Chair should not type codes. Resolve each program instructor
-  // from the SIAS faculty list by name; a saved code still wins.
+  // The SIAS load endpoint is per instructor. Take the code list from the
+  // department's faculty rows instead of asking anyone to type codes.
   let effectiveCodes = instructorCodes;
-  let unmappedProgramUsers = [];
   if (
-    autoResolveProgramCodes &&
-    programId &&
+    facultyDepartment &&
     !self &&
     !instructorCode &&
     !instructorCodes?.length &&
     !allInstructors
   ) {
-    const programUsers = await prismaClient.user.findMany({
-      where: {
-        programId,
-        OR: [
-          { role: "INSTRUCTOR" },
-          { role: "PC", siasInstructorCode: { not: null } },
-        ],
-      },
-      select: { id: true, name: true, siasInstructorCode: true },
-    });
-    const resolved = resolveProgramInstructorCodes({
-      programUsers,
-      facultyRows,
-    });
-    effectiveCodes = resolved.codes;
-    unmappedProgramUsers = resolved.unmapped;
-    if (effectiveCodes.length === 0) {
+    const wanted = facultyDepartment.trim().toUpperCase();
+    const departmentCodes = facultyRows
+      .filter((row) => (row.departmentCode ?? "").toUpperCase() === wanted)
+      .map((row) => row.code);
+    if (departmentCodes.length === 0) {
       throw new Error(
-        `No instructor in program ${programId} could be mapped to a SIAS code. Check the names in Users or set a SIAS code manually.`,
+        `No SIAS faculty found in department ${facultyDepartment}. Check SIAS_DEPARTMENT.`,
       );
     }
+
+    // Some real faculty rows have no department (the account used for the
+    // service is one). Add those only when a saved code or a unique name says
+    // they belong to this program. Never guess between duplicates.
+    const extras = [];
+    const users = await prismaClient.user.findMany({
+      where: programId ? { programId } : {},
+      select: { name: true, siasInstructorCode: true },
+    });
+    const emptyDepartment = new Map();
+    for (const faculty of facultyRows) {
+      if (faculty.departmentCode) continue;
+      const key = nameKey(faculty.name);
+      if (!key) continue;
+      const bucket = emptyDepartment.get(key) ?? [];
+      bucket.push(faculty);
+      emptyDepartment.set(key, bucket);
+    }
+    for (const user of users) {
+      const saved = user.siasInstructorCode?.trim();
+      if (saved) {
+        extras.push(saved);
+        continue;
+      }
+      const key = nameKey(user.name);
+      const match = key ? emptyDepartment.get(key) ?? [] : [];
+      if (match.length === 1) extras.push(match[0].code);
+    }
+
+    effectiveCodes = [
+      ...new Set(
+        [...departmentCodes, ...extras]
+          .map((code) => String(code).trim())
+          .filter(Boolean),
+      ),
+    ];
   }
 
   const load = self
@@ -645,7 +668,6 @@ async function runSiasSync({
     deleted: 0,
     unmatchedInstructors: plan.unmatchedInstructors.length,
     failedInstructors: load.failures?.length ?? 0,
-    unmappedProgramUsers: unmappedProgramUsers.length,
     unmatchedSubjects: plan.unmatchedSubjects.length,
     ambiguousCurricula: plan.ambiguousCurricula.length,
     placementGaps: placementGaps.length,
@@ -681,7 +703,6 @@ async function runSiasSync({
     stats,
     unmatchedInstructors: plan.unmatchedInstructors,
     failedInstructors: load.failures ?? [],
-    unmappedProgramUsers,
     unmatchedSubjects: plan.unmatchedSubjects,
     ambiguousCurricula: plan.ambiguousCurricula,
     placementGaps,

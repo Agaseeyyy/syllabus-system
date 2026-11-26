@@ -23,7 +23,6 @@ export type SiasSyncStats = {
   deleted: number;
   unmatchedInstructors: number;
   failedInstructors: number;
-  unmappedProgramUsers: number;
   unmatchedSubjects: number;
   ambiguousCurricula: number;
   placementGaps: number;
@@ -56,11 +55,6 @@ export type SiasFailedInstructor = {
   reason: string;
 };
 
-export type SiasUnmappedProgramUser = {
-  name: string;
-  reason: string;
-};
-
 export type SiasSyncReport = {
   mode: "dry-run" | "apply";
   term: {
@@ -74,7 +68,6 @@ export type SiasSyncReport = {
   stats: SiasSyncStats;
   unmatchedInstructors: SiasUnmatchedInstructor[];
   failedInstructors: SiasFailedInstructor[];
-  unmappedProgramUsers: SiasUnmappedProgramUser[];
   unmatchedSubjects: SiasUnmatchedSubject[];
   placementGaps: SiasPlacementGap[];
 };

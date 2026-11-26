@@ -367,9 +367,6 @@ function printSummary(report) {
     ...(stats.scopedOutRows > 0
       ? [`  rows outside program:  ${stats.scopedOutRows}`]
       : []),
-    ...(stats.unmappedProgramUsers > 0
-      ? [`  unmapped program faculty: ${stats.unmappedProgramUsers}`]
-      : []),
     `  resolved assignments:  ${stats.assignments}`,
     `  created / updated / unchanged / deleted: ${stats.created} / ${stats.updated} / ${stats.unchanged} / ${stats.deleted}`,
     `  unmatched instructors: ${stats.unmatchedInstructors}`,
@@ -387,12 +384,6 @@ function printSummary(report) {
     lines.push(
       `  response keys: faculties=[${report.responseShape.faculties.join(", ")}] subject-load=[${report.responseShape.subjectLoad.join(", ")}]`,
     );
-  }
-  if (report.unmappedProgramUsers?.length > 0) {
-    lines.push("  program faculty without a SIAS match:");
-    for (const row of report.unmappedProgramUsers.slice(0, 20)) {
-      lines.push(`    - ${row.name} — ${row.reason}`);
-    }
   }
   if (report.unmatchedInstructors.length > 0) {
     lines.push("  unmatched instructor codes:");
@@ -467,7 +458,10 @@ async function main() {
       self: args.self,
       instructorCode: args.instructorCode,
       instructorCodes: args.codes,
-      autoResolveProgramCodes: !args.replayDir,
+      facultyDepartment:
+        !args.replayDir && (args.program || args.department)
+          ? args.department || process.env.SIAS_DEPARTMENT || "CCS"
+          : null,
       programId: args.program,
       allInstructors: args.allInstructors,
       createCourses: args.createCourses,

@@ -297,24 +297,13 @@ export function SiasSyncPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">SIAS Sync</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          Import the SIAS subject load for one period. Only rows for your
-          assigned program are planned. Program instructors are matched to the
-          SIAS faculty list by name, or by their saved SIAS code when present.
-          Courses match by code, and curriculum placements by program,
-          semester, and year. Preview first; it writes nothing.
-        </p>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>1. Source</CardTitle>
             <CardDescription>
               {source === "live"
-                ? "The server signs in to SIAS with its service account and matches the instructors in your program to the SIAS faculty list. A saved SIAS code wins; otherwise the name must match exactly one faculty."
+                ? "The server signs in to SIAS with its service account, reads the CCS faculty list, and queries each faculty member's load for the period."
                 : "In SIAS, open Instructors Load, set the period and department, leave Inst blank, refresh, then save the response JSON."}
             </CardDescription>
           </CardHeader>
@@ -377,10 +366,9 @@ export function SiasSyncPanel() {
             ) : (
               <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
                 SIAS has no department-wide subject-load endpoint, so the live
-                sync sends one request per program instructor. Codes are read
-                from the faculty directory automatically. Only names that match
-                no faculty or more than one faculty need a manual SIAS code in
-                Users; the preview lists them.
+                sync sends one request per CCS faculty member (about 100) and
+                keeps only the rows for your program. This is a read-only
+                preview until you apply.
               </p>
             )}
 
@@ -513,10 +501,6 @@ export function SiasSyncPanel() {
                     value={report.stats.unmatchedInstructors}
                   />
                   <Stat
-                    label="Unmapped program faculty"
-                    value={report.stats.unmappedProgramUsers}
-                  />
-                  <Stat
                     label="Unmatched subjects"
                     value={report.stats.unmatchedSubjects}
                   />
@@ -557,26 +541,6 @@ export function SiasSyncPanel() {
                           .join(", ")}
                       </span>
                       . Fix them in Users, then preview again.
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-
-                {report.unmappedProgramUsers.length > 0 ? (
-                  <Alert>
-                    <AlertTitle>
-                      {report.unmappedProgramUsers.length} program instructor(s)
-                      were not matched to SIAS
-                    </AlertTitle>
-                    <AlertDescription>
-                      {report.unmappedProgramUsers
-                        .slice(0, 20)
-                        .map((user) => user.name)
-                        .join(", ")}
-                      {report.unmappedProgramUsers.length > 20
-                        ? `, and ${report.unmappedProgramUsers.length - 20} more`
-                        : ""}
-                      . Ask an administrator to set their SIAS code if they teach
-                      this term; otherwise ignore them.
                     </AlertDescription>
                   </Alert>
                 ) : null}

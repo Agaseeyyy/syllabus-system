@@ -562,70 +562,16 @@ test("apply refuses a batch with a failed instructor", async () => {
   assert.equal(calls.created.length, 0);
 });
 
-test("a program run resolves codes from unique faculty names", async () => {
+test("a department run queries only that department's faculty", async () => {
   const { db } = fakePrisma();
-  db.user.findMany = async () => [
-    {
-      id: "u-azzler",
-      name: "Ana Azzler",
-      email: "azzler@x",
-      siasInstructorCode: null,
-    },
-  ];
   const calls = [];
   const client = {
     getFaculties: async () => ({
-      data: [{ code: "AZZLER", name: "Azzler, Ana M." }],
-    }),
-    getSubjectLoad: async ({ instructor }) => {
-      calls.push(instructor);
-      return {
-        data: [
-          {
-            instructor: "AZZLER",
-            subject: "IT 101",
-            section: "BSIT 1A",
-            class: "D0001",
-          },
-        ],
-      };
-    },
-  };
-
-  const report = await runSiasSync({
-    period: "25-1",
-    programId: "BSIT",
-    autoResolveProgramCodes: true,
-    client,
-    prismaClient: db,
-    logger,
-  });
-
-  assert.deepEqual(calls, ["AZZLER"]);
-  assert.equal(report.stats.assignments, 1);
-  assert.equal(report.stats.unmappedProgramUsers, 0);
-});
-
-test("unmatched program names are reported, not queried", async () => {
-  const { db } = fakePrisma();
-  db.user.findMany = async () => [
-    {
-      id: "u-azzler",
-      name: "Ana Azzler",
-      email: "azzler@x",
-      siasInstructorCode: "AZZLER",
-    },
-    {
-      id: "u-nobody",
-      name: "Nobody Here",
-      email: "nobody@x",
-      siasInstructorCode: null,
-    },
-  ];
-  const calls = [];
-  const client = {
-    getFaculties: async () => ({
-      data: [{ code: "AZZLER", name: "Azzler, Ana M." }],
+      data: [
+        { code: "AZZLER", name: "Azzler, Ana", departmentCode: "CCS" },
+        { code: "OTHER", name: "Other, Teacher", departmentCode: "CAS" },
+        { code: "PRIANES", name: "Prianes, Freddie", departmentCode: "CCS" },
+      ],
     }),
     getSubjectLoad: async ({ instructor }) => {
       calls.push(instructor);
@@ -635,29 +581,48 @@ test("unmatched program names are reported, not queried", async () => {
 
   const report = await runSiasSync({
     period: "25-1",
-    programId: "BSIT",
-    autoResolveProgramCodes: true,
+    facultyDepartment: "CCS",
     client,
     prismaClient: db,
     logger,
   });
 
-  assert.deepEqual(calls, ["AZZLER"]);
-  assert.deepEqual(report.unmappedProgramUsers, [
-    { name: "Nobody Here", reason: "not_found" },
-  ]);
+  assert.deepEqual(calls.sort(), ["AZZLER", "PRIANES"]);
+  assert.equal(report.stats.queriedInstructors, 2);
 });
 
-test("a program with no resolvable instructor refuses to sync", async () => {
+test("a department run adds empty-department faculty by unique name", async () => {
   const { db } = fakePrisma();
   db.user.findMany = async () => [
-    {
-      id: "u-nobody",
-      name: "Nobody Here",
-      email: "nobody@x",
-      siasInstructorCode: null,
-    },
+    { name: "Freddie Prianes", siasInstructorCode: null },
   ];
+  const calls = [];
+  const client = {
+    getFaculties: async () => ({
+      data: [
+        { code: "AZZLER", name: "Azzler, Ana", departmentCode: "CCS" },
+        { code: "PRIANES", name: "Prianes, Freddie B.", departmentCode: "" },
+      ],
+    }),
+    getSubjectLoad: async ({ instructor }) => {
+      calls.push(instructor);
+      return { data: [] };
+    },
+  };
+
+  await runSiasSync({
+    period: "25-1",
+    facultyDepartment: "CCS",
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.deepEqual(calls.sort(), ["AZZLER", "PRIANES"]);
+});
+
+test("a department with no faculty refuses to sync", async () => {
+  const { db } = fakePrisma();
   const client = {
     getFaculties: async () => ({ data: [] }),
     getSubjectLoad: async () => ({ data: [] }),
@@ -666,13 +631,12 @@ test("a program with no resolvable instructor refuses to sync", async () => {
   await assert.rejects(
     runSiasSync({
       period: "25-1",
-      programId: "BSIT",
-    autoResolveProgramCodes: true,
+      facultyDepartment: "CCS",
       client,
       prismaClient: db,
       logger,
     }),
-    /No instructor in program BSIT could be mapped/,
+    /No SIAS faculty found in department CCS/,
   );
 });
 
