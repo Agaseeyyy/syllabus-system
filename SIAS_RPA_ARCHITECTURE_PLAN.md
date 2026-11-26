@@ -1,8 +1,8 @@
 # SIAS RPA Architecture Plan
 
-Status: proposed, not implemented. This document records the user's proposed
-architecture, the review findings, the recommended design, and the rollout
-phases.
+Status: proposed, not implemented. This document records the proposed
+architecture, the review findings, the decisions taken on 2026-11-26, the
+recommended design, and the rollout phases.
 
 ## 1. Original architectural idea
 
@@ -10,16 +10,18 @@ phases.
    - Every subject in a load has a code, title, and units.
    - These overlap with the fields entered manually in the app.
    - Automate course creation when a course is missing.
-2. Remove curriculum reliance.
+2. Remove curriculum reliance from SIAS.
    - Course codes differ between curricula/programs, so distinct courses are
      acceptable even when the title is similar.
-   - Curriculum should be deprecated eventually.
+   - Curriculum should be deprecated eventually, but not before prerequisites
+     and historical data have a home.
 3. Manual edits win.
    - If a PC/admin edits a course manually, later SIAS syncs skip it.
-   - A toggle can force SIAS to overwrite manual edits.
-   - Sync can run on a schedule; manual sync is secondary.
+   - A per-run switch can force SIAS to overwrite manual edits.
+   - Sync runs on a schedule; manual sync is secondary.
 4. Faculty list is cached in the database.
-   - Fetch the SIAS faculty list, then loop the CCS faculty codes for loads.
+   - Fetch the SIAS faculty list once, then loop the CCS faculty codes for
+     loads.
    - Store faculty data so it can be reused by onboarding and signatories.
    - Matching Google OAuth names to SIAS names gives middle initials.
 5. Onboarding/signatories are later work.
@@ -28,12 +30,31 @@ phases.
      (Instructor 1, Assistant Professor, etc.).
 6. Frontend stays simple.
    - Remove the earlier SIAS sync dialog.
-   - Add only a small sync settings/status surface.
+   - Add only a small sync status/run surface.
    - Most work is backend schema and sync job work.
 
-## 2. Findings that constrain the design
+## 2. Decisions taken
 
-### Subject loads
+1. `SiasFaculty` is a new cache table. It is not a replacement for `User`.
+   It holds SIAS faculty rows that do not have app accounts yet.
+2. The scheduled job syncs **all CCS** programs, not one PC's program.
+3. The overwrite-manual-courses option is **per run**, not a persistent
+   global setting.
+4. Prerequisites and co-requisites are required data. They stay.
+   The local SIAS API exposes no prerequisite/co-requisite field, so they
+   remain manual/curriculum data for now.
+5. Historical curricula and historical syllabi are always kept.
+6. Production has duplicate course codes. Do **not** add a unique constraint
+   on `courseCode` or a normalized code key. `Courses.id` remains the unique
+   identity; matching must handle duplicates and report ambiguity.
+7. Default schedule is weekly, Sunday 02:00 Asia/Manila. A schedule editor is
+   deferred; only the default and a manual run are needed now.
+8. The database used for this work was cloned from the existing clone:
+   `sias_migration_test` → `sias_rpa_arch_20261126`.
+
+## 3. Findings that constrain the design
+
+### 3.1 Subject loads
 
 - There is no `/subjects/` endpoint.
 - `/api/courses/` returns degree programs, not subjects.
@@ -57,23 +78,52 @@ phases.
 - The load only contains subjects actually offered to the fetched instructors,
   so a course sync is not a complete catalog.
 
-### Curriculum
+### 3.2 Prerequisites and co-requisites
+
+- The local API exposes no prerequisite or co-requisite data in either shape.
+  - `subjectDict` has only `Code`, `Name`, and `Units`.
+  - Normalized rows have only `subjectCode`, `subjectName`, `subjectUnits`,
+    `loadUnits`, `sectionCode`, `classCode`, `classSize`, and
+    `classSchedules`.
+  - Raw rows are 20 positions wide. Positions 3 and 14 are empty in every
+    captured row, and nothing in the captured response identifies them as
+    requisites. They must not be inferred.
+- Therefore:
+  - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
+    remain the source of truth.
+  - SIAS-created courses start with no prerequisites.
+  - A future prospectus import or manual entry can fill them.
+  - Curriculum cannot be dropped until prerequisites have another home.
+
+### 3.3 Curriculum
 
 - No curriculum catalog endpoint exists.
 - `/api/student-curriculum/?student=` is a student record with grades, not a
   prospectus catalog.
 - The 2019/2022/2023 prospectuses show:
-  - same title can have different codes by program
+  - the same title can have different codes by program
     (`CCIT 101` / `CCIS 101` / `CCCS 101`)
   - courses can be re-coded between curriculum versions
     (`IT 224` → `IT 115`, `ITEC 221` → `ITEC 3121`)
   - codes do not reliably encode year level
     (`CCIT 101`, `CCIT 104`, `CCIT 106` span different years)
-- The user accepts multiple course rows for different codes. That is valid if
-  course code is the identity and codes are never reused for different
-  metadata.
+- Course codes are not unique in production. The same code can appear on more
+  than one course row. That is acceptable because `Courses.id` is the identity.
+- SIAS sync must not read or write curriculum. Curriculum stays for
+  prerequisites, placements, and historical syllabus records.
 
-### Database state
+### 3.4 SIAS faculty data
+
+- `/api/faculties/` returns 1,521 rows, of which 100 are `CCS`.
+- Fields: `facultyId`, `facultyCode`, `facultyName`, `departmentCode`,
+  `departmentName`.
+- There is no email, rank, or extension in the SIAS row.
+- Some real faculty rows, including the service account, have an empty
+  `departmentCode`.
+- `User.email` is required and unique, so inserting all 1,521 faculty into
+  `User` would require fake emails. A separate cache table is safer.
+
+### 3.5 Database state
 
 - Worktree DB was cloned for this work:
   - source: `sias_migration_test`
@@ -82,21 +132,18 @@ phases.
 - Worktree `.env` points at the new clone.
 - SIAS calls use the local mock at `http://127.0.0.1:5099`.
 
-## 3. Recommended architecture
+## 4. Recommended architecture
 
-### 3.1 Keep a faculty cache, do not create 1,521 User rows
+### 4.1 `SiasFaculty` cache, not 1,521 `User` rows
 
-The SIAS faculty endpoint has no email. `User.email` is required and unique, so
-upserting all 1,521 faculty into `User` would require placeholder emails and
-would pollute auth, notifications, and role lists.
-
-Use a separate cache table:
+Yes, `SiasFaculty` is a new table. It is a cache of the SIAS faculty list and
+an optional link to an app user. It does not participate in authentication.
 
 ```prisma
 model SiasFaculty {
   id             String   @id @default(cuid())
   siasFacultyId  String   @unique
-  code           String   @unique
+  code           String
   name           String
   departmentCode String?
   departmentName String?
@@ -106,180 +153,223 @@ model SiasFaculty {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  @@index([code])
   @@index([departmentCode])
   @@map("sias_faculty")
 }
 ```
 
 - Add the back-relation on `User`.
-- Keep `User.siasInstructorCode` for compatibility and backfill the link by code.
-- The cache can hold all faculty; the sync loops only CCS plus linked
-  empty-department faculty.
-- The cache supports onboarding later without touching auth users.
-- Future fields (last name, first name, middle name, extension, rank) can be
-  added here or on `User` later.
+- `siasFacultyId` is the upsert key.
+- `code` is indexed but not unique. If SIAS ever has duplicate codes, the sync
+  reports them instead of picking one.
+- Backfill `userId` from `User.siasInstructorCode` where the code matches
+  exactly one faculty row.
+- Keep `User.siasInstructorCode` for compatibility.
+- The cache holds all 1,521 faculty so onboarding can find any of them.
+- The load sync queries only CCS faculty plus empty-department faculty that are
+  already linked to a user.
+- Linking a user later is a separate onboarding step; it does not create auth
+  accounts for everyone.
 
-### 3.2 Course sync with manual override
+### 4.2 Course sync with manual override
 
-Add fields to `Courses`:
+Add only the state needed for override handling. Do not add a unique code
+constraint and do not change existing course fields.
 
 ```prisma
-enum CourseSource {
-  MANUAL
-  SIAS
-}
-
 model Courses {
-  // existing fields...
-  codeKey        String       @unique
-  source         CourseSource @default(MANUAL)
-  manualOverride Boolean      @default(false)
+  // existing fields, including:
+  //   courseCode String
+  //   title      String
+  //   units      Int
+  //   siasCourseCode String?
+  manualOverride Boolean  @default(true)
   siasSyncedAt   DateTime?
 }
 ```
 
-- `codeKey` is the normalized code (`normalizeCode`). The clone has no duplicate
-  code keys; production must be checked before adding the unique index.
-- Migration default: all existing courses become `source = MANUAL` and
-  `manualOverride = true`, protecting curated data.
-- SIAS-created courses: `source = SIAS`, `manualOverride = false`.
-- Manual create/edit: `source = MANUAL`, `manualOverride = true`.
-- Sync behavior:
+- `manualOverride` defaults to `true`, so every existing and every manually
+  created course is protected by default.
+- SIAS-created courses set `manualOverride = false`.
+- A manual edit to any course field (code, title, units, class components)
+  sets `manualOverride = true`.
+- `siasSyncedAt` records the last SIAS write, or `null` for a purely manual
+  course.
+- `siasCourseCode` already exists and is reused as an explicit alias when the
+  SIAS code differs from the app's `courseCode`.
 
-| Existing course | manualOverride | overwriteManualCourses | Action |
+#### Matching an incoming SIAS subject
+
+Normalize the code (uppercase, collapse whitespace) and the title (collapse
+whitespace, compare case-insensitively).
+
+1. If exactly one course has `siasCourseCode` equal to the SIAS code, use it.
+   If more than one does, report `ambiguous` and stop.
+2. Else if exactly one course has `courseCode` equal to the SIAS code, use it.
+3. Else if more than one course has that code, look for exactly one with the
+   same normalized title. Use that one.
+4. Else report `ambiguous` with the candidate course ids. Do not create,
+   update, or merge anything.
+5. Else create a new course.
+
+This handles the production duplicate-code case without a unique constraint.
+
+#### Write rules
+
+| Matched course | `manualOverride` | Run flag `overwriteManualCourses` | Action |
 | --- | --- | --- | --- |
-| missing | — | — | create as SIAS |
-| present | false | false | update title/units if changed |
-| present | true | false | skip, report `skippedManual` |
-| present | true | true | update, keep `manualOverride = true` |
-| present | false | true | update |
+| none | — | — | create as SIAS-managed |
+| yes | false | either | update title/units when changed |
+| yes | true | false | skip and report `skippedManual` |
+| yes | true | true | update title/units, then resume SIAS management |
 
+- "Resume SIAS management" means `manualOverride = false` after a forced
+  overwrite. That matches Google-style sync: an explicit force adopts the
+  remote value and future remote changes apply. If the desired behavior is a
+  one-time repair that keeps manual control, keep `manualOverride = true`
+  instead. This is the only remaining behavioral choice.
+- Never update `courseCode` automatically. A different SIAS code is a different
+  course, even when the title is similar.
 - Never delete a course because it is absent from a load.
-- Report `created`, `updated`, `skippedManual`, `unchanged`.
-- Expose a per-course "Let SIAS update this course" switch that clears
-  `manualOverride`, and a global "Overwrite manual course edits" setting.
+- Report `created`, `updated`, `skippedManual`, `unchanged`, and `ambiguous`.
+- A forced overwrite only touches `title` and `units`. It does not touch
+  prerequisites, placements, class components, syllabi, or curriculum links.
 
-### 3.3 Teaching assignment sync without curriculum
+### 4.3 Teaching assignment sync without curriculum
 
 - Keep `TeachingAssignment` as the term-scoped source of truth.
-- `curriculumId` stays null.
-- Program/year come from the section string (`BSIT 4B`).
+- `curriculumId` stays `null`.
+- Program and year come from the section string (`BSIT 4B`).
 - Instructor mapping order:
-  1. `SiasFaculty.userId`
+  1. `SiasFaculty.userId` for the instructor code
   2. `User.siasInstructorCode`
   3. unique normalized name
   4. report `unmatched`
+- Only instructors with a linked app user can receive a `TeachingAssignment`.
+  Unlinked faculty still contribute courses from their loads and are reported
+  as unmatched. No placeholder users are created.
 - `schedule` can be enriched from the raw row:
   `{ raw, room, component }`; parsing day/start/end is optional.
 - Class size and lecture/lab hours are not stored today; leave them out or add
   columns later.
+- The sync does not write curriculum, prerequisites, or placements.
 
-### 3.4 Sync job and rate limiting
+### 4.4 Sync job and rate limiting
 
 Add a separate config model rather than overloading the Koha `SyncConfig`:
 
 ```prisma
 model SiasSyncConfig {
-  id                    String   @id @default("default")
-  enabled               Boolean  @default(false)
-  cronExpression        String   @default("0 2 * * 0")
-  timezone              String   @default("Asia/Manila")
-  department            String   @default("CCS")
-  level                 String   @default("college")
-  overwriteManualCourses Boolean @default(false)
-  lastRunAt             DateTime?
-  lastStatus            String?
-  lastStats             Json?
-  updatedAt             DateTime @updatedAt
+  id               String   @id @default("default")
+  enabled          Boolean  @default(false)
+  cronExpression   String   @default("0 2 * * 0")
+  timezone         String   @default("Asia/Manila")
+  department       String   @default("CCS")
+  level            String   @default("college")
+  lastRunAt        DateTime?
+  lastStatus       String?
+  lastStats        Json?
+  lastFacultySyncAt DateTime?
+  updatedAt        DateTime @updatedAt
 
   @@map("sias_sync_config")
 }
 ```
 
-- Default: weekly, Sunday 02:00 Asia/Manila, disabled until reviewed.
+- Default: weekly, Sunday 02:00 Asia/Manila.
+- The job stays disabled until the first reviewed run. The schedule editor is
+  deferred.
 - Register with the same scheduler pattern as book sync.
-- Manual "Sync now" is available but not on page load.
+- A manual "Sync now" is available but never runs on page load.
 - Sync flow:
-  1. Refresh faculty cache if empty or older than the chosen TTL.
+  1. Refresh the `SiasFaculty` cache with one `/faculties/` call.
   2. Codes = CCS faculty + linked empty-department faculty.
   3. Fetch loads with concurrency 3 and retries/backoff.
   4. Build the subject catalog from all successful loads.
-  5. Upsert courses with override rules.
-  6. Upsert teaching assignments.
-  7. Store stats and audit entry.
-- If any instructor fetch fails, do not delete stale assignments.
-- No change detection exists in SIAS; scheduled full scans are the only option.
-  The cache avoids repeat `/faculties/` calls, not the per-instructor load calls.
+  5. Upsert courses with the matching and override rules above.
+  6. Upsert teaching assignments for linked instructors.
+  7. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
+- If any instructor fetch fails, do not delete stale assignments. The current
+  apply guard can keep refusing partial snapshots.
+- No change detection exists in SIAS. A scheduled full scan is the only
+  option. The faculty cache avoids repeat `/faculties/` calls, not the
+  100 per-instructor load calls.
 
-### 3.5 Curriculum deprecation
+### 4.5 Curriculum retention
 
-Do not drop curriculum in the first implementation. There are 267 references
-across syllabus, AI, dashboard, repository, notifications, and courses.
+Do not drop curriculum in this work. There are 267 references across syllabus,
+AI, dashboard, repository, notifications, and courses.
 
-Phases:
+- SIAS sync no longer reads or writes curriculum.
+- `curriculumId` stays null on SIAS assignments.
+- Existing curricula, placements, prerequisites, co-requisites, and syllabi
+  remain intact.
+- Course creation and assignment sync work without a curriculum.
+- Deprecation is deferred until prerequisites have another home and all
+  references are audited.
 
-1. **Decouple**: SIAS sync no longer reads or writes curriculum; `curriculumId`
-   stays null; course creation and assignments work without it.
-2. **Stop requiring it**: remove curriculum filters/requirements from Courses
-   and syllabus creation; keep the data and nullable columns.
-3. **Deprecate**: mark tables/columns deprecated; stop all reads/writes.
-4. **Drop**: only after a backup and a full reference audit.
-
-Prerequisites need a home before phase 3. Options:
-- move to `Courses.prerequisites`
-- keep a minimal placement table
-- drop prerequisites
-
-### 3.6 Onboarding and signatories (later)
+### 4.6 Onboarding and signatories (later)
 
 - On first Google signup, normalize the Google name and search `SiasFaculty`.
 - Unique match: show the SIAS name (with middle initial), ask the user to
-  confirm, then link.
+  confirm, then link `SiasFaculty.userId`.
 - Multiple matches: show a picker.
 - No match: manual fallback.
 - Add `User.nameExtension` and `User.facultyRank` later.
 - SIAS does not provide rank or extension; these must be admin-maintained.
+- The faculty cache can hold those fields later without changing auth.
 
-## 4. Frontend changes
+## 5. Frontend changes
 
-- Remove `SiasSyncDialog` and the Courses-page "Sync from SIAS" button.
-- Add one simple admin/settings surface:
-  - enabled switch
-  - schedule
-  - last run / next run / stats
-  - "Sync now"
-  - "Overwrite manual course edits" switch
-  - faculty cache count and last refresh
+- Remove the existing `SiasSyncDialog` and its Courses-page "Sync from SIAS"
+  button.
+- Add one simple card on the existing Courses page. No modal and no preview
+  panel.
+  - last run time and status
+  - summary counts: faculty cached, instructors queried, courses created,
+    assignments synced, unmatched instructors, ambiguous courses
+  - "Sync now" button
+  - "Overwrite manual course edits for this run" checkbox
+  - next scheduled run (read-only for now)
+- The schedule editor is deferred.
 - Course form:
-  - show `Manual` / `SIAS` source
-  - per-course "Let SIAS update this course" switch
-- No modal flow.
+  - show a small `Manual` / `SIAS` badge derived from
+    `manualOverride` and `siasSyncedAt`
+  - no per-course switch in this phase
+- Only an admin should be able to run the all-CCS sync or force overwrites.
+  PCs can see status. This is still an open decision.
 
-## 5. Rollout plan
+## 6. Rollout plan
 
 ### Phase 1 — RPA foundation
 
-1. Add `SiasFaculty`, `SiasSyncConfig`, `Courses.codeKey/source/manualOverride`.
-2. Backfill `codeKey`; set existing courses to manual/override.
-3. Faculty cache sync.
-4. Course upsert with override rules.
-5. Assignment sync without curriculum.
-6. Scheduled job + manual run.
-7. Remove the old dialog; add the settings surface.
-8. Tests against the mock.
+1. Add `SiasFaculty`, `SiasSyncConfig`, and
+   `Courses.manualOverride/siasSyncedAt`.
+2. Backfill `SiasFaculty` from `/faculties/`; link users by
+   `User.siasInstructorCode` where the match is unique.
+3. Mark every existing course as `manualOverride = true`.
+4. Implement course upsert with duplicate-aware matching and per-run override.
+5. Implement assignment sync without curriculum.
+6. Add the scheduled job and a manual run.
+7. Remove the old dialog; add the simple Courses-page card.
+8. Test against the local mock, including duplicate-code and ambiguous-course
+   cases.
 
 ### Phase 2 — Curriculum decoupling
 
 1. Audit all curriculum references.
-2. Remove curriculum filters from Courses.
-3. Make syllabus curriculum optional/ignored.
-4. Stop any curriculum writes.
+2. Remove curriculum filters from Courses and syllabus creation where they are
+   not needed.
+3. Keep curriculum reads for prerequisites, placements, and history.
+4. Stop any SIAS curriculum writes.
 
-### Phase 3 — Curriculum deprecation
+### Phase 3 — Curriculum deprecation (deferred)
 
-1. Backup.
-2. Drop deprecated tables/columns after confirming zero reads.
-3. Keep historical syllabus data intact.
+1. Decide where prerequisites and co-requisites live.
+2. Backup.
+3. Drop deprecated tables/columns only after confirming zero reads.
+4. Keep historical syllabus data intact.
 
 ### Phase 4 — Onboarding/signatories
 
@@ -287,24 +377,32 @@ Prerequisites need a home before phase 3. Options:
 2. Add extension/rank fields.
 3. Use them on signatories.
 
-## 6. Risks
+## 7. Risks
 
 - 100 per-instructor calls per run; slow or partial runs.
 - No change detection; scheduled full scans are required.
-- Faculty list has 723 empty departments; linked empty-department faculty must be
-  included.
-- Course codes can change between curricula; override/reporting is required.
-- Production may have duplicate normalized course codes.
+- The faculty list has many empty departments; linked empty-department faculty
+  must be included in the load loop.
+- Production has duplicate course codes. Ambiguous matches must be reported,
+  never guessed.
+- Course codes can change between curricula; a new code creates a new course
+  by design.
+- Prerequisites and co-requisites are unavailable from SIAS. New SIAS courses
+  start without them.
 - Curriculum has 267 references; dropping it early will break syllabus flows.
 - Faculty cache contains staff names; access control and retention matter.
+- Unlinked faculty cannot receive teaching assignments until onboarding links
+  them. Their courses are still created.
 
-## 7. Open questions
+## 8. Open questions
 
-1. Faculty cache table vs User rows: recommend `SiasFaculty`.
-2. Sync ownership: system/admin job for all CCS, or PC-triggered program scope?
-3. Manual override granularity: per course (recommended) or per field?
-4. Prerequisites: move to `Courses`, keep minimal placements, or drop?
-5. Keep historical curricula/syllabi? Recommend yes.
-6. Default schedule: weekly Sunday 02:00, or another cadence?
-7. Course code uniqueness in production: confirm no reused codes.
-8. Who can trigger "Sync now" and toggle overwrite: admin only, or PC too?
+1. `SiasFaculty` cache: confirm the new cache table is acceptable instead of
+   creating 1,521 `User` rows with placeholder emails. Recommended: cache.
+2. Forced overwrite: after `overwriteManualCourses` runs, should the course
+   resume SIAS management (`manualOverride = false`, recommended), or stay
+   manual (`manualOverride = true`)?
+3. Who may run "Sync now" and toggle overwrite: admin only, or PC too?
+   Recommended: admin only, because the run covers all CCS.
+4. If curriculum is eventually dropped, where should prerequisites and
+   co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
+   table, or a minimal placement table. Not needed for Phase 1.
