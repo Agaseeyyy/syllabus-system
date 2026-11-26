@@ -365,6 +365,25 @@ The RPA curriculum source is SIAS, not the prospectus.
 - Input: one designated `student-curriculum/raw?student=<id>` record per
   program/curriculum. One representative student is enough; do not fetch every
   student.
+- Source student selection:
+  - Do **not** infer the curriculum from the student ID prefix, admission year,
+    or year level. Transferees, shiftees, and delayed records break that.
+  - The PC/admin designates one source student per app `Curriculum`.
+  - Add nullable fields to `Curriculum`:
+    `siasCurriculumName`, `siasSourceStudentId`, `siasLastSyncedAt`,
+    `siasCoverage`.
+  - `siasCurriculumName` is the exact `studentCurriculum` label from SIAS,
+    for example `BSIT 2019 NEW` or `BSIT 2023`.
+  - Before import, validate the record's `studentCurriculum` against
+    `siasCurriculumName`. A mismatch aborts the import and reports the actual
+    label. Never import a student from a different curriculum.
+  - Discovery flow: search by name or student ID, show the
+    `studentCurriculum` label for each candidate, and let the PC/admin pick the
+    matching student. Query only the candidates the user selected; do not scan
+    all students.
+  - If no source student is configured, skip that curriculum and report it.
+- Require the app `Curriculum` record to exist first. Do not auto-create a
+  curriculum from a student record.
 - Parse each `Data[]` row:
   - `SubjCode` → course code
   - `SubjName` → title
@@ -409,6 +428,12 @@ The RPA curriculum source is SIAS, not the prospectus.
   - show a small `Manual` / `SIAS` badge derived from
     `manualOverride` and `siasSyncedAt`
   - no per-course switch in this phase
+- Curriculum page:
+  - add a small "Link SIAS source student" action
+  - look up by student ID or name, show `studentCurriculum`,
+    `studentCourseName`, subject count, and `PreReqs` coverage
+  - confirm only when the label matches the curriculum
+  - no bulk student scan
 - Both Program Chairs and admins see and can use "Sync now" on Courses.
   The normal run is available to both.
 - The "Overwrite manual course edits for this run" checkbox is admin-only by
