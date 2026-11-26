@@ -208,9 +208,19 @@ capture fresh shapes once, temporarily point `SIAS_API_BASE_URL` and the
 
 ### Curriculum data in SIAS
 
-There is no curriculum catalog endpoint. `/api/curriculums/`, `/api/curricula/`,
-`/api/program-curriculum/`, and `/api/courses/` do not return a curriculum;
-`/api/courses/` actually returns the 50 degree programs.
+There is no curriculum catalog endpoint. I checked these against the real API:
+
+```text
+/curriculum/            /curriculums/          /curricula/
+/curriculum-list/       /program-curriculum/   /curriculum-programs/
+/curriculum-courses/    /curriculum-subjects/  /course-curriculum/
+/courses-curriculum/    /academic-curriculum/  /catalog/
+/course-catalog/        /subject-catalog/      /subjects/
+/classes/               /programs/             /curriculum/1/
+```
+
+All return `404`. The Postman collection also has no curriculum catalog call,
+and `/api/courses/` returns the 50 degree programs, not a curriculum.
 
 The only curriculum response is:
 
@@ -218,10 +228,37 @@ The only curriculum response is:
 GET /api/student-curriculum/?student=25102697
 ```
 
-It returns one student's `studentCurriculum` and `curriculumSegments` by year and
-semester, including grades. It is a student record, not a catalog, so the sync
-does not import it automatically. A per-program curriculum import would need a
-chosen representative student and a review step; that is not implemented.
+It returns one student's record:
+
+```json
+{
+  "studentId": "25102697",
+  "studentName": "Paguio, Noel",
+  "studentCurriculum": "MIT 2023",
+  "studentCourseName": "Master In Information Technology",
+  "curriculumSegments": [
+    {
+      "curriculumLevel": "First Year",
+      "curriculumSemester": "First Semester",
+      "curriculumSubjects": [
+        {
+          "subjectCode": "MITC6101",
+          "subjectName": "Advanced Operating System And Networking",
+          "subjectUnits": "3.00",
+          "studentRemark": "Passed",
+          "studentGrades": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+It has no curriculum ID and includes the student's grades. It is a student
+record, not a catalog, so the sync does not import it. A reviewed import from a
+chosen student is possible, but it would treat one student's history as the
+prospectus and needs a manual mapping from `studentCourseName` /
+`studentCurriculum` to an app Program and Curriculum. That is not implemented.
 
 ### Why not the official SIAS PDF?
 
