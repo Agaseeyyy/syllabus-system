@@ -1,0 +1,297 @@
+"use strict";
+
+// Pure planning for the RPA path. Deliberately independent of the legacy
+// planner: no curriculum, placements, requisites, or prospectus data are read
+// anywhere in this module.
+
+const {
+  normalizeCode,
+  nameKey,
+  parseSection,
+  assignmentKey,
+  readLegacySubjects,
+  text,
+} = require("./normalize");
+
+function normalizeTitle(value) {
+  const raw = text(value);
+  return raw ? raw.toLowerCase().replace(/\s+/g, " ").trim() : "";
+}
+
+/**
+ * Duplicate course codes are legal in this database. Match by the explicit
+ * SIAS alias first, then by code, then by code + title when the code repeats.
+ * Never guess between candidates: report them as ambiguous instead.
+ */
+function matchCourse({ code, title }, courses) {
+  const key = normalizeCode(code);
+  if (!key) return { reason: "invalid", candidates: [] };
+
+  const alias = courses.filter((course) => normalizeCode(course.siasCourseCode) === key);
+  if (alias.length === 1) return { course: alias[0], matchedBy: "siasCourseCode" };
+  if (alias.length > 1) {
+    return { reason: "ambiguous", candidates: alias.map((course) => course.id) };
+  }
+
+  const direct = courses.filter((course) => normalizeCode(course.courseCode) === key);
+  if (direct.length === 1) return { course: direct[0], matchedBy: "courseCode" };
+  if (direct.length > 1) {
+    const titleKey = normalizeTitle(title);
+    const titled = titleKey
+      ? direct.filter((course) => normalizeTitle(course.title) === titleKey)
+      : [];
+    if (titled.length === 1) return { course: titled[0], matchedBy: "courseCode+title" };
+    return { reason: "ambiguous", candidates: direct.map((course) => course.id) };
+  }
+
+  return { reason: "not_found", candidates: [] };
+}
+
+/**
+ * SIAS has no /subjects/ endpoint. The raw load's subjectDict plus each row's
+ * units is the only course catalog available; dedupe by normalized code and
+ * keep the largest unit value across lecture/lab components.
+ */
+function buildSubjectCatalog(payloads) {
+  const byCode = new Map();
+  for (const subject of payloads.flatMap((payload) => readLegacySubjects(payload))) {
+    const key = normalizeCode(subject.code);
+    if (!key) continue;
+    const current = byCode.get(key) ?? { code: subject.code, title: subject.title, units: null };
+    if (subject.units != null) {
+      current.units = current.units == null ? subject.units : Math.max(current.units, subject.units);
+    }
+    if (!current.title && subject.title) current.title = subject.title;
+    byCode.set(key, current);
+  }
+  return [...byCode.values()];
+}
+
+/**
+ * Decide which courses this run creates, updates, or leaves alone. Only title
+ * and units are ever written; courseCode, placements, requisites, class
+ * components, and syllabi are untouched.
+ */
+function planCourses({ catalog, courses, overwriteManualCourses = false, syncedAt = new Date() }) {
+  const coursesToCreate = [];
+  const updatesById = new Map();
+  const ambiguousCourses = [];
+  let coursesSkippedManual = 0;
+  let coursesUnchanged = 0;
+
+  for (const subject of catalog) {
+    const match = matchCourse(subject, courses);
+    if (match.reason === "ambiguous") {
+      ambiguousCourses.push({
+        code: subject.code,
+        title: subject.title ?? null,
+        candidates: match.candidates,
+      });
+      continue;
+    }
+    if (match.reason === "not_found" || match.reason === "invalid") {
+      if (match.reason === "invalid") continue;
+      coursesToCreate.push({
+        courseCode: subject.code,
+        title: subject.title || subject.code,
+        units: subject.units ?? 0,
+        siasCourseCode: subject.code,
+        manualOverride: false,
+        siasSyncedAt: syncedAt,
+      });
+      continue;
+    }
+
+    const course = match.course;
+    const title = subject.title || course.title;
+    const units = subject.units ?? course.units;
+    const changed =
+      normalizeTitle(course.title) !== normalizeTitle(title) ||
+      Number(course.units) !== Number(units);
+
+    if (course.manualOverride && !overwriteManualCourses) {
+      coursesSkippedManual += 1;
+      continue;
+    }
+    // A forced overwrite adopts the remote values and resumes SIAS
+    // management, even when title and units happen to be identical.
+    if ((course.manualOverride && overwriteManualCourses) || changed) {
+      updatesById.set(course.id, {
+        id: course.id,
+        title,
+        units: Number(units),
+        manualOverride: false,
+        siasSyncedAt: syncedAt,
+      });
+    } else {
+      coursesUnchanged += 1;
+    }
+  }
+
+  return {
+    coursesToCreate,
+    courseUpdates: [...updatesById.values()],
+    ambiguousCourses,
+    coursesSkippedManual,
+    coursesUnchanged,
+  };
+}
+
+function resolveInstructor(row, { facultyByCode, usersByCode, usersByName, usersById }) {
+  const codeKey = normalizeCode(row.instructorCode);
+  const faculty = facultyByCode.get(codeKey);
+
+  // 1. The cache link is authoritative for a department-missing faculty row
+  //    and for anyone whose app code was not filled in yet.
+  if (faculty?.userId && usersById.has(faculty.userId)) {
+    return { userId: faculty.userId, matchedBy: "siasFaculty.userId" };
+  }
+  // 2. Saved SIAS instructor code, only when exactly one user carries it.
+  const byCode = usersByCode.get(codeKey) ?? [];
+  if (byCode.length === 1) return { userId: byCode[0].id, matchedBy: "siasInstructorCode" };
+  // 3. Unique normalized name. Ambiguous names are reported, never guessed.
+  const nameCandidates = usersByName.get(nameKey(row.instructorName)) ?? [];
+  if (nameCandidates.length === 1) return { userId: nameCandidates[0].id, matchedBy: "name" };
+  return {
+    userId: null,
+    matchedBy: null,
+    candidates: nameCandidates.map((user) => user.id),
+  };
+}
+
+/**
+ * Term assignments from the raw load. Program and year come from the section
+ * string; curriculumId stays null and no placement is consulted.
+ */
+function planAssignments({
+  term,
+  subjectRows,
+  courses,
+  users,
+  faculties,
+  programs,
+  syncedAt = new Date(),
+}) {
+  const facultyByCode = new Map(
+    faculties.map((faculty) => [normalizeCode(faculty.code), faculty]),
+  );
+  const usersById = new Map(users.map((user) => [user.id, user]));
+  const usersByCode = new Map();
+  const usersByName = new Map();
+  for (const user of users) {
+    const key = normalizeCode(user.siasInstructorCode);
+    if (key) {
+      const bucket = usersByCode.get(key) ?? [];
+      bucket.push(user);
+      usersByCode.set(key, bucket);
+    }
+    const name = nameKey(user.name);
+    if (name) {
+      const bucket = usersByName.get(name) ?? [];
+      bucket.push(user);
+      usersByName.set(name, bucket);
+    }
+  }
+  const programById = new Map(programs.map((program) => [program.id.toUpperCase(), program]));
+
+  const assignments = new Map();
+  const unmatchedInstructors = new Map();
+  const unmatchedSubjects = new Map();
+  let unrecognizedRows = 0;
+  let duplicateRows = 0;
+
+  for (const rawRow of subjectRows) {
+    // The legacy row reader names this field `instructor`; accept both shapes
+    // so the RPA path can reuse the raw load without a second parser.
+    const row = { ...rawRow, instructorCode: rawRow.instructorCode ?? rawRow.instructor };
+    if (!row.subject) {
+      unrecognizedRows += 1;
+      continue;
+    }
+
+    const instructor = resolveInstructor(row, {
+      facultyByCode,
+      usersByCode,
+      usersByName,
+      usersById,
+    });
+    if (!instructor.userId) {
+      const key = normalizeCode(row.instructorCode) || nameKey(row.instructorName) || "unknown";
+      unmatchedInstructors.set(key, {
+        code: row.instructorCode ?? null,
+        name: row.instructorName ?? facultyByCode.get(normalizeCode(row.instructorCode))?.name ?? null,
+        reason: instructor.candidates?.length > 1 ? "ambiguous_name" : "not_linked",
+      });
+      continue;
+    }
+
+    const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
+    if (!match.course) {
+      const key = normalizeCode(row.subject);
+      unmatchedSubjects.set(key, {
+        code: row.subject,
+        section: row.section ?? null,
+        reason: match.reason,
+      });
+      continue;
+    }
+
+    const section = parseSection(row.section);
+    const program = section.programCode ? programById.get(section.programCode) ?? null : null;
+    const sectionKey = normalizeCode(row.classCode || row.section) || "default";
+    const key = assignmentKey({
+      courseId: match.course.id,
+      instructorId: instructor.userId,
+      term,
+      sectionKey,
+    });
+    const schedule = {
+      raw: row.schedule ?? null,
+      room: row.room ?? null,
+      component: row.component ?? null,
+    };
+    const existing = assignments.get(key);
+    if (existing) {
+      duplicateRows += 1;
+      existing.schedule = Array.isArray(existing.schedule)
+        ? [...existing.schedule, schedule]
+        : [existing.schedule, schedule];
+      continue;
+    }
+
+    assignments.set(key, {
+      courseId: match.course.id,
+      instructorId: instructor.userId,
+      curriculumId: null,
+      programId: program?.id ?? null,
+      yearLevel: section.yearLevel ?? null,
+      academicYear: term.academicYear,
+      semester: term.semester,
+      periodCode: term.periodCode,
+      source: "SIAS",
+      section: row.section ?? null,
+      classCode: row.classCode ?? null,
+      sectionKey,
+      schedule,
+      syncedAt,
+      matchedBy: { instructor: instructor.matchedBy, course: match.matchedBy },
+    });
+  }
+
+  return {
+    assignments: [...assignments.values()],
+    unmatchedInstructors: [...unmatchedInstructors.values()],
+    unmatchedSubjects: [...unmatchedSubjects.values()],
+    unrecognizedRows,
+    duplicateRows,
+  };
+}
+
+module.exports = {
+  normalizeTitle,
+  matchCourse,
+  buildSubjectCatalog,
+  planCourses,
+  resolveInstructor,
+  planAssignments,
+};

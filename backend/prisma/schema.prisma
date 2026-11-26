@@ -88,6 +88,9 @@ model User {
   // SIAS faculty code (for example "AZZLER"). Nullable because most accounts
   // never teach in SIAS, unique so a term load cannot name two people.
   siasInstructorCode          String?                   @unique
+  // Optional link to the cached SIAS faculty row. The cache also holds faculty
+  // who have no app account, so this is not an authentication relation.
+  siasFaculty                 SiasFaculty?
   curriculumCourseAssignments CurriculumCourse[]        @relation("CurriculumCourseInstructors")
   teachingAssignments         TeachingAssignment[]
   createdSyllabi              Syllabus[]                @relation("SyllabusCreator")
@@ -144,6 +147,45 @@ model SyncConfig {
   @@map("sync_config")
 }
 
+// Cache of the SIAS faculty roster. It is not a replacement for User: most
+// rows have no app account. userId is only set when exactly one faculty row
+// matches one User.siasInstructorCode.
+model SiasFaculty {
+  id             String   @id @default(cuid())
+  siasFacultyId  String   @unique
+  code           String
+  name           String
+  departmentCode String?
+  departmentName String?
+  lastSyncedAt   DateTime
+  userId         String?  @unique
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([code])
+  @@index([departmentCode])
+  @@map("sias_faculty")
+}
+
+// Separate from the Koha SyncConfig: the SIAS job is weekly, may run all CCS
+// programs, and is disabled until a reviewed first run.
+model SiasSyncConfig {
+  id                String   @id @default("default")
+  enabled           Boolean  @default(false)
+  cronExpression    String   @default("0 2 * * 0")
+  timezone          String   @default("Asia/Manila")
+  department        String   @default("CCS")
+  level             String   @default("college")
+  lastRunAt         DateTime?
+  lastStatus        String?
+  lastStats         Json?
+  lastFacultySyncAt DateTime?
+  updatedAt         DateTime @updatedAt
+
+  @@map("sias_sync_config")
+}
+
 // Models
 model Program {
   id        String       @id
@@ -182,6 +224,10 @@ model Courses {
   units      Int
   // Optional SIAS subject code when it differs from courseCode.
   siasCourseCode String?
+  // SIAS owns the course unless a person edited it manually. Manual create/edit
+  // sets manualOverride = true; a forced overwrite clears it again.
+  manualOverride Boolean @default(false)
+  siasSyncedAt   DateTime?
 
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]

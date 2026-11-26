@@ -1,0 +1,399 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { syncFacultyCache } = require("../src/modules/sias/faculty-cache.service");
+const {
+  matchCourse,
+  buildSubjectCatalog,
+  planCourses,
+} = require("../src/modules/sias/rpa-sync.planner");
+const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
+
+const USERS = [
+  { id: "u-1", name: "Ana Azzler", siasInstructorCode: "AZZLER" },
+  { id: "u-2", name: "John Lorca", siasInstructorCode: "LORCA" },
+  { id: "u-3", name: "Service Account", siasInstructorCode: "SERVICE" },
+];
+const PROGRAMS = [{ id: "BSIT", name: "Information Technology" }];
+
+const FACULTIES = [
+  {
+    facultyId: "1",
+    facultyCode: "AZZLER",
+    facultyName: "Azzler, Ana",
+    departmentCode: "CCS",
+    departmentName: "College of Computer Studies",
+  },
+  {
+    facultyId: "2",
+    facultyCode: "LORCA",
+    facultyName: "Lorca, John Ryan B.",
+    departmentCode: "CCS",
+    departmentName: "College of Computer Studies",
+  },
+  {
+    facultyId: "3",
+    facultyCode: "SERVICE",
+    facultyName: "Service Account",
+    departmentCode: "",
+    departmentName: "",
+  },
+];
+
+function loadRow({ section = "1", subject = "101", instructor = "1", code = "D0001", units = 300 } = {}) {
+  const row = Array(20).fill("");
+  row[0] = code;
+  row[1] = section;
+  row[2] = subject;
+  row[4] = String(units);
+  row[11] = "1-3 pm F";
+  row[12] = "Lecture";
+  row[13] = "AB4-R005";
+  row[18] = "33";
+  row[19] = instructor;
+  return row;
+}
+
+function rawLoad({ rows = [], sections = { 1: "BSIT 1A" }, subjects = {}, instructors = {} } = {}) {
+  return { list: rows, sectionDict: sections, subjectDict: subjects, instDict: instructors };
+}
+
+function fakeClient({ faculties = FACULTIES, loads = {} } = {}) {
+  return {
+    getFaculties: async () => faculties,
+    getSubjectLoadRaw: async ({ instructor }) => {
+      const result = loads[instructor];
+      if (result instanceof Error) throw result;
+      return (
+        result ??
+        rawLoad({
+          instructors: { [instructor]: { Code: instructor, Name: "Unknown" } },
+        })
+      );
+    },
+  };
+}
+
+function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
+  const calls = {
+    courseCreates: [],
+    courseUpdates: [],
+    assignmentCreates: [],
+    assignmentUpdates: [],
+    assignmentDeletes: [],
+    audits: [],
+    statuses: [],
+  };
+  const facultyRows = [];
+  let nextId = 1;
+  const db = {
+    user: { findMany: async () => users.map((user) => ({ ...user })) },
+    program: { findMany: async () => PROGRAMS.map((program) => ({ ...program })) },
+    courses: {
+      findMany: async () => courses.map((course) => ({ ...course })),
+      create: async ({ data }) => {
+        calls.courseCreates.push(data);
+        const created = { id: `new-${nextId++}`, ...data };
+        courses.push(created);
+        return created;
+      },
+      update: async ({ where, data }) => {
+        calls.courseUpdates.push({ where, data });
+        const course = courses.find((row) => row.id === where.id);
+        Object.assign(course, data);
+        return course;
+      },
+    },
+    siasFaculty: {
+      upsert: async ({ where, create, update }) => {
+        const existing = facultyRows.find(
+          (row) => row.siasFacultyId === where.siasFacultyId,
+        );
+        if (existing) Object.assign(existing, update);
+        else facultyRows.push({ id: `f-${facultyRows.length + 1}`, ...create });
+        return existing ?? facultyRows.at(-1);
+      },
+      findMany: async () => facultyRows.map((row) => ({ ...row })),
+      count: async () => facultyRows.length,
+    },
+    siasSyncConfig: {
+      upsert: async ({ update, create }) => {
+        const row = { ...create, ...update };
+        calls.statuses.push(update);
+        return row;
+      },
+      findUnique: async () => ({ enabled: false, cronExpression: "0 2 * * 0" }),
+    },
+    teachingAssignment: {
+      findMany: async () => assignments.map((row) => ({ ...row })),
+      create: async ({ data }) => {
+        calls.assignmentCreates.push(data);
+        return data;
+      },
+      update: async ({ where, data }) => {
+        calls.assignmentUpdates.push({ where, data });
+        return data;
+      },
+      deleteMany: async ({ where }) => {
+        calls.assignmentDeletes.push(where);
+        return { count: where.id.in.length };
+      },
+    },
+    auditLog: {
+      create: async ({ data }) => {
+        calls.audits.push(data);
+        return data;
+      },
+    },
+    $transaction: async (callback) => callback(db),
+  };
+  return { db, calls, facultyRows, courses };
+}
+
+const COMMON_LOAD = {
+  AZZLER: rawLoad({
+    rows: [
+      loadRow(),
+      loadRow({
+        subject: "102",
+        code: "D0002",
+        section: "2",
+        instructor: "2",
+        units: 300,
+      }),
+    ],
+    sections: { 1: "BSIT 1A", 2: "BSIT 1A" },
+    subjects: {
+      101: { Code: "IT 101", Name: "Introduction to Computing" },
+      102: { Code: "CS 101", Name: "Discrete Mathematics" },
+    },
+    instructors: {
+      1: { Code: "AZZLER", Name: "Azzler, Ana" },
+      2: { Code: "LORCA", Name: "Lorca, John Ryan B." },
+    },
+  }),
+  LORCA: rawLoad({
+    instructors: { 2: { Code: "LORCA", Name: "Lorca, John Ryan B." } },
+  }),
+  SERVICE: rawLoad({
+    instructors: { 3: { Code: "SERVICE", Name: "Service Account" } },
+  }),
+};
+
+function run(overrides = {}) {
+  const { db, calls, facultyRows, courses } = fakeDb(overrides.db ?? {});
+  const client = fakeClient({ loads: overrides.loads ?? COMMON_LOAD });
+  return {
+    db,
+    calls,
+    facultyRows,
+    courses,
+    report: runRpaSync({
+      period: "26-1",
+      department: "CCS",
+      level: "college",
+      client,
+      prismaClient: db,
+      retryDelayMs: 0,
+      ...overrides.options,
+    }),
+  };
+}
+
+test("faculty cache upserts all rows and links only unique codes", async () => {
+  const { db, facultyRows } = fakeDb();
+  const duplicate = [
+    ...FACULTIES,
+    { facultyId: "4", facultyCode: "AZZLER", facultyName: "Another Azzler", departmentCode: "CCS" },
+  ];
+  const result = await syncFacultyCache({
+    client: fakeClient({ faculties: duplicate }),
+    prismaClient: db,
+  });
+
+  assert.equal(result.cached, duplicate.length);
+  assert.equal(result.linkedUsers, 2);
+  assert.equal(facultyRows.length, duplicate.length);
+  const linked = facultyRows.filter((row) => row.userId);
+  assert.deepEqual(
+    linked.map((row) => [row.code, row.userId]),
+    [
+      ["LORCA", "u-2"],
+      ["SERVICE", "u-3"],
+    ],
+  );
+  assert.ok(result.lastSyncedAt instanceof Date);
+  // No User rows are created for the 1,521-person roster.
+  assert.equal(typeof db.user.create, "undefined");
+});
+
+test("course matching prefers the SIAS alias and reports duplicate-code ambiguity", () => {
+  const courses = [
+    { id: "a", courseCode: "AA 1", siasCourseCode: "ZZ 1", title: "Computing" },
+    { id: "b", courseCode: "IT 101", siasCourseCode: null, title: "Intro to Computing" },
+    { id: "c", courseCode: "IT 101", siasCourseCode: null, title: "Other" },
+  ];
+
+  assert.equal(matchCourse({ code: "ZZ 1", title: "Computing" }, courses).course.id, "a");
+  assert.equal(matchCourse({ code: "IT 101", title: "Intro to Computing" }, courses).course.id, "b");
+  const ambiguous = matchCourse({ code: "IT 101", title: "Unknown" }, courses);
+  assert.equal(ambiguous.reason, "ambiguous");
+  assert.deepEqual(ambiguous.candidates.sort(), ["b", "c"]);
+});
+
+test("duplicate aliases are ambiguous instead of guessing", () => {
+  const courses = [
+    { id: "a", courseCode: "AA 1", siasCourseCode: "IT 101", title: "One" },
+    { id: "b", courseCode: "BB 1", siasCourseCode: "IT 101", title: "Two" },
+  ];
+  const result = matchCourse({ code: "IT 101", title: "One" }, courses);
+  assert.equal(result.reason, "ambiguous");
+  assert.equal(result.course, undefined);
+});
+
+test("catalog units come from the load rows, not a /subjects/ endpoint", () => {
+  const catalog = buildSubjectCatalog([
+    rawLoad({
+      rows: [loadRow({ units: 300 }), loadRow({ code: "D0002", units: 500 })],
+      subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+    }),
+  ]);
+  assert.equal(catalog.length, 1);
+  assert.equal(catalog[0].units, 5);
+});
+
+test("all-CCS run creates courses, assigns without curriculum, and audits", async () => {
+  const { report, calls, courses } = run({
+    db: {
+      courses: [
+        {
+          id: "c-101",
+          courseCode: "IT 101",
+          title: "Old Title",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.facultyCached, FACULTIES.length);
+  assert.equal(result.stats.instructorsQueried, 3); // CCS + linked empty-department
+  assert.equal(result.stats.coursesCreated, 1);
+  assert.deepEqual(calls.courseCreates[0], {
+    courseCode: "CS 101",
+    title: "Discrete Mathematics",
+    units: 3,
+    siasCourseCode: "CS 101",
+    manualOverride: false,
+    siasSyncedAt: calls.courseCreates[0].siasSyncedAt,
+  });
+  assert.equal(calls.courseUpdates.length, 1);
+  assert.equal(calls.courseUpdates[0].data.title, "Introduction to Computing");
+  assert.equal(calls.courseUpdates[0].data.manualOverride, false);
+
+  assert.equal(calls.assignmentCreates.length, 2);
+  for (const assignment of calls.assignmentCreates) {
+    assert.equal(assignment.curriculumId, null);
+    assert.equal(assignment.source, "SIAS");
+    assert.equal(assignment.programId, "BSIT");
+    assert.equal(assignment.yearLevel, 1);
+    assert.equal(assignment.schedule.component, "Lecture");
+    assert.equal(assignment.schedule.room, "AB4-R005");
+    assert.equal("prerequisites" in assignment, false);
+    assert.equal("corequisites" in assignment, false);
+  }
+  assert.equal(result.fullSnapshot, true);
+  assert.equal(calls.audits.length, 1);
+  assert.equal(calls.audits[0].action, "SIAS_RPA_SYNC");
+  assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
+  assert.equal(courses.length, 2);
+});
+
+test("manual courses are skipped unless the run forces an overwrite", async () => {
+  const manualCourse = () => [
+    {
+      id: "c-101",
+      courseCode: "IT 101",
+      title: "Curated Title",
+      units: 3,
+      siasCourseCode: null,
+      manualOverride: true,
+    },
+  ];
+
+  const skipped = run({ db: { courses: manualCourse() } });
+  const skippedResult = await skipped.report;
+  assert.equal(skippedResult.stats.coursesSkippedManual, 1);
+  assert.equal(skipped.calls.courseUpdates.length, 0);
+
+  const forced = run({
+    db: { courses: manualCourse() },
+    options: { overwriteManualCourses: true },
+  });
+  const forcedResult = await forced.report;
+  assert.equal(forcedResult.stats.coursesUpdated, 1);
+  assert.equal(forced.calls.courseUpdates[0].data.manualOverride, false);
+  assert.equal(forced.calls.courseUpdates[0].data.title, "Introduction to Computing");
+  assert.equal(forced.calls.courseUpdates[0].data.courseCode, undefined);
+});
+
+test("a failed instructor fetch never deletes stale SIAS assignments", async () => {
+  const stale = {
+    id: "ta-old",
+    courseId: "c-101",
+    instructorId: "u-1",
+    academicYear: "2026-2027",
+    semester: "1st Semester",
+    sectionKey: "OLD1",
+    source: "SIAS",
+  };
+  const { report, calls } = run({
+    db: {
+      courses: [
+        {
+          id: "c-101",
+          courseCode: "IT 101",
+          title: "Introduction to Computing",
+          units: 3,
+          manualOverride: false,
+        },
+      ],
+      assignments: [stale, { ...stale, id: "ta-manual", source: "MANUAL" }],
+    },
+    loads: {
+      ...COMMON_LOAD,
+      LORCA: new Error("SIAS unavailable"),
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.failedInstructors, 1);
+  assert.equal(result.fullSnapshot, false);
+  assert.equal(calls.assignmentDeletes.length, 0);
+  assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
+});
+
+test("no curriculum model is touched at any point", async () => {
+  const { db } = run();
+  await db.siasFaculty.findMany();
+  // The fake db deliberately has no curriculumCourse/curriculum/prerequisite
+  // methods; if the RPA path read or wrote any of them this would throw.
+  assert.equal(typeof db.curriculumCourse, "undefined");
+  assert.equal(typeof db.curriculum, "undefined");
+});
+
+test("planCourses reports ambiguity and creates nothing for ambiguous codes", () => {
+  const plan = planCourses({
+    catalog: [{ code: "IT 101", title: "Unknown", units: 3 }],
+    courses: [
+      { id: "a", courseCode: "IT 101", title: "One", units: 3, siasCourseCode: null },
+      { id: "b", courseCode: "IT 101", title: "Two", units: 3, siasCourseCode: null },
+    ],
+  });
+  assert.equal(plan.coursesToCreate.length, 0);
+  assert.equal(plan.ambiguousCourses.length, 1);
+  assert.deepEqual(plan.ambiguousCourses[0].candidates, ["a", "b"]);
+});

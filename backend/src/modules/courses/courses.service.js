@@ -470,6 +470,9 @@ async function createCourse(payload, actor) {
       courseCode: trimmedCode,
       title: trimmedTitle,
       units: Number(units),
+      // Manual CRUD is the fallback/backfill path. It takes ownership from SIAS
+      // until a forced sync clears this flag again.
+      manualOverride: true,
       ...(Array.isArray(classes) && classes.length > 0
         ? {
             classes: {
@@ -676,6 +679,9 @@ async function updateCourse({ courseId, data, actor }) {
       updatedPayload[key] = key === "units" ? Number(data[key]) : data[key];
     }
   }
+  // Any save through the manual form is an explicit edit, even when only the
+  // placement or class components changed.
+  updatedPayload.manualOverride = true;
 
   if (Array.isArray(classes)) {
     if (classes.length === 0) {

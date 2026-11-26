@@ -16,6 +16,7 @@ const { API_PREFIX } = require("./src/shared/constants/routes");
 require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync");
 const { startNotificationOutboxJob } = require("./src/modules/notifications");
+const { startRpaSyncJob } = require("./src/modules/sias");
 
 const app = express();
 
@@ -87,5 +88,6 @@ app.use(errorHandler);
 // Register background jobs once at startup
 startBookSyncJob();
 startNotificationOutboxJob();
+startRpaSyncJob();
 
 module.exports = app;
