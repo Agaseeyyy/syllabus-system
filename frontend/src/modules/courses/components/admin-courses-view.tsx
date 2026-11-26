@@ -7,7 +7,6 @@ import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable, type CourseSortField } from "@/modules/courses/components/course-table";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
-import { SiasSyncDialog } from "@/modules/courses/components/sias-sync-dialog";
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import type {
   AdminCourse,
@@ -208,8 +207,6 @@ export function AdminCoursesView({
             viewMode={viewMode}
             onViewModeChange={setViewMode}
           />
-
-          {role === ROLES.PC ? <SiasSyncDialog /> : null}
 
           {canEdit ? (
             <Button

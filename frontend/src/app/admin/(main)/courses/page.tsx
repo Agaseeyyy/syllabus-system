@@ -19,6 +19,7 @@ export default function AdminCoursesRoute({
       searchParams={searchParams}
       basePath="/admin/courses"
       canManageCourses
+      showRpaSync
     />
   );
 }

@@ -19,6 +19,7 @@ export default function ProgramChairCoursesPage({
       searchParams={searchParams}
       basePath="/program-chair/courses"
       canManageCourses
+      showRpaSync
     />
   );
 }
