@@ -170,8 +170,9 @@ model SiasFaculty {
   then by unique normalized name. Nothing is linked or stored.
 - Keep `User.siasInstructorCode` as the saved SIAS code on an account.
 - The cache holds all 1,521 faculty so onboarding can find any of them.
-- The load sync queries CCS faculty plus empty-department faculty whose code is
-  saved on an account. This is a run-time code lookup, not a stored link.
+- The load sync queries CCS faculty plus empty-department faculty that a
+  signed-in user matches by saved code or by unique normalized name. This is a
+  run-time lookup, not a stored link.
 - No onboarding step writes into the cache, and no auth accounts are created
   for the roster.
 
@@ -306,8 +307,9 @@ model SiasSyncConfig {
 - A manual "Sync now" is available but never runs on page load.
 - Sync flow:
   1. Refresh the `SiasFaculty` cache with one `/faculties/` call.
-  2. Codes = CCS faculty + empty-department faculty whose code is saved on a
-     `User` (`siasInstructorCode`); this is a run-time lookup, not a link.
+  2. Codes = CCS faculty + empty-department faculty matched to a signed-in user
+     by saved `siasInstructorCode` or unique normalized name; this is a
+     run-time lookup, not a link.
   3. Fetch loads with concurrency 3 and retries/backoff.
   4. Build the subject catalog from all successful loads.
   5. Upsert courses with the matching and override rules above.
