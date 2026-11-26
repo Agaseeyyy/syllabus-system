@@ -367,6 +367,8 @@ Do not build a student-curriculum snapshot import in this phase.
   - show a small `Manual` / `SIAS` badge derived from
     `manualOverride` and `siasSyncedAt`
   - no per-course switch in this phase
+  - notice: "Prerequisites and co-requisites are managed in Curriculum.
+    SIAS sync does not fill them."
 - Curriculum page:
   - no source-student lookup
   - show a small notice: "Prerequisites and co-requisites are not synced.
