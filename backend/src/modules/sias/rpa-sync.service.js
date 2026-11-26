@@ -8,6 +8,7 @@ const {
   assignmentKey,
   normalizeCode,
   nameKey,
+  firstLastKey,
   text,
 } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
@@ -159,12 +160,20 @@ async function runRpaSync({
       users.map((user) => normalizeCode(user.siasInstructorCode)).filter(Boolean),
     );
     const usersByName = new Map();
+    const usersByFirstLast = new Map();
     for (const user of users) {
       const key = nameKey(user.name);
-      if (!key) continue;
-      const bucket = usersByName.get(key) ?? [];
-      bucket.push(user);
-      usersByName.set(key, bucket);
+      if (key) {
+        const bucket = usersByName.get(key) ?? [];
+        bucket.push(user);
+        usersByName.set(key, bucket);
+      }
+      const loose = firstLastKey(user.name);
+      if (loose) {
+        const bucket = usersByFirstLast.get(loose) ?? [];
+        bucket.push(user);
+        usersByFirstLast.set(loose, bucket);
+      }
     }
     const codes = [
       ...new Set(
@@ -177,7 +186,8 @@ async function runRpaSync({
               (faculty) =>
                 !faculty.departmentCode &&
                 (userCodes.has(normalizeCode(faculty.code)) ||
-                  usersByName.get(nameKey(faculty.name))?.length === 1),
+                  usersByName.get(nameKey(faculty.name))?.length === 1 ||
+                  usersByFirstLast.get(firstLastKey(faculty.name))?.length === 1),
             )
             .map((faculty) => faculty.code),
         ]

@@ -10,6 +10,7 @@ const {
   normalizeCode,
   normalizeName,
   nameKey,
+  firstLastKey,
 } = require("../src/modules/sias/normalize");
 
 test("periods map to the app's academic year and semester", () => {
@@ -127,6 +128,15 @@ test("name keys ignore order, middle initials, and suffixes", () => {
   assert.equal(nameKey("Noel Paguio"), "noel paguio");
   assert.equal(nameKey("Benitez, Ian M. Jr."), "benitez ian");
   assert.notEqual(nameKey("Maria Cruz Santos"), nameKey("Maria Santos"));
+});
+
+test("first+last keys ignore middle names for Google accounts", () => {
+  assert.equal(firstLastKey("Noel Victor Paguio"), "noel paguio");
+  assert.equal(firstLastKey("Paguio, Noel V."), "noel paguio");
+  assert.equal(firstLastKey("Juan Dela Cruz"), "juan cruz");
+  assert.equal(firstLastKey("Dela Cruz, Juan P."), "juan cruz");
+  assert.equal(firstLastKey("Benitez, Ian M. Jr."), "ian benitez");
+  assert.equal(firstLastKey("Maria Cruz Santos"), "maria santos");
 });
 
 test("a subject-load row can carry an instructor name without a code", () => {

@@ -351,6 +351,46 @@ test("assignments match by unique normalized name when no SIAS code is saved", (
   assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
 });
 
+test("assignments fall back to first+last when Google has a full middle name", () => {
+  const payload = rawLoad({
+    rows: [loadRow({ code: "D0003" })],
+    sections: { 1: "BSIT 2A" },
+    subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+    instructors: { 1: { Code: "", Name: "Paguio, Noel V." } },
+  });
+  const input = {
+    term: parsePeriod("26-1"),
+    subjectRows: readLegacySubjectLoad(payload),
+    courses: [
+      {
+        id: "c-101",
+        courseCode: "IT 101",
+        title: "Introduction to Computing",
+        units: 3,
+        siasCourseCode: null,
+      },
+    ],
+    programs: PROGRAMS,
+  };
+  const noel = {
+    id: "u-noel",
+    name: "Noel Victor Paguio",
+    siasInstructorCode: null,
+  };
+
+  const plan = planAssignments({ ...input, users: [noel] });
+  assert.equal(plan.assignments.length, 1);
+  assert.equal(plan.assignments[0].instructorId, "u-noel");
+  assert.equal(plan.assignments[0].matchedBy.instructor, "firstNameLastName");
+
+  const ambiguous = planAssignments({
+    ...input,
+    users: [noel, { id: "u-noel-2", name: "Noel Vincent Paguio", siasInstructorCode: null }],
+  });
+  assert.equal(ambiguous.assignments.length, 0);
+  assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
+});
+
 test("empty-department faculty is queried when a signed-in user's name matches uniquely", async () => {
   const prianes = {
     facultyId: "4",

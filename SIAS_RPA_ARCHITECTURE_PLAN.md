@@ -167,12 +167,13 @@ model SiasFaculty {
   reports them instead of picking one.
 - There is no `userId`, no relation, and no back-relation on `User`. A signed-in
   user is matched to an instructor at sync time by `User.siasInstructorCode`,
-  then by unique normalized name. Nothing is linked or stored.
+  then by unique normalized full name, then by unique first+last name for
+  Google accounts without a middle name. Nothing is linked or stored.
 - Keep `User.siasInstructorCode` as the saved SIAS code on an account.
 - The cache holds all 1,521 faculty so onboarding can find any of them.
 - The load sync queries CCS faculty plus empty-department faculty that a
-  signed-in user matches by saved code or by unique normalized name. This is a
-  run-time lookup, not a stored link.
+  signed-in user matches by saved code, unique full name, or unique first+last
+  name. This is a run-time lookup, not a stored link.
 - No onboarding step writes into the cache, and no auth accounts are created
   for the roster.
 
@@ -264,8 +265,9 @@ This handles the production duplicate-code case without a unique constraint.
 - Program and year come from the section string (`BSIT 4B`).
 - Instructor mapping order (at run time, nothing stored):
   1. exactly one `User.siasInstructorCode` match
-  2. exactly one normalized `User.name` match
-  3. otherwise report `unmatched` (`ambiguous_name` for duplicate names)
+  2. exactly one normalized full `User.name` match
+  3. exactly one first+last match, for Google accounts without a middle name
+  4. otherwise report `unmatched` (`ambiguous_name` for duplicate names)
 - Only instructors matching a signed-in app user can receive a
   `TeachingAssignment`. Faculty without a matching account still contribute
   courses from their loads and are reported as unmatched. No placeholder users
@@ -308,8 +310,8 @@ model SiasSyncConfig {
 - Sync flow:
   1. Refresh the `SiasFaculty` cache with one `/faculties/` call.
   2. Codes = CCS faculty + empty-department faculty matched to a signed-in user
-     by saved `siasInstructorCode` or unique normalized name; this is a
-     run-time lookup, not a link.
+     by saved `siasInstructorCode`, unique full name, or unique first+last
+     name; this is a run-time lookup, not a link.
   3. Fetch loads with concurrency 3 and retries/backoff.
   4. Build the subject catalog from all successful loads.
   5. Upsert courses with the matching and override rules above.
@@ -343,7 +345,8 @@ AI, dashboard, repository, notifications, and courses.
 - On first Google signup, normalize the Google name and search `SiasFaculty`.
 - Unique match: show the SIAS name (with middle initial) and ask the user to
   confirm an extension/rank. No row is linked: the RPA sync already matches the
-  signed-in account by saved SIAS code, then unique normalized name.
+  signed-in account by saved SIAS code, unique full name, or unique first+last
+  name.
 - Multiple matches: show a picker; the account's name or code still decides
   assignment matching at run time.
 - No match: manual fallback.
@@ -428,7 +431,8 @@ the fallback; do not build new manual bulk/import UI.
 1. Add `SiasFaculty`, `SiasSyncConfig`, and
    `Courses.manualOverride/siasSyncedAt`.
 2. Backfill `SiasFaculty` from `/faculties/` as a pure roster. Match signed-in
-   users by `User.siasInstructorCode`, then unique normalized name, at run time.
+   users by `User.siasInstructorCode`, unique full name, then unique first+last
+   name, at run time.
 3. Set every existing course to `manualOverride = false` (managed) on the
    clone DB. Manual create/edit sets `manualOverride = true`.
 4. Implement course upsert with duplicate-aware matching and per-run override.

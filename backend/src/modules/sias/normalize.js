@@ -60,13 +60,43 @@ function normalizeName(value) {
  * tokens and drop middle initials and suffixes so both forms meet. Keep
  * multi-letter middle names: "Maria Cruz Santos" must not match "Maria Santos".
  */
+const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
+
 function nameKey(value) {
-  const suffixes = new Set(["jr", "sr", "ii", "iii", "iv"]);
   return normalizeName(value)
     .split(" ")
-    .filter((token) => token.length > 1 && !suffixes.has(token))
+    .filter((token) => token.length > 1 && !NAME_SUFFIXES.has(token))
     .sort()
     .join(" ");
+}
+
+/**
+ * Loose first+last key for Google accounts, which often omit the middle name
+ * or middle initial that SIAS stores. Handles both "First Middle Last" and
+ * the SIAS "Last, First Middle" form. Only use this after nameKey misses.
+ */
+function firstLastKey(value) {
+  const raw = text(value);
+  if (!raw) return "";
+
+  if (raw.includes(",")) {
+    const [lastPart, firstPart] = raw.split(",", 2);
+    const lastTokens = normalizeName(lastPart)
+      .split(" ")
+      .filter((token) => token && !NAME_SUFFIXES.has(token));
+    const firstTokens = normalizeName(firstPart)
+      .split(" ")
+      .filter((token) => token && !NAME_SUFFIXES.has(token));
+    const first = firstTokens[0];
+    const last = lastTokens[lastTokens.length - 1];
+    return first && last ? `${first} ${last}` : "";
+  }
+
+  const tokens = normalizeName(raw)
+    .split(" ")
+    .filter((token) => token && !NAME_SUFFIXES.has(token));
+  if (tokens.length < 2) return "";
+  return `${tokens[0]} ${tokens[tokens.length - 1]}`;
 }
 
 /**
@@ -353,6 +383,7 @@ module.exports = {
   normalizeCode,
   normalizeName,
   nameKey,
+  firstLastKey,
   text,
   assignmentKey,
 };

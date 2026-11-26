@@ -7,6 +7,7 @@
 const {
   normalizeCode,
   nameKey,
+  firstLastKey,
   parseSection,
   assignmentKey,
   readLegacySubjects,
@@ -137,17 +138,30 @@ function planCourses({ catalog, courses, overwriteManualCourses = false, syncedA
   };
 }
 
-function resolveInstructor(row, { usersByCode, usersByName }) {
+function resolveInstructor(row, { usersByCode, usersByName, usersByFirstLast }) {
   // 1. Saved SIAS instructor code, only when exactly one user carries it.
   const byCode = usersByCode.get(normalizeCode(row.instructorCode)) ?? [];
   if (byCode.length === 1) return { userId: byCode[0].id, matchedBy: "siasInstructorCode" };
-  // 2. Unique normalized name. Ambiguous names are reported, never guessed.
+  // 2. Unique normalized full name. Ambiguous names are reported, never guessed.
   const nameCandidates = usersByName.get(nameKey(row.instructorName)) ?? [];
   if (nameCandidates.length === 1) return { userId: nameCandidates[0].id, matchedBy: "name" };
+  if (nameCandidates.length > 1) {
+    return {
+      userId: null,
+      matchedBy: null,
+      candidates: nameCandidates.map((user) => user.id),
+    };
+  }
+  // 3. Google accounts often omit the middle name. Fall back to first+last
+  //    only when the full-name lookup found nothing and exactly one user fits.
+  const looseCandidates = usersByFirstLast.get(firstLastKey(row.instructorName)) ?? [];
+  if (looseCandidates.length === 1) {
+    return { userId: looseCandidates[0].id, matchedBy: "firstNameLastName" };
+  }
   return {
     userId: null,
     matchedBy: null,
-    candidates: nameCandidates.map((user) => user.id),
+    candidates: looseCandidates.map((user) => user.id),
   };
 }
 
@@ -165,6 +179,7 @@ function planAssignments({
 }) {
   const usersByCode = new Map();
   const usersByName = new Map();
+  const usersByFirstLast = new Map();
   for (const user of users) {
     const key = normalizeCode(user.siasInstructorCode);
     if (key) {
@@ -177,6 +192,12 @@ function planAssignments({
       const bucket = usersByName.get(name) ?? [];
       bucket.push(user);
       usersByName.set(name, bucket);
+    }
+    const loose = firstLastKey(user.name);
+    if (loose) {
+      const bucket = usersByFirstLast.get(loose) ?? [];
+      bucket.push(user);
+      usersByFirstLast.set(loose, bucket);
     }
   }
   const programById = new Map(programs.map((program) => [program.id.toUpperCase(), program]));
@@ -196,7 +217,11 @@ function planAssignments({
       continue;
     }
 
-    const instructor = resolveInstructor(row, { usersByCode, usersByName });
+    const instructor = resolveInstructor(row, {
+      usersByCode,
+      usersByName,
+      usersByFirstLast,
+    });
     if (!instructor.userId) {
       const key = normalizeCode(row.instructorCode) || nameKey(row.instructorName) || "unknown";
       unmatchedInstructors.set(key, {

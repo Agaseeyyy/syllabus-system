@@ -18,7 +18,8 @@ Decisions accepted:
 - First surface is a CLI run on the production host; Program Chairs run the same
   sync from the **Courses** page, not a separate SIAS page.
 - SIAS instructor identity prefers `User.siasInstructorCode`; when it is empty,
-  a department-missing faculty row is matched by unique name.
+  a department-missing faculty row is matched by unique full name, then by
+  unique first+last name for Google accounts without a middle name.
 - SIAS exposes no curriculum catalog. `GET /api/student-curriculum/?student=`
   is per student and includes grades, so it is not a safe catalog import.
 - A local mock API (`backend/scripts/mock-sias.js`) replays captured shapes so
@@ -382,7 +383,9 @@ Rationale:
    30-minute sliding expiry, retry once on `401`.
 2. Fetch `GET /api/faculties/` and resolve SIAS codes to app users:
    - exact `User.siasInstructorCode`, then
-   - unambiguous order-insensitive name match, then
+   - unambiguous normalized full-name match, then
+   - unambiguous first+last match for Google accounts without a middle name,
+     then
    - report as unmatched. Never guess between duplicates.
    For a program-scoped run, the same faculty list fills in missing user codes
    by unique name before any subject-load request. These are run-time matches;
