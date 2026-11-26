@@ -98,12 +98,27 @@ GET /api/subject-load/?period=26-1&level=college&department=CCS&instructor=LORCA
       { "type": "Lecture", "day": "Friday", "start": "1:00 PM", "end": "3:00 PM", "room": "AB4-R005" }
     ],
     "subjectUnits": "3.00",
+    "lectureHours": 2,
+    "laboratoryHours": 0,
+    "classDuration": 2,
+    "lectureUnits": "3.00",
+    "laboratoryUnits": "0.00",
     "loadUnits": "5.00"
   }
 ]
 ```
 
-The sync uses the raw shape because it keeps `subjectDict` for course seeding.
+Real rows contain `subjectCode`, `subjectName`, `subjectUnits`, `sectionCode`,
+`classCode`, `classSize`, `lectureHours`, `laboratoryHours`, `classDuration`,
+`lectureUnits`, `laboratoryUnits`, `loadUnits`, and `classSchedules[]` (each with
+`type`, `day`, `start`, `end`, `room`).
+
+The RPA sync uses this normalized shape: it supplies the course catalog
+(`subjectCode`/`subjectName`/`subjectUnits`) and the LEC/LAB contact hours used
+for `ClassComponent`. The raw shape below is legacy/capture-only; it keeps
+`subjectDict` for the old CLI and replay path. Normalized rows do not carry
+instructor identity, so the sync stamps the queried faculty code and roster
+name onto each row before matching.
 
 ## Programs (`/courses/`)
 

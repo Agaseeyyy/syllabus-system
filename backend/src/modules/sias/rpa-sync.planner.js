@@ -10,7 +10,8 @@ const {
   firstLastKey,
   parseSection,
   assignmentKey,
-  readLegacySubjects,
+  isLegacySubjectLoad,
+  readLegacySubjectLoad,
   text,
 } = require("./normalize");
 
@@ -49,23 +50,70 @@ function matchCourse({ code, title }, courses) {
 }
 
 /**
- * SIAS has no /subjects/ endpoint. The raw load's subjectDict plus each row's
- * units is the only course catalog available; dedupe by normalized code and
+ * SIAS has no /subjects/ endpoint. The normalized load's subjectCode,
+ * subjectName and subjectUnits are the catalog for this run. Legacy raw
+ * payloads are still accepted (capture/replay callers use them), but no
+ * subjectDict lookup is needed for the RPA path. Dedupe by normalized code and
  * keep the largest unit value across lecture/lab components.
  */
-function buildSubjectCatalog(payloads) {
+function buildSubjectCatalog(input) {
+  const rows = input.flatMap((item) =>
+    isLegacySubjectLoad(item) ? readLegacySubjectLoad(item) : [item],
+  );
   const byCode = new Map();
-  for (const subject of payloads.flatMap((payload) => readLegacySubjects(payload))) {
-    const key = normalizeCode(subject.code);
+  for (const row of rows) {
+    const code = text(row?.subject ?? row?.subjectCode);
+    if (!code) continue;
+    const key = normalizeCode(code);
     if (!key) continue;
-    const current = byCode.get(key) ?? { code: subject.code, title: subject.title, units: null };
-    if (subject.units != null) {
-      current.units = current.units == null ? subject.units : Math.max(current.units, subject.units);
+    const title = text(row?.subjectTitle ?? row?.subjectName);
+    const units = toNumber(row?.units ?? row?.subjectUnits ?? row?.loadUnits);
+    const current = byCode.get(key) ?? { code, title: title ?? null, units: null };
+    if (units != null) {
+      current.units = current.units == null ? units : Math.max(current.units, units);
     }
-    if (!current.title && subject.title) current.title = subject.title;
+    if (!current.title && title) current.title = title;
     byCode.set(key, current);
   }
   return [...byCode.values()];
+}
+
+function toNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function contactHours(value) {
+  const number = toNumber(value);
+  return number !== null && number > 0 ? Math.round(number) : 0;
+}
+
+/**
+ * The assignment schedule keeps the legacy `raw`/`room`/`component` keys while
+ * carrying the section-specific detail the normalized load provides.
+ */
+function scheduleForRow(row) {
+  const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
+  const readable = schedules
+    .map((entry) => [entry?.day, entry?.start, entry?.end].filter(Boolean).join(" "))
+    .filter(Boolean)
+    .join("; ");
+  const componentText = [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))];
+  const rooms = [...new Set(schedules.map((entry) => text(entry?.room)).filter(Boolean))];
+  return {
+    raw: row.schedule ? String(row.schedule) : readable || null,
+    room: text(row.room) || rooms.join(", ") || null,
+    component: text(row.component) || componentText.join(", ") || null,
+    classSchedules: schedules,
+    lectureHours: toNumber(row.lectureHours),
+    laboratoryHours: toNumber(row.laboratoryHours),
+    lectureUnits: toNumber(row.lectureUnits),
+    laboratoryUnits: toNumber(row.laboratoryUnits),
+    loadUnits: toNumber(row.loadUnits),
+    classDuration: row.classDuration ?? null,
+    classSize: toNumber(row.classSize),
+  };
 }
 
 /**
@@ -255,11 +303,7 @@ function planAssignments({
       term,
       sectionKey,
     });
-    const schedule = {
-      raw: row.schedule ?? null,
-      room: row.room ?? null,
-      component: row.component ?? null,
-    };
+    const schedule = scheduleForRow(row);
     const existing = assignments.get(key);
     if (existing) {
       duplicateRows += 1;
@@ -297,6 +341,48 @@ function planAssignments({
   };
 }
 
+/**
+ * Class components use contact hours, never units. A course is written only
+ * when every section in this run agrees on its LEC/LAB hours; conflicting
+ * sections are reported and left untouched.
+ */
+function planClassComponents({ subjectRows, courses, overwriteManualCourses = false }) {
+  const grouped = new Map();
+  const skipped = new Set();
+  for (const row of subjectRows) {
+    if (!row?.subject) continue;
+    const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
+    if (!match.course) continue;
+    const course = match.course;
+    if (course.manualOverride && !overwriteManualCourses) {
+      skipped.add(course.id);
+      continue;
+    }
+    const entry = grouped.get(course.id) ?? { course, pairs: new Set() };
+    entry.pairs.add(
+      `${contactHours(row.lectureHours)}|${contactHours(row.laboratoryHours)}`,
+    );
+    grouped.set(course.id, entry);
+  }
+
+  const writes = [];
+  const conflicts = [];
+  for (const { course, pairs } of grouped.values()) {
+    if (skipped.has(course.id)) continue;
+    if (pairs.size > 1) {
+      conflicts.push({ courseId: course.id, courseCode: course.courseCode, hours: [...pairs] });
+      continue;
+    }
+    const [lecture, laboratory] = [...pairs][0].split("|").map(Number);
+    const components = [];
+    if (lecture > 0) components.push({ type: "LECTURE", hours: lecture });
+    if (laboratory > 0) components.push({ type: "LAB", hours: laboratory });
+    if (components.length > 0) writes.push({ courseId: course.id, components });
+  }
+
+  return { writes, conflicts, skippedManual: skipped.size };
+}
+
 module.exports = {
   normalizeTitle,
   matchCourse,
@@ -304,4 +390,5 @@ module.exports = {
   planCourses,
   resolveInstructor,
   planAssignments,
+  planClassComponents,
 };

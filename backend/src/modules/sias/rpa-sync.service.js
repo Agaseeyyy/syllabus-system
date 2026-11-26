@@ -4,6 +4,8 @@ const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
 const {
   parsePeriod,
+  unwrapRows,
+  isLegacySubjectLoad,
   readLegacySubjectLoad,
   assignmentKey,
   normalizeCode,
@@ -17,11 +19,23 @@ const {
   buildSubjectCatalog,
   planCourses,
   planAssignments,
+  planClassComponents,
 } = require("./rpa-sync.planner");
 
 const CONFIG_ID = "default";
 const LOAD_CONCURRENCY = 3;
 const MAX_ATTEMPTS = 3;
+const LOAD_KEYS = [
+  "data",
+  "subjectLoad",
+  "subject_load",
+  "loads",
+  "classes",
+  "subjects",
+  "rows",
+  "items",
+  "results",
+];
 
 /**
  * SIAS owns the active period: with no explicit period, ask /academic-year and
@@ -89,6 +103,52 @@ function isAssignmentUnchanged(current, next) {
     current.periodCode === next.periodCode &&
     sameJson(current.schedule, next.schedule)
   );
+}
+
+function asNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * Normalized loads do not carry instructor identity and name their fields
+ * differently from the legacy raw reader. Stamp the queried code and the
+ * roster name, then use one stable row shape for catalog, assignments and
+ * class components.
+ */
+function readNormalizedRow(row, { instructorCode, instructorName }) {
+  if (!row || typeof row !== "object") return null;
+  const subject = text(row.subjectCode ?? row.subject ?? row.courseCode);
+  if (!subject) return null;
+  const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
+  const readable = schedules
+    .map((entry) => [entry?.day, entry?.start, entry?.end].filter(Boolean).join(" "))
+    .filter(Boolean)
+    .join("; ");
+  return {
+    subject,
+    subjectTitle: text(row.subjectName ?? row.subjectTitle ?? row.descriptiveTitle),
+    section: text(row.sectionCode ?? row.section ?? row.sectionName),
+    classCode: text(row.classCode ?? row.class ?? row.classId),
+    units: asNumber(row.subjectUnits ?? row.loadUnits ?? row.units),
+    schedule: readable || row.schedule || null,
+    room: text(row.room) || schedules.map((entry) => text(entry?.room)).filter(Boolean).join(", ") || null,
+    component:
+      text(row.component) ||
+      [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))].join(", ") ||
+      null,
+    classSchedules: schedules,
+    lectureHours: asNumber(row.lectureHours),
+    laboratoryHours: asNumber(row.laboratoryHours),
+    lectureUnits: asNumber(row.lectureUnits),
+    laboratoryUnits: asNumber(row.laboratoryUnits),
+    loadUnits: asNumber(row.loadUnits),
+    classDuration: row.classDuration ?? null,
+    classSize: asNumber(row.classSize),
+    instructorCode,
+    instructorName,
+  };
 }
 
 async function recordStatus(prismaClient, lastStatus, lastStats) {
@@ -207,7 +267,7 @@ async function runRpaSync({
           // The instructor scopes the load. A department filter can hide
           // empty-department or cross-department rows, so it is used only to
           // choose which faculty codes to query.
-          () => sias.getSubjectLoadRaw({ period: term.periodCode, level, instructor: code }),
+          () => sias.getSubjectLoad({ period: term.periodCode, level, instructor: code }),
           { delayMs: retryDelayMs },
         );
         return { code, payload };
@@ -219,9 +279,27 @@ async function runRpaSync({
       }
     });
     const failures = results.filter((result) => result.error);
-    const payloads = results.filter((result) => result.payload).map((result) => result.payload);
-    const subjectRows = payloads.flatMap((payload) => readLegacySubjectLoad(payload));
-    const catalog = buildSubjectCatalog(payloads);
+    const facultyByCode = new Map(
+      faculties.map((faculty) => [normalizeCode(faculty.code), faculty]),
+    );
+    const subjectRows = results
+      .filter((result) => result.payload)
+      .flatMap(({ code, payload }) => {
+        const instructorName = facultyByCode.get(normalizeCode(code))?.name ?? null;
+        // Raw captures stay readable; the RPA path itself asks for normalized
+        // loads, which carry LEC/LAB contact hours.
+        if (isLegacySubjectLoad(payload)) {
+          return readLegacySubjectLoad(payload).map((row) => ({
+            ...row,
+            instructorCode: row.instructor ?? code,
+            instructorName: row.instructorName ?? instructorName,
+          }));
+        }
+        return unwrapRows(payload, LOAD_KEYS)
+          .map((row) => readNormalizedRow(row, { instructorCode: code, instructorName }))
+          .filter(Boolean);
+      });
+    const catalog = buildSubjectCatalog(subjectRows);
 
     const [courses, programs] = await Promise.all([
       prismaClient.courses.findMany({
@@ -258,6 +336,9 @@ async function runRpaSync({
       coursesSkippedManual: coursePlan.coursesSkippedManual,
       coursesUnchanged: coursePlan.coursesUnchanged,
       ambiguousCourses: coursePlan.ambiguousCourses.length,
+      classComponentsUpdated: 0,
+      classComponentConflicts: 0,
+      classComponentsSkippedManual: 0,
       assignments: 0,
       assignmentsCreated: 0,
       assignmentsUpdated: 0,
@@ -291,6 +372,14 @@ async function runRpaSync({
         if (current) Object.assign(current, data);
       }
       stats.coursesUpdated = coursePlan.courseUpdates.length;
+
+      const classComponentPlan = planClassComponents({
+        subjectRows,
+        courses,
+        overwriteManualCourses: Boolean(overwriteManualCourses),
+      });
+      stats.classComponentConflicts = classComponentPlan.conflicts.length;
+      stats.classComponentsSkippedManual = classComponentPlan.skippedManual;
 
       const assignmentPlan = planAssignments({
         term,
@@ -380,6 +469,16 @@ async function runRpaSync({
         }
       }
 
+      // Only courses with consistent LEC/LAB hours and write permission are
+      // rewritten. Conflicting or manually curated courses keep their rows.
+      for (const write of classComponentPlan.writes) {
+        await tx.classComponent.deleteMany({ where: { courseId: write.courseId } });
+        await tx.classComponent.createMany({
+          data: write.components.map((component) => ({ courseId: write.courseId, ...component })),
+        });
+        stats.classComponentsUpdated += write.components.length;
+      }
+
       if (canOwnTerm) {
         const keep = new Set(
           assignmentPlan.assignments.map((assignment) =>
@@ -423,6 +522,7 @@ async function runRpaSync({
             ...stats,
             failedInstructorCodes: failures.map((failure) => failure.code),
             ambiguousCourses: coursePlan.ambiguousCourses,
+            classComponentConflicts: classComponentPlan.conflicts,
             unmatchedInstructors: assignmentPlan.unmatchedInstructors,
           },
         },
@@ -437,6 +537,7 @@ async function runRpaSync({
         stats,
         failedInstructors: failures,
         ambiguousCourses: coursePlan.ambiguousCourses,
+        classComponentConflicts: classComponentPlan.conflicts,
         unmatchedInstructors: assignmentPlan.unmatchedInstructors,
         unmatchedSubjects: assignmentPlan.unmatchedSubjects,
         faculty: facultyResult,

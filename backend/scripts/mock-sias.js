@@ -129,26 +129,60 @@ function syntheticLoad(faculty) {
   };
 }
 
+const DAY_BY_CODE = {
+  M: "Monday",
+  T: "Tuesday",
+  W: "Wednesday",
+  TH: "Thursday",
+  F: "Friday",
+  S: "Saturday",
+  SU: "Sunday",
+};
+
+// The mock's raw fixture carries a compact "1-3 pm F" schedule. Expand it so
+// the normalized response has the same day/start/end/room shape as SIAS.
+function scheduleParts(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return { day: null, start: null, end: null };
+  const dayCode = (raw.match(/[A-Za-z]+$/) ?? [null])[0];
+  const time = raw.slice(0, raw.length - (dayCode?.length ?? 0)).trim();
+  const [start, end] = time.split(/\s*-\s*/);
+  return {
+    day: DAY_BY_CODE[dayCode?.toUpperCase()] ?? dayCode ?? null,
+    start: start || null,
+    end: end || null,
+  };
+}
+
 function normalizeLoad(payload) {
   return (payload.list ?? []).map((row) => {
     const subject = payload.subjectDict?.[row[2]] ?? {};
+    const component = row[12] ?? null;
+    const isLab = String(component).toLowerCase() === "lab";
+    const lectureHours = isLab ? 0 : 2;
+    const laboratoryHours = isLab ? 3 : 0;
+    const units = row[4] ? Number(row[4]) / 100 : 0;
+    const slot = scheduleParts(row[11]);
     return {
       subjectCode: subject.Code ?? null,
       subjectName: subject.Name ?? null,
       sectionCode: payload.sectionDict?.[row[1]] ?? null,
       classCode: row[0] ?? null,
       classSize: row[18] ?? null,
+      subjectUnits: subject.Units ?? String(units),
+      lectureHours,
+      laboratoryHours,
+      classDuration: lectureHours + laboratoryHours,
+      lectureUnits: isLab ? "0.00" : String(units),
+      laboratoryUnits: isLab ? String(units) : "0.00",
+      loadUnits: String(units),
       classSchedules: [
         {
-          type: row[12] ?? null,
-          day: null,
-          start: row[11] ?? null,
-          end: null,
+          type: component,
+          ...slot,
           room: row[13] ?? null,
         },
       ],
-      subjectUnits: subject.Units ?? null,
-      loadUnits: row[4] ? String(Number(row[4]) / 100) : null,
     };
   });
 }
@@ -272,6 +306,7 @@ if (require.main === module) {
 
 module.exports = {
   createMockSiasApp,
+  normalizeLoad,
   FALLBACK_FACULTIES,
   TOKEN,
 };

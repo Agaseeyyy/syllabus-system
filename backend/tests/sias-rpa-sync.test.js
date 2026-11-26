@@ -10,6 +10,7 @@ const {
 } = require("../src/modules/sias/rpa-sync.planner");
 const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
+const { normalizeLoad } = require("../scripts/mock-sias");
 
 const USERS = [
   { id: "u-1", name: "Ana Azzler", siasInstructorCode: "AZZLER" },
@@ -60,6 +61,37 @@ function rawLoad({ rows = [], sections = { 1: "BSIT 1A" }, subjects = {}, instru
   return { list: rows, sectionDict: sections, subjectDict: subjects, instDict: instructors };
 }
 
+function normalizedRow({
+  code = "IT 101",
+  title = "Introduction to Computing",
+  section = "BSIT 1A",
+  classCodeValue = "D0001",
+  units = "3.00",
+  lectureHours = 2,
+  laboratoryHours = 0,
+  day = "Friday",
+  start = "1:00 PM",
+  end = "3:00 PM",
+  room = "AB4-R005",
+  type = "Lecture",
+} = {}) {
+  return {
+    subjectCode: code,
+    subjectName: title,
+    subjectUnits: units,
+    sectionCode: section,
+    classCode: classCodeValue,
+    classSize: "33",
+    lectureHours,
+    laboratoryHours,
+    classDuration: lectureHours + laboratoryHours,
+    lectureUnits: lectureHours > 0 ? units : "0.00",
+    laboratoryUnits: laboratoryHours > 0 ? units : "0.00",
+    loadUnits: String((lectureHours + laboratoryHours) * Number(units)),
+    classSchedules: [{ type, day, start, end, room }],
+  };
+}
+
 function fakeClient({
   faculties = FACULTIES,
   loads = {},
@@ -73,7 +105,9 @@ function fakeClient({
       throw new Error(`Unexpected SIAS request ${path}`);
     },
     getFaculties: async () => faculties,
-    getSubjectLoadRaw: async (args) => {
+    // The RPA path uses normalized loads. Existing fixtures are legacy raw
+    // payloads, which the service still reads; both go through this method.
+    getSubjectLoad: async (args) => {
       loadCalls.push(args);
       const { instructor } = args;
       const result = loads[instructor];
@@ -85,6 +119,9 @@ function fakeClient({
         })
       );
     },
+    getSubjectLoadRaw: async (_args) => {
+      throw new Error("RPA must not call /subject-load/raw");
+    },
   };
 }
 
@@ -95,6 +132,8 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
     assignmentCreates: [],
     assignmentUpdates: [],
     assignmentDeletes: [],
+    classComponentDeletes: [],
+    classComponentCreates: [],
     audits: [],
     statuses: [],
     userQueries: 0,
@@ -157,6 +196,16 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
       deleteMany: async ({ where }) => {
         calls.assignmentDeletes.push(where);
         return { count: where.id.in.length };
+      },
+    },
+    classComponent: {
+      deleteMany: async ({ where }) => {
+        calls.classComponentDeletes.push(where);
+        return { count: 1 };
+      },
+      createMany: async ({ data }) => {
+        calls.classComponentCreates.push(...data);
+        return { count: data.length };
       },
     },
     auditLog: {
@@ -610,6 +659,127 @@ test("no curriculum model is touched at any point", async () => {
   // methods; if the RPA path read or wrote any of them this would throw.
   assert.equal(typeof db.curriculumCourse, "undefined");
   assert.equal(typeof db.curriculum, "undefined");
+});
+
+test("normalized load builds the catalog and assignment with LEC/LAB detail", async () => {
+  const { report, calls, courses } = run({
+    loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.catalogSubjects, 1);
+  assert.equal(result.stats.coursesCreated, 1);
+  assert.equal(courses[0].units, 3);
+  assert.equal(calls.assignmentCreates.length, 1);
+
+  const assignment = calls.assignmentCreates[0];
+  assert.equal(assignment.courseId, courses[0].id);
+  assert.equal(assignment.instructorId, "u-1");
+  assert.equal(assignment.classCode, "D0001");
+  assert.equal(assignment.schedule.raw, "Friday 1:00 PM 3:00 PM");
+  assert.equal(assignment.schedule.room, "AB4-R005");
+  assert.equal(assignment.schedule.component, "Lecture");
+  assert.equal(assignment.schedule.lectureHours, 2);
+  assert.equal(assignment.schedule.laboratoryHours, 0);
+  assert.equal(assignment.schedule.loadUnits, 6);
+  assert.equal(assignment.schedule.classDuration, 2);
+  assert.equal(assignment.schedule.classSize, 33);
+  assert.equal(assignment.schedule.classSchedules[0].day, "Friday");
+});
+
+test("lab contact hours write LECTURE and LAB class components", async () => {
+  const lab = normalizedRow({
+    code: "IT 115",
+    title: "Database Systems",
+    lectureHours: 2,
+    laboratoryHours: 1,
+    type: "Lab",
+  });
+  const { report, calls, courses } = run({
+    loads: { AZZLER: [lab], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+  const course = courses.find((row) => row.courseCode === "IT 115");
+
+  assert.equal(result.stats.classComponentsUpdated, 2);
+  assert.equal(calls.classComponentDeletes.length, 1);
+  assert.deepEqual(calls.classComponentCreates, [
+    { courseId: course.id, type: "LECTURE", hours: 2 },
+    { courseId: course.id, type: "LAB", hours: 1 },
+  ]);
+});
+
+test("conflicting section hours report a conflict without writing components", async () => {
+  const loads = {
+    AZZLER: [
+      normalizedRow(),
+      normalizedRow({ section: "BSIT 1B", classCodeValue: "D0002", lectureHours: 3 }),
+    ],
+    LORCA: [],
+    SERVICE: [],
+  };
+  const { report, calls } = run({ loads });
+  const result = await report;
+
+  assert.equal(result.stats.classComponentConflicts, 1);
+  assert.equal(result.classComponentConflicts[0].courseCode, "IT 101");
+  assert.equal(result.stats.classComponentsUpdated, 0);
+  assert.equal(calls.classComponentCreates.length, 0);
+  assert.equal(calls.classComponentDeletes.length, 0);
+});
+
+test("manual courses skip class components unless the run forces overwrite", async () => {
+  const manualCourse = () => [
+    {
+      id: "c-101",
+      courseCode: "IT 101",
+      title: "Curated Title",
+      units: 3,
+      manualOverride: true,
+    },
+  ];
+  const lab = normalizedRow({ lectureHours: 2, laboratoryHours: 1 });
+  const loads = { AZZLER: [lab], LORCA: [], SERVICE: [] };
+
+  const skipped = run({ db: { courses: manualCourse() }, loads });
+  const skippedResult = await skipped.report;
+  assert.equal(skippedResult.stats.classComponentsSkippedManual, 1);
+  assert.equal(skipped.calls.classComponentCreates.length, 0);
+
+  const forced = run({
+    db: { courses: manualCourse() },
+    loads,
+    options: { overwriteManualCourses: true },
+  });
+  const forcedResult = await forced.report;
+  assert.equal(forcedResult.stats.classComponentsUpdated, 2);
+  assert.deepEqual(forced.calls.classComponentCreates, [
+    { courseId: "c-101", type: "LECTURE", hours: 2 },
+    { courseId: "c-101", type: "LAB", hours: 1 },
+  ]);
+});
+
+test("mock normalized load exposes contact hours and full schedule fields", () => {
+  const payload = rawLoad({
+    rows: [loadRow(), loadRow({ code: "D0002", units: 300 })],
+    subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+  });
+  payload.list[1][12] = "Lab";
+  const rows = normalizeLoad(payload);
+
+  assert.equal(rows[0].subjectCode, "IT 101");
+  assert.equal(rows[0].subjectUnits, "3");
+  assert.equal(rows[0].lectureHours, 2);
+  assert.equal(rows[0].laboratoryHours, 0);
+  assert.equal(rows[1].laboratoryHours, 3);
+  assert.equal(rows[0].classDuration, 2);
+  assert.equal(rows[0].lectureUnits, "3");
+  assert.equal(rows[1].laboratoryUnits, "3");
+  assert.equal(rows[0].loadUnits, "3");
+  assert.equal(rows[0].classSchedules[0].day, "Friday");
+  assert.ok(rows[0].classSchedules[0].start);
+  assert.ok(rows[0].classSchedules[0].end);
+  assert.equal(rows[0].classSchedules[0].room, "AB4-R005");
 });
 
 test("planCourses reports ambiguity and creates nothing for ambiguous codes", () => {

@@ -66,22 +66,27 @@ document records the architecture, the review findings, the decisions taken on
 - There is no `/subjects/` endpoint.
 - `/api/courses/` returns degree programs, not subjects.
 - The only course metadata source is the subject-load payload:
-  - raw: `list`, `sectionDict`, `subjectDict`, `instDict`
-  - normalized: array of `{ subjectCode, subjectName, sectionCode, classCode,
-    classSize, classSchedules, subjectUnits, loadUnits }`
+  - raw: `list`, `sectionDict`, `subjectDict`, `instDict` (legacy CLI/replay)
+  - normalized: array of `{ subjectCode, subjectName, subjectUnits,
+    sectionCode, classCode, classSize, lectureHours, laboratoryHours,
+    classDuration, lectureUnits, laboratoryUnits, loadUnits,
+    classSchedules[] }` — used by the RPA path
 - Raw row fields:
   - 0 class code, 1 section id, 2 subject id, 4 units × 100
   - 11 schedule, 12 component, 13 room, 18 class size, 19 instructor id
 - Fields the app can fill:
   - `Courses`: code, title, units
+  - `ClassComponent`: LECTURE/LAB contact hours from `lectureHours` and
+    `laboratoryHours` (not units), when all sections agree
   - `TeachingAssignment`: course, instructor, term, program, year, section,
-    class code, partial schedule
+    class code, schedule detail from `classSchedules`
 - Fields the app cannot fill from a load:
   - curriculum/placements
   - prerequisites/corequisites
   - syllabus content/template/status
   - class size, room, component as separate columns
-  - lecture/laboratory hours as separate columns
+  - Normalized rows do not carry instructor identity; the sync stamps the
+    queried faculty code and roster name onto each row.
 - The load only contains subjects actually offered to the fetched instructors,
   so a course sync is not a complete catalog.
 
@@ -272,10 +277,13 @@ This handles the production duplicate-code case without a unique constraint.
   `TeachingAssignment`. Faculty without a matching account still contribute
   courses from their loads and are reported as unmatched. No placeholder users
   are created.
-- `schedule` can be enriched from the raw row:
-  `{ raw, room, component }`; parsing day/start/end is optional.
-- Class size and lecture/lab hours are not stored today; leave them out or add
-  columns later.
+- `schedule` keeps the legacy keys `{ raw, room, component }` for
+  compatibility and also stores `classSchedules`, `classDuration`, `classSize`,
+  `lectureHours`, `laboratoryHours`, `lectureUnits`, `laboratoryUnits` and
+  `loadUnits` from the normalized row.
+- LEC/LAB contact hours populate `ClassComponent` when every section of a
+  managed course agrees; disagreeing hours are reported as
+  `classComponentConflict` and are not written.
 - The sync does not write curriculum, prerequisites, or placements.
 - Prerequisites and co-requisites are maintained manually in Curriculum. The
   load sync never invents them.
@@ -312,11 +320,13 @@ model SiasSyncConfig {
   2. Codes = CCS faculty + empty-department faculty matched to a signed-in user
      by saved `siasInstructorCode`, unique full name, or unique first+last
      name; this is a run-time lookup, not a link.
-  3. Fetch loads with concurrency 3 and retries/backoff.
-  4. Build the subject catalog from all successful loads.
+  3. Fetch normalized loads with concurrency 3 and retries/backoff.
+  4. Build the subject catalog from normalized rows (`subjectCode`,
+     `subjectName`, `subjectUnits`); raw `subjectDict` is legacy-only.
   5. Upsert courses with the matching and override rules above.
-  6. Upsert teaching assignments for users matched by code, then unique name.
-  7. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
+  6. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses.
+  7. Upsert teaching assignments for users matched by code, then unique name.
+  8. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
 - If any instructor fetch fails, do not delete stale assignments. The current
   apply guard can keep refusing partial snapshots.
 - No change detection exists in SIAS. A scheduled full scan is the only

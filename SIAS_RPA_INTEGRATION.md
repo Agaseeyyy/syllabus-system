@@ -206,6 +206,17 @@ covers login, account, faculties, raw and normalized subject-load, courses,
 sections, departments, academic year, and student curriculum. See
 `SIAS_API_SHAPES.md` for the field shapes.
 
+The scheduled/manual RPA path (`rpa-sync.service.js`) fetches the **normalized**
+`/api/subject-load/` response. Its rows carry `subjectCode`, `subjectName`,
+`subjectUnits`, `sectionCode`, `classCode`, `classSize`, `lectureHours`,
+`laboratoryHours`, `classDuration`, `lectureUnits`, `laboratoryUnits`,
+`loadUnits`, and `classSchedules[]`. The course catalog comes from those rows,
+and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
+agree. Normalized rows omit instructor identity, so the sync stamps the queried
+faculty code and roster name before matching. The raw endpoint with
+`subjectDict` remains the legacy CLI/replay/capture path only; the old
+`runSiasSync` service and `--replay` flow are unchanged.
+
 This worktree's `backend/.env` points at `http://127.0.0.1:5099` with the dummy
 user/password `mock`. That means the app and CLI make no real SIAS calls. To
 capture fresh shapes once, temporarily point `SIAS_API_BASE_URL` and the
