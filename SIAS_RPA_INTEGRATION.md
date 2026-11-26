@@ -196,6 +196,12 @@ covers login, account, faculties, raw and normalized subject-load, courses,
 sections, departments, academic year, and student curriculum. See
 `SIAS_API_SHAPES.md` for the field shapes.
 
+This worktree's `backend/.env` points at `http://127.0.0.1:5099` with the dummy
+user/password `mock`. That means the app and CLI make no real SIAS calls. To
+capture fresh shapes once, temporarily point `SIAS_API_BASE_URL` and the
+`SIAS_API_*` credentials at the real service, run `capture:sias`, then switch
+`.env` back to the mock.
+
 ### Curriculum data in SIAS
 
 There is no curriculum catalog endpoint. `/api/curriculums/`, `/api/curricula/`,
