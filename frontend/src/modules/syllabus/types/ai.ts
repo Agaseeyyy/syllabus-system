@@ -18,6 +18,8 @@ export type ScheduleCoverage = {
 export type ScheduleFitRequest = {
   kind: "schedule_fit";
   termWeeks: number;
+  /** Ask the deterministic fit to move existing CARE rows to the institutional weeks. */
+  normalizeCare?: boolean;
 };
 
 // Rows the related section still describes differently, offered as their own

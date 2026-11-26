@@ -827,7 +827,14 @@ async function runSyllabusSuggestion(params) {
     if (!syllabusId) throw new AppError("A schedule fit needs a saved draft.", 400);
     const settings = await require("../settings").getSettings();
     const termWeeks = Number(settings?.termWeeks);
-    const fit = buildScheduleFit({ currentContents, structure, termWeeks });
+    // The structured request may explicitly ask for institutional CARE-week
+    // alignment. The instruction text is never read by this deterministic path.
+    const fit = buildScheduleFit({
+      currentContents,
+      structure,
+      termWeeks,
+      normalizeCare: structuredRequest?.normalizeCare === true,
+    });
     if (fit.unchanged) {
       throw new AppError(`The schedule already covers the ${termWeeks}-week term.`, 409);
     }

@@ -54,8 +54,8 @@ describe("computeCopilotWarnings", () => {
     expect(warnings[0].detail).toContain("Week 19");
     expect(warnings[0].action).toEqual({
       label: "Adjust schedule",
-      instruction: "Adjust only the existing topics in the learning plan so the schedule covers Weeks 1 to 19. Do not add new topics; divide, combine, or shift the existing topics as needed.",
-      request: { kind: "schedule_fit", termWeeks: 19 },
+      instruction: "Adjust only the existing topics in the learning plan so the schedule covers Weeks 1 to 19 and the CARE weeks sit at Weeks 10 and 19; shift week ranges only, do not change content or add rows.",
+      request: { kind: "schedule_fit", termWeeks: 19, normalizeCare: true },
     });
   });
 
