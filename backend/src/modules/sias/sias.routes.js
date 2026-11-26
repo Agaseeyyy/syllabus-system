@@ -140,7 +140,7 @@ router.post("/sync-live", async (req, res, next) => {
 // both own the catalog; instructors are blocked by the router's role guard.
 router.get("/status", async (_req, res, next) => {
   try {
-    res.json({ ok: true, status: await getRpaSyncStatus() });
+    res.json(await getRpaSyncStatus());
   } catch (err) {
     next(err);
   }

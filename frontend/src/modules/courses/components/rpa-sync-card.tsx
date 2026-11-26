@@ -116,8 +116,9 @@ export function RpaSyncCard({ status, error }: Props) {
               ) : null}
 
               <p className="text-xs text-muted-foreground">
-                Schedule: {status.config.cronExpression} ({status.config.timezone}) ·{" "}
-                {status.config.enabled ? "Enabled" : "Disabled until reviewed"}
+                Schedule: {status.config?.cronExpression ?? "0 2 * * 0"} (
+                {status.config?.timezone ?? "Asia/Manila"}) ·{" "}
+                {status.config?.enabled ? "Enabled" : "Disabled until reviewed"}
               </p>
             </>
           )}
