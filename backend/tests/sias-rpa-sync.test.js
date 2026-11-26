@@ -201,8 +201,13 @@ const COMMON_LOAD = {
 };
 
 function run(overrides = {}) {
-  const { db, calls, facultyRows, courses } = fakeDb(overrides.db ?? {});
-  const client = fakeClient({ loads: overrides.loads ?? COMMON_LOAD });
+  const dbOverrides = { ...(overrides.db ?? {}) };
+  if (overrides.users) dbOverrides.users = overrides.users;
+  const { db, calls, facultyRows, courses } = fakeDb(dbOverrides);
+  const client = fakeClient({
+    faculties: overrides.faculties ?? FACULTIES,
+    loads: overrides.loads ?? COMMON_LOAD,
+  });
   return {
     db,
     calls,
@@ -344,6 +349,53 @@ test("assignments match by unique normalized name when no SIAS code is saved", (
   });
   assert.equal(ambiguous.assignments.length, 0);
   assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
+});
+
+test("empty-department faculty is queried when a signed-in user's name matches uniquely", async () => {
+  const prianes = {
+    facultyId: "4",
+    facultyCode: "PRIANES",
+    facultyName: "Prianes, Freddie B.",
+    departmentCode: "",
+    departmentName: "",
+  };
+  const prianesUser = {
+    id: "u-prianes",
+    name: "Freddie Prianes",
+    siasInstructorCode: null,
+  };
+  const loads = {
+    ...COMMON_LOAD,
+    PRIANES: rawLoad({
+      rows: [loadRow({ code: "D0004", subject: "103", instructor: "4" })],
+      sections: { 1: "BSIT 1A" },
+      subjects: {
+        103: { Code: "IT 102", Name: "Computer Programming 1" },
+      },
+      instructors: {
+        4: { Code: "PRIANES", Name: "Prianes, Freddie B." },
+      },
+    }),
+  };
+
+  const { report, calls, courses } = run({
+    faculties: [...FACULTIES, prianes],
+    users: [...USERS, prianesUser],
+    loads,
+    db: { courses: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.instructorsQueried, 4); // 2 CCS + SERVICE code + PRIANES name
+  assert.equal(result.stats.unmatchedInstructors, 0);
+  const it102 = courses.find((course) => course.courseCode === "IT 102");
+  const assignment = calls.assignmentCreates.find(
+    (row) => row.instructorId === "u-prianes",
+  );
+  assert.ok(it102);
+  assert.ok(assignment);
+  assert.equal(assignment.courseId, it102.id);
+  assert.equal(assignment.classCode, "D0004");
 });
 
 test("all-CCS run creates courses, assigns without curriculum, and audits", async () => {

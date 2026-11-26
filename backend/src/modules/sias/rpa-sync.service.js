@@ -7,6 +7,7 @@ const {
   readLegacySubjectLoad,
   assignmentKey,
   normalizeCode,
+  nameKey,
   text,
 } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
@@ -151,12 +152,20 @@ async function runRpaSync({
         select: { id: true, name: true, siasInstructorCode: true },
       }),
     ]);
-    // All CCS faculty plus department-missing faculty whose SIAS code is saved
-    // on an account (the service account is one of those). The code is read
-    // from User at run time; the roster cache stores no link.
+    // All CCS faculty plus department-missing faculty that a signed-in user
+    // can be matched to, either by saved SIAS code or by a unique name. The
+    // roster cache stores no link; this is evaluated fresh every run.
     const userCodes = new Set(
       users.map((user) => normalizeCode(user.siasInstructorCode)).filter(Boolean),
     );
+    const usersByName = new Map();
+    for (const user of users) {
+      const key = nameKey(user.name);
+      if (!key) continue;
+      const bucket = usersByName.get(key) ?? [];
+      bucket.push(user);
+      usersByName.set(key, bucket);
+    }
     const codes = [
       ...new Set(
         [
@@ -164,7 +173,12 @@ async function runRpaSync({
             .filter((faculty) => String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment)
             .map((faculty) => faculty.code),
           ...faculties
-            .filter((faculty) => !faculty.departmentCode && userCodes.has(normalizeCode(faculty.code)))
+            .filter(
+              (faculty) =>
+                !faculty.departmentCode &&
+                (userCodes.has(normalizeCode(faculty.code)) ||
+                  usersByName.get(nameKey(faculty.name))?.length === 1),
+            )
             .map((faculty) => faculty.code),
         ]
           .map((code) => String(code).trim())
