@@ -2,7 +2,13 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
-const { parsePeriod, readLegacySubjectLoad, assignmentKey, text } = require("./normalize");
+const {
+  parsePeriod,
+  readLegacySubjectLoad,
+  assignmentKey,
+  normalizeCode,
+  text,
+} = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const { mapLimit } = require("./sync.service");
 const {
@@ -139,9 +145,18 @@ async function runRpaSync({
 
   try {
     const facultyResult = await syncFacultyCache({ client: sias, prismaClient });
-    const faculties = await prismaClient.siasFaculty.findMany();
-    // All CCS faculty plus department-missing faculty already linked to an
-    // account (the service account is one of those).
+    const [faculties, users] = await Promise.all([
+      prismaClient.siasFaculty.findMany(),
+      prismaClient.user.findMany({
+        select: { id: true, name: true, siasInstructorCode: true },
+      }),
+    ]);
+    // All CCS faculty plus department-missing faculty whose SIAS code is saved
+    // on an account (the service account is one of those). The code is read
+    // from User at run time; the roster cache stores no link.
+    const userCodes = new Set(
+      users.map((user) => normalizeCode(user.siasInstructorCode)).filter(Boolean),
+    );
     const codes = [
       ...new Set(
         [
@@ -149,7 +164,7 @@ async function runRpaSync({
             .filter((faculty) => String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment)
             .map((faculty) => faculty.code),
           ...faculties
-            .filter((faculty) => !faculty.departmentCode && faculty.userId)
+            .filter((faculty) => !faculty.departmentCode && userCodes.has(normalizeCode(faculty.code)))
             .map((faculty) => faculty.code),
         ]
           .map((code) => String(code).trim())
@@ -184,10 +199,7 @@ async function runRpaSync({
     const subjectRows = payloads.flatMap((payload) => readLegacySubjectLoad(payload));
     const catalog = buildSubjectCatalog(payloads);
 
-    const [users, courses, programs] = await Promise.all([
-      prismaClient.user.findMany({
-        select: { id: true, name: true, siasInstructorCode: true },
-      }),
+    const [courses, programs] = await Promise.all([
       prismaClient.courses.findMany({
         select: {
           id: true,
@@ -213,7 +225,6 @@ async function runRpaSync({
     const stats = {
       term: term.periodCode,
       facultyCached: facultyResult.cached,
-      facultyLinked: facultyResult.linkedUsers,
       instructorsQueried: codes.length,
       failedInstructors: failures.length,
       subjectRows: subjectRows.length,
@@ -262,7 +273,6 @@ async function runRpaSync({
         subjectRows,
         courses,
         users,
-        faculties,
         programs,
         syncedAt,
       });

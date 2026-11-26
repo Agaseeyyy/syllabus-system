@@ -137,19 +137,11 @@ function planCourses({ catalog, courses, overwriteManualCourses = false, syncedA
   };
 }
 
-function resolveInstructor(row, { facultyByCode, usersByCode, usersByName, usersById }) {
-  const codeKey = normalizeCode(row.instructorCode);
-  const faculty = facultyByCode.get(codeKey);
-
-  // 1. The cache link is authoritative for a department-missing faculty row
-  //    and for anyone whose app code was not filled in yet.
-  if (faculty?.userId && usersById.has(faculty.userId)) {
-    return { userId: faculty.userId, matchedBy: "siasFaculty.userId" };
-  }
-  // 2. Saved SIAS instructor code, only when exactly one user carries it.
-  const byCode = usersByCode.get(codeKey) ?? [];
+function resolveInstructor(row, { usersByCode, usersByName }) {
+  // 1. Saved SIAS instructor code, only when exactly one user carries it.
+  const byCode = usersByCode.get(normalizeCode(row.instructorCode)) ?? [];
   if (byCode.length === 1) return { userId: byCode[0].id, matchedBy: "siasInstructorCode" };
-  // 3. Unique normalized name. Ambiguous names are reported, never guessed.
+  // 2. Unique normalized name. Ambiguous names are reported, never guessed.
   const nameCandidates = usersByName.get(nameKey(row.instructorName)) ?? [];
   if (nameCandidates.length === 1) return { userId: nameCandidates[0].id, matchedBy: "name" };
   return {
@@ -168,14 +160,9 @@ function planAssignments({
   subjectRows,
   courses,
   users,
-  faculties,
   programs,
   syncedAt = new Date(),
 }) {
-  const facultyByCode = new Map(
-    faculties.map((faculty) => [normalizeCode(faculty.code), faculty]),
-  );
-  const usersById = new Map(users.map((user) => [user.id, user]));
   const usersByCode = new Map();
   const usersByName = new Map();
   for (const user of users) {
@@ -209,18 +196,13 @@ function planAssignments({
       continue;
     }
 
-    const instructor = resolveInstructor(row, {
-      facultyByCode,
-      usersByCode,
-      usersByName,
-      usersById,
-    });
+    const instructor = resolveInstructor(row, { usersByCode, usersByName });
     if (!instructor.userId) {
       const key = normalizeCode(row.instructorCode) || nameKey(row.instructorName) || "unknown";
       unmatchedInstructors.set(key, {
         code: row.instructorCode ?? null,
-        name: row.instructorName ?? facultyByCode.get(normalizeCode(row.instructorCode))?.name ?? null,
-        reason: instructor.candidates?.length > 1 ? "ambiguous_name" : "not_linked",
+        name: row.instructorName ?? null,
+        reason: instructor.candidates?.length > 1 ? "ambiguous_name" : "not_mapped",
       });
       continue;
     }

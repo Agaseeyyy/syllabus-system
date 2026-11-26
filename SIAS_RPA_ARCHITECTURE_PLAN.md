@@ -141,8 +141,8 @@ document records the architecture, the review findings, the decisions taken on
 
 ### 4.1 `SiasFaculty` cache, not 1,521 `User` rows
 
-Yes, `SiasFaculty` is a new table. It is a cache of the SIAS faculty list and
-an optional link to an app user. It does not participate in authentication.
+Yes, `SiasFaculty` is a new table. It is a pure cache of the SIAS faculty list.
+It stores no link to an app user and does not participate in authentication.
 
 ```prisma
 model SiasFaculty {
@@ -153,8 +153,6 @@ model SiasFaculty {
   departmentCode String?
   departmentName String?
   lastSyncedAt   DateTime
-  userId         String?  @unique
-  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -164,18 +162,18 @@ model SiasFaculty {
 }
 ```
 
-- Add the back-relation on `User`.
 - `siasFacultyId` is the upsert key.
 - `code` is indexed but not unique. If SIAS ever has duplicate codes, the sync
   reports them instead of picking one.
-- Backfill `userId` from `User.siasInstructorCode` where the code matches
-  exactly one faculty row.
-- Keep `User.siasInstructorCode` for compatibility.
+- There is no `userId`, no relation, and no back-relation on `User`. A signed-in
+  user is matched to an instructor at sync time by `User.siasInstructorCode`,
+  then by unique normalized name. Nothing is linked or stored.
+- Keep `User.siasInstructorCode` as the saved SIAS code on an account.
 - The cache holds all 1,521 faculty so onboarding can find any of them.
-- The load sync queries only CCS faculty plus empty-department faculty that are
-  already linked to a user.
-- Linking a user later is a separate onboarding step; it does not create auth
-  accounts for everyone.
+- The load sync queries CCS faculty plus empty-department faculty whose code is
+  saved on an account. This is a run-time code lookup, not a stored link.
+- No onboarding step writes into the cache, and no auth accounts are created
+  for the roster.
 
 ### 4.2 Course sync with manual override
 
@@ -263,14 +261,14 @@ This handles the production duplicate-code case without a unique constraint.
 - Keep `TeachingAssignment` as the term-scoped source of truth.
 - `curriculumId` stays `null`.
 - Program and year come from the section string (`BSIT 4B`).
-- Instructor mapping order:
-  1. `SiasFaculty.userId` for the instructor code
-  2. `User.siasInstructorCode`
-  3. unique normalized name
-  4. report `unmatched`
-- Only instructors with a linked app user can receive a `TeachingAssignment`.
-  Unlinked faculty still contribute courses from their loads and are reported
-  as unmatched. No placeholder users are created.
+- Instructor mapping order (at run time, nothing stored):
+  1. exactly one `User.siasInstructorCode` match
+  2. exactly one normalized `User.name` match
+  3. otherwise report `unmatched` (`ambiguous_name` for duplicate names)
+- Only instructors matching a signed-in app user can receive a
+  `TeachingAssignment`. Faculty without a matching account still contribute
+  courses from their loads and are reported as unmatched. No placeholder users
+  are created.
 - `schedule` can be enriched from the raw row:
   `{ raw, room, component }`; parsing day/start/end is optional.
 - Class size and lecture/lab hours are not stored today; leave them out or add
@@ -308,11 +306,12 @@ model SiasSyncConfig {
 - A manual "Sync now" is available but never runs on page load.
 - Sync flow:
   1. Refresh the `SiasFaculty` cache with one `/faculties/` call.
-  2. Codes = CCS faculty + linked empty-department faculty.
+  2. Codes = CCS faculty + empty-department faculty whose code is saved on a
+     `User` (`siasInstructorCode`); this is a run-time lookup, not a link.
   3. Fetch loads with concurrency 3 and retries/backoff.
   4. Build the subject catalog from all successful loads.
   5. Upsert courses with the matching and override rules above.
-  6. Upsert teaching assignments for linked instructors.
+  6. Upsert teaching assignments for users matched by code, then unique name.
   7. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
 - If any instructor fetch fails, do not delete stale assignments. The current
   apply guard can keep refusing partial snapshots.
@@ -340,9 +339,11 @@ AI, dashboard, repository, notifications, and courses.
 ### 4.6 Onboarding and signatories (later)
 
 - On first Google signup, normalize the Google name and search `SiasFaculty`.
-- Unique match: show the SIAS name (with middle initial), ask the user to
-  confirm, then link `SiasFaculty.userId`.
-- Multiple matches: show a picker.
+- Unique match: show the SIAS name (with middle initial) and ask the user to
+  confirm an extension/rank. No row is linked: the RPA sync already matches the
+  signed-in account by saved SIAS code, then unique normalized name.
+- Multiple matches: show a picker; the account's name or code still decides
+  assignment matching at run time.
 - No match: manual fallback.
 - Add `User.nameExtension` and `User.facultyRank` later.
 - SIAS does not provide rank or extension; these must be admin-maintained.
@@ -402,10 +403,11 @@ Validated against the local mock:
   failures.
 - Clone sync: 101 instructors queried, 8 subject rows, 8 assignments, 0
   failures, 0 unmatched, term `26-1`.
-- Clone state after the run: 100 managed courses, 1,521 cached faculty, 3
-  linked users, 8 SIAS assignments.
-- App term was set to `2026-2027 1st Semester` to match SIAS. The app term must
-  match the SIAS period or term-scoped screens will not use the synced rows.
+- Clone state after the run: 100 managed courses, 1,521 cached faculty, 8 SIAS
+  assignments. There are no stored faculty-to-user links.
+- The sync reads its period from SIAS (`/academic-year`, e.g. `26-1`), never
+  from the app's SystemSettings. The app term must still match that SIAS period
+  for term-scoped screens to use the synced rows.
 
 Remaining operational notes:
 
@@ -423,8 +425,8 @@ the fallback; do not build new manual bulk/import UI.
 
 1. Add `SiasFaculty`, `SiasSyncConfig`, and
    `Courses.manualOverride/siasSyncedAt`.
-2. Backfill `SiasFaculty` from `/faculties/`; link users by
-   `User.siasInstructorCode` where the match is unique.
+2. Backfill `SiasFaculty` from `/faculties/` as a pure roster. Match signed-in
+   users by `User.siasInstructorCode`, then unique normalized name, at run time.
 3. Set every existing course to `manualOverride = false` (managed) on the
    clone DB. Manual create/edit sets `manualOverride = true`.
 4. Implement course upsert with duplicate-aware matching and per-run override.
@@ -454,7 +456,8 @@ the fallback; do not build new manual bulk/import UI.
 
 ### Phase 4 — Onboarding/signatories
 
-1. Link Google users to `SiasFaculty`.
+1. Match Google users to the cached SIAS roster by code or unique name; do not
+   store a link.
 2. Add extension/rank fields.
 3. Use them on signatories.
 
@@ -462,8 +465,8 @@ the fallback; do not build new manual bulk/import UI.
 
 - 100 per-instructor calls per run; slow or partial runs.
 - No change detection; scheduled full scans are required.
-- The faculty list has many empty departments; linked empty-department faculty
-  must be included in the load loop.
+- The faculty list has many empty departments; empty-department faculty whose
+  code is saved on a `User` must be included in the load loop.
 - Production has duplicate course codes. Ambiguous matches must be reported,
   never guessed.
 - Course codes can change between curricula; a new code creates a new course
@@ -473,8 +476,8 @@ the fallback; do not build new manual bulk/import UI.
   without them.
 - Curriculum has 267 references; dropping it early will break syllabus flows.
 - Faculty cache contains staff names; access control and retention matter.
-- Unlinked faculty cannot receive teaching assignments until onboarding links
-  them. Their courses are still created.
+- Faculty without a matching app account cannot receive teaching assignments.
+  Their courses are still created.
 
 ## 8. Open questions
 

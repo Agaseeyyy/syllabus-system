@@ -97,12 +97,17 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
     assignmentDeletes: [],
     audits: [],
     statuses: [],
+    userQueries: 0,
   };
   const facultyRows = [];
-  let currentUsers = users;
   let nextId = 1;
   const db = {
-    user: { findMany: async () => currentUsers.map((user) => ({ ...user })) },
+    user: {
+      findMany: async () => {
+        calls.userQueries += 1;
+        return users.map((user) => ({ ...user }));
+      },
+    },
     program: { findMany: async () => PROGRAMS.map((program) => ({ ...program })) },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
@@ -162,7 +167,7 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
     },
     $transaction: async (callback) => callback(db),
   };
-  return { db, calls, facultyRows, courses, setUsers: (next) => { currentUsers = next; } };
+  return { db, calls, facultyRows, courses };
 }
 
 const COMMON_LOAD = {
@@ -216,8 +221,8 @@ function run(overrides = {}) {
   };
 }
 
-test("faculty cache upserts all rows and links only unique codes", async () => {
-  const { db, facultyRows } = fakeDb();
+test("faculty cache upserts the roster without touching users", async () => {
+  const { db, calls, facultyRows } = fakeDb();
   const duplicate = [
     ...FACULTIES,
     { facultyId: "4", facultyCode: "AZZLER", facultyName: "Another Azzler", departmentCode: "CCS" },
@@ -227,33 +232,15 @@ test("faculty cache upserts all rows and links only unique codes", async () => {
     prismaClient: db,
   });
 
+  assert.equal(result.fetched, duplicate.length);
   assert.equal(result.cached, duplicate.length);
-  assert.equal(result.linkedUsers, 2);
+  assert.equal("linkedUsers" in result, false);
   assert.equal(facultyRows.length, duplicate.length);
-  const linked = facultyRows.filter((row) => row.userId);
-  assert.deepEqual(
-    linked.map((row) => [row.code, row.userId]),
-    [
-      ["LORCA", "u-2"],
-      ["SERVICE", "u-3"],
-    ],
-  );
+  assert.ok(facultyRows.every((row) => !("userId" in row)));
   assert.ok(result.lastSyncedAt instanceof Date);
-  // No User rows are created for the 1,521-person roster.
+  // No User rows are read or created for the 1,521-person roster.
+  assert.equal(calls.userQueries, 0);
   assert.equal(typeof db.user.create, "undefined");
-});
-
-test("faculty cache clears a stale link when the unique match disappears", async () => {
-  const { db, facultyRows, setUsers } = fakeDb();
-  await syncFacultyCache({ client: fakeClient(), prismaClient: db });
-  assert.equal(facultyRows.find((row) => row.code === "LORCA").userId, "u-2");
-
-  // The user's SIAS code changed, so no unique code match remains.
-  setUsers(USERS.filter((user) => user.id !== "u-2"));
-  const result = await syncFacultyCache({ client: fakeClient(), prismaClient: db });
-
-  assert.equal(result.linkedUsers, 2);
-  assert.equal(facultyRows.find((row) => row.code === "LORCA").userId, null);
 });
 
 test("course matching prefers the SIAS alias and reports duplicate-code ambiguity", () => {
@@ -313,13 +300,50 @@ test("legacy raw class code is stored and used as the section key", () => {
       },
     ],
     users: [USERS[0]],
-    faculties: [{ code: "AZZLER", userId: "u-1" }],
     programs: PROGRAMS,
   });
 
   assert.equal(plan.assignments.length, 1);
   assert.equal(plan.assignments[0].classCode, "D0001");
   assert.equal(plan.assignments[0].sectionKey, "D0001");
+});
+
+test("assignments match by unique normalized name when no SIAS code is saved", () => {
+  const payload = rawLoad({
+    rows: [loadRow({ code: "D0003" })],
+    sections: { 1: "BSIT 2A" },
+    subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+    instructors: { 1: { Code: "", Name: "Paguio, Noel V." } },
+  });
+  const noel = { id: "u-noel", name: "Noel V. Paguio", siasInstructorCode: null };
+  const input = {
+    term: parsePeriod("26-1"),
+    subjectRows: readLegacySubjectLoad(payload),
+    courses: [
+      {
+        id: "c-101",
+        courseCode: "IT 101",
+        title: "Introduction to Computing",
+        units: 3,
+        siasCourseCode: null,
+      },
+    ],
+    users: [noel],
+    programs: PROGRAMS,
+  };
+
+  const plan = planAssignments(input);
+  assert.equal(plan.assignments.length, 1);
+  assert.equal(plan.assignments[0].instructorId, "u-noel");
+  assert.equal(plan.assignments[0].matchedBy.instructor, "name");
+
+  // Two accounts with the same normalized name must be reported, not guessed.
+  const ambiguous = planAssignments({
+    ...input,
+    users: [noel, { id: "u-noel-2", name: "Noel Paguio", siasInstructorCode: null }],
+  });
+  assert.equal(ambiguous.assignments.length, 0);
+  assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
 });
 
 test("all-CCS run creates courses, assigns without curriculum, and audits", async () => {

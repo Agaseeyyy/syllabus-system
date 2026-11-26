@@ -1,7 +1,6 @@
 export type RpaSyncStats = {
   term?: string;
   facultyCached?: number;
-  facultyLinked?: number;
   instructorsQueried?: number;
   failedInstructors?: number;
   subjectRows?: number;

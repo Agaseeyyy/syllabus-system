@@ -88,9 +88,6 @@ model User {
   // SIAS faculty code (for example "AZZLER"). Nullable because most accounts
   // never teach in SIAS, unique so a term load cannot name two people.
   siasInstructorCode          String?                   @unique
-  // Optional link to the cached SIAS faculty row. The cache also holds faculty
-  // who have no app account, so this is not an authentication relation.
-  siasFaculty                 SiasFaculty?
   curriculumCourseAssignments CurriculumCourse[]        @relation("CurriculumCourseInstructors")
   teachingAssignments         TeachingAssignment[]
   createdSyllabi              Syllabus[]                @relation("SyllabusCreator")
@@ -147,9 +144,9 @@ model SyncConfig {
   @@map("sync_config")
 }
 
-// Cache of the SIAS faculty roster. It is not a replacement for User: most
-// rows have no app account. userId is only set when exactly one faculty row
-// matches one User.siasInstructorCode.
+// Cache of the SIAS faculty roster. It holds staff who have no app account and
+// stores no link to User: assignments match the signed-in user by SIAS code,
+// then by unique normalized name, at run time.
 model SiasFaculty {
   id             String   @id @default(cuid())
   siasFacultyId  String   @unique
@@ -158,8 +155,6 @@ model SiasFaculty {
   departmentCode String?
   departmentName String?
   lastSyncedAt   DateTime
-  userId         String?  @unique
-  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

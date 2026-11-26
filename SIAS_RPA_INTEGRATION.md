@@ -385,7 +385,9 @@ Rationale:
    - unambiguous order-insensitive name match, then
    - report as unmatched. Never guess between duplicates.
    For a program-scoped run, the same faculty list fills in missing user codes
-   by unique name before any subject-load request.
+   by unique name before any subject-load request. These are run-time matches;
+   nothing is written to `User` or to the `SiasFaculty` roster cache (which
+   stores no user link).
 3. Fetch subject loads for the target period. SIAS has no department-wide
    subject-load query; send one request per resolved instructor code with a
    concurrency cap of three.
