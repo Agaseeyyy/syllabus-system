@@ -129,6 +129,26 @@ function syntheticLoad(faculty) {
   };
 }
 
+// Real normalized rows carry the course's LEC/LAB split. The raw mock fixture
+// does not, so keep explicit values for the fixture subjects. A section's
+// component tag is one meeting type, not the course split.
+const NORMALIZED_SUBJECTS = {
+  "IT 101": {
+    lectureHours: 2,
+    laboratoryHours: 3,
+    lectureUnits: "2.00",
+    laboratoryUnits: "1.00",
+    loadUnits: "5.00",
+  },
+  "CS 101": {
+    lectureHours: 3,
+    laboratoryHours: 0,
+    lectureUnits: "3.00",
+    laboratoryUnits: "0.00",
+    loadUnits: "3.00",
+  },
+};
+
 const DAY_BY_CODE = {
   M: "Monday",
   T: "Tuesday",
@@ -168,13 +188,14 @@ function scheduleParts(value) {
 function normalizeLoad(payload) {
   return (payload.list ?? []).map((row) => {
     const subject = payload.subjectDict?.[row[2]] ?? {};
+    const code = String(subject.Code ?? "").trim();
     const component = row[12] ?? null;
     const isLab = String(component).toLowerCase() === "lab";
     const units = row[4] ? Number(row[4]) / 100 : 0;
-    // The mock has no separate component split. Use the subject units for the
-    // one component the row names: lecture-only -> LEC 3, lab-only -> LAB 3.
-    const lectureHours = isLab ? 0 : units;
-    const laboratoryHours = isLab ? units : 0;
+    const known = NORMALIZED_SUBJECTS[code];
+    // Fall back to the component tag only for subjects without a fixture split.
+    const lectureHours = known?.lectureHours ?? (isLab ? 0 : units);
+    const laboratoryHours = known?.laboratoryHours ?? (isLab ? units : 0);
     const slot = scheduleParts(row[11]);
     return {
       subjectCode: subject.Code ?? null,
@@ -186,9 +207,9 @@ function normalizeLoad(payload) {
       lectureHours,
       laboratoryHours,
       classDuration: lectureHours + laboratoryHours,
-      lectureUnits: isLab ? "0.00" : String(units),
-      laboratoryUnits: isLab ? String(units) : "0.00",
-      loadUnits: String(units),
+      lectureUnits: known?.lectureUnits ?? (isLab ? "0.00" : String(units)),
+      laboratoryUnits: known?.laboratoryUnits ?? (isLab ? String(units) : "0.00"),
+      loadUnits: known?.loadUnits ?? String(units),
       classSchedules: [
         {
           type: component,

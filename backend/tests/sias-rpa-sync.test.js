@@ -772,21 +772,36 @@ test("manual courses skip class components unless the run forces overwrite", asy
 
 test("mock normalized load exposes contact hours and full schedule fields", () => {
   const payload = rawLoad({
-    rows: [loadRow(), loadRow({ code: "D0002", units: 300 })],
-    subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+    rows: [
+      loadRow(),
+      loadRow({ code: "D0002", units: 300 }),
+      loadRow({ code: "D0003", units: 300, subject: "102" }),
+    ],
+    subjects: {
+      101: { Code: "IT 101", Name: "Introduction to Computing" },
+      102: { Code: "CS 101", Name: "Discrete Mathematics" },
+    },
   });
   payload.list[1][12] = "Lab";
   const rows = normalizeLoad(payload);
 
+  // IT 101 is 2 LEC / 3 LAB. A section's "Lab" tag does not zero the lecture.
   assert.equal(rows[0].subjectCode, "IT 101");
   assert.equal(rows[0].subjectUnits, "3");
-  assert.equal(rows[0].lectureHours, 3);
-  assert.equal(rows[0].laboratoryHours, 0);
+  assert.equal(rows[0].lectureHours, 2);
+  assert.equal(rows[0].laboratoryHours, 3);
+  assert.equal(rows[1].lectureHours, 2);
   assert.equal(rows[1].laboratoryHours, 3);
-  assert.equal(rows[0].classDuration, 3);
-  assert.equal(rows[0].lectureUnits, "3");
-  assert.equal(rows[1].laboratoryUnits, "3");
-  assert.equal(rows[0].loadUnits, "3");
+  assert.equal(rows[0].classDuration, 5);
+  assert.equal(rows[0].lectureUnits, "2.00");
+  assert.equal(rows[0].laboratoryUnits, "1.00");
+  assert.equal(rows[0].loadUnits, "5.00");
+
+  // CS 101 is lecture-only.
+  assert.equal(rows[2].subjectCode, "CS 101");
+  assert.equal(rows[2].lectureHours, 3);
+  assert.equal(rows[2].laboratoryHours, 0);
+
   assert.equal(rows[0].classSchedules[0].day, "Friday");
   assert.equal(rows[0].classSchedules[0].start, "1:00 PM");
   assert.equal(rows[0].classSchedules[0].end, "3:00 PM");
