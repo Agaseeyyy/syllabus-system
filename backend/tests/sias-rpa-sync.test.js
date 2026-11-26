@@ -779,7 +779,7 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
     ],
     subjects: {
       101: { Code: "IT 101", Name: "Introduction to Computing" },
-      102: { Code: "CS 101", Name: "Discrete Mathematics" },
+      102: { Code: "CCCS 101", Name: "Introduction to Computing" },
     },
   });
   payload.list[1][12] = "Lab";
@@ -797,10 +797,10 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
   assert.equal(rows[0].laboratoryUnits, "1.00");
   assert.equal(rows[0].loadUnits, "5.00");
 
-  // CS 101 is lecture-only.
-  assert.equal(rows[2].subjectCode, "CS 101");
-  assert.equal(rows[2].lectureHours, 3);
-  assert.equal(rows[2].laboratoryHours, 0);
+  // CCCS 101 is also 2 LEC / 3 LAB.
+  assert.equal(rows[2].subjectCode, "CCCS 101");
+  assert.equal(rows[2].lectureHours, 2);
+  assert.equal(rows[2].laboratoryHours, 3);
 
   assert.equal(rows[0].classSchedules[0].day, "Friday");
   assert.equal(rows[0].classSchedules[0].start, "1:00 PM");

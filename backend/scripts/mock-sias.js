@@ -123,7 +123,7 @@ function syntheticLoad(faculty) {
     sectionDict: { "1": "BSIT 1A", "2": "BSCS 1A" },
     subjectDict: {
       "101": { Code: "IT 101", Name: "Introduction to Computing", Units: "3.00" },
-      "102": { Code: "CS 101", Name: "Discrete Mathematics", Units: "3.00" },
+      "102": { Code: "CCCS 101", Name: "Introduction to Computing", Units: "3.00" },
     },
     instDict: { [instId]: { Code: faculty.facultyCode, Name: faculty.facultyName } },
   };
@@ -140,12 +140,12 @@ const NORMALIZED_SUBJECTS = {
     laboratoryUnits: "1.00",
     loadUnits: "5.00",
   },
-  "CS 101": {
-    lectureHours: 3,
-    laboratoryHours: 0,
-    lectureUnits: "3.00",
-    laboratoryUnits: "0.00",
-    loadUnits: "3.00",
+  "CCCS 101": {
+    lectureHours: 2,
+    laboratoryHours: 3,
+    lectureUnits: "2.00",
+    laboratoryUnits: "1.00",
+    loadUnits: "5.00",
   },
 };
 
