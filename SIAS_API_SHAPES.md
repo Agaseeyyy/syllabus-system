@@ -107,7 +107,10 @@ The sync uses the raw shape because it keeps `subjectDict` for course seeding.
 
 ## Programs (`/courses/`)
 
-`/api/courses/` does not return subjects; it returns degree programs.
+`/api/courses/` does not return subjects; it returns degree programs. There is
+no `/api/subjects/` endpoint. Subject code, title, and units only appear in the
+subject-load payload, so course creation seeds from `subjectDict` plus the load
+rows.
 
 ```json
 [{ "courseId": "78", "courseCode": "AB ELS", "courseName": "Bachelor of Arts in English Language Studies" }]

@@ -670,3 +670,48 @@ test("a program-scoped apply never deletes rows outside its snapshot", async () 
   assert.equal(calls.deleted.length, 0);
   assert.equal(report.stats.deleted, 0);
 });
+
+
+test("applying creates missing courses from the subject dictionary", async () => {
+  const { db, calls } = fakePrisma();
+  const createdCourses = [];
+  db.courses = {
+    findMany: async () => [...courses, ...createdCourses],
+    createMany: async ({ data }) => {
+      for (const row of data) {
+        createdCourses.push({ id: `c-new-${createdCourses.length}`, siasCourseCode: null, ...row });
+      }
+      return { count: data.length };
+    },
+  };
+  const payload = {
+    list: [
+      ["D0001", "1", "2093", "", "300", "0", "0", "0", "0", "0", "0", "1-3 pm F", "Lecture", "R1", "", "0", "0", "0", "40", "1"],
+    ],
+    sectionDict: { "1": "BSIT 1A" },
+    subjectDict: { "2093": { Code: "IT 4113", Name: "Capstone Project 2" } },
+    instDict: { "1": { Code: "AZZLER", Name: "Azzler, Ana" } },
+  };
+  const client = {
+    getFaculties: async () => ({ data: [{ code: "AZZLER", name: "Azzler, Ana", departmentCode: "CCS" }] }),
+    getSubjectLoad: async () => payload,
+  };
+
+  const report = await runSiasSync({
+    period: "25-1",
+    apply: true,
+    createCourses: true,
+    instructorCode: "AZZLER",
+    client,
+    prismaClient: db,
+    logger,
+  });
+
+  assert.equal(report.stats.coursesToCreate, 1);
+  assert.equal(report.stats.coursesCreated, 1);
+  assert.equal(createdCourses.length, 1);
+  assert.equal(createdCourses[0].courseCode, "IT 4113");
+  assert.equal(createdCourses[0].title, "Capstone Project 2");
+  assert.equal(createdCourses[0].units, 3);
+  assert.equal(calls.created.length, 1);
+});

@@ -402,6 +402,11 @@ export function SiasSyncPanel() {
               </div>
             </div>
 
+            <p className="mt-3 text-xs text-muted-foreground">
+              SIAS has no subject catalog endpoint. Courses are created from the
+              subjects in the fetched loads, with units taken from the load rows.
+            </p>
+
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
                 type="button"

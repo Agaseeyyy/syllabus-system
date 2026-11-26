@@ -146,8 +146,12 @@ because `instDict` already lists every instructor in the department.
 
 `--create-courses` creates only subjects missing from the app catalog. A course
 matches when its `courseCode` or `siasCourseCode` has the same normalized code.
-The dry-run reports the counts; `--apply` performs the inserts. Existing courses
-are left untouched.
+The subject metadata comes from the load payload: `subjectDict` supplies the
+code and title, and the row supplies units. SIAS has no `/subjects/` endpoint;
+`/courses/` returns degree programs, so this is the only course source. It
+covers subjects that appear in the fetched loads; unassigned subjects that no
+instructor teaches this term are not visible. The dry-run reports the counts;
+`--apply` performs the inserts. Existing courses are left untouched.
 
 ### Program Chair UI
 
