@@ -211,6 +211,7 @@ async function runRpaSync({
     });
 
     const stats = {
+      term: term.periodCode,
       facultyCached: facultyResult.cached,
       facultyLinked: facultyResult.linkedUsers,
       instructorsQueried: codes.length,

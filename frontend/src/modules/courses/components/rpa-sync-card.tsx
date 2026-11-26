@@ -88,6 +88,11 @@ export function RpaSyncCard({ status, error }: Props) {
                 <span>
                   Last run: <strong>{formatDate(status.lastRunAt)}</strong>
                 </span>
+                {stats?.term ? (
+                  <span>
+                    Term: <strong>{stats.term}</strong>
+                  </span>
+                ) : null}
                 <span>
                   Status: <strong>{status.lastStatus ?? "Never run"}</strong>
                 </span>
