@@ -54,6 +54,22 @@ function normalizeName(value) {
 }
 
 /**
+ * Order-insensitive name key for matching app users to the SIAS faculty list.
+ *
+ * SIAS returns "Paguio, Noel V." while the app stores "Noel Paguio". Sort the
+ * tokens and drop middle initials and suffixes so both forms meet. Keep
+ * multi-letter middle names: "Maria Cruz Santos" must not match "Maria Santos".
+ */
+function nameKey(value) {
+  const suffixes = new Set(["jr", "sr", "ii", "iii", "iv"]);
+  return normalizeName(value)
+    .split(" ")
+    .filter((token) => token.length > 1 && !suffixes.has(token))
+    .sort()
+    .join(" ");
+}
+
+/**
  * Parse a SIAS period into the app's academic year and semester.
  *
  * @param {string} period "25-1", "25-2", "25-3"
@@ -336,6 +352,7 @@ module.exports = {
   parseSection,
   normalizeCode,
   normalizeName,
+  nameKey,
   text,
   assignmentKey,
 };

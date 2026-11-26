@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildAssignmentPlan } = require("../src/modules/sias/planner");
+const { buildAssignmentPlan, resolveProgramInstructorCodes } = require("../src/modules/sias/planner");
 const { readFacultyRow, readSubjectLoadRow, parsePeriod } = require("../src/modules/sias/normalize");
 
 const term = parsePeriod("25-1");
@@ -137,6 +137,64 @@ test("an unambiguous name match is accepted but two same names are not", () => {
   });
   assert.equal(two.assignments.length, 0);
   assert.equal(two.unmatchedInstructors[0].reason, "ambiguous_name");
+});
+
+test("a comma-formatted SIAS name still matches the app user", () => {
+  const plan = buildAssignmentPlan({
+    term,
+    facultyRows: facultyRows([
+      { code: "BENITEZ", name: "Benitez, Ian M." },
+    ]),
+    subjectRows: [
+      readSubjectLoadRow({
+        instructor: "BENITEZ",
+        subject: "IT 101",
+        section: "BSIT 1A",
+      }),
+    ],
+    users,
+    courses,
+    programs,
+    placements,
+  });
+
+  assert.equal(plan.assignments.length, 1);
+  assert.equal(plan.assignments[0].instructorId, "u-benitez");
+  assert.equal(plan.assignments[0].matchedBy.instructor, "name");
+});
+
+test("program codes come from saved codes or unique faculty names", () => {
+  const resolved = resolveProgramInstructorCodes({
+    programUsers: [
+      { name: "Ian Benitez", siasInstructorCode: null },
+      { name: "Ana Azzler", siasInstructorCode: "AZZLER" },
+      { name: "Nobody Here", siasInstructorCode: null },
+    ],
+    facultyRows: facultyRows([
+      { code: "BENITEZ", name: "Benitez, Ian M." },
+      { code: "AZZLER", name: "Azzler, Ana" },
+    ]),
+  });
+
+  assert.deepEqual(resolved.codes.sort(), ["AZZLER", "BENITEZ"]);
+  assert.deepEqual(resolved.unmapped, [
+    { name: "Nobody Here", reason: "not_found" },
+  ]);
+});
+
+test("an ambiguous faculty name is not auto-resolved", () => {
+  const resolved = resolveProgramInstructorCodes({
+    programUsers: [{ name: "Maria Santos", siasInstructorCode: null }],
+    facultyRows: facultyRows([
+      { code: "SANTOS1", name: "Santos, Maria" },
+      { code: "SANTOS2", name: "Santos, Maria" },
+    ]),
+  });
+
+  assert.deepEqual(resolved.codes, []);
+  assert.deepEqual(resolved.unmapped, [
+    { name: "Maria Santos", reason: "ambiguous_name" },
+  ]);
 });
 
 test("unmatched subjects and ambiguous curricula are reported, not guessed", () => {

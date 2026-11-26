@@ -4,7 +4,6 @@ const { Router } = require("express");
 
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
-const { prisma } = require("../../shared/lib/db");
 const { getUserProgramScope } = require("../../shared/lib/program-scope");
 const { runSiasSync } = require("./sync.service");
 const { captureClient } = require("./capture");
@@ -103,31 +102,12 @@ router.post("/sync-live", async (req, res, next) => {
     }
     const programId = [...scope.programIds][0];
 
-    const users = await prisma.user.findMany({
-      where: { programId, siasInstructorCode: { not: null } },
-      select: { siasInstructorCode: true },
-    });
-    const instructorCodes = [
-      ...new Set(
-        users
-          .map((user) => user.siasInstructorCode?.trim())
-          .filter(Boolean),
-      ),
-    ];
-    if (instructorCodes.length === 0) {
-      return res.status(400).json({
-        ok: false,
-        error:
-          "No instructor in your program has a SIAS code. An administrator must set the codes in Users.",
-      });
-    }
-
     const report = await runSiasSync({
       period,
       apply: Boolean(apply),
       createCourses: Boolean(createCourses),
       programId,
-      instructorCodes,
+      autoResolveProgramCodes: true,
       client: SiasClient.fromEnv(),
       actorId: req.user.id,
       // The instructor itself scopes the response. A department filter can
@@ -138,7 +118,11 @@ router.post("/sync-live", async (req, res, next) => {
     res.json({ ok: true, report });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/^Invalid SIAS period|^Refusing to apply|^Choose either|^--self/.test(message)) {
+    if (
+      /^Invalid SIAS period|^Refusing to apply|^Choose either|^--self|^No instructor in program/.test(
+        message,
+      )
+    ) {
       return res.status(400).json({ ok: false, error: message });
     }
     if (/^SIAS is not configured/.test(message)) {

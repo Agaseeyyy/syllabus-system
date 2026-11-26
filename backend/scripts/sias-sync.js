@@ -34,8 +34,8 @@ function usage() {
     "  --dry-run           Explicit dry-run (default).",
     "  --force             Apply despite unrecognized rows. Inspect the capture first.",
     "  --instructor CODE   Only this SIAS faculty code.",
-    "  --codes A,B,C       Sync a specific list of instructor codes in one batch.",
-    "  --program CODE      Only rows for this program (PC-scoped import).",
+    "  --codes A,B,C       Sync a specific list of instructor codes (overrides auto-match).",
+    "  --program CODE      Only rows for this program. Resolves instructor codes by name.",
     "  --all               Fetch each faculty code individually.",
     "  --create-courses    Create missing courses from the subject dictionary (needs --apply).",
     "  --self              Sync the signed-in instructor's own class list",
@@ -367,6 +367,9 @@ function printSummary(report) {
     ...(stats.scopedOutRows > 0
       ? [`  rows outside program:  ${stats.scopedOutRows}`]
       : []),
+    ...(stats.unmappedProgramUsers > 0
+      ? [`  unmapped program faculty: ${stats.unmappedProgramUsers}`]
+      : []),
     `  resolved assignments:  ${stats.assignments}`,
     `  created / updated / unchanged / deleted: ${stats.created} / ${stats.updated} / ${stats.unchanged} / ${stats.deleted}`,
     `  unmatched instructors: ${stats.unmatchedInstructors}`,
@@ -384,6 +387,12 @@ function printSummary(report) {
     lines.push(
       `  response keys: faculties=[${report.responseShape.faculties.join(", ")}] subject-load=[${report.responseShape.subjectLoad.join(", ")}]`,
     );
+  }
+  if (report.unmappedProgramUsers?.length > 0) {
+    lines.push("  program faculty without a SIAS match:");
+    for (const row of report.unmappedProgramUsers.slice(0, 20)) {
+      lines.push(`    - ${row.name} — ${row.reason}`);
+    }
   }
   if (report.unmatchedInstructors.length > 0) {
     lines.push("  unmatched instructor codes:");
@@ -458,6 +467,7 @@ async function main() {
       self: args.self,
       instructorCode: args.instructorCode,
       instructorCodes: args.codes,
+      autoResolveProgramCodes: !args.replayDir,
       programId: args.program,
       allInstructors: args.allInstructors,
       createCourses: args.createCourses,

@@ -15,7 +15,7 @@ const {
   normalizeCode,
   text,
 } = require("./normalize");
-const { buildAssignmentPlan } = require("./planner");
+const { buildAssignmentPlan, resolveProgramInstructorCodes } = require("./planner");
 
 const FACULTY_KEYS = ["data", "faculties", "faculty", "rows", "items", "results"];
 const LOAD_KEYS = [
@@ -386,6 +386,7 @@ async function runSiasSync({
   self = false,
   instructorCode = null,
   instructorCodes = null,
+  autoResolveProgramCodes = false,
   allInstructors = false,
   createCourses = false,
   actorId = null,
@@ -430,6 +431,41 @@ async function runSiasSync({
       .filter(Boolean);
   }
 
+  // A Program Chair should not type codes. Resolve each program instructor
+  // from the SIAS faculty list by name; a saved code still wins.
+  let effectiveCodes = instructorCodes;
+  let unmappedProgramUsers = [];
+  if (
+    autoResolveProgramCodes &&
+    programId &&
+    !self &&
+    !instructorCode &&
+    !instructorCodes?.length &&
+    !allInstructors
+  ) {
+    const programUsers = await prismaClient.user.findMany({
+      where: {
+        programId,
+        OR: [
+          { role: "INSTRUCTOR" },
+          { role: "PC", siasInstructorCode: { not: null } },
+        ],
+      },
+      select: { id: true, name: true, siasInstructorCode: true },
+    });
+    const resolved = resolveProgramInstructorCodes({
+      programUsers,
+      facultyRows,
+    });
+    effectiveCodes = resolved.codes;
+    unmappedProgramUsers = resolved.unmapped;
+    if (effectiveCodes.length === 0) {
+      throw new Error(
+        `No instructor in program ${programId} could be mapped to a SIAS code. Check the names in Users or set a SIAS code manually.`,
+      );
+    }
+  }
+
   const load = self
     ? await loadSelfRows({ client: sias, period: term.periodCode, onRaw })
     : await loadSubjectRows({
@@ -438,7 +474,7 @@ async function runSiasSync({
         level,
         department,
         instructorCode,
-        instructorCodes,
+        instructorCodes: effectiveCodes,
         allInstructors,
         facultyRows,
         onRaw,
@@ -609,6 +645,7 @@ async function runSiasSync({
     deleted: 0,
     unmatchedInstructors: plan.unmatchedInstructors.length,
     failedInstructors: load.failures?.length ?? 0,
+    unmappedProgramUsers: unmappedProgramUsers.length,
     unmatchedSubjects: plan.unmatchedSubjects.length,
     ambiguousCurricula: plan.ambiguousCurricula.length,
     placementGaps: placementGaps.length,
@@ -644,6 +681,7 @@ async function runSiasSync({
     stats,
     unmatchedInstructors: plan.unmatchedInstructors,
     failedInstructors: load.failures ?? [],
+    unmappedProgramUsers,
     unmatchedSubjects: plan.unmatchedSubjects,
     ambiguousCurricula: plan.ambiguousCurricula,
     placementGaps,

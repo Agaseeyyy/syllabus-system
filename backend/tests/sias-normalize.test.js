@@ -9,6 +9,7 @@ const {
   parseSection,
   normalizeCode,
   normalizeName,
+  nameKey,
 } = require("../src/modules/sias/normalize");
 
 test("periods map to the app's academic year and semester", () => {
@@ -119,6 +120,13 @@ test("codes compare without punctuation and names compare without case", () => {
   assert.equal(normalizeCode("it-101"), "IT101");
   assert.equal(normalizeCode("BSIT 3B"), "BSIT3B");
   assert.equal(normalizeName("  Azzler,  Ana "), "azzler ana");
+});
+
+test("name keys ignore order, middle initials, and suffixes", () => {
+  assert.equal(nameKey("Paguio, Noel V."), "noel paguio");
+  assert.equal(nameKey("Noel Paguio"), "noel paguio");
+  assert.equal(nameKey("Benitez, Ian M. Jr."), "benitez ian");
+  assert.notEqual(nameKey("Maria Cruz Santos"), nameKey("Maria Santos"));
 });
 
 test("a subject-load row can carry an instructor name without a code", () => {

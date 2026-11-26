@@ -12,8 +12,8 @@ Decisions accepted:
   mapped instructor code. The legacy UI capture remains a fallback.
 - First surface is a CLI run on the production host; Program Chairs also have a
   program-scoped page.
-- SIAS instructor identity is `User.siasInstructorCode`, maintained in the
-  admin Users table.
+- SIAS instructor identity prefers `User.siasInstructorCode`; when it is empty,
+  the sync resolves the code from the SIAS faculty list by unique name.
 
 ## 1. Problem
 
@@ -73,8 +73,10 @@ takes as `instructor`.
 node scripts/sias-sync.js --discover --period 25-1
 ```
 
-- If `/faculties/` returns data, the account can see the whole roster. Copy
-  each `code` into **Admin → Users → SIAS code**, or use the report below.
+- If `/faculties/` returns data, the account can see the whole roster. A
+  program-scoped sync matches program instructors to this list by name, so you
+  normally do not copy codes. Set **Admin → Users → SIAS code** only for a name
+  that the preview reports as unmatched or ambiguous.
 - If `/faculties/` returns `403`, the account is instructor-level. It cannot
   read other instructors' subject loads.
 - `/api/user-account/` still returns the signed-in account's own username, so
@@ -144,23 +146,26 @@ are left untouched.
 
 Program Chairs use **/program-chair/sias-sync** instead of the CLI. **Live from
 SIAS** is the default: the backend signs in with its service account, reads the
-PC's program members that have a `siasInstructorCode`, queries each code once,
-and scopes the result to the PC's program. No SIAS credentials or files leave
-the browser. **Upload a capture** stays available for the legacy fallback.
+PC's program instructors, takes a saved `siasInstructorCode` when present, and
+otherwise resolves the code from the SIAS faculty list by unique name. It
+queries each resolved code once and scopes the rows to the PC's program. No SIAS
+credentials or files leave the browser. **Upload a capture** stays available for
+the legacy fallback.
 
 The import is PC-owned: administrators cannot run it, and only rows whose
-section matches the PC's assigned program are planned. Preview lists failed
-instructor fetches, unmatched instructor codes, unmatched subjects, and
-placement gaps, with links to Faculty, Courses, and Curricula. Apply is blocked
-while any instructor fetch fails or any row is unrecognized. A program-scoped
-apply never deletes rows outside its snapshot. Manual changes made in the admin
-pages are picked up by the next preview. The page calls the same `runSiasSync`
-service as the CLI and records the PC on the audit entry.
+section matches the PC's assigned program are planned. Preview lists program
+instructors that could not be matched by name, failed fetches, unmatched
+instructor codes, unmatched subjects, and placement gaps, with links to
+Faculty, Courses, and Curricula. Apply is blocked while any instructor fetch
+fails or any row is unrecognized. A program-scoped apply never deletes rows
+outside its snapshot. Manual changes made in the admin pages are picked up by
+the next preview. The page calls the same `runSiasSync` service as the CLI and
+records the PC on the audit entry.
 
 The CLI equivalent for a program-scoped live run is:
 
 ```bash
-node scripts/sias-sync.js --period 26-1 --codes AZZLER,PRIANES --program BSIT --create-courses
+node scripts/sias-sync.js --period 26-1 --program BSIT --create-courses
 ```
 
 ### Why not the official SIAS PDF?
@@ -271,11 +276,13 @@ Rationale:
    30-minute sliding expiry, retry once on `401`.
 2. Fetch `GET /api/faculties/` and resolve SIAS codes to app users:
    - exact `User.siasInstructorCode`, then
-   - unambiguous normalized name match, then
+   - unambiguous order-insensitive name match, then
    - report as unmatched. Never guess between duplicates.
-3. Fetch subject loads for the target period. If the endpoint accepts a
-   department-wide query, one call; otherwise iterate the faculty codes with a
-   concurrency cap of three (`--all`).
+   For a program-scoped run, the same faculty list fills in missing user codes
+   by unique name before any subject-load request.
+3. Fetch subject loads for the target period. SIAS has no department-wide
+   subject-load query; send one request per resolved instructor code with a
+   concurrency cap of three.
 4. Normalize each row to `{ instructorCode, subjectCode, section, classCode, schedule }`.
 5. Resolve `subjectCode` to `Courses` by exact code, then `siasCourseCode`,
    then normalized code (`ELECT 2B` vs `ELECT-2B`). Report unmatched subjects.
