@@ -84,24 +84,16 @@ recommended design, and the rollout phases.
 
 ### 3.2 Prerequisites and co-requisites
 
-- Subject loads do **not** carry requisites:
-  - `subjectDict` has only `Code`, `Name`, and `Units`.
-  - Normalized rows have only subject, section, class, units, size, and
-    schedule fields.
-  - `/api/class-schedules/` and `/api/enrolled-subjects/` also return no
-    requisites.
-- `student-curriculum` exposes only `subjectPrerequisite`, and it is a
-  per-student record:
-  - It includes the student's name, grades, and attempt history.
-  - SIAS prerequisite data is incomplete. The BSIT 2019 record had `PreReqs` on
-    only 1 of 57 subjects.
-  - No `subjectCorequisite` field exists in any tested endpoint.
-  - Choosing a "new curriculum" source student is not reliable; admission year
-    and student ID do not identify the curriculum.
-- Decision: **do not import prerequisites or co-requisites in this phase.**
+- Subject loads do **not** carry requisites.
+- SIAS exposes only a per-student `subjectPrerequisite`:
+  - It includes PII, grades, and attempt history.
+  - It is incomplete. The BSIT 2019 record had `PreReqs` on only 1 of 57
+    subjects.
+  - No co-requisite field exists in any tested endpoint.
+- Decision: **remove requisite import from the implementation.**
   - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
     remain the source of truth and stay manually maintained.
-  - SIAS-created courses start with none.
+  - SIAS-created courses start with none. The PC can fill or edit them.
   - The sync report and UI must state that requisites are not included.
   - Curriculum cannot be dropped until requisites have another home.
 
@@ -320,22 +312,10 @@ AI, dashboard, repository, notifications, and courses.
 - Course creation and assignment sync work without a curriculum.
 - Prerequisites and co-requisites remain manual. The RPA sync does not import
   them.
+- No student-curriculum import, no source-student lookup, and no prospectus
+  parsing. The PC fills or edits requisites directly in Curriculum.
 - Deprecation is deferred until prerequisites and co-requisites have another
   home and all references are audited.
-
-#### 4.5.1 Requisite import is out of scope
-
-Do not build a student-curriculum snapshot import in this phase.
-
-- The only SIAS source is a per-student record with PII and incomplete data.
-- Determining whether a student belongs to the new curriculum is not reliable
-  from the student ID or admission year.
-- The sync's job is courses and teaching assignments. Prerequisites and
-  co-requisites are curriculum data.
-- The UI must say: "Prerequisites and co-requisites are not synced. Manage them
-  in Curriculum."
-- If SIAS later exposes a proper curriculum endpoint with both fields, revisit
-  this decision.
 
 ### 4.6 Onboarding and signatories (later)
 
