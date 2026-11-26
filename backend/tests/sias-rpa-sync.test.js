@@ -788,8 +788,8 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
   assert.equal(rows[1].laboratoryUnits, "3");
   assert.equal(rows[0].loadUnits, "3");
   assert.equal(rows[0].classSchedules[0].day, "Friday");
-  assert.ok(rows[0].classSchedules[0].start);
-  assert.ok(rows[0].classSchedules[0].end);
+  assert.equal(rows[0].classSchedules[0].start, "1:00 PM");
+  assert.equal(rows[0].classSchedules[0].end, "3:00 PM");
   assert.equal(rows[0].classSchedules[0].room, "AB4-R005");
 });
 

@@ -141,16 +141,27 @@ const DAY_BY_CODE = {
 
 // The mock's raw fixture carries a compact "1-3 pm F" schedule. Expand it so
 // the normalized response has the same day/start/end/room shape as SIAS.
+function clock(value, meridiem) {
+  const match = String(value ?? "")
+    .trim()
+    .match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return value || null;
+  const minutes = match[2] ?? "00";
+  const suffix = (match[3] ?? meridiem ?? "").toUpperCase();
+  return `${match[1]}:${minutes}${suffix ? ` ${suffix}` : ""}`;
+}
+
 function scheduleParts(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return { day: null, start: null, end: null };
   const dayCode = (raw.match(/[A-Za-z]+$/) ?? [null])[0];
   const time = raw.slice(0, raw.length - (dayCode?.length ?? 0)).trim();
   const [start, end] = time.split(/\s*-\s*/);
+  const meridiem = (String(end ?? "").match(/am|pm/i) ?? [null])[0];
   return {
     day: DAY_BY_CODE[dayCode?.toUpperCase()] ?? dayCode ?? null,
-    start: start || null,
-    end: end || null,
+    start: clock(start, meridiem),
+    end: clock(end, meridiem),
   };
 }
 
