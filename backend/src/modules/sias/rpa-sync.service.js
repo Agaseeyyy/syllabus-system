@@ -2,8 +2,7 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
-const { parsePeriod, readLegacySubjectLoad, assignmentKey } = require("./normalize");
-const { normalizeSemester } = require("../../shared/utils/academic-term");
+const { parsePeriod, readLegacySubjectLoad, assignmentKey, text } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const { mapLimit } = require("./sync.service");
 const {
@@ -17,11 +16,11 @@ const LOAD_CONCURRENCY = 3;
 const MAX_ATTEMPTS = 3;
 
 /**
- * The active app term maps to a SIAS period ("2026-2027" + "1st Semester" ->
- * "26-1"). Manual runs may pass an explicit period; scheduled runs read
- * SystemSettings and fail loudly if the term cannot be mapped.
+ * SIAS owns the active period: with no explicit period, ask /academic-year and
+ * use its periodCode ("26-1"). The app's SystemSettings term is never a
+ * substitute, because it can be set to a different academic year.
  */
-async function resolvePeriod(period, prismaClient) {
+async function resolvePeriod(period, { client }) {
   if (period) {
     const parsed = parsePeriod(period);
     if (!parsed) {
@@ -30,22 +29,27 @@ async function resolvePeriod(period, prismaClient) {
     return parsed;
   }
 
-  const settings = await prismaClient.systemSettings.findUnique({
-    where: { id: CONFIG_ID },
-  });
-  const year = /^(\d{4})-\d{4}$/.exec(settings?.academicYear ?? "");
-  const semesterCode = {
-    "1st Semester": 1,
-    "2nd Semester": 2,
-    Summer: 3,
-  }[normalizeSemester(settings?.semester)];
-  if (!year || !semesterCode) {
+  let payload;
+  try {
+    payload = await client.request("/academic-year");
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Could not read the active period from SIAS (/academic-year): ${reason}`, {
+      cause: error,
+    });
+  }
+  const code = text(
+    payload?.periodCode ??
+      payload?.data?.periodCode ??
+      payload?.data?.academicYear?.periodCode ??
+      payload?.academicYear?.periodCode,
+  );
+  const parsed = code ? parsePeriod(code) : null;
+  if (!parsed) {
     throw new Error(
-      "The active term in System Settings cannot be mapped to a SIAS period. Set a YYYY-YYYY academic year and a recognized semester, or pass a period explicitly.",
+      `SIAS did not return a valid period code from /academic-year (got ${code ? `"${code}"` : "none"}). Pass period explicitly.`,
     );
   }
-  const parsed = parsePeriod(`${String(Number(year[1]) % 100).padStart(2, "0")}-${semesterCode}`);
-  if (!parsed) throw new Error("Could not resolve the active SIAS period.");
   return parsed;
 }
 
@@ -129,8 +133,8 @@ async function runRpaSync({
   prismaClient = prisma,
   retryDelayMs = 250,
 } = {}) {
-  const term = await resolvePeriod(period, prismaClient);
   const sias = client || SiasClient.fromEnv();
+  const term = await resolvePeriod(period, { client: sias });
   const wantedDepartment = String(department || "CCS").trim().toUpperCase();
 
   try {
@@ -161,7 +165,10 @@ async function runRpaSync({
     const results = await mapLimit(codes, LOAD_CONCURRENCY, async (code) => {
       try {
         const payload = await withRetry(
-          () => sias.getSubjectLoadRaw({ period: term.periodCode, level, department, instructor: code }),
+          // The instructor scopes the load. A department filter can hide
+          // empty-department or cross-department rows, so it is used only to
+          // choose which faculty codes to query.
+          () => sias.getSubjectLoadRaw({ period: term.periodCode, level, instructor: code }),
           { delayMs: retryDelayMs },
         );
         return { code, payload };

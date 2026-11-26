@@ -96,7 +96,9 @@ async function syncFacultyCache({ client, prismaClient = prisma } = {}) {
         departmentCode: faculty.departmentCode,
         departmentName: faculty.departmentName,
         lastSyncedAt,
-        ...(userId ? { userId } : {}),
+        // Always rewrite the link, including null: a user whose SIAS code
+        // changed must not keep pointing at an old faculty row.
+        userId,
       },
     });
     upserted += 1;

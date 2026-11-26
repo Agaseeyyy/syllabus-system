@@ -171,7 +171,7 @@ router.post("/sync-now", async (req, res, next) => {
     if (/^Invalid SIAS period|^The active term|^No SIAS faculty found|^Refusing/.test(message)) {
       return res.status(400).json({ ok: false, error: message });
     }
-    if (/^SIAS is not configured/.test(message)) {
+    if (/^SIAS is not configured|^Could not read the active period|^SIAS did not return a valid period/.test(message)) {
       return res.status(503).json({ ok: false, error: message });
     }
     if (err?.status >= 400 && err.status < 500) {

@@ -58,10 +58,22 @@ function rawLoad({ rows = [], sections = { 1: "BSIT 1A" }, subjects = {}, instru
   return { list: rows, sectionDict: sections, subjectDict: subjects, instDict: instructors };
 }
 
-function fakeClient({ faculties = FACULTIES, loads = {} } = {}) {
+function fakeClient({
+  faculties = FACULTIES,
+  loads = {},
+  academicYear = { periodCode: "26-1", periodName: "First Semester, 2026 - 2027" },
+} = {}) {
+  const loadCalls = [];
   return {
+    loadCalls,
+    request: async (path) => {
+      if (path === "/academic-year") return academicYear;
+      throw new Error(`Unexpected SIAS request ${path}`);
+    },
     getFaculties: async () => faculties,
-    getSubjectLoadRaw: async ({ instructor }) => {
+    getSubjectLoadRaw: async (args) => {
+      loadCalls.push(args);
+      const { instructor } = args;
       const result = loads[instructor];
       if (result instanceof Error) throw result;
       return (
@@ -85,9 +97,10 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
     statuses: [],
   };
   const facultyRows = [];
+  let currentUsers = users;
   let nextId = 1;
   const db = {
-    user: { findMany: async () => users.map((user) => ({ ...user })) },
+    user: { findMany: async () => currentUsers.map((user) => ({ ...user })) },
     program: { findMany: async () => PROGRAMS.map((program) => ({ ...program })) },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
@@ -147,7 +160,7 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
     },
     $transaction: async (callback) => callback(db),
   };
-  return { db, calls, facultyRows, courses };
+  return { db, calls, facultyRows, courses, setUsers: (next) => { currentUsers = next; } };
 }
 
 const COMMON_LOAD = {
@@ -188,6 +201,7 @@ function run(overrides = {}) {
     calls,
     facultyRows,
     courses,
+    client,
     report: runRpaSync({
       period: "26-1",
       department: "CCS",
@@ -225,6 +239,19 @@ test("faculty cache upserts all rows and links only unique codes", async () => {
   assert.ok(result.lastSyncedAt instanceof Date);
   // No User rows are created for the 1,521-person roster.
   assert.equal(typeof db.user.create, "undefined");
+});
+
+test("faculty cache clears a stale link when the unique match disappears", async () => {
+  const { db, facultyRows, setUsers } = fakeDb();
+  await syncFacultyCache({ client: fakeClient(), prismaClient: db });
+  assert.equal(facultyRows.find((row) => row.code === "LORCA").userId, "u-2");
+
+  // The user's SIAS code changed, so no unique code match remains.
+  setUsers(USERS.filter((user) => user.id !== "u-2"));
+  const result = await syncFacultyCache({ client: fakeClient(), prismaClient: db });
+
+  assert.equal(result.linkedUsers, 2);
+  assert.equal(facultyRows.find((row) => row.code === "LORCA").userId, null);
 });
 
 test("course matching prefers the SIAS alias and reports duplicate-code ambiguity", () => {
@@ -374,6 +401,55 @@ test("a failed instructor fetch never deletes stale SIAS assignments", async () 
   assert.equal(result.fullSnapshot, false);
   assert.equal(calls.assignmentDeletes.length, 0);
   assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
+});
+
+test("default period comes from SIAS, and an explicit period wins", async () => {
+  const siasClient = fakeClient({ academicYear: { periodCode: "26-1" } });
+  const fromSias = run({ options: { period: null, client: siasClient } });
+  const result = await fromSias.report;
+
+  // The fake db has no systemSettings model, so using the app term would throw.
+  assert.equal(result.term.periodCode, "26-1");
+  assert.equal(result.term.academicYear, "2026-2027");
+  assert.equal(result.term.semester, "1st Semester");
+  assert.ok(siasClient.loadCalls.length > 0);
+  assert.ok(siasClient.loadCalls.every((call) => call.period === "26-1"));
+
+  const explicitClient = fakeClient({ academicYear: { periodCode: "26-1" } });
+  const explicit = run({ options: { period: "25-2", client: explicitClient } });
+  const explicitResult = await explicit.report;
+  assert.equal(explicitResult.term.periodCode, "25-2");
+  assert.equal(explicitResult.term.semester, "2nd Semester");
+  assert.ok(explicitClient.loadCalls.every((call) => call.period === "25-2"));
+});
+
+test("an unavailable or invalid SIAS academic year fails loudly", async () => {
+  const invalid = run({
+    options: { period: null, client: fakeClient({ academicYear: { periodCode: "bogus" } }) },
+  });
+  await assert.rejects(invalid.report, /SIAS did not return a valid period code/);
+
+  const failingClient = {
+    ...fakeClient(),
+    request: async () => {
+      throw new Error("offline");
+    },
+  };
+  const unavailable = run({ options: { period: null, client: failingClient } });
+  await assert.rejects(unavailable.report, /Could not read the active period from SIAS/);
+});
+
+test("per-instructor loads are not scoped by department", async () => {
+  const { report, client } = run();
+  await report;
+
+  assert.ok(client.loadCalls.length > 0);
+  for (const call of client.loadCalls) {
+    assert.equal("department" in call, false);
+    assert.equal(typeof call.instructor, "string");
+    assert.equal(call.period, "26-1");
+    assert.equal(call.level, "college");
+  }
 });
 
 test("no curriculum model is touched at any point", async () => {
