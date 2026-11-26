@@ -105,18 +105,31 @@ recommended design, and the rollout phases.
 - No `subjectCorequisite` field has been found in any tested response.
   Co-requisites may exist in the SIAS database/UI, but the RPA endpoints we
   have do not expose them. Do not assume they are available.
+- The raw form, `GET /api/student-curriculum/raw?student=<id>`, returns the
+  full curriculum for that student:
+  - `Data[]` rows have `SubjCode`, `SubjName`, `Units`, `Year`, `Term`, and
+    `PreReqs`.
+  - A BSIT 2019 student returned 57 rows across years 1–4, not only completed
+    subjects. One representative student per curriculum is enough; there is no
+    need to fetch every student.
+  - There is still no bulk `?curriculum=` or `?program=` parameter. The
+    endpoint requires a student.
 - The student-curriculum endpoint is a student record, not a clean catalog:
   - It includes the student's name, grades, and attempt history.
   - It may be incomplete for a student who transferred or has unsettled
     records.
-  - It is usable as a **reviewed** curriculum snapshot, not as an automatic
-    production scrape.
+  - SIAS prerequisite data is itself incomplete. The BSIT 2019 student record
+    had `PreReqs` on only 1 of 57 subjects, while the prospectus lists many
+    more prerequisites.
+  - It is usable as a **reviewed** cross-check, not as the primary source.
 - Therefore:
   - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
     remain the source of truth.
   - SIAS-created courses start with no prerequisites.
-  - A reviewed student-curriculum snapshot or a prospectus import can fill
-    them later.
+  - The prospectus PDFs are the primary import source for prerequisites and
+    placements. They are complete, official, and already local.
+  - A reviewed student-curriculum snapshot is a cross-check, not the primary
+    source.
   - Curriculum cannot be dropped until prerequisites and co-requisites have
     another home.
 
@@ -279,8 +292,9 @@ This handles the production duplicate-code case without a unique constraint.
 - Class size and lecture/lab hours are not stored today; leave them out or add
   columns later.
 - The sync does not write curriculum, prerequisites, or placements.
-- Prerequisites can be imported separately from a reviewed
-  `student-curriculum` snapshot. The load sync never invents them.
+- Prerequisites can be imported separately from the prospectus PDFs, with a
+  reviewed `student-curriculum` snapshot as a cross-check. The load sync never
+  invents them.
 
 ### 4.4 Sync job and rate limiting
 
@@ -333,8 +347,9 @@ AI, dashboard, repository, notifications, and courses.
 - Existing curricula, placements, prerequisites, co-requisites, and syllabi
   remain intact.
 - Course creation and assignment sync work without a curriculum.
-- Prerequisites can be reviewed and imported from `student-curriculum`;
-  co-requisites remain manual until SIAS exposes them.
+- Prerequisites and placements can be imported from the prospectus PDFs with
+  review. `student-curriculum` is only a cross-check. Co-requisites remain
+  manual until SIAS or the prospectus import exposes them.
 - Deprecation is deferred until prerequisites and co-requisites have another
   home and all references are audited.
 
@@ -395,6 +410,11 @@ AI, dashboard, repository, notifications, and courses.
    not needed.
 3. Keep curriculum reads for prerequisites, placements, and history.
 4. Stop any SIAS curriculum writes.
+5. Import the prospectus curricula with review: code, title, units, year,
+   semester, and prerequisites. Keep co-requisites manual until a source is
+   confirmed.
+6. Use one `student-curriculum` record per program as a cross-check, not as
+   the import source.
 
 ### Phase 3 — Curriculum deprecation (deferred)
 
@@ -440,6 +460,8 @@ AI, dashboard, repository, notifications, and courses.
 4. Where did you see co-requisites in SIAS? The current RPA endpoints expose
    only `subjectPrerequisite`. If SIAS has a co-requisite screen or endpoint,
    point to it and we can capture it.
-5. If curriculum is eventually dropped, where should prerequisites and
+5. Build the prospectus import as part of Phase 2, or defer it until after
+   the RPA sync ships? Recommended: separate task after Phase 1.
+6. If curriculum is eventually dropped, where should prerequisites and
    co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
    table, or a minimal placement table. Not needed for Phase 1.

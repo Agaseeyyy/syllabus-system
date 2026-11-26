@@ -261,10 +261,14 @@ It returns one student's record:
 schedules, or enrolled subjects.
 
 It has no curriculum ID and includes the student's grades. It is a student
-record, not a catalog, so the sync does not import it. A reviewed import from a
-chosen student is possible, but it would treat one student's history as the
-prospectus and needs a manual mapping from `studentCourseName` /
-`studentCurriculum` to an app Program and Curriculum. That is not implemented.
+record, not a catalog, so the sync does not import it. The raw form,
+`/api/student-curriculum/raw?student=<id>`, returns the full curriculum for
+that student (BSIT 2019 returned 57 rows across years 1–4), including
+`PreReqs`, so one representative student per curriculum is enough to inspect
+it. There is no bulk curriculum endpoint. The data can be incomplete: that
+BSIT record had `PreReqs` on only 1 of 57 subjects, while the prospectus lists
+many more. Use the prospectus as the primary source and the student record as a
+cross-check. That import is not implemented.
 
 ### Why not the official SIAS PDF?
 

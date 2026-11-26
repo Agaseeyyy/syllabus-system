@@ -171,3 +171,32 @@ with `--student`.
 No `subjectCorequisite` field has been found in this endpoint, subject loads,
 class schedules, or enrolled subjects. Co-requisites are not exposed by the
 endpoints captured so far.
+
+The raw form returns the full curriculum for one student:
+
+```http
+GET /api/student-curriculum/raw?student=C20100889
+```
+
+```json
+{
+  "Date": 739945,
+  "Data": [
+    {
+      "SubjCode": "NSTP 2(ROTC)",
+      "SubjName": "National Service Training Program 2",
+      "Units": 300,
+      "Year": 1,
+      "Term": 2,
+      "PreReqs": "NSTP 1(ROTC)",
+      "PreRem": 0
+    }
+  ]
+}
+```
+
+`Data` contains the full curriculum (BSIT 2019 returned 57 rows across years
+1–4), not only completed subjects. There is no bulk `?curriculum=` or
+`?program=` parameter; the endpoint requires a student. SIAS prerequisite data
+can be incomplete: that BSIT record had `PreReqs` on only 1 of 57 subjects.
+Use the prospectus as the primary source and this as a cross-check.
