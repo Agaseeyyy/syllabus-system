@@ -6,7 +6,9 @@ const {
   matchCourse,
   buildSubjectCatalog,
   planCourses,
+  planAssignments,
 } = require("../src/modules/sias/rpa-sync.planner");
+const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
 
 const USERS = [
@@ -289,6 +291,37 @@ test("catalog units come from the load rows, not a /subjects/ endpoint", () => {
   assert.equal(catalog[0].units, 5);
 });
 
+test("legacy raw class code is stored and used as the section key", () => {
+  // list[0][0] is the SIAS class code. readLegacySubjectLoad exposes it as
+  // `class`, so the planner must accept that shape as well as `classCode`.
+  const payload = rawLoad({
+    rows: [loadRow({ code: "D0001" })],
+    sections: { 1: "BSIT 1A" },
+    subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
+    instructors: { 1: { Code: "AZZLER", Name: "Azzler, Ana" } },
+  });
+  const plan = planAssignments({
+    term: parsePeriod("26-1"),
+    subjectRows: readLegacySubjectLoad(payload),
+    courses: [
+      {
+        id: "c-101",
+        courseCode: "IT 101",
+        title: "Introduction to Computing",
+        units: 3,
+        siasCourseCode: null,
+      },
+    ],
+    users: [USERS[0]],
+    faculties: [{ code: "AZZLER", userId: "u-1" }],
+    programs: PROGRAMS,
+  });
+
+  assert.equal(plan.assignments.length, 1);
+  assert.equal(plan.assignments[0].classCode, "D0001");
+  assert.equal(plan.assignments[0].sectionKey, "D0001");
+});
+
 test("all-CCS run creates courses, assigns without curriculum, and audits", async () => {
   const { report, calls, courses } = run({
     db: {
@@ -327,6 +360,8 @@ test("all-CCS run creates courses, assigns without curriculum, and audits", asyn
     assert.equal(assignment.source, "SIAS");
     assert.equal(assignment.programId, "BSIT");
     assert.equal(assignment.yearLevel, 1);
+    assert.equal(assignment.classCode, assignment.sectionKey);
+    assert.ok(assignment.sectionKey === "D0001" || assignment.sectionKey === "D0002");
     assert.equal(assignment.schedule.component, "Lecture");
     assert.equal(assignment.schedule.room, "AB4-R005");
     assert.equal("prerequisites" in assignment, false);

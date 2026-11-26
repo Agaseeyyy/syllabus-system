@@ -238,7 +238,10 @@ function planAssignments({
 
     const section = parseSection(row.section);
     const program = section.programCode ? programById.get(section.programCode) ?? null : null;
-    const sectionKey = normalizeCode(row.classCode || row.section) || "default";
+    // The legacy raw reader calls list[row][0] `class`; other shapes already
+    // supply `classCode`. Both must produce the same identity and stored value.
+    const classCode = row.classCode ?? row.class ?? null;
+    const sectionKey = normalizeCode(classCode || row.section) || "default";
     const key = assignmentKey({
       courseId: match.course.id,
       instructorId: instructor.userId,
@@ -270,7 +273,7 @@ function planAssignments({
       periodCode: term.periodCode,
       source: "SIAS",
       section: row.section ?? null,
-      classCode: row.classCode ?? null,
+      classCode,
       sectionKey,
       schedule,
       syncedAt,
