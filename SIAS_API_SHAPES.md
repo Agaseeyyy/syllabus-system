@@ -147,10 +147,11 @@ GET /api/student-curriculum/?student=25102697
       "curriculumSemester": "First Semester",
       "curriculumSubjects": [
         {
-          "subjectCode": "MITC6101",
-          "subjectName": "Advanced Operating System And Networking",
+          "subjectCode": "MITCP7212",
+          "subjectName": "Capstone 2",
           "subjectUnits": "3.00",
-          "studentRemark": "Passed",
+          "subjectPrerequisite": "MITCP7111",
+          "studentRemark": "",
           "studentGrades": []
         }
       ]
@@ -159,5 +160,14 @@ GET /api/student-curriculum/?student=25102697
 }
 ```
 
-This is a student record, not a curriculum catalog. The mock replaces it with a
-synthetic record unless a local fixture was captured with `--student`.
+`subjectPrerequisite` is free text and may list several codes
+(`EN 315, EN 111 A, EN 122 A`). It is omitted when empty.
+
+This is a student record, not a curriculum catalog. It includes the student's
+name, grades, and attempt history, so use it only as a reviewed snapshot. The
+mock replaces it with a synthetic record unless a local fixture was captured
+with `--student`.
+
+No `subjectCorequisite` field has been found in this endpoint, subject loads,
+class schedules, or enrolled subjects. Co-requisites are not exposed by the
+endpoints captured so far.

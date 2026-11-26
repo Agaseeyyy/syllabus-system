@@ -242,10 +242,11 @@ It returns one student's record:
       "curriculumSemester": "First Semester",
       "curriculumSubjects": [
         {
-          "subjectCode": "MITC6101",
-          "subjectName": "Advanced Operating System And Networking",
+          "subjectCode": "MITCP7212",
+          "subjectName": "Capstone 2",
           "subjectUnits": "3.00",
-          "studentRemark": "Passed",
+          "subjectPrerequisite": "MITCP7111",
+          "studentRemark": "",
           "studentGrades": []
         }
       ]
@@ -253,6 +254,11 @@ It returns one student's record:
   ]
 }
 ```
+
+`subjectPrerequisite` is free text and may list several codes
+(`EN 315, EN 111 A, EN 122 A`). It is omitted when empty. No
+`subjectCorequisite` field has been found in this response, subject loads, class
+schedules, or enrolled subjects.
 
 It has no curriculum ID and includes the student's grades. It is a student
 record, not a catalog, so the sync does not import it. A reviewed import from a

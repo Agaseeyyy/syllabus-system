@@ -41,8 +41,9 @@ recommended design, and the rollout phases.
 3. The overwrite-manual-courses option is **per run**, not a persistent
    global setting.
 4. Prerequisites and co-requisites are required data. They stay.
-   The local SIAS API exposes no prerequisite/co-requisite field, so they
-   remain manual/curriculum data for now.
+   SIAS exposes prerequisites through `student-curriculum`, but not through
+   subject loads, and no co-requisite field has been found yet. Both remain
+   manual/curriculum data until a reviewed import or an endpoint is available.
 5. Historical curricula and historical syllabi are always kept.
 6. Production has duplicate course codes. Do **not** add a unique constraint
    on `courseCode` or a normalized code key. `Courses.id` remains the unique
@@ -51,6 +52,9 @@ recommended design, and the rollout phases.
    deferred; only the default and a manual run are needed now.
 8. The database used for this work was cloned from the existing clone:
    `sias_migration_test` → `sias_rpa_arch_20261126`.
+9. "Sync now" is available on the Courses page to both Program Chairs and
+   admins, not admins only. The forced overwrite option is still a separate
+   permission decision.
 
 ## 3. Findings that constrain the design
 
@@ -80,7 +84,7 @@ recommended design, and the rollout phases.
 
 ### 3.2 Prerequisites and co-requisites
 
-- The local API exposes no prerequisite or co-requisite data in either shape.
+- Subject loads do **not** carry requisites:
   - `subjectDict` has only `Code`, `Name`, and `Units`.
   - Normalized rows have only `subjectCode`, `subjectName`, `subjectUnits`,
     `loadUnits`, `sectionCode`, `classCode`, `classSize`, and
@@ -88,12 +92,33 @@ recommended design, and the rollout phases.
   - Raw rows are 20 positions wide. Positions 3 and 14 are empty in every
     captured row, and nothing in the captured response identifies them as
     requisites. They must not be inferred.
+  - `/api/class-schedules/` and `/api/enrolled-subjects/` also return no
+    requisites.
+- Prerequisites **are** exposed by the per-student curriculum endpoint:
+  - `GET /api/student-curriculum/?student=<id>` returns
+    `curriculumSegments[].curriculumSubjects[].subjectPrerequisite`.
+  - Verified examples:
+    - BSIT 2019: `NSTP 2(ROTC)` → `NSTP 1(ROTC)`
+    - MIT 2023: `Capstone 2` → `MITCP7111`
+  - The field is a free-text string and can list several codes, for example
+    `EN 315, EN 111 A, EN 122 A`.
+- No `subjectCorequisite` field has been found in any tested response.
+  Co-requisites may exist in the SIAS database/UI, but the RPA endpoints we
+  have do not expose them. Do not assume they are available.
+- The student-curriculum endpoint is a student record, not a clean catalog:
+  - It includes the student's name, grades, and attempt history.
+  - It may be incomplete for a student who transferred or has unsettled
+    records.
+  - It is usable as a **reviewed** curriculum snapshot, not as an automatic
+    production scrape.
 - Therefore:
   - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
     remain the source of truth.
   - SIAS-created courses start with no prerequisites.
-  - A future prospectus import or manual entry can fill them.
-  - Curriculum cannot be dropped until prerequisites have another home.
+  - A reviewed student-curriculum snapshot or a prospectus import can fill
+    them later.
+  - Curriculum cannot be dropped until prerequisites and co-requisites have
+    another home.
 
 ### 3.3 Curriculum
 
@@ -254,6 +279,8 @@ This handles the production duplicate-code case without a unique constraint.
 - Class size and lecture/lab hours are not stored today; leave them out or add
   columns later.
 - The sync does not write curriculum, prerequisites, or placements.
+- Prerequisites can be imported separately from a reviewed
+  `student-curriculum` snapshot. The load sync never invents them.
 
 ### 4.4 Sync job and rate limiting
 
@@ -306,8 +333,10 @@ AI, dashboard, repository, notifications, and courses.
 - Existing curricula, placements, prerequisites, co-requisites, and syllabi
   remain intact.
 - Course creation and assignment sync work without a curriculum.
-- Deprecation is deferred until prerequisites have another home and all
-  references are audited.
+- Prerequisites can be reviewed and imported from `student-curriculum`;
+  co-requisites remain manual until SIAS exposes them.
+- Deprecation is deferred until prerequisites and co-requisites have another
+  home and all references are audited.
 
 ### 4.6 Onboarding and signatories (later)
 
@@ -337,8 +366,11 @@ AI, dashboard, repository, notifications, and courses.
   - show a small `Manual` / `SIAS` badge derived from
     `manualOverride` and `siasSyncedAt`
   - no per-course switch in this phase
-- Only an admin should be able to run the all-CCS sync or force overwrites.
-  PCs can see status. This is still an open decision.
+- Both Program Chairs and admins see and can use "Sync now" on Courses.
+  The normal run is available to both.
+- The "Overwrite manual course edits for this run" checkbox is admin-only by
+  default, because one PC would overwrite curated courses across all CCS
+  programs. If PCs should also force overwrites, that is a separate decision.
 
 ## 6. Rollout plan
 
@@ -387,8 +419,9 @@ AI, dashboard, repository, notifications, and courses.
   never guessed.
 - Course codes can change between curricula; a new code creates a new course
   by design.
-- Prerequisites and co-requisites are unavailable from SIAS. New SIAS courses
-  start without them.
+- Subject loads do not carry prerequisites or co-requisites. Prerequisites are
+  available only through the per-student curriculum record; co-requisites are
+  not exposed at all. New SIAS courses start without them.
 - Curriculum has 267 references; dropping it early will break syllabus flows.
 - Faculty cache contains staff names; access control and retention matter.
 - Unlinked faculty cannot receive teaching assignments until onboarding links
@@ -401,8 +434,12 @@ AI, dashboard, repository, notifications, and courses.
 2. Forced overwrite: after `overwriteManualCourses` runs, should the course
    resume SIAS management (`manualOverride = false`, recommended), or stay
    manual (`manualOverride = true`)?
-3. Who may run "Sync now" and toggle overwrite: admin only, or PC too?
-   Recommended: admin only, because the run covers all CCS.
-4. If curriculum is eventually dropped, where should prerequisites and
+3. May PCs use the forced-overwrite checkbox, or is it admin-only?
+   "Sync now" itself is available to both. Recommended: admin-only overwrite,
+   because the run covers all CCS.
+4. Where did you see co-requisites in SIAS? The current RPA endpoints expose
+   only `subjectPrerequisite`. If SIAS has a co-requisite screen or endpoint,
+   point to it and we can capture it.
+5. If curriculum is eventually dropped, where should prerequisites and
    co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
    table, or a minimal placement table. Not needed for Phase 1.
