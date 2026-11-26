@@ -266,18 +266,11 @@ test("normalizeCare fails closed on unexpected CARE layouts without a partial pr
   }
 });
 
-test("SCHEDULE_CARE_ALIGN=false keeps the legacy fit byte-identical", () => {
+test("normalizeCare=false keeps the legacy fit byte-identical", () => {
   const contents = draftFrom(FRESH_WEEKS, [6, 12]);
   const legacy = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19 });
-  const previous = process.env.SCHEDULE_CARE_ALIGN;
-  process.env.SCHEDULE_CARE_ALIGN = "false";
-  try {
-    const killed = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: true });
-    assert.deepEqual(killed, legacy);
-    assert.deepEqual(killed.constraints.careWeeks, [9, 19]);
-  } finally {
-    if (previous === undefined) delete process.env.SCHEDULE_CARE_ALIGN;
-    else process.env.SCHEDULE_CARE_ALIGN = previous;
-  }
+  const off = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: false });
+  assert.deepEqual(off, legacy);
+  assert.deepEqual(off.constraints.careWeeks, [9, 19]);
 });
 

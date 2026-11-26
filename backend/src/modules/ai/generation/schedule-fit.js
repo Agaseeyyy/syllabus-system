@@ -195,9 +195,9 @@ function buildScheduleFit({ currentContents, structure, termWeeks, normalizeCare
   const final = planParsed.parsed[planParsed.parsed.length - 1];
   if (termWeeks < final.end) throw scheduleError(`The schedule already runs past the ${termWeeks}-week term.`);
 
-  // Explicit request flag only: an absent/false flag, or SCHEDULE_CARE_ALIGN=false,
-  // keeps today's exact coverage/final-CARE-only behavior.
-  const alignment = normalizeCare === true && process.env.SCHEDULE_CARE_ALIGN !== "false"
+  // Explicit request flag only: an absent/false flag keeps today's exact
+  // coverage/final-CARE-only behavior.
+  const alignment = normalizeCare === true
     ? alignedCareLayout({
       parsed: planParsed.parsed,
       rows: planRows,
