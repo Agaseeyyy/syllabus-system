@@ -238,6 +238,22 @@ This handles the production duplicate-code case without a unique constraint.
 - A forced overwrite only touches `title` and `units`. It does not touch
   prerequisites, placements, class components, syllabi, or curriculum links.
 
+#### Source-of-truth priority
+
+- SIAS is the primary source for course code, title, units, and teaching
+  assignments.
+- Manual course creation and edits are **fallback/backfill**:
+  - subjects missing from the current SIAS load,
+  - corrections when SIAS data is wrong,
+  - long-term operation if the RPA integration is removed.
+- The app must remain usable without SIAS. Manual course CRUD and manual
+  assignments stay.
+- Recommended migration: protect existing courses with
+  `manualOverride = true` until an admin adopts them into SIAS management.
+  New SIAS courses are RPA-managed.
+- A manual edit is an exception, not the primary workflow. The sync skips and
+  reports it.
+
 ### 4.3 Teaching assignment sync without curriculum
 
 - Keep `TeachingAssignment` as the term-scoped source of truth.
@@ -363,6 +379,9 @@ AI, dashboard, repository, notifications, and courses.
 
 ### Phase 1 — RPA foundation
 
+Priority: the RPA path comes first. Manual course creation and editing stay as
+the fallback; do not build new manual bulk/import UI.
+
 1. Add `SiasFaculty`, `SiasSyncConfig`, and
    `Courses.manualOverride/siasSyncedAt`.
 2. Backfill `SiasFaculty` from `/faculties/`; link users by
@@ -427,6 +446,9 @@ AI, dashboard, repository, notifications, and courses.
 3. May PCs use the forced-overwrite checkbox, or is it admin-only?
    "Sync now" itself is available to both. Recommended: admin-only overwrite,
    because the run covers all CCS.
-4. If curriculum is eventually dropped, where should prerequisites and
+4. Existing courses: protect them on migration (`manualOverride = true`,
+   recommended) or let RPA update them immediately? Protecting them avoids a
+   first-run overwrite of curated titles and units.
+5. If curriculum is eventually dropped, where should prerequisites and
    co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
    table, or a minimal placement table. Not needed for Phase 1.
