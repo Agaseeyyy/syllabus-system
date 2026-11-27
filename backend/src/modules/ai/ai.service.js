@@ -1460,6 +1460,12 @@ async function runSyllabusSuggestion(params) {
     const missing = requestedBookIds.filter(id => !foundIds.has(id));
     if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
   }
+  // §150 observability: echo the EFFECTIVE flag and the ids the engines and the
+  // final output guard see. One cheap job event; no behavior change.
+  const effectiveExclusiveBooks = Boolean(selectionApplies && exclusiveBooks && requestedBookIds.length);
+  try {
+    onEvent?.("citation_selection", `Exclusive books ${effectiveExclusiveBooks ? "ON" : "OFF"}: effective exclusiveBooks=${effectiveExclusiveBooks}; selectedBookIds=[${priorityBooks.map(book => book.id).join(", ")}].`);
+  } catch (_) {}
   // Governs injection of selected books into the engines. The exclusive guard
   // below still receives the full requested set regardless of applicability.
   const selectionContext = { applies: selectionApplies };
@@ -1799,7 +1805,7 @@ async function runSyllabusSuggestion(params) {
       lookupBudget,
       lookupSubject: lookupSubjectForChunked,
       priorityBooks,
-      exclusiveBooks: Boolean(selectionApplies && exclusiveBooks && requestedBookIds.length),
+      exclusiveBooks: effectiveExclusiveBooks,
       contextSections: generationContextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
@@ -1817,6 +1823,7 @@ async function runSyllabusSuggestion(params) {
       signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
       course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
       instruction, citationRequest, referenceEvidenceByKey, callModel: generateOnce, onEvent,
+      selectedBooks: selectionApplies ? priorityBooks : [],
     });
     phaseTimer.mark("citations", Date.now() - citationsStartedAt);
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
@@ -1827,6 +1834,7 @@ async function runSyllabusSuggestion(params) {
     const persisted = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent,
     }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
     if (persisted?.noChanges) {
@@ -2186,7 +2194,8 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
@@ -2349,7 +2358,8 @@ async function runSyllabusSuggestion(params) {
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };

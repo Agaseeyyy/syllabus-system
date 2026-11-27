@@ -869,3 +869,49 @@ test("C1/M3: a non-retained Case Studies proposal resolves by id and is judged o
   assert.equal(outcome.mappings.find(item => item.rowIndex === 0).assignments.length, 0,
     "the evidence gate is unchanged: a refused book is still not installed");
 });
+
+// ---------------------------------------------------------------------------
+// §150 — unified exclusivity contract on the rescue chain. §149's ablation
+// proved week-gap is the NECESSARY introducer of non-selected books in a
+// full/auto exclusive run (main planner S2 was clean; S3 introduced them).
+// The same scenario is run with the flag ON and OFF; only the flag changes.
+// ---------------------------------------------------------------------------
+
+const NON_SELECTED = book("b_non_selected", "Computer systems and networking technology", [WEEK8_PHRASE]);
+
+async function rescueScenario({ exclusiveBooks }) {
+  return runPlanner({
+    catalogAssisted: true,
+    exclusiveBooks,
+    priorityBookIds: [ETHICS[0].id],
+    proposedBooks: [ETHICS[0]],
+    storeBooks: [ETHICS[0]],
+    discovered: new Map([[WEEK8_PHRASE, [NON_SELECTED]]]),
+    // The instructor's book is refused; a non-selected discovery book is
+    // judged supported, so ONLY the exclusivity gate can keep it out.
+    decide: cases => cases.map(item => {
+      const supported = !/ethic/i.test(String(item.bookContext ?? ""));
+      return { id: item.id, verdict: supported ? "supported" : "unsupported",
+        quote: String(item.evidence ?? "").slice(0, 60),
+        sameInstructionalMeaning: supported, substantiveCoverage: supported,
+        coverageRelation: supported ? "partial_component" : "none",
+        reason: supported ? "Names a required constituent concept." : "The excerpt does not teach the required subject." };
+    }),
+  });
+}
+
+test("§150: exclusive full/auto disables week-gap/relaxed rescue — 0 non-selected, honest empty", async () => {
+  const { outcome, searches } = await rescueScenario({ exclusiveBooks: true });
+  const cited = new Set(outcome.mappings.flatMap(mapping => mapping.sources.map(source => source.bookId)));
+  assert.equal(searches.length, 0, "no week-gap discovery search in an exclusive run");
+  assert.equal(outcome.summary.weekGapDiscovery, undefined, "the rescue chain did not run");
+  assert.equal(cited.has(NON_SELECTED.id), false, "a non-selected book is never cited");
+  assert.equal(cited.size, 0, "the week stays honestly empty when the selected book has no support");
+});
+
+test("§150: control (exclusive off) keeps the same rescue breadth", async () => {
+  const { outcome, searches } = await rescueScenario({ exclusiveBooks: false });
+  const cited = new Set(outcome.mappings.flatMap(mapping => mapping.sources.map(source => source.bookId)));
+  assert.ok(searches.length >= 1, "week-gap discovery still runs without exclusivity");
+  assert.equal(cited.has(NON_SELECTED.id), true, "the non-selected discovery book is installed as before");
+});

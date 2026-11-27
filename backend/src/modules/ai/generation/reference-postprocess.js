@@ -975,7 +975,7 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -1147,7 +1147,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         catalogEvidence,
         ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         ...(priorityBookIds.length ? { priorityBookIds } : {}),
-        ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
+        ...(exclusiveBooks ? { exclusiveBooks: true, exclusiveSelectedBooks: selectedBooks } : {}),
         // §77 B / §114: only a named/scoped week add (or the derived empty-row
         // scope from §103/§108) on the non-catalog-assisted path opts into the
         // shared week-gap -> sweep -> §113 chain; full passes keep their flow.
@@ -1313,6 +1313,67 @@ function composeCellWithRetained(catalogCitations, keptIndices, selectedBooks, s
     .join("\n");
 }
 
+/**
+ * §150 — the canonical exclusive guard for STRING reference sections. Shared by
+ * the operations finalizer and the fresh-generation output boundary so both
+ * enforce the same contract: every NEW line must resolve to an instructor-
+ * selected record; prior and identity-preserving restyled lines are retained.
+ * No identity logic of its own — formatting, registry resolution and refusal
+ * copy all come from the helpers the two paths already use.
+ */
+async function assertExclusiveReferenceSections({ structure, candidate, currentContents, permittedBooks = [], citationRequest = null, onEvent = null }) {
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const { matchesFormattedCitation, parseCatalogEntries, citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { formatCatalogBooks } = require("../references/catalog-format");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const permitted = (permittedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest ?? null));
+  const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  for (const entry of entries) {
+    const isReferenceSection = entry.resourceContent !== "tools" &&
+      (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
+    if (!isReferenceSection || typeof candidate?.[entry.name] !== "string") continue;
+    const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
+    const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
+    const additions = candidateLines.filter(line => !previousLines.has(line));
+    if (!additions.length) continue;
+    // An identity-preserving restyle rewrites a prior source's presentation, so
+    // the restyled line differs by string without being a new catalog identity.
+    // Resolve both sides once through the canonical registry and keep every
+    // line the section already cited, mirroring the weekly-cell guard.
+    let isPriorLine = () => false;
+    let resolution = null;
+    if (previousLines.size) {
+      const { resolveCitationRegistry } = require("../references/citation-registry");
+      resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
+      const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
+      isPriorLine = line => {
+        const book = resolution.byLine.get(line);
+        return Boolean(book && priorIds.has(book.id));
+      };
+    }
+    const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
+    if (!refusedLine) continue;
+    // Name the refused line and, when the server can resolve it, the catalog
+    // record it belongs to; the permitted set is the selected records that
+    // passed the citation policy.
+    const resolved = resolution?.byLine?.get(refusedLine);
+    const reason = resolved
+      ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
+      : "its identity could not be resolved to an instructor-selected catalog record";
+    const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+    const permittedText = permittedTitles
+      ? `The instructor-selected books are ${permittedTitles}. `
+      : "No instructor-selected books are eligible for the requested source types. ";
+    const error = new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
+      `${permittedText}No content was changed.`, 422);
+    error.reasonCode = "EXCLUSIVE_BOOKS_NEW_REFERENCE";
+    error.data = { section: entry.name, citation: refusedLine, bookId: resolved?.id ?? null };
+    try { onEvent?.("guard_rejected", error.message); } catch (_) {}
+    throw error;
+  }
+}
+
 // Scoped operations may assess only the citation cells they actually change.
 // Do not replace requested sources or widen an operation into a section edit.
 async function finalizeScopedCitationGroups(groups, currentContents, structure, options = {}) {
@@ -1339,51 +1400,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   // present before the edit are retained regardless (exclusivity never deletes
   // authored content), matching the reference-only postprocessor guard.
   if (options.exclusiveBooks) {
-    const { bookMeetsCitationPolicy } = require("../references/citation-policy");
-    const { matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
-    const { formatCatalogBooks } = require("../references/catalog-format");
-    const permitted = (options.priorityBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, options.citationRequest ?? null));
-    const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
-    for (const entry of entries) {
-      const isReferenceSection = entry.resourceContent !== "tools" &&
-        (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
-      if (!isReferenceSection || typeof candidate[entry.name] !== "string") continue;
-      const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
-      const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
-      const additions = candidateLines.filter(line => !previousLines.has(line));
-      if (!additions.length) continue;
-      // An identity-preserving restyle rewrites a prior source's presentation, so
-      // the restyled line differs by string without being a new catalog identity.
-      // Resolve both sides once through the canonical registry and keep every
-      // line the section already cited, mirroring the weekly-cell guard.
-      let isPriorLine = () => false;
-      let resolution = null;
-      if (previousLines.size) {
-        const { resolveCitationRegistry } = require("../references/citation-registry");
-        resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
-        const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
-        isPriorLine = line => {
-          const book = resolution.byLine.get(line);
-          return Boolean(book && priorIds.has(book.id));
-        };
-      }
-      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line))) {
-        // Name the refused line and, when the server can resolve it, the
-        // catalog record it belongs to; the permitted set is the selected
-        // records that passed the citation policy.
-        const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
-        const resolved = resolution?.byLine?.get(refusedLine);
-        const reason = resolved
-          ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
-          : "its identity could not be resolved to an instructor-selected catalog record";
-        const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
-        const permittedText = permittedTitles
-          ? `The instructor-selected books are ${permittedTitles}. `
-          : "No instructor-selected books are eligible for the requested source types. ";
-        throw new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
-          `${permittedText}No content was changed.`, 422);
-      }
-    }
+    await assertExclusiveReferenceSections({ structure, candidate, currentContents,
+      permittedBooks: options.priorityBooks, citationRequest: options.citationRequest, onEvent: options.onEvent });
   }
   const courseSubject = options.course ? { title: options.course.title, code: options.course.courseCode, description: options.course.description } : null;
   const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
@@ -2109,6 +2127,7 @@ module.exports = {
   planSectionReferenceCitations,
   liftReferenceMetadata,
   finalizeScopedCitationGroups,
+  assertExclusiveReferenceSections,
   decodeMessageEntities,
   messagePlainText,
   isPlaceholderReferenceValue,

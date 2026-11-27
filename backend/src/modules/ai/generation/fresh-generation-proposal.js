@@ -192,8 +192,85 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
   return changes;
 }
 
+/**
+ * §150 — fail-closed exclusivity at the fresh-generation persistence boundary.
+ * The full/auto path used to persist straight through with no exclusive check:
+ * §149's boundary probe saw 14 NEW non-selected reference lines reach the
+ * proposal. Every reference-bearing section is covered here — free-text ones
+ * through the shared canonical guard, and weekly LP cells through the same
+ * registry/mapping helpers the planner finalizer uses. Prior and restyled lines
+ * stay; only NEW non-selected identities are refused with a named-line 422.
+ */
+async function assertExclusiveFreshGenerationOutput({ structure, suggestion, groups = [], currentContents, permittedBooks = [], citationRequest = null, referenceEvidenceByKey = {}, exclusiveBooks = false, onEvent = null }) {
+  if (!exclusiveBooks) return;
+  const { assertExclusiveReferenceSections, quoteRefusalLine, formatPermittedTitles, selectedTitleFor } = require("./reference-postprocess");
+  const candidate = { ...suggestion };
+  for (const group of groups) candidate[group.targetSection] = group.changes;
+  await assertExclusiveReferenceSections({ structure, candidate, currentContents, permittedBooks, citationRequest, onEvent });
+
+  const { learningPlanColumnRoles } = require("../../templates");
+  const { citationLinesFromReferenceText, matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
+  const { formatCatalogBooks } = require("../references/catalog-format");
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const { resolveCitationRegistry } = require("../references/citation-registry");
+  const { validateRowMapping } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const permitted = (permittedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest ?? null));
+  const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+  const permittedIds = new Set(permitted.map(book => book.id));
+  const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+  const permittedText = permittedTitles
+    ? `The instructor-selected books are ${permittedTitles}. `
+    : "No instructor-selected books are eligible for the requested source types. ";
+  for (const entry of structure?.loops ?? []) {
+    const { referencesField } = learningPlanColumnRoles(entry);
+    if (!referencesField || !Array.isArray(candidate[entry.name])) continue;
+    const rows = candidate[entry.name];
+    const savedRows = Array.isArray(currentContents?.[entry.name]) ? currentContents[entry.name] : [];
+    const allLines = [...new Set([
+      ...rows.flatMap(row => citationLinesFromReferenceText(row?.[referencesField])),
+      ...savedRows.flatMap(row => citationLinesFromReferenceText(row?.[referencesField])),
+    ])];
+    if (!allLines.length) continue;
+    const evidence = [...Object.values(referenceEvidenceByKey ?? {}).flat(), ...savedRows.flatMap(row => {
+      const checked = validateRowMapping(row?._referenceMapping);
+      if (!checked.ok) return [];
+      return checked.mapping.sources.flatMap((source, index) => source.kind === "web" ? [] :
+        [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }]);
+    })];
+    // An identity-resolution outage must not quietly accept unknown lines.
+    let registry;
+    try { registry = await resolveCitationRegistry(allLines.join("\n"), [], undefined, evidence); }
+    catch (_) { registry = { byLine: new Map() }; }
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      if (!row || typeof row !== "object") continue;
+      const previous = row._rowId
+        ? savedRows.find(item => item?._rowId === row._rowId) ?? savedRows[index]
+        : savedRows[index];
+      const previousLines = new Set(citationLinesFromReferenceText(previous?.[referencesField]));
+      const priorIds = new Set([...previousLines].map(line => registry.byLine.get(line)?.id).filter(Boolean));
+      for (const line of citationLinesFromReferenceText(row[referencesField])) {
+        if (previousLines.has(line)) continue;
+        const book = registry.byLine.get(line);
+        if (selectedEntries.some(record => matchesFormattedCitation(line, record))) continue;
+        if (book && (permittedIds.has(book.id) || priorIds.has(book.id))) continue;
+        const reason = book && !permittedIds.has(book.id)
+          ? `it resolves to ${selectedTitleFor(book)}, which is not in the instructor-selected books`
+          : "its identity could not be resolved to an instructor-selected catalog record";
+        const error = new AppError(`The new reference ${quoteRefusalLine(line)} in "${entry.name}" row ${index + 1} was refused because ${reason}. ` +
+          `${permittedText}No content was changed.`, 422);
+        error.reasonCode = "EXCLUSIVE_BOOKS_NEW_REFERENCE";
+        error.data = { section: entry.name, rowIndex: index, field: referencesField, citation: line, bookId: book?.id ?? null };
+        try { onEvent?.("guard_rejected", error.message); } catch (_) {}
+        throw error;
+      }
+    }
+  }
+}
+
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, exclusiveBooks = false, priorityBooks = [], onEvent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Week-1 orientation is enforced at the single choke point shared by the
   // chunked/full, single-section and multi-section paths, before the proposal
@@ -365,6 +442,8 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   if (new Set(ownedSections).size !== ownedSections.length) {
     throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
   }
+  await assertExclusiveFreshGenerationOutput({ structure, suggestion, groups: merged, currentContents,
+    permittedBooks: priorityBooks, citationRequest, referenceEvidenceByKey, exclusiveBooks, onEvent });
   const finalized = merged.map((group, index) => ({ ...group, id: `group_${index + 1}` }));
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,
@@ -379,6 +458,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
 
 module.exports = {
   persistFreshGenerationProposal, mergeRegeneratedRow, verifyCoreCellOccupancy,
+  assertExclusiveFreshGenerationOutput,
   isBlankCell, requestsExplicitRemoval, retainExistingCitationLines,
   effectiveExcludeSections, DROP_REASONS,
 };

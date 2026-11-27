@@ -505,6 +505,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // the strict assessor still decides which of them actually supports a week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
   const exclusiveBooks = options.exclusiveBooks === true;
+  // §150 — the instructor's selected catalog records are passed separately from
+  // `options.selectedBooks` (which is the scoped week-add's MODEL proposal pool,
+  // a different contract: overloading it would disable priority assessment and
+  // catalog-assisted rounds). Both carry the same ids, so the predicate below
+  // stays the single exclusivity rule for EVERY candidate pool, including the
+  // week-gap and relaxed rescue pools.
+  const exclusiveBookIds = new Set([
+    ...priorityBookIds,
+    ...(Array.isArray(options.exclusiveSelectedBooks) ? options.exclusiveSelectedBooks.map(book => book?.id).filter(Boolean) : []),
+  ]);
+  const bookAllowedBySelection = book => !exclusiveBooks || exclusiveBookIds.has(book?.id);
   const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
@@ -571,7 +582,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       : { OR: [{ rawData: { path: ["doi"], equals: id.slice(2) } }, { sourceUrls: { array_contains: [`https://doi.org/${id.slice(2)}`] } }] }) }, include: { authors: true } });
     bibliographyBooks = bibliographyBooks.filter(book => book.title && sourceTags.some(tag => book.sourceTags?.includes(tag)));
   }
-  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && (!exclusiveBooks || priorityBookIds.has(book.id)));
+  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && bookAllowedBySelection(book));
 
   const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
@@ -771,7 +782,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     const stageKey = stageTags.join(",");
     if (stageContexts.has(stageKey)) return stageContexts.get(stageKey);
     const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
-    const pool = (retained?.candidates ?? []).filter(book => !exclusiveBooks || priorityBookIds.has(book.id));
+    const pool = (retained?.candidates ?? []).filter(bookAllowedBySelection);
     if (!pool.length) emptyPoolStages.add(stageKey);
     const chunksByBookId = retained?.chunksByBookId ?? new Map();
     // Identity must be the same record the rest of the request fingerprints, so
@@ -1244,7 +1255,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // a caller mislabels its path. Everything below (top-K, caps, timeouts, the
   // evidence gate and the §76 selector) is unchanged.
   const noSelectionWeekAdd = options.noSelectionWeekAdd === true && !exclusiveBooks && priorityBookIds.size === 0;
-  const weekGapApplicable = (catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd;
+  // §149 ablation: week-gap was the NECESSARY introducer of every non-selected
+  // citation in exclusive full/auto runs (S2 was clean; S3 introduced 6-7, S4
+  // added more). Exclusivity is an output contract: an empty week is an honest
+  // refusal when the selected books have no supporting evidence. Gate the entire
+  // rescue chain off for exclusive runs; the pool predicate below is the
+  // fail-closed backstop if any other caller re-enables it.
+  const weekGapApplicable = !exclusiveBooks && ((catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd);
   // §138 Phase 1 — one route-agnostic decision and ONE wall budget shared by
   // the week-gap and relaxed phases. `legacy` is inert: enabled with an
   // infinite cap, so every Math.min() below reduces to the pre-existing
@@ -1369,6 +1386,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // Identical eligibility, evidence and ranking rules as every other
           // round — a discovered record earns no exemption and no shortcut.
           const pool = (result?.candidates ?? []).filter(candidate => candidate?.id &&
+            bookAllowedBySelection(candidate) &&
             sourceTags.some(tag => candidate.sourceTags?.includes(tag)) &&
             bookMeetsCitationPolicy(candidate, options.citationPolicy) &&
             (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(candidate))) &&
@@ -1604,6 +1622,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               } finally { if (timer) clearTimeout(timer); }
               // Identical identity/policy/exclusion filters as every other round.
               const pool = (result?.candidates ?? []).filter(candidate => candidate?.id &&
+                bookAllowedBySelection(candidate) &&
                 sourceTags.some(tag => candidate.sourceTags?.includes(tag)) &&
                 bookMeetsCitationPolicy(candidate, options.citationPolicy) &&
                 (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(candidate))) &&
@@ -1805,8 +1824,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
             options.catalogEvidence?.retain({ query, contextQuery, courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor, result });
           }
-          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(book => priorityBookIds.has(book.id));
-          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && (!exclusiveBooks || priorityBookIds.has(book.id)))];
+          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(bookAllowedBySelection);
+          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && bookAllowedBySelection(book))];
         }
         if (assumeContextEnabled) for (const item of cohort) {
           const result = discoveries.get(searchKey(item));
@@ -1922,7 +1941,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const byId = new Map();
         const remember = book => {
           if (!book?.id || !book.title) return;
-          if (exclusiveBooks && !priorityBookIds.has(book.id)) return;
+          if (!bookAllowedBySelection(book)) return;
           byId.set(book.id, book);
         };
         (retainedForOracle?.candidates ?? []).forEach(remember);
