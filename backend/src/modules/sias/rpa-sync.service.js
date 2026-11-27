@@ -182,6 +182,9 @@ async function getRpaSyncStatus({ prismaClient = prisma } = {}) {
       department: config?.department ?? "CCS",
       level: config?.level ?? "college",
       lastFacultySyncAt: config?.lastFacultySyncAt ?? null,
+      scopeCodes: config?.scopeCodes?.length ?? 0,
+      scopePeriod: config?.scopePeriod ?? null,
+      scopeDiscoveredAt: config?.scopeDiscoveredAt ?? null,
     },
     lastRunAt: config?.lastRunAt ?? null,
     lastStatus: config?.lastStatus ?? null,
@@ -217,6 +220,19 @@ async function runRpaSync({
   const scoped = Boolean(instructorCode);
 
   try {
+    const config = await prismaClient.siasSyncConfig.findUnique({
+      where: { id: CONFIG_ID },
+      select: { scopeCodes: true, scopePeriod: true },
+    });
+    const scopeCodes = Array.isArray(config?.scopeCodes)
+      ? config.scopeCodes.map((code) => String(code).trim()).filter(Boolean)
+      : [];
+    // A discovered scope owns the weekly query for its period. A stale scope
+    // falls back to the old department filter, so a term change never silently
+    // narrows the run without a warning.
+    const scopeFresh =
+      !scoped && scopeCodes.length > 0 && config?.scopePeriod === term.periodCode;
+
     const facultyResult = refreshFaculty
       ? await syncFacultyCache({ client: sias, prismaClient })
       : {
@@ -258,33 +274,41 @@ async function runRpaSync({
         usersByFirstLast.set(loose, bucket);
       }
     }
+    const departmentCodes = faculties
+      .filter(
+        (faculty) =>
+          String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment,
+      )
+      .map((faculty) => faculty.code);
+    const linkedCodes = faculties
+      .filter(
+        (faculty) =>
+          userCodes.has(normalizeCode(faculty.code)) ||
+          usersByName.get(nameKey(faculty.name))?.length === 1 ||
+          usersByFirstLast.get(firstLastKey(faculty.name))?.length === 1,
+      )
+      .map((faculty) => faculty.code);
     const codes = scoped
       ? [String(instructorCode).trim()]
       : [
           ...new Set(
-            [
-              ...faculties
-                .filter((faculty) => String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment)
-                .map((faculty) => faculty.code),
-              ...faculties
-                .filter(
-                  (faculty) =>
-                    !faculty.departmentCode &&
-                    (userCodes.has(normalizeCode(faculty.code)) ||
-                      usersByName.get(nameKey(faculty.name))?.length === 1 ||
-                      usersByFirstLast.get(firstLastKey(faculty.name))?.length === 1),
-                )
-                .map((faculty) => faculty.code),
-            ]
+            (scopeFresh
+              ? [...scopeCodes, ...linkedCodes]
+              : [...departmentCodes, ...linkedCodes]
+            )
               .map((code) => String(code).trim())
               .filter(Boolean),
           ),
         ];
     if (codes.length === 0 || (scoped && !codes[0])) {
+      const staleHint =
+        !scoped && scopeCodes.length > 0 && !scopeFresh
+          ? ` The stored instructor scope is for ${config?.scopePeriod ?? "an unknown period"}; run scope discovery for ${term.periodCode}.`
+          : "";
       throw new Error(
         scoped
           ? "Instructor code is required for a scoped sync."
-          : `No SIAS faculty found in department ${department}. Check SIAS_DEPARTMENT and the faculty cache.`,
+          : `No SIAS faculty found in department ${department}. Check SIAS_DEPARTMENT and the faculty cache.${staleHint}`,
       );
     }
 
@@ -657,6 +681,9 @@ async function runRpaSync({
       return {
         mode: "apply",
         scope: scoped ? "instructor" : "department",
+        scopeSource: scoped ? "instructor" : scopeFresh ? "discovered" : "department",
+        scopePeriod: scopeFresh ? config.scopePeriod : null,
+        scopeCodes: scopeFresh ? scopeCodes.length : null,
         instructorCode: scoped ? codes[0] : null,
         term,
         department,

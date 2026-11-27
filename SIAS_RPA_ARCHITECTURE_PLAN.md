@@ -389,6 +389,28 @@ AI, dashboard, repository, notifications, and courses.
 - SIAS does not provide rank or extension; these must be admin-maintained.
 - The faculty cache can hold those fields later without changing auth.
 
+### 4.8 Term scope discovery
+
+- SIAS has no bulk subject-load endpoint; `instructor` is required. Discovery
+  therefore queries every unique faculty code once.
+- The result is stored in `SiasSyncConfig.scopeCodes`, with
+  `scopePeriod` and `scopeDiscoveredAt`.
+- The weekly sync queries `scopeCodes` plus accounts linked by code or unique
+  name when `scopePeriod` matches the active period.
+- A period mismatch falls back to the department filter and reports
+  `scopeSource: "department"`. It never silently narrows the run.
+- Run discovery when the term changes:
+
+  ```bash
+  node scripts/sias-scope.js --period 26-1 --apply
+  ```
+
+  It is a dry run without `--apply`.
+- Codes with spaces are real in some cases (`SIR IAN`, `MAM DESA`) and must not
+  be filtered. Placeholder codes that do not exist fail and are reported.
+- For `26-1` the scope is 86 instructors and 271 rows. The other ~1,435 codes
+  are queried only during discovery, not weekly.
+
 ## 5. Frontend changes
 
 - Remove the existing `SiasSyncDialog` and its Courses-page "Sync from SIAS"

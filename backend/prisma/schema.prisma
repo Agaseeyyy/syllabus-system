@@ -176,6 +176,12 @@ model SiasSyncConfig {
   lastStatus        String?
   lastStats         Json?
   lastFacultySyncAt DateTime?
+  // Codes discovered to teach a section in an app program for scopePeriod.
+  // The weekly sync queries this set instead of the whole SIAS roster; a
+  // period mismatch falls back to the department filter and flags it.
+  scopeCodes        String[] @default([])
+  scopePeriod       String?
+  scopeDiscoveredAt DateTime?
   updatedAt         DateTime @updatedAt
 
   @@map("sias_sync_config")

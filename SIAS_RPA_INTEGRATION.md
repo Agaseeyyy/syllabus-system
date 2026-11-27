@@ -75,6 +75,27 @@ node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capt
 node scripts/sias-sync.js --period 25-1 --all --apply
 ```
 
+### Scope discovery
+
+The full sync normally queries one instructor code at a time. SIAS has no bulk
+subject-load endpoint, so discovering who teaches an app program requires one
+pass over the whole roster. That pass is separate and on demand:
+
+```bash
+# Dry run: query every faculty code and print the scoped set
+node scripts/sias-scope.js --period 26-1
+
+# Store the set; the weekly sync then queries only these codes
+node scripts/sias-scope.js --period 26-1 --apply
+```
+
+- The result is stored in `SiasSyncConfig.scopeCodes` with `scopePeriod`.
+- The weekly sync uses the stored set only when the period matches. Otherwise it
+  falls back to the department filter and reports `scopeSource: "department"`.
+- Run it when the term changes, not weekly. For `26-1` it finds 86 instructors
+  and 271 CCS-section rows.
+- Placeholder codes that do not exist fail and are listed; they are not stored.
+
 ### Getting the instructor code
 
 The code is the instructor's **SIAS username** (for example `AZZLER`), not a

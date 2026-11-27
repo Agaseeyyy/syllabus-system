@@ -12,6 +12,7 @@ const {
 const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
 const { findSiasFacultyForUser } = require("../src/modules/sias/instructor-sync.service");
+const { discoverInstructorScope } = require("../src/modules/sias/scope.service");
 const { normalizeLoad } = require("../scripts/mock-sias");
 
 const USERS = [
@@ -134,7 +135,16 @@ function fakeDb({
   placements = [],
   programs = PROGRAMS,
   systemSettings = { academicYear: "2026-2027", semester: "1st Semester" },
+  siasConfig = {},
 } = {}) {
+  let config = {
+    enabled: false,
+    cronExpression: "0 2 * * 0",
+    scopeCodes: [],
+    scopePeriod: null,
+    scopeDiscoveredAt: null,
+    ...siasConfig,
+  };
   const calls = {
     courseCreates: [],
     courseUpdates: [],
@@ -209,11 +219,11 @@ function fakeDb({
     },
     siasSyncConfig: {
       upsert: async ({ update, create }) => {
-        const row = { ...create, ...update };
+        config = { ...config, ...create, ...update };
         calls.statuses.push(update);
-        return row;
+        return { ...config };
       },
-      findUnique: async () => ({ enabled: false, cronExpression: "0 2 * * 0" }),
+      findUnique: async () => ({ ...config }),
     },
     teachingAssignment: {
       findMany: async () => assignments.map((row) => ({ ...row })),
@@ -637,6 +647,127 @@ test("a scoped run ignores same-named accounts when matching", async () => {
   assert.equal(result.stats.unmatchedInstructors, 1);
   assert.equal(calls.assignmentCreates.length, 1);
   assert.equal(calls.assignmentCreates[0].instructorId, USERS[0].id);
+});
+
+test("a discovered scope replaces the department-wide query", async () => {
+  const extra = {
+    facultyId: "9",
+    facultyCode: "EXTRA",
+    facultyName: "Extra, Ed",
+    departmentCode: "CCS",
+    departmentName: "College of Computer Studies",
+  };
+  const { report, client } = run({
+    faculties: [...FACULTIES, extra],
+    db: { siasConfig: { scopeCodes: ["AZZLER"], scopePeriod: "26-1" } },
+  });
+  const result = await report;
+  const queried = [...new Set(client.loadCalls.map((call) => call.instructor))].sort();
+
+  // AZZLER is in the discovered scope; LORCA and SERVICE are linked through
+  // accounts. EXTRA is CCS but teaches nothing the scope kept.
+  assert.deepEqual(queried, ["AZZLER", "LORCA", "SERVICE"]);
+  assert.equal(result.scopeSource, "discovered");
+  assert.equal(result.scopePeriod, "26-1");
+  assert.equal(result.scopeCodes, 1);
+  assert.equal(result.stats.instructorsQueried, 3);
+});
+
+test("a stale discovered scope falls back to the department query", async () => {
+  const extra = {
+    facultyId: "9",
+    facultyCode: "EXTRA",
+    facultyName: "Extra, Ed",
+    departmentCode: "CCS",
+    departmentName: "College of Computer Studies",
+  };
+  const { report, client } = run({
+    faculties: [...FACULTIES, extra],
+    db: { siasConfig: { scopeCodes: ["AZZLER"], scopePeriod: "26-0" } },
+  });
+  const result = await report;
+  const queried = [...new Set(client.loadCalls.map((call) => call.instructor))].sort();
+
+  assert.deepEqual(queried, ["AZZLER", "EXTRA", "LORCA", "SERVICE"]);
+  assert.equal(result.scopeSource, "department");
+  assert.equal(result.scopePeriod, null);
+});
+
+test("scope discovery keeps only instructors teaching an app program", async () => {
+  const faculties = [
+    ...FACULTIES,
+    {
+      facultyId: "10",
+      facultyCode: "VENCENT",
+      facultyName: "Cortez, Vincent B.",
+      departmentCode: null,
+      departmentName: null,
+    },
+    {
+      facultyId: "11",
+      facultyCode: "EXTRA",
+      facultyName: "Extra, Ed",
+      departmentCode: "CCS",
+      departmentName: "College of Computer Studies",
+    },
+    {
+      facultyId: "12",
+      facultyCode: "NSTP 1",
+      facultyName: "NSTP 1 Instructor",
+      departmentCode: null,
+      departmentName: null,
+    },
+    {
+      facultyId: "13",
+      facultyCode: "SIR IAN",
+      facultyName: "Benitez, Ian P.",
+      departmentCode: null,
+      departmentName: null,
+    },
+  ];
+  const { db } = fakeDb({
+    programs: [...PROGRAMS, { id: "BSIS", name: "Information Systems" }],
+  });
+  const client = fakeClient({
+    faculties,
+    loads: {
+      ...COMMON_LOAD,
+      VENCENT: rawLoad({
+        rows: [loadRow({ code: "D0100", instructor: "10" })],
+        sections: { 1: "BSIS 2A" },
+        subjects: { 101: { Code: "IS 214", Name: "Systems Analysis" } },
+        instructors: { 10: { Code: "VENCENT", Name: "Cortez, Vincent B." } },
+      }),
+      EXTRA: rawLoad({
+        rows: [loadRow({ code: "D0101", instructor: "11" })],
+        sections: { 1: "BSOA 1A" },
+        subjects: { 101: { Code: "OA 101", Name: "Office Administration" } },
+        instructors: { 11: { Code: "EXTRA", Name: "Extra, Ed" } },
+      }),
+      "SIR IAN": rawLoad({
+        rows: [loadRow({ code: "D0102", instructor: "13" })],
+        sections: { 1: "BSIT 3B" },
+        subjects: { 101: { Code: "IT 311", Name: "Networking" } },
+        instructors: { 13: { Code: "SIR IAN", Name: "Benitez, Ian P." } },
+      }),
+    },
+  });
+
+  const report = await discoverInstructorScope({
+    period: "26-1",
+    client,
+    prismaClient: db,
+    apply: true,
+  });
+
+  assert.deepEqual(report.codes, ["AZZLER", "SIR IAN", "VENCENT"]);
+  assert.equal(report.queried, 7); // includes NSTP 1, which has no load here
+  assert.equal(report.applied, true);
+
+  const config = await db.siasSyncConfig.findUnique();
+  assert.deepEqual(config.scopeCodes, ["AZZLER", "SIR IAN", "VENCENT"]);
+  assert.equal(config.scopePeriod, "26-1");
+  assert.ok(config.scopeDiscoveredAt instanceof Date);
 });
 
 function facultyStub(rows) {
