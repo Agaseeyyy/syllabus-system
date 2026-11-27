@@ -394,6 +394,7 @@ async function runRpaSync({
       placementsCreated: 0,
       placementsUpdated: 0,
       placementsUnchanged: 0,
+      placementsRemoved: 0,
       placementsSkipped: 0,
       classComponentsUpdated: 0,
       classComponentConflicts: 0,
@@ -444,10 +445,13 @@ async function runRpaSync({
       stats.placementsSkipped = placementPlan.skipped.length;
 
       if (placementPlan.placements.length > 0) {
+        const coveredProgramIds = [
+          ...new Set(
+            placementPlan.placements.map((placement) => placement.programId),
+          ),
+        ];
         const existingPlacements = await tx.programCourse.findMany({
-          where: {
-            courseId: { in: placementPlan.placements.map((placement) => placement.courseId) },
-          },
+          where: { programId: { in: coveredProgramIds } },
           select: {
             id: true,
             programId: true,
@@ -486,6 +490,28 @@ async function runRpaSync({
             },
           });
           stats.placementsUpdated += 1;
+        }
+
+        // A complete run replaces the plan for every program it covers, so
+        // courses that are no longer offered do not linger. A partial run
+        // (failed fetch or ambiguous code) keeps stale rows: deleting them
+        // would remove courses the run could not see. Programs with no rows
+        // in this run are left alone, and rosters on retained rows keep the
+        // add-only behavior below.
+        const plannedKeys = new Set(
+          placementPlan.placements.map(
+            (placement) => `${placement.programId}|${placement.courseId}`,
+          ),
+        );
+        const staleIds = existingPlacements
+          .filter(
+            (placement) =>
+              !plannedKeys.has(`${placement.programId}|${placement.courseId}`),
+          )
+          .map((placement) => placement.id);
+        if (staleIds.length > 0 && fullSnapshot) {
+          await tx.programCourse.deleteMany({ where: { id: { in: staleIds } } });
+          stats.placementsRemoved = staleIds.length;
         }
       }
 

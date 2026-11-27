@@ -373,7 +373,14 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
       continue;
     }
     const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
-    if (!match.course) continue;
+    if (!match.course) {
+      skipped.push({
+        code: row.subject,
+        section: row.section ?? null,
+        reason: `course_${match.reason ?? "not_found"}`,
+      });
+      continue;
+    }
     const programId = program.id;
     const key = `${programId}|${match.course.id}`;
     const entry = groups.get(key) ?? {

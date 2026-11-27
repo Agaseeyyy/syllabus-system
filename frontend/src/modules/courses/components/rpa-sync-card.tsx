@@ -115,6 +115,7 @@ export function RpaSyncCard({ status, error }: Props) {
                   <Stat label="Ambiguous codes" value={stats.ambiguousCourses} />
                   <Stat label="Placements created" value={stats.placementsCreated} />
                   <Stat label="Placements updated" value={stats.placementsUpdated} />
+                  <Stat label="Placements removed" value={stats.placementsRemoved} />
                   <Stat label="Roster links added" value={stats.rosterLinksAdded} />
                   <Stat label="Unmatched instructors" value={stats.unmatchedInstructors} />
                   <Stat label="Instructors queried" value={stats.instructorsQueried} />

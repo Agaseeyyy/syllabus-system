@@ -155,6 +155,7 @@ function fakeDb({
     classComponentCreates: [],
     placementCreates: [],
     placementUpdates: [],
+    placementDeletes: [],
     audits: [],
     statuses: [],
     userQueries: 0,
@@ -188,13 +189,27 @@ function fakeDb({
     },
     programCourse: {
       findMany: async ({ where }) => {
-        const ids = where?.courseId?.in;
+        const courseIds = where?.courseId?.in;
+        const programIds = where?.programId?.in;
         return placements
-          .filter((placement) => !ids || ids.includes(placement.courseId))
+          .filter(
+            (placement) =>
+              (!courseIds || courseIds.includes(placement.courseId)) &&
+              (!programIds || programIds.includes(placement.programId)),
+          )
           .map((placement) => ({
             ...placement,
             instructors: (placement.instructors ?? []).map((user) => ({ id: user.id })),
           }));
+      },
+      deleteMany: async ({ where }) => {
+        calls.placementDeletes.push({ where });
+        const ids = where?.id?.in ?? [];
+        const before = placements.length;
+        for (let index = placements.length - 1; index >= 0; index -= 1) {
+          if (ids.includes(placements[index].id)) placements.splice(index, 1);
+        }
+        return { count: before - placements.length };
       },
       create: async ({ data }) => {
         calls.placementCreates.push(data);
@@ -892,6 +907,44 @@ test("a failed instructor fetch keeps manual roster links", async () => {
   assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
 });
 
+test("a partial run keeps placements outside the fetched loads", async () => {
+  const { report, calls, placements } = run({
+    db: {
+      courses: [
+        {
+          id: "c-101",
+          courseCode: "IT 101",
+          title: "Introduction to Computing",
+          units: 3,
+          manualOverride: false,
+        },
+      ],
+      placements: [
+        {
+          id: "p-old",
+          courseId: "c-old",
+          programId: "BSIT",
+          yearLevel: [3],
+          semester: "1st Semester",
+        },
+      ],
+    },
+    loads: {
+      ...COMMON_LOAD,
+      LORCA: new Error("SIAS unavailable"),
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.fullSnapshot, false);
+  assert.equal(result.stats.placementsRemoved, 0);
+  assert.equal(calls.placementDeletes.length, 0);
+  assert.equal(
+    placements.some((placement) => placement.id === "p-old"),
+    true,
+  );
+});
+
 test("default period comes from SIAS, and an explicit period wins", async () => {
   const siasClient = fakeClient({ academicYear: { periodCode: "26-1" } });
   const fromSias = run({ options: { period: null, client: siasClient } });
@@ -1276,6 +1329,64 @@ test("the sync overwrites an existing placement's year and semester", async () =
     where: { id: "p-4113" },
     data: { yearLevel: [4], semester: "1st Semester" },
   });
+});
+
+test("the sync removes placements no longer offered in a covered program", async () => {
+  const row = normalizedRow({
+    code: "IT 4113",
+    title: "Capstone Project 2",
+    section: "BSIT 4B",
+    classCodeValue: "D0016",
+  });
+  const { report, calls, placements } = run({
+    db: {
+      courses: [
+        {
+          id: "c-4113",
+          courseCode: "IT 4113",
+          title: "Capstone Project 2",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      programs: [
+        { id: "BSIT", name: "Information Technology" },
+        { id: "BSCS", name: "Computer Science" },
+      ],
+      placements: [
+        {
+          id: "p-old",
+          programId: "BSIT",
+          courseId: "c-old",
+          yearLevel: [3],
+          semester: "1st Semester",
+        },
+        {
+          id: "p-other",
+          programId: "BSCS",
+          courseId: "c-other",
+          yearLevel: [1],
+          semester: "1st Semester",
+        },
+      ],
+    },
+    loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.placementsRemoved, 1);
+  assert.deepEqual(calls.placementDeletes[0], {
+    where: { id: { in: ["p-old"] } },
+  });
+  assert.equal(
+    placements.some((placement) => placement.id === "p-old"),
+    false,
+  );
+  assert.equal(
+    placements.some((placement) => placement.id === "p-other"),
+    true,
+  );
 });
 
 test("planCourses reports ambiguity and creates nothing for ambiguous codes", () => {

@@ -13,6 +13,12 @@ Decisions accepted:
 - Pull SIAS subject loads into the app. No schedule writes.
 - SIAS writes `ProgramCourse.instructors` directly. The roster is the union
   of manual and SIAS assignments: SIAS adds instructors and never removes them.
+- A full sync replaces the program plan for every program it covers: courses
+  that are no longer offered are removed. Manual plan edits are the fallback
+  when RPA is unavailable.
+- Removal happens only on a complete snapshot. If an instructor fetch fails or
+  a course code is ambiguous, the run upserts what it saw but keeps the
+  existing plan, so a partial RPA failure cannot delete unseen courses.
 - There is no term/section assignment table and no fallback resolver. Old
   syllabi remain self-contained in `Syllabus.contents`.
 - Live sync reads the SIAS faculty list, keeps department `CCS`, and queries one
@@ -34,8 +40,9 @@ the current term by the program plan's recommended semester and by manual roster
 edits.
 
 The implementation adds matched SIAS instructors to the standing course roster.
-Placements and LEC/LAB components are also synced; requisites, descriptions,
-program-plan CRUD, and syllabus rendering are not.
+Placements and LEC/LAB components are also synced. A full run replaces each
+covered program's plan, so courses no longer offered disappear; requisites and
+descriptions survive only on rows that remain. Syllabus rendering is not touched.
 
 ### Implemented in this branch
 
@@ -69,16 +76,19 @@ the per-run "overwrite manual course edits" checkbox.
    faculty matched to app accounts.
 3. Fetches one normalized subject load per instructor code with concurrency 3
    and retries; failed fetches are reported, never silently treated as empty.
-4. Builds the subject catalog, upserts courses, seats offered courses in the
-   program plan by `(programId, courseId)`, and writes consistent LEC/LAB
-   `ClassComponent` rows.
+4. Builds the subject catalog, upserts courses, replaces the program plan for
+   each covered program by `(programId, courseId)`, removes placements for
+   courses no longer offered, and writes consistent LEC/LAB `ClassComponent`
+   rows.
 5. Matches each load row to a user by code, unique full name, then unique
    first+last name, and connects that user to the matching placement's roster.
    Connections are add-only: a manual instructor is never removed, and courses
    outside this run keep their rosters.
 6. Records `rosterLinks`, `rosterLinksAdded`, `rosterLinksUnchanged`,
-   `rostersUpdated`, `rostersUnchanged`, `unmatchedInstructors`,
-   `unmatchedSubjects`, and `unrecognizedRows`, plus an audit entry and status.
+   `rostersUpdated`, `rostersUnchanged`, `placementsCreated`,
+   `placementsUpdated`, `placementsUnchanged`, `placementsRemoved`,
+   `placementsSkipped`, `unmatchedInstructors`, `unmatchedSubjects`, and
+   `unrecognizedRows`, plus an audit entry and status.
 
 A second identical run reports zero added links.
 
@@ -231,6 +241,9 @@ It returns one student's record with grades, not a catalog. The raw form,
 with `PreReqs`, which are incomplete (BSIT 2019 had `PreReqs` on only 1 of 57
 subjects) and expose no co-requisite field. Prerequisites and co-requisites
 therefore remain manual placement data on `ProgramCourse`; the sync does not import them.
+They survive a sync only for courses that remain in the program plan; if a
+course is removed as no longer offered, its manual requisites and description
+are removed with the placement.
 
 The SIAS **PDF** export is portrait and clips the table at the Schedule column,
 and it omits `Inst Code` and `Instructor Name`, so it cannot identify instructors.

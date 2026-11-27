@@ -19,11 +19,19 @@ document records the architecture, the review findings, the decisions taken on
 2. Place courses directly in each program plan.
    - `ProgramCourse` is the single placement row (`programId`, `courseId`);
      the versioned `Curriculum` entity has been removed.
+   - A full sync replaces the plan for every program it covers: courses that
+     are no longer offered are removed, and placement ids for retained courses
+     are preserved.
+   - Programs with no rows in the run are left untouched.
+   - A partial run (failed instructor fetch or ambiguous course code) never
+     deletes. It upserts what it saw and keeps the existing rows.
    - Course codes differ between programs, so distinct courses are acceptable
      even when the title is similar.
-3. Manual edits win.
-   - If a PC/admin edits a course manually, later SIAS syncs skip it.
-   - A per-run switch can force SIAS to overwrite manual edits.
+3. Manual edits are the fallback.
+   - Manual catalog edits set `manualOverride`; SIAS skips those courses unless
+     an admin forces an overwrite.
+   - The program plan is SIAS-owned whenever the sync succeeds. Manual plan
+     edits are used only when RPA is unavailable.
    - Sync runs on a schedule; manual sync is secondary.
 4. Faculty list is cached in the database.
    - Fetch the SIAS faculty list once, then loop the CCS faculty codes for
@@ -125,8 +133,12 @@ document records the architecture, the review findings, the decisions taken on
     (`CCIT 101`, `CCIT 104`, `CCIT 106` span different years)
 - Course codes are not unique in production. The same code can appear on more
   than one course row. That is acceptable because `Courses.id` is the identity.
-- SIAS sync reads course/roster data only. Program-plan placements stay the
-  source of truth for requisites, placements and rosters.
+- SIAS sync owns the placement mirror. A full run replaces `ProgramCourse` for
+  every program it covers; retained rows keep their id, roster, requisites and
+  description, while rows for courses no longer offered are deleted. Programs
+  absent from the run are untouched.
+- If RPA is unavailable, the program-plan editor is the manual fallback. The
+  next successful full sync replaces that program's plan.
 
 ### 3.4 SIAS faculty data
 
@@ -250,9 +262,10 @@ This handles the production duplicate-code case without a unique constraint.
 - Never update `courseCode` automatically. A different SIAS code is a different
   course, even when the title is similar.
 - Never delete a course because it is absent from a load.
-- Report `created`, `updated`, `skippedManual`, `unchanged`, `ambiguousCourses`, and placement counts.
-- A forced overwrite only touches `title` and `units`. It does not touch
-  prerequisites, placements, class components, syllabi, or program-plan links.
+- Report `created`, `updated`, `skippedManual`, `unchanged`, `ambiguousCourses`, `placementsCreated`, `placementsUpdated`, `placementsUnchanged`, `placementsRemoved`, and `placementsSkipped`.
+- A forced overwrite only touches `title` and `units`. The placement mirror is
+  owned by the full sync; it preserves requisites and rosters on retained rows
+  and deletes rows for courses no longer offered.
 
 #### Source-of-truth priority
 
