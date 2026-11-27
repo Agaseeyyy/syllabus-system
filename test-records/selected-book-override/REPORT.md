@@ -82,7 +82,7 @@ Earlier diagnostic passes (`first-pass/`, `second-pass/`, `third-pass/`, `fourth
 ## 7. Exact undo
 
 ```
-git revert <docs-commit>      # optional: inert test-records/handoff docs
+git revert 9dec6014           # optional: inert test-records/handoff docs
 git revert fd794e1b           # commit 2: frontend compact block + actions
 git revert 2a0d47eb           # commit 1: backend question/validation contract
 ```
