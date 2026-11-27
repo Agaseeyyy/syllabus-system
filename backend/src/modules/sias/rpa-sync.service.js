@@ -316,7 +316,6 @@ async function runRpaSync({
           siasCourseCode: true,
           manualOverride: true,
           siasSyncedAt: true,
-          classes: { select: { type: true, hours: true } },
         },
       }),
       prismaClient.program.findMany({ select: { id: true, name: true } }),

@@ -377,33 +377,6 @@ function planClassComponents({ subjectRows, courses, overwriteManualCourses = fa
       continue;
     }
     const [lecture, laboratory] = [...pairs][0].split("|").map(Number);
-    const existing = Array.isArray(course.classes) ? course.classes : [];
-    const hasLecture = existing.some(
-      (component) => component.type === "LECTURE" && Number(component.hours) > 0,
-    );
-    const hasLab = existing.some(
-      (component) => component.type === "LAB" && Number(component.hours) > 0,
-    );
-    // Never let a section split erase a component the course already has.
-    // Report it so a person can decide; do not guess which side is right.
-    if (lecture === 0 && laboratory > 0 && hasLecture) {
-      conflicts.push({
-        courseId: course.id,
-        courseCode: course.courseCode,
-        reason: "lab_only_would_drop_lecture",
-        hours: [...pairs],
-      });
-      continue;
-    }
-    if (laboratory === 0 && lecture > 0 && hasLab) {
-      conflicts.push({
-        courseId: course.id,
-        courseCode: course.courseCode,
-        reason: "lecture_only_would_drop_lab",
-        hours: [...pairs],
-      });
-      continue;
-    }
     const components = [];
     if (lecture > 0) components.push({ type: "LECTURE", hours: lecture });
     if (laboratory > 0) components.push({ type: "LAB", hours: laboratory });

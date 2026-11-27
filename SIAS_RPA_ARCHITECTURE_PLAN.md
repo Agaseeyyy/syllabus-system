@@ -283,9 +283,7 @@ This handles the production duplicate-code case without a unique constraint.
   `loadUnits` from the normalized row.
 - LEC/LAB contact hours populate `ClassComponent` when every section of a
   managed course agrees; disagreeing hours are reported as
-  `classComponentConflict` and are not written. A split that would erase an
-  existing LECTURE or LAB component (for example, lab-only SIAS rows for a
-  lecture course) is reported the same way and left untouched.
+  `classComponentConflict` and are not written.
 - The sync does not write curriculum, prerequisites, or placements.
 - Prerequisites and co-requisites are maintained manually in Curriculum. The
   load sync never invents them.
@@ -326,9 +324,7 @@ model SiasSyncConfig {
   4. Build the subject catalog from normalized rows (`subjectCode`,
      `subjectName`, `subjectUnits`); raw `subjectDict` is legacy-only.
   5. Upsert courses with the matching and override rules above.
-  6. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses,
-     never dropping a component type the course already has; report those
-     conflicts instead.
+  6. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses.
   7. Upsert teaching assignments for users matched by code, then unique name.
   8. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
 - If any instructor fetch fails, do not delete stale assignments. The current
