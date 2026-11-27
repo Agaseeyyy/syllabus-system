@@ -9,7 +9,9 @@
 //   3. SIAS_API_BASE_URL=http://127.0.0.1:5099 node server.js
 //
 // Fixtures live in backend/.sias-fixtures (gitignored). Without fixtures the
-// server uses small synthetic data with the same shapes.
+// server uses small synthetic data with the same shapes. A subject-loads.json
+// fixture ({ byInstructor: { CODE: [normalized rows] } }) serves the full CCS
+// catalog from the normalized endpoint.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -247,6 +249,17 @@ function syntheticStudentCurriculum(studentId) {
   };
 }
 
+function capturedLoadsByCode(fixtureDir) {
+  const fixture = readFixture(fixtureDir, "subject-loads");
+  const byInstructor = fixture?.byInstructor ?? {};
+  return new Map(
+    Object.entries(byInstructor).map(([code, rows]) => [
+      String(code).trim().toUpperCase(),
+      Array.isArray(rows) ? rows : [],
+    ]),
+  );
+}
+
 function createMockSiasApp({ fixtureDir = DEFAULT_FIXTURE_DIR } = {}) {
   const app = express();
   app.use(express.json());
@@ -276,6 +289,7 @@ function createMockSiasApp({ fixtureDir = DEFAULT_FIXTURE_DIR } = {}) {
     );
     if (payload) capturedTemplates.set(faculty.facultyCode, payload);
   }
+  const capturedLoads = capturedLoadsByCode(fixtureDir);
 
   app.use((req, res, next) => {
     if (req.path === "/api/login/" || req.path === "/api/test") return next();
@@ -315,6 +329,8 @@ function createMockSiasApp({ fixtureDir = DEFAULT_FIXTURE_DIR } = {}) {
     const payload =
       capturedTemplates.get(faculty.facultyCode) ?? syntheticLoad(faculty);
     if (req.path.endsWith("/raw")) return res.json(payload);
+    const captured = capturedLoads.get(code);
+    if (captured) return res.json(captured);
     return res.json(normalizeLoad(payload));
   });
 

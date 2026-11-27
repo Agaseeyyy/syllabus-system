@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 
 const { createMockSiasApp } = require("../scripts/mock-sias");
 const { SiasClient } = require("../src/modules/sias/client");
@@ -52,6 +55,69 @@ test("the mock serves one raw load per instructor", async () => {
     assert.ok(payload.list.length > 0);
     assert.equal(payload.instDict["1"].Code, "PRIANES");
   });
+});
+
+test("the mock serves captured normalized loads when present", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sias-mock-"));
+  fs.writeFileSync(
+    path.join(dir, "faculties.json"),
+    JSON.stringify([
+      {
+        facultyId: "1",
+        facultyCode: "PRIANES",
+        facultyName: "Prianes, Freddie B.",
+        departmentCode: "CCS",
+        departmentName: "College of Computer Studies",
+      },
+    ]),
+  );
+  fs.writeFileSync(
+    path.join(dir, "subject-loads.json"),
+    JSON.stringify({
+      byInstructor: {
+        PRIANES: [
+          {
+            subjectCode: "IT 4113",
+            subjectName: "Capstone Project 2",
+            sectionCode: "BSIT 4B",
+            classCode: "D0016",
+            subjectUnits: "3.00",
+            lectureUnits: "0.00",
+            laboratoryUnits: "3.00",
+            lectureHours: 0,
+            laboratoryHours: 3,
+            classSchedules: [{ type: "Laboratory" }],
+          },
+        ],
+      },
+    }),
+  );
+
+  const app = createMockSiasApp({ fixtureDir: dir });
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const { port } = server.address();
+    const client = new SiasClient({
+      baseUrl: `http://127.0.0.1:${port}`,
+      username: "mock",
+      password: "mock",
+    });
+    await client.login();
+    const rows = await client.getSubjectLoad({
+      period: "26-1",
+      level: "college",
+      instructor: "PRIANES",
+    });
+
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].subjectCode, "IT 4113");
+    assert.equal(rows[0].lectureHours, 0);
+    assert.equal(rows[0].laboratoryHours, 3);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the mock rejects an unknown instructor like SIAS does", async () => {

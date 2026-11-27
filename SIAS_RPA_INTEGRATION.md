@@ -201,7 +201,16 @@ SIAS_API_BASE_URL=http://127.0.0.1:5099 node server.js
 ```
 
 Fixtures go to `backend/.sias-fixtures/` (gitignored, may contain staff names).
-Without fixtures the mock uses synthetic data with the same shapes. The mock
+Without fixtures the mock uses synthetic data with the same shapes. For full
+CCS coverage, add a `subject-loads.json` fixture with the normalized rows keyed
+by instructor code:
+
+```json
+{ "byInstructor": { "PRIANES": [ { "subjectCode": "IT 4113", "lectureHours": 0, "laboratoryHours": 3 } ] } }
+```
+
+The mock serves those rows from `/api/subject-load/` before falling back to
+synthetic data. The raw endpoint still uses `subject-load.<CODE>.json`. The mock
 covers login, account, faculties, raw and normalized subject-load, courses,
 sections, departments, academic year, and student curriculum. See
 `SIAS_API_SHAPES.md` for the field shapes.
