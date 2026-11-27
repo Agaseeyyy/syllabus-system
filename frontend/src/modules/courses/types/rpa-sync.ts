@@ -10,6 +10,11 @@ export type RpaSyncStats = {
   coursesSkippedManual?: number;
   coursesUnchanged?: number;
   ambiguousCourses?: number;
+  placementsCreated?: number;
+  placementsUpdated?: number;
+  placementsUnchanged?: number;
+  placementsSkipped?: number;
+  ambiguousCurricula?: number;
   assignments?: number;
   assignmentsCreated?: number;
   assignmentsUpdated?: number;
@@ -47,6 +52,8 @@ export type RpaSyncReport = {
   stats: RpaSyncStats;
   failedInstructors: { code: string; reason: string }[];
   ambiguousCourses: { code: string; title: string | null; candidates: string[] }[];
+  placementSkipped: { code: string; section: string | null; reason: string }[];
+  ambiguousCurricula: { programId: string; candidates: string[] }[];
   unmatchedInstructors: { code: string | null; name: string | null; reason: string }[];
   unmatchedSubjects: { code: string; section: string | null; reason: string }[];
 };

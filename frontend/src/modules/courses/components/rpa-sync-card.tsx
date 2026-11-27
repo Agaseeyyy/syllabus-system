@@ -72,8 +72,8 @@ export function RpaSyncCard({ status, error }: Props) {
       <CardHeader>
         <CardTitle>SIAS sync</CardTitle>
         <CardDescription>
-          Courses and teaching assignments only. Prerequisites and
-          co-requisites are not synced.
+          Courses, curriculum placements, and teaching assignments. Prerequisites
+          and co-requisites are not synced.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -113,6 +113,8 @@ export function RpaSyncCard({ status, error }: Props) {
                   <Stat label="Courses updated" value={stats.coursesUpdated} />
                   <Stat label="Manual skipped" value={stats.coursesSkippedManual} />
                   <Stat label="Ambiguous codes" value={stats.ambiguousCourses} />
+                  <Stat label="Placements created" value={stats.placementsCreated} />
+                  <Stat label="Placements updated" value={stats.placementsUpdated} />
                   <Stat label="Assignments synced" value={stats.assignments} />
                   <Stat label="Unmatched instructors" value={stats.unmatchedInstructors} />
                   <Stat label="Instructors queried" value={stats.instructorsQueried} />

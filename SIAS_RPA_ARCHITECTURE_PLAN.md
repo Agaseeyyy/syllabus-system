@@ -286,7 +286,8 @@ This handles the production duplicate-code case without a unique constraint.
 - LEC/LAB contact hours populate `ClassComponent` when every section of a
   managed course agrees; disagreeing hours are reported as
   `classComponentConflict` and are not written.
-- The sync does not write curriculum, prerequisites, or placements.
+- The sync writes only the placement's `yearLevel` and `semester`. It does not
+  write prerequisites, co-requisites, descriptions, or instructor rosters.
 - Prerequisites and co-requisites are maintained manually in Curriculum. The
   load sync never invents them.
 
@@ -326,9 +327,13 @@ model SiasSyncConfig {
   4. Build the subject catalog from normalized rows (`subjectCode`,
      `subjectName`, `subjectUnits`); raw `subjectDict` is legacy-only.
   5. Upsert courses with the matching and override rules above.
-  6. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses.
-  7. Upsert teaching assignments for users matched by code, then unique name.
-  8. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
+  6. Upsert curriculum placements: program and year from the section code,
+     semester from `SystemSettings`. Only `yearLevel` and `semester` are
+     written; prerequisites, co-requisites, descriptions, and rosters are
+     untouched.
+  7. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses.
+  8. Upsert teaching assignments for users matched by code, then unique name.
+  9. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
 - If any instructor fetch fails, do not delete stale assignments. The current
   apply guard can keep refusing partial snapshots.
 - No change detection exists in SIAS. A scheduled full scan is the only
@@ -340,8 +345,15 @@ model SiasSyncConfig {
 Do not drop curriculum in this work. There are 267 references across syllabus,
 AI, dashboard, repository, notifications, and courses.
 
-- SIAS sync no longer reads or writes curriculum.
-- `curriculumId` stays null on SIAS assignments.
+- The sync writes only `CurriculumCourse.yearLevel` and `.semester` for
+  placements. It never writes prerequisites, co-requisites, descriptions, or
+  instructor rosters.
+- Placement program and year come from the section code; semester comes from
+  `SystemSettings` and must match the SIAS period.
+- The primary curriculum is the program's curriculum with the most courses. A
+  tie is reported, not guessed.
+- `curriculumId` stays null on SIAS assignments; the term instructor is the
+  `TeachingAssignment` row, not the placement roster.
 - Existing curricula, placements, prerequisites, co-requisites, and syllabi
   remain intact.
 - Course creation and assignment sync work without a curriculum.

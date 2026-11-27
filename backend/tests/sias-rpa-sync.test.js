@@ -7,6 +7,7 @@ const {
   buildSubjectCatalog,
   planCourses,
   planAssignments,
+  planPlacements,
 } = require("../src/modules/sias/rpa-sync.planner");
 const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
@@ -129,6 +130,8 @@ function fakeDb({
   courses = [],
   users = USERS,
   assignments = [],
+  placements = [],
+  programs = PROGRAMS,
   systemSettings = { academicYear: "2026-2027", semester: "1st Semester" },
 } = {}) {
   const calls = {
@@ -139,6 +142,8 @@ function fakeDb({
     assignmentDeletes: [],
     classComponentDeletes: [],
     classComponentCreates: [],
+    placementCreates: [],
+    placementUpdates: [],
     audits: [],
     statuses: [],
     userQueries: 0,
@@ -152,7 +157,7 @@ function fakeDb({
         return users.map((user) => ({ ...user }));
       },
     },
-    program: { findMany: async () => PROGRAMS.map((program) => ({ ...program })) },
+    program: { findMany: async () => programs.map((program) => ({ ...program })) },
     systemSettings: { findUnique: async () => systemSettings },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
@@ -167,6 +172,26 @@ function fakeDb({
         const course = courses.find((row) => row.id === where.id);
         Object.assign(course, data);
         return course;
+      },
+    },
+    curriculumCourse: {
+      findMany: async ({ where }) => {
+        const ids = where?.courseId?.in;
+        return placements
+          .filter((placement) => !ids || ids.includes(placement.courseId))
+          .map((placement) => ({ ...placement }));
+      },
+      create: async ({ data }) => {
+        calls.placementCreates.push(data);
+        const created = { id: `placement-${nextId++}`, ...data };
+        placements.push(created);
+        return created;
+      },
+      update: async ({ where, data }) => {
+        calls.placementUpdates.push({ where, data });
+        const placement = placements.find((row) => row.id === where.id);
+        if (placement) Object.assign(placement, data);
+        return placement ?? { id: where.id, ...data };
       },
     },
     siasFaculty: {
@@ -680,13 +705,42 @@ test("per-instructor loads are not scoped by department", async () => {
   }
 });
 
-test("no curriculum model is touched at any point", async () => {
-  const { db } = run();
-  await db.siasFaculty.findMany();
-  // The fake db deliberately has no curriculumCourse/curriculum/prerequisite
-  // methods; if the RPA path read or wrote any of them this would throw.
-  assert.equal(typeof db.curriculumCourse, "undefined");
-  assert.equal(typeof db.curriculum, "undefined");
+test("placement sync never writes prerequisites, co-requisites, or rosters", async () => {
+  const row = normalizedRow({
+    code: "IT 4113",
+    title: "Capstone Project 2",
+    section: "BSIT 4B",
+    classCodeValue: "D0016",
+  });
+  const { report, calls } = run({
+    db: {
+      courses: [
+        {
+          id: "c-4113",
+          courseCode: "IT 4113",
+          title: "Capstone Project 2",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      programs: [
+        {
+          id: "BSIT",
+          name: "Information Technology",
+          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
+        },
+      ],
+    },
+    loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
+  });
+  await report;
+
+  assert.equal(calls.placementCreates.length, 1);
+  const data = calls.placementCreates[0];
+  assert.equal("prerequisites" in data, false);
+  assert.equal("corequisites" in data, false);
+  assert.equal("instructors" in data, false);
 });
 
 test("normalized load builds the catalog and assignment with LEC/LAB detail", async () => {
@@ -823,6 +877,207 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
   assert.equal(rows[0].classSchedules[0].start, "1:00 PM");
   assert.equal(rows[0].classSchedules[0].end, "3:00 PM");
   assert.equal(rows[0].classSchedules[0].room, "AB4-R005");
+});
+
+test("a section places the course in the program's primary curriculum", () => {
+  const plan = planPlacements({
+    subjectRows: [
+      {
+        subject: "IT 4113",
+        subjectTitle: "Capstone Project 2",
+        section: "BSIT 4B",
+        classCode: "D0016",
+      },
+    ],
+    courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
+    programs: [
+      {
+        id: "BSIT",
+        name: "Information Technology",
+        curricula: [
+          { id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } },
+          { id: "curr-qa", name: "QA Pending", _count: { courses: 0 } },
+        ],
+      },
+    ],
+    semester: "1st Semester",
+  });
+
+  assert.deepEqual(plan.placements, [
+    {
+      curriculumId: "curr-bsit",
+      courseId: "c-4113",
+      yearLevel: [4],
+      semester: "1st Semester",
+    },
+  ]);
+  assert.equal(plan.skipped.length, 0);
+  assert.equal(plan.ambiguousCurricula.length, 0);
+});
+
+test("placement year levels union every section of the course", () => {
+  const plan = planPlacements({
+    subjectRows: [
+      {
+        subject: "IT 4113",
+        subjectTitle: "Capstone Project 2",
+        section: "BSIT 2A",
+        classCode: "D0001",
+      },
+      {
+        subject: "IT 4113",
+        subjectTitle: "Capstone Project 2",
+        section: "BSIT 3B",
+        classCode: "D0002",
+      },
+    ],
+    courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
+    programs: [
+      {
+        id: "BSIT",
+        name: "Information Technology",
+        curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
+      },
+    ],
+    semester: "1st Semester",
+  });
+
+  assert.deepEqual(plan.placements[0].yearLevel, [2, 3]);
+});
+
+test("a tied curriculum count is reported, not guessed", () => {
+  const plan = planPlacements({
+    subjectRows: [
+      {
+        subject: "IT 4113",
+        subjectTitle: "Capstone Project 2",
+        section: "BSIT 4B",
+        classCode: "D0016",
+      },
+    ],
+    courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
+    programs: [
+      {
+        id: "BSIT",
+        name: "Information Technology",
+        curricula: [
+          { id: "curr-a", name: "A", _count: { courses: 5 } },
+          { id: "curr-b", name: "B", _count: { courses: 5 } },
+        ],
+      },
+    ],
+    semester: "1st Semester",
+  });
+
+  assert.equal(plan.placements.length, 0);
+  assert.equal(plan.ambiguousCurricula.length, 1);
+  assert.deepEqual(plan.ambiguousCurricula[0].candidates, ["curr-a", "curr-b"]);
+});
+
+test("a program without a curriculum is reported, not placed", () => {
+  const plan = planPlacements({
+    subjectRows: [
+      {
+        subject: "IT 4113",
+        subjectTitle: "Capstone Project 2",
+        section: "BSIT 4B",
+        classCode: "D0016",
+      },
+    ],
+    courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
+    programs: [{ id: "BSIT", name: "Information Technology", curricula: [] }],
+    semester: "1st Semester",
+  });
+
+  assert.equal(plan.placements.length, 0);
+  assert.equal(plan.skipped[0].reason, "no_curriculum");
+});
+
+test("the sync creates a placement for an offered course", async () => {
+  const row = normalizedRow({
+    code: "IT 4113",
+    title: "Capstone Project 2",
+    section: "BSIT 4B",
+    classCodeValue: "D0016",
+  });
+  const { report, calls } = run({
+    db: {
+      courses: [
+        {
+          id: "c-4113",
+          courseCode: "IT 4113",
+          title: "Capstone Project 2",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      programs: [
+        {
+          id: "BSIT",
+          name: "Information Technology",
+          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
+        },
+      ],
+    },
+    loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.placementsCreated, 1);
+  assert.deepEqual(calls.placementCreates[0], {
+    curriculumId: "curr-bsit",
+    courseId: "c-4113",
+    yearLevel: [4],
+    semester: "1st Semester",
+  });
+});
+
+test("the sync overwrites an existing placement's year and semester", async () => {
+  const row = normalizedRow({
+    code: "IT 4113",
+    title: "Capstone Project 2",
+    section: "BSIT 4B",
+    classCodeValue: "D0016",
+  });
+  const { report, calls } = run({
+    db: {
+      courses: [
+        {
+          id: "c-4113",
+          courseCode: "IT 4113",
+          title: "Capstone Project 2",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      programs: [
+        {
+          id: "BSIT",
+          name: "Information Technology",
+          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
+        },
+      ],
+      placements: [
+        {
+          id: "p-4113",
+          curriculumId: "curr-bsit",
+          courseId: "c-4113",
+          yearLevel: [3],
+          semester: "2nd Semester",
+        },
+      ],
+    },
+    loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.placementsUpdated, 1);
+  assert.deepEqual(calls.placementUpdates[0], {
+    where: { id: "p-4113" },
+    data: { yearLevel: [4], semester: "1st Semester" },
+  });
 });
 
 test("planCourses reports ambiguity and creates nothing for ambiguous codes", () => {

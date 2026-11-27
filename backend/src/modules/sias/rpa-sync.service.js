@@ -20,6 +20,7 @@ const {
   planCourses,
   planAssignments,
   planClassComponents,
+  planPlacements,
 } = require("./rpa-sync.planner");
 
 const CONFIG_ID = "default";
@@ -318,7 +319,19 @@ async function runRpaSync({
           siasSyncedAt: true,
         },
       }),
-      prismaClient.program.findMany({ select: { id: true, name: true } }),
+      prismaClient.program.findMany({
+        select: {
+          id: true,
+          name: true,
+          curricula: {
+            select: {
+              id: true,
+              name: true,
+              _count: { select: { courses: true } },
+            },
+          },
+        },
+      }),
       prismaClient.systemSettings.findUnique({
         where: { id: "default" },
         select: { academicYear: true, semester: true },
@@ -359,6 +372,11 @@ async function runRpaSync({
       coursesSkippedManual: coursePlan.coursesSkippedManual,
       coursesUnchanged: coursePlan.coursesUnchanged,
       ambiguousCourses: coursePlan.ambiguousCourses.length,
+      placementsCreated: 0,
+      placementsUpdated: 0,
+      placementsUnchanged: 0,
+      placementsSkipped: 0,
+      ambiguousCurricula: 0,
       classComponentsUpdated: 0,
       classComponentConflicts: 0,
       classComponentsSkippedManual: 0,
@@ -395,6 +413,61 @@ async function runRpaSync({
         if (current) Object.assign(current, data);
       }
       stats.coursesUpdated = coursePlan.courseUpdates.length;
+
+      const placementPlan = planPlacements({
+        subjectRows,
+        courses,
+        programs,
+        semester: settings?.semester || term.semester,
+      });
+      stats.placementsSkipped = placementPlan.skipped.length;
+      stats.ambiguousCurricula = placementPlan.ambiguousCurricula.length;
+
+      if (placementPlan.placements.length > 0) {
+        const existingPlacements = await tx.curriculumCourse.findMany({
+          where: {
+            courseId: { in: placementPlan.placements.map((placement) => placement.courseId) },
+          },
+          select: {
+            id: true,
+            curriculumId: true,
+            courseId: true,
+            yearLevel: true,
+            semester: true,
+          },
+        });
+        const existingPlacementByKey = new Map(
+          existingPlacements.map((placement) => [
+            `${placement.curriculumId}|${placement.courseId}`,
+            placement,
+          ]),
+        );
+        for (const placement of placementPlan.placements) {
+          const key = `${placement.curriculumId}|${placement.courseId}`;
+          const current = existingPlacementByKey.get(key);
+          if (!current) {
+            await tx.curriculumCourse.create({ data: placement });
+            stats.placementsCreated += 1;
+            continue;
+          }
+          const currentYears = [...current.yearLevel].sort((a, b) => a - b);
+          const sameYears =
+            currentYears.length === placement.yearLevel.length &&
+            currentYears.every((year, index) => year === placement.yearLevel[index]);
+          if (sameYears && current.semester === placement.semester) {
+            stats.placementsUnchanged += 1;
+            continue;
+          }
+          await tx.curriculumCourse.update({
+            where: { id: current.id },
+            data: {
+              yearLevel: placement.yearLevel,
+              semester: placement.semester,
+            },
+          });
+          stats.placementsUpdated += 1;
+        }
+      }
 
       const classComponentPlan = planClassComponents({
         subjectRows,
@@ -545,6 +618,8 @@ async function runRpaSync({
             ...stats,
             failedInstructorCodes: failures.map((failure) => failure.code),
             ambiguousCourses: coursePlan.ambiguousCourses,
+            placementSkipped: placementPlan.skipped,
+            ambiguousCurricula: placementPlan.ambiguousCurricula,
             classComponentConflicts: classComponentPlan.conflicts,
             unmatchedInstructors: assignmentPlan.unmatchedInstructors,
           },
@@ -560,6 +635,8 @@ async function runRpaSync({
         stats,
         failedInstructors: failures,
         ambiguousCourses: coursePlan.ambiguousCourses,
+        placementSkipped: placementPlan.skipped,
+        ambiguousCurricula: placementPlan.ambiguousCurricula,
         classComponentConflicts: classComponentPlan.conflicts,
         unmatchedInstructors: assignmentPlan.unmatchedInstructors,
         unmatchedSubjects: assignmentPlan.unmatchedSubjects,

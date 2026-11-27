@@ -221,7 +221,10 @@ The scheduled/manual RPA path (`rpa-sync.service.js`) fetches the **normalized**
 `laboratoryHours`, `classDuration`, `lectureUnits`, `laboratoryUnits`,
 `loadUnits`, and `classSchedules[]`. The course catalog comes from those rows,
 and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
-agree. Normalized rows omit instructor identity, so the sync stamps the queried
+agree. The sync also seats each offered course in its program's primary
+`CurriculumCourse`, using the section's year and the settings semester. It
+never writes prerequisites, co-requisites, descriptions, or rosters.
+Normalized rows omit instructor identity, so the sync stamps the queried
 faculty code and roster name before matching. The raw endpoint with
 `subjectDict` remains the legacy CLI/replay/capture path only; the old
 `runSiasSync` service and `--replay` flow are unchanged.
