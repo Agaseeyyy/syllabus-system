@@ -202,8 +202,9 @@ model Courses {
 - `manualOverride` defaults to `true`, so every existing and every manually
   created course is protected by default.
 - SIAS-created courses set `manualOverride = false`.
-- A manual edit to any course field (code, title, units, class components)
-  sets `manualOverride = true`.
+- A manual edit to any SIAS-owned course field (code, title, units, class
+  components) sets `manualOverride = true`. Placement edits, including
+  prerequisites and co-requisites, do not; SIAS does not provide those fields.
 - `siasSyncedAt` records the last SIAS write, or `null` for a purely manual
   course.
 - `siasCourseCode` already exists and is reused as an explicit alias when the
@@ -257,9 +258,10 @@ This handles the production duplicate-code case without a unique constraint.
 - The app must remain usable without SIAS. Manual course CRUD and manual
   assignments stay.
 - This clone DB starts with existing courses managed
-  (`manualOverride = false`), per the 2026-11-27 decision. Manual create/edit
-  sets `manualOverride = true`. A production migration can revisit protection
-  before the first real sync.
+  (`manualOverride = false`), per the 2026-11-27 decision. Manual create, or
+  an edit to a SIAS-owned course field, sets `manualOverride = true`.
+  Placement-only edits, including prerequisites and co-requisites, do not. A
+  production migration can revisit protection before the first real sync.
 - A manual edit is an exception, not the primary workflow. The sync skips and
   reports it.
 

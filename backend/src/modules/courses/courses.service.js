@@ -641,8 +641,30 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
   return notices;
 }
 
+function effectiveClassComponents(components = []) {
+  return (Array.isArray(components) ? components : [])
+    .filter((component) => Number(component.hours) > 0)
+    .map(
+      (component) =>
+        `${String(component.type).trim().toUpperCase()}:${Number(component.hours)}`,
+    )
+    .sort();
+}
+
+function classComponentsChanged(next, current) {
+  const before = effectiveClassComponents(current);
+  const after = effectiveClassComponents(next);
+  return (
+    before.length !== after.length ||
+    after.some((component, index) => component !== before[index])
+  );
+}
+
 async function updateCourse({ courseId, data, actor }) {
-  const existing = await prisma.courses.findUnique({ where: { id: courseId } });
+  const existing = await prisma.courses.findUnique({
+    where: { id: courseId },
+    include: { classes: CLASSES_SELECT },
+  });
   if (!existing) {
     throw new AppError("Course not found", 404);
   }
@@ -679,9 +701,21 @@ async function updateCourse({ courseId, data, actor }) {
       updatedPayload[key] = key === "units" ? Number(data[key]) : data[key];
     }
   }
-  // Any save through the manual form is an explicit edit, even when only the
-  // placement or class components changed.
-  updatedPayload.manualOverride = true;
+  // Only changes to SIAS-owned fields take the course out of SIAS management.
+  // Placements, prerequisites, and co-requisites are always manual data and
+  // do not affect course ownership.
+  const courseChanged =
+    (data.courseCode !== undefined &&
+      String(data.courseCode).trim() !== String(existing.courseCode).trim()) ||
+    (data.title !== undefined &&
+      String(data.title).trim() !== String(existing.title).trim()) ||
+    (data.units !== undefined && Number(data.units) !== Number(existing.units)) ||
+    (Array.isArray(classes) &&
+      classComponentsChanged(classes, existing.classes));
+
+  if (courseChanged) {
+    updatedPayload.manualOverride = true;
+  }
 
   if (Array.isArray(classes)) {
     if (classes.length === 0) {

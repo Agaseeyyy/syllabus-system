@@ -89,6 +89,7 @@ function makeStub({
     placementUpdates: [],
     courseListQueries: [],
     courseDeletes: [],
+    courseUpdates: [],
     syllabusUpdates: [],
     userRoleLookups: [],
   };
@@ -184,7 +185,13 @@ function makeStub({
       },
     },
     courses: {
-      findUnique: async () => ({ id: "course-1", courseCode: "CS101", title: "Intro", units: 3 }),
+      findUnique: async () => ({
+        id: "course-1",
+        courseCode: "CS101",
+        title: "Intro",
+        units: 3,
+        classes: [{ type: "LECTURE", hours: 3 }],
+      }),
       findFirst: async () => null,
       findMany: async (args) => {
         calls.courseListQueries.push(args ?? {});
@@ -192,7 +199,10 @@ function makeStub({
       },
       count: async () => 0,
       create: async ({ data }) => ({ id: "course-new", ...data }),
-      update: async (args) => ({ id: args.where.id }),
+      update: async (args) => {
+        calls.courseUpdates.push(args);
+        return { id: args.where.id };
+      },
       delete: async (args) => {
         calls.courseDeletes.push(args.where.id);
         return { id: args.where.id };
@@ -1057,5 +1067,74 @@ test("a course no curriculum seated is an administrator's to clear", async () =>
     );
 
     assert.equal(stub.calls.courseDeletes.length, 0);
+  });
+});
+
+// --- pre/co and placements do not take SIAS ownership ----------------------
+
+test("a placement-only save does not mark the course manual", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    await saveEntries(stub, {
+      actor: CHAIR,
+      curriculumEntries: [entry("curr-bsit")],
+    });
+
+    assert.equal(stub.calls.courseUpdates.length, 1);
+    assert.equal("manualOverride" in stub.calls.courseUpdates[0].data, false);
+  });
+});
+
+test("a course field change marks the course manual", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.updateCourse({
+      courseId: "course-1",
+      data: { title: "New title" },
+      actor: ADMIN,
+    });
+
+    assert.equal(stub.calls.courseUpdates[0].data.manualOverride, true);
+  });
+});
+
+test("a class component change marks the course manual", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.updateCourse({
+      courseId: "course-1",
+      data: { classes: [{ type: "LAB", hours: 3 }] },
+      actor: ADMIN,
+    });
+
+    assert.equal(stub.calls.courseUpdates[0].data.manualOverride, true);
+  });
+});
+
+test("a no-op save does not mark the course manual", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.updateCourse({
+      courseId: "course-1",
+      data: {
+        courseCode: "CS101",
+        title: "Intro",
+        units: 3,
+        classes: [
+          { type: "LECTURE", hours: 3 },
+          { type: "LAB", hours: 0 },
+        ],
+      },
+      actor: ADMIN,
+    });
+
+    assert.equal("manualOverride" in stub.calls.courseUpdates[0].data, false);
   });
 });
