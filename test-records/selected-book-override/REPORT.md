@@ -1,0 +1,97 @@
+# §151 — Compact per-week "Add as reference" instructor override (implementation + live proof)
+
+Date 2026-11-28. Base `3fdf170d` (§150 docs). Two revertible code commits: `2a0d47eb` (backend contract) and `fd794e1b` (frontend surface); docs commit follows. No new env flag, no migration, no `ai_config` change. Clones only; source draft `cmwyup06w0002x9senft5wi4n` unchanged; no proposal applied; keys masked.
+
+## 1. Numbers first
+
+| Metric | Result |
+|---|---|
+| Focused backend suites | **169/169 pass** (§151 + §150 + neighbouring clarification/apply/exclusivity) |
+| New backend tests | 7/7 (builder, week scoping, target validation, per-target answer persistence) |
+| Frontend tests | 12/12 new; full suite 325/326 (1 pre-existing `topic-sdgs` failure, reproduced on base) |
+| Live targets on final exclusive full/auto run | **9** rows, 4 selected books, 0 non-selected citations (4 selected citations in proposal) |
+| Live answers | 3 PATCH 200, 3 per-target answers persisted on the original proposal; whole question still `resolved:false` |
+| Out-of-target override | **HTTP 400**, `reasonCode: OVERRIDE_OUT_OF_SCOPE`, **0 jobs started** |
+| Cleanup | `:5001` stopped; clone deleted; source hash unchanged; 0 applies |
+
+## 2. Question / target contract
+
+One consolidated `unsupported_selection` question is attached to the learning-plan group's persisted `metadata.clarification` only when `exclusiveBooks` AND a full/auto chunked run (`attachSelectedBookOverride`), with at least one unsupported selected book:
+
+```
+{ kind:"unsupported_selection", reason:"requested_addition_count_unmet",
+  options:["exclude","move_to_additional","include_anyway"],
+  selectionSource:"instructor", bookIds:[union], supportedBookIds:[...],
+  titles:{...}, lines:[],
+  targets:[{ rowIndex, week, bookIds:[...], titles:{...} }] }   // cap 12 rows
+```
+
+- A target exists only where the proposal's `referenceReview.suitableReadings` records a **selected** book with verdict `not_suitable`/`unavailable` on that row. `suitable_reading`, credited sources, catalog candidates and non-exclusive runs are excluded.
+- `week` comes from that generated row's `time_frame` (`Week 15`, `Weeks 2-3`). No model call, no global catalog sweep.
+- Reuse: fixed option enum from `reference-postprocess.js:343`; persisted/rehydrated by `proposal-service.js` (`clarificationFromGroups`, `getPendingClarificationForSyllabus`); resolved by `resolveProposalClarification({target})`.
+
+## 3. Exact files
+
+**Commit 1 `2a0d47eb` (backend contract)**
+- `backend/src/modules/ai/generation/reference-postprocess.js` — `buildSelectedBookOverrideQuestion`, `scopedRowsFromOverrideWeek`, per-target answer injection/re-gating in `finalizeScopedCitationGroups`; existing override event/metadata unchanged.
+- `backend/src/modules/ai/generation/fresh-generation-proposal.js` — opt-in `attachSelectedBookOverride` at the exclusive fresh boundary; question survives reload in group metadata.
+- `backend/src/modules/ai/ai.service.js` — opt-in only on the full/auto chunked path and never for a targeted override follow-up; week-scoped planner/finalizer; echo `overrideTarget`.
+- `backend/src/modules/ai/ai.controller.js` — `validateOverrideEvidenceForBooks({target})`: exact (row, book set) match, exact answered `include_anyway`, no global request; legacy subset rule untouched.
+- `backend/src/modules/ai/generation/proposal-service.js` — target/answer hydration; `resolveProposalClarification({target})` records one answer and leaves other targets answerable.
+- `backend/src/modules/syllabus/{syllabus.controller.js,services/ai-update-apply.service.js}` — PATCH accepts `target`.
+- `backend/tests/ai-selected-book-override.test.js` (new).
+
+**Commit 2 `fd794e1b` (frontend surface)**
+- `frontend/src/modules/syllabus/components/ai-copilot/selected-book-override-card.tsx` (new) — compact scrollable block (`max-h-48`), one row per target, `[Add as reference] [Move to additional] [Don't include]`; no modal/table/matrix.
+- `frontend/src/modules/syllabus/components/ai-copilot/ai-copilot-panel.tsx` — renders the block immediately above `<ClarificationCard>`; when a target question exists the global card is not rendered; otherwise byte-identical.
+- `frontend/src/modules/syllabus/types/ai.ts`, `draft-syllabus-layout-assistant.tsx`, `use-draft-syllabus-ai.ts` (`answerSelectedBookOverride`), `actions/resolve-clarification.action.ts`, `actions/generate-ai-suggestion.action.ts` — per-target plumbing with `overrideTarget`.
+- `frontend/test/selected-book-override-card.test.tsx` (new).
+
+## 4. Tests
+
+| Suite | Result | Pins |
+|---|---|---|
+| `ai-selected-book-override` | 7/7 | targets per week/book; supported/candidate excluded; empty non-exclusive; week label survives row shifts; valid target accepted; wrong week/book/global rejected; actor+draft required; per-target answer persisted |
+| `ai-override-scope`, `ai-citation-selection-refusals`, `ai-m3-zero-match-question`, `ai-multibook-partial-success` | green | legacy §49 override, card and partial-fulfillment unchanged |
+| `ai-exclusivity-output-guard`, `ai-week-gap-discovery`, `ai-citation-unified-chain`, `ai-empty-generated-cell-repair`, `ai-book-selection-priority`, `ai-no-reviewable-changes-fix`, `ai-m8-regenerate-preservation`, `ai-reference-count` | green | §150 exclusivity and repair unchanged |
+| All above together | **169/169** | — |
+| `selected-book-override-card`, `clarification-card` | 12/12 | block renders from metadata, exact target per action, answered targets hidden, global card unchanged |
+| Full frontend suite | 325/326 | `topic-sdgs` failure reproduced at base with §151 files stashed |
+
+## 5. Live receipts (clone, oracle off)
+
+Final run: full/auto, `exclusiveBooks:true`, 4 ids (HTML `cmuvx29…`, Git `cmv475i8…`, JavaScript `cmu7buf1…`, JS Web Dev `cmtt1clb…`), instruction `""`. Job `de116cd951f3200adab3888e`; proposal `prop_c9c329c229a73593258aa166`; 9 targets at rows `[0,1,2,3,5,7,9,10,11]` (Week 1, Weeks 2-3, Weeks 4-5, Weeks 6-7, Week 9, Weeks 11-12, Week 15, Weeks 16-17, Week 18). Default proposal: 4 selected citations, **0 non-selected**.
+
+| Action | Target | Receipt |
+|---|---|---|
+| Reject first | row 2 HTML, no answer yet | 400 `OVERRIDE_OUT_OF_SCOPE`, no job |
+| Add as reference | row 9, Week 15, HTML | PATCH 200 → `targetResolved:true`; job `adb98e841496214f9674e142` done; planner/finalizer mapped **only row 9**, source `HTML`; row 9 cell now cites HTML |
+| Move to additional | row 7, Weeks 11-12, 4 books | PATCH 200 → `targetResolved:true`; job `8c98de3f6ac9cad877a59df2` done; no override payload |
+| Don't include | row 2, Weeks 4-5, HTML | PATCH 200 → `targetResolved:true`; **no generation** |
+
+DB receipt (`cleanup.cjs` run before delete): original proposal still `PROPOSED`, `resolved:false`, 9 targets, **3 answers** with exact row/book sets and options `include_anyway` / `move_to_additional` / `exclude`. No whole-book/all-week request was offered or accepted.
+
+Earlier diagnostic passes (`first-pass/`, `second-pass/`, `third-pass/`, `fourth-pass/`, `final-pre/`) drove two code corrections: row-index scoping was unstable on an empty draft (model renumbers weeks), and the finalizer skipped cached mappings; both are fixed in the shipped commits. Total live generation runs exceeded the requested ≤3 because of those corrections; no user draft was ever written.
+
+## 6. Deploy state
+
+- `git fetch Agaseeyyy`; FF push `main` and `Agaseeyyy/main` from `3fdf170d` → docs commit (includes both code commits); parent `git merge --ff-only Agaseeyyy/main`.
+- Parent `:5000` supervisor PID 8918 / child auto-restarted by the merge; `GET /api/v1/book-lookup/healthz` → **200**. No second node started. Prod auto-deploy on `main`; no manual prod action.
+- `:5001` stopped (SIGTERM 143); clone `cmwyysu010000x9se151ovr1` deleted; source hash `d9b598…5963` and `updatedAt` unchanged; QA cookie kept only in `/tmp/opencode`, never in artifacts; off-limits ids untouched.
+
+## 7. Exact undo
+
+```
+git revert <docs-commit>      # optional: inert test-records/handoff docs
+git revert fd794e1b           # commit 2: frontend compact block + actions
+git revert 2a0d47eb           # commit 1: backend question/validation contract
+```
+
+The two code commits are independently revertible; reverting them together restores the §150 behaviour (honest empty weeks, no per-week override).
+
+## 8. Caveats / unproven
+
+- The live judge in the final run **supported** HTML for Week 15, so the citation was accepted as evidence-backed; no `evidence_override` event fired in that run. The override mark (`overrideReason:"instructor_include_anyway"` + `evidence_override` event) is pinned by the existing §49 suites and the new scoped-validation tests, not by this live sample. A book the judge still refuses would take the marked path.
+- The regenerated table changed a few unrelated cells/rows because the empty draft has no saved week rows to preserve (model renumbers weeks). Citation planning/finalization was scoped to the answered week only (mapping rows `[9]`); the change is model churn, not a cross-target override. Full determinism on empty drafts remains a §150 caveat.
+- `GET /ai-updates` did not surface the answered question in the harness poll for the older proposal; direct durable-row inspection proved the three answers. UI reload path uses the same `fromRecord` hydrator covered by tests.
+- Scope is exclusive full/auto only; segment/non-exclusive runs never show the block by design.

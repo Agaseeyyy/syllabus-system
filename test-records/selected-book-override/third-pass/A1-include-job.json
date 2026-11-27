@@ -1,0 +1,1052 @@
+{
+  "id": "87c5cfe44a0ad5e71f7e7b8b",
+  "status": "done",
+  "standardsRevision": "7d4ad3f435b7b5bd210ebdec662345595f8e7d85b2802f623b62d3837a4abd98",
+  "result": {
+    "mode": "segment",
+    "suggestion": {
+      "learning_plan": [
+        {
+          "desired_learning_outcomes": "<p>Recognize the institutional vision, mission, goals and objectives (VMG/VMGO) as they apply to the BSIT program.</p><p>Describe the course overview, requirements, grading system and classroom policies.</p><p>Identify the scope of the computing discipline and the professional roles within the Information Technology profession.</p>",
+          "content_area": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p>",
+          "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nIcebreaker activity",
+          "assessment_tasks": "Attendance\nParticipation",
+          "references": "",
+          "time_frame": "Week 1",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "9259c2f8-e62e-473e-a013-1be9ef65f389"
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe the history of computing and its major milestones.</p><p>Examine the ACM recommendations for computing curricula and professional practice.</p><p>Identify the components of a computer system and their functions.</p>",
+          "content_area": "<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>ACM Curriculum Reference Materials</p>",
+          "teaching_learning_activities": "Interactive discussion\nTimeline mapping activity\nGuided reading",
+          "assessment_tasks": "Quiz on computing history\nRecitation",
+          "references": "",
+          "time_frame": "Weeks 2-3",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "4b7ba9e2-e92b-4a3a-b1c2-1fd108cc802d"
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe hardware organization and computer architecture concepts.</p><p>Apply binary and data representation rules to convert numeric values.</p><p>Examine the functions of operating system concepts in managing computer resources.</p>",
+          "content_area": "<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers</p>",
+          "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nNumber conversion drill",
+          "assessment_tasks": "Laboratory Exercise on binary conversion\nQuiz on hardware organization",
+          "references": "",
+          "time_frame": "Weeks 4-5",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "56e069d6-718e-4d37-bb2f-51a00fe4289e"
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe networking principles and Internet protocols.</p><p>Identify cybersecurity threats, malware types and safe computing practices.</p><p>Examine ethical digital citizenship responsibilities in computing use.</p>",
+          "content_area": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Case Study Handouts</p>",
+          "teaching_learning_activities": "Interactive discussion\nCase analysis\nGroup presentation",
+          "assessment_tasks": "Case analysis report\nQuiz on cybersecurity threats",
+          "references": "",
+          "time_frame": "Week 6",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42",
+            "rowIndex": 3,
+            "topicField": "content_area",
+            "topicHash": "c1cc3212707d3a2fd2a80a26",
+            "topicText": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                "hash": "c1cc3212707d3a2fd2a80a26",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>Analyze computing problems using computational thinking skills.</p><p>Apply problem analysis techniques to decompose a given problem.</p><p>Formulate pseudocode that represents the solution to a problem.</p>",
+          "content_area": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Problem Set Worksheets</p>",
+          "teaching_learning_activities": "Interactive discussion\nProblem-solving workshop\nPair programming drill",
+          "assessment_tasks": "Problem analysis worksheet\nPseudocode exercise",
+          "references": "",
+          "time_frame": "Week 7",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "5199b1c5-67ef-47eb-aab0-9b5548867884"
+        },
+        {
+          "desired_learning_outcomes": "<p>Construct flowcharts that represent the logic of a computing solution.</p><p>Apply standard flowchart symbols and conventions to document a process.</p><p>Examine the alignment between pseudocode and flowchart representations.</p>",
+          "content_area": "<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Flowcharting Software</p>",
+          "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nPeer review",
+          "assessment_tasks": "Flowchart exercise\nProject milestone: problem analysis and flowchart",
+          "references": "",
+          "time_frame": "Week 8",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "8cda41ec-6d87-4c78-bb64-db5e2f551ddc"
+        },
+        {
+          "desired_learning_outcomes": "<p>Examine the integration of computing fundamentals, data representation, networking and computational thinking covered in Weeks 1 to 8.</p><p>Apply problem analysis and flowcharting conventions to answer examination items.</p><p>Demonstrate accuracy in binary conversion and identification of cybersecurity threats.</p>",
+          "content_area": "<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>Midterm Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+          "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+          "assessment_tasks": "Major Exam: Midterm Examination\nProject milestone: problem analysis and flowchart",
+          "references": "",
+          "time_frame": "Week 9",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "87a030ca-8db1-48ce-b5e4-da19bff64a26"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "assessment_tasks": "N/A",
+          "references": "",
+          "time_frame": "Week 10",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+          "_rowId": "cd95969a-ba2d-4024-b432-059f8c49f62d"
+        },
+        {
+          "desired_learning_outcomes": "<p>Identify modern software engineering tools and their purposes in the development workflow.</p><p>Apply version control concepts to track changes in project files.</p><p>Examine the responsible use of AI prompt engineering tools in computing tasks.</p>",
+          "content_area": "<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+          "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nDemonstration",
+          "assessment_tasks": "Laboratory Exercise on version control\nQuiz on software engineering tools",
+          "references": "",
+          "time_frame": "Weeks 11-12",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "a86301f9-94b1-4737-ba21-14b4d0c36e9b"
+        },
+        {
+          "desired_learning_outcomes": "<p>Describe HTML5 and CSS web development standards.</p><p>Apply HTML5 structural elements to build accessible web pages.</p><p>Demonstrate proper document structure and semantic markup in a web page.</p>",
+          "content_area": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+          "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nCode review session",
+          "assessment_tasks": "Laboratory Exercise on HTML5 pages\nProject milestone: e-portfolio structure",
+          "references": "",
+          "time_frame": "Weeks 13-14",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "9c5a3b51-25c2-4d04-8c20-298d20e180d1"
+        },
+        {
+          "desired_learning_outcomes": "<p>Apply CSS styling to produce a consistent and accessible web-based e-portfolio.</p><p>Identify user needs for an accessible e-portfolio that presents work samples and professional reflections.</p><p>Examine local heritage and technology needs as content for the e-portfolio.</p>",
+          "content_area": "<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>E-Portfolio Assessment Rubric</p>",
+          "teaching_learning_activities": "Interactive discussion\nProject workshop\nPeer review\nReal time consultations",
+          "assessment_tasks": "Project milestone: e-portfolio content and styling\nPeer review participation",
+          "references": "",
+          "time_frame": "Weeks 15-16",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "0e143b08-1c0b-4adb-ada5-1657bd6e91d0"
+        },
+        {
+          "desired_learning_outcomes": "<p>Demonstrate a functional and accessible web-based e-portfolio that integrates work samples and professional reflections.</p><p>Apply teamwork roles in completing and presenting the e-portfolio.</p><p>Examine the ethical and societal impacts of the computing solutions presented.</p>",
+          "content_area": "<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>E-Portfolio Assessment Rubric</p><p>Presentation Rubric</p><p>Learning Management System (LeOnS)</p>",
+          "teaching_learning_activities": "Project workshop\nGroup presentation\nPeer evaluation",
+          "assessment_tasks": "Project: web-based e-portfolio\nGroup presentation",
+          "references": "",
+          "time_frame": "Week 17",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "644316a2-351c-4a02-8cc5-48983187bf99"
+        },
+        {
+          "desired_learning_outcomes": "<p>Examine the integration of software engineering tools, web development standards and e-portfolio construction covered in Weeks 11 to 17.</p><p>Apply HTML5 and CSS standards to answer examination items.</p><p>Demonstrate understanding of version control concepts and responsible AI tool use.</p>",
+          "content_area": "<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "resources_materials": "<p>Final Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+          "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+          "assessment_tasks": "Major Exam: Final Examination\nProject: web-based e-portfolio",
+          "references": "",
+          "time_frame": "Week 18",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+          "_rowId": "63746bc4-45bb-45d6-ac3a-2691c2db3093"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "assessment_tasks": "N/A",
+          "references": "",
+          "time_frame": "Week 19",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+          "_rowId": "41271185-1633-4f18-be5e-b79e5bf0b270"
+        }
+      ]
+    },
+    "contractVersion": 2,
+    "proposal": {
+      "proposalId": "prop_b18e1edcac12a3007f5f9152",
+      "syllabusId": "cmwyysu010000x9se151ovr1",
+      "actorId": "usr_qa_instructor",
+      "requestId": "excl151-include-1795795432184",
+      "baseUpdatedAt": "2026-11-27T15:56:58.767Z",
+      "standardsRevision": "7d4ad3f435b7b5bd210ebdec662345595f8e7d85b2802f623b62d3837a4abd98",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "ed80701465e7410a",
+      "promptVersion": "2.0",
+      "contractVersion": 2,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REGENERATE",
+          "targetSection": "learning_plan",
+          "authorization": {
+            "mode": "section_rows",
+            "targetSection": "learning_plan",
+            "fields": [
+              "desired_learning_outcomes",
+              "content_area",
+              "resources_materials",
+              "teaching_learning_activities",
+              "assessment_tasks",
+              "references",
+              "time_frame"
+            ]
+          },
+          "changes": [
+            {
+              "_rowId": "7c4eca44-de70-4aec-88f3-ba2f0c21d9d6",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "references": "",
+              "time_frame": "Week 1",
+              "content_area": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "assessment_tasks": "Attendance\nParticipation",
+              "resources_materials": "<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p>",
+              "desired_learning_outcomes": "<ol><li>Recognize the institutional vision, mission, goals and objectives (VMG/VMGO) as they apply to the BSIT program.</li><li>Describe the course overview, requirements, grading system and classroom policies.</li><li>Identify the scope of the computing discipline and the professional roles within the Information Technology profession.</li></ol>",
+              "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nIcebreaker activity",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Describe the history of computing and its major milestones.</li><li>Examine the ACM recommendations for computing curricula and professional practice.</li><li>Identify the components of a computer system and their functions.</li></ol>",
+              "content_area": "<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>ACM Curriculum Reference Materials</p>",
+              "teaching_learning_activities": "Interactive discussion\nTimeline mapping activity\nGuided reading",
+              "assessment_tasks": "Quiz on computing history\nRecitation",
+              "references": "",
+              "time_frame": "Weeks 2-3",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "4b7ba9e2-e92b-4a3a-b1c2-1fd108cc802d"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Describe hardware organization and computer architecture concepts.</li><li>Apply binary and data representation rules to convert numeric values.</li><li>Examine the functions of operating system concepts in managing computer resources.</li></ol>",
+              "content_area": "<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers</p>",
+              "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nNumber conversion drill",
+              "assessment_tasks": "Laboratory Exercise on binary conversion\nQuiz on hardware organization",
+              "references": "",
+              "time_frame": "Weeks 4-5",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "56e069d6-718e-4d37-bb2f-51a00fe4289e"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Describe networking principles and Internet protocols.</li><li>Identify cybersecurity threats, malware types and safe computing practices.</li><li>Examine ethical digital citizenship responsibilities in computing use.</li></ol>",
+              "content_area": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Case Study Handouts</p>",
+              "teaching_learning_activities": "Interactive discussion\nCase analysis\nGroup presentation",
+              "assessment_tasks": "Case analysis report\nQuiz on cybersecurity threats",
+              "references": "",
+              "time_frame": "Week 6",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Analyze computing problems using computational thinking skills.</li><li>Apply problem analysis techniques to decompose a given problem.</li><li>Formulate pseudocode that represents the solution to a problem.</li></ol>",
+              "content_area": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Problem Set Worksheets</p>",
+              "teaching_learning_activities": "Interactive discussion\nProblem-solving workshop\nPair programming drill",
+              "assessment_tasks": "Problem analysis worksheet\nPseudocode exercise",
+              "references": "",
+              "time_frame": "Week 7",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "5199b1c5-67ef-47eb-aab0-9b5548867884"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Construct flowcharts that represent the logic of a computing solution.</li><li>Apply standard flowchart symbols and conventions to document a process.</li><li>Examine the alignment between pseudocode and flowchart representations.</li></ol>",
+              "content_area": "<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Flowcharting Software</p>",
+              "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nPeer review",
+              "assessment_tasks": "Flowchart exercise\nProject milestone: problem analysis and flowchart",
+              "references": "",
+              "time_frame": "Week 8",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "8cda41ec-6d87-4c78-bb64-db5e2f551ddc"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Examine the integration of computing fundamentals, data representation, networking and computational thinking covered in Weeks 1 to 8.</li><li>Apply problem analysis and flowcharting conventions to answer examination items.</li><li>Demonstrate accuracy in binary conversion and identification of cybersecurity threats.</li></ol>",
+              "content_area": "<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>Midterm Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+              "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+              "assessment_tasks": "Major Exam: Midterm Examination\nProject milestone: problem analysis and flowchart",
+              "references": "",
+              "time_frame": "Week 9",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "87a030ca-8db1-48ce-b5e4-da19bff64a26"
+            },
+            {
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "content_area": "CARE WEEK",
+              "resources_materials": "N/A",
+              "teaching_learning_activities": "N/A",
+              "assessment_tasks": "N/A",
+              "references": "",
+              "time_frame": "Week 10",
+              "_sdgIds": "[]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+              "_rowId": "cd95969a-ba2d-4024-b432-059f8c49f62d"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Identify modern software engineering tools and their purposes in the development workflow.</li><li>Apply version control concepts to track changes in project files.</li><li>Examine the responsible use of AI prompt engineering tools in computing tasks.</li></ol>",
+              "content_area": "<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+              "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nDemonstration",
+              "assessment_tasks": "Laboratory Exercise on version control\nQuiz on software engineering tools",
+              "references": "",
+              "time_frame": "Weeks 11-12",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "a86301f9-94b1-4737-ba21-14b4d0c36e9b"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Describe HTML5 and CSS web development standards.</li><li>Apply HTML5 structural elements to build accessible web pages.</li><li>Demonstrate proper document structure and semantic markup in a web page.</li></ol>",
+              "content_area": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+              "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nCode review session",
+              "assessment_tasks": "Laboratory Exercise on HTML5 pages\nProject milestone: e-portfolio structure",
+              "references": "",
+              "time_frame": "Weeks 13-14",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "9c5a3b51-25c2-4d04-8c20-298d20e180d1"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Apply CSS styling to produce a consistent and accessible web-based e-portfolio.</li><li>Identify user needs for an accessible e-portfolio that presents work samples and professional reflections.</li><li>Examine local heritage and technology needs as content for the e-portfolio.</li></ol>",
+              "content_area": "<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>E-Portfolio Assessment Rubric</p>",
+              "teaching_learning_activities": "Interactive discussion\nProject workshop\nPeer review\nReal time consultations",
+              "assessment_tasks": "Project milestone: e-portfolio content and styling\nPeer review participation",
+              "references": "",
+              "time_frame": "Weeks 15-16",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "0e143b08-1c0b-4adb-ada5-1657bd6e91d0"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Demonstrate a functional and accessible web-based e-portfolio that integrates work samples and professional reflections.</li><li>Apply teamwork roles in completing and presenting the e-portfolio.</li><li>Examine the ethical and societal impacts of the computing solutions presented.</li></ol>",
+              "content_area": "<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>E-Portfolio Assessment Rubric</p><p>Presentation Rubric</p><p>Learning Management System (LeOnS)</p>",
+              "teaching_learning_activities": "Project workshop\nGroup presentation\nPeer evaluation",
+              "assessment_tasks": "Project: web-based e-portfolio\nGroup presentation",
+              "references": "",
+              "time_frame": "Week 17",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "644316a2-351c-4a02-8cc5-48983187bf99"
+            },
+            {
+              "desired_learning_outcomes": "<ol><li>Examine the integration of software engineering tools, web development standards and e-portfolio construction covered in Weeks 11 to 17.</li><li>Apply HTML5 and CSS standards to answer examination items.</li><li>Demonstrate understanding of version control concepts and responsible AI tool use.</li></ol>",
+              "content_area": "<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "resources_materials": "<p>Final Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+              "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+              "assessment_tasks": "Major Exam: Final Examination\nProject: web-based e-portfolio",
+              "references": "",
+              "time_frame": "Week 18",
+              "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+              "_rowId": "63746bc4-45bb-45d6-ac3a-2691c2db3093"
+            },
+            {
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "content_area": "CARE WEEK",
+              "resources_materials": "N/A",
+              "teaching_learning_activities": "N/A",
+              "assessment_tasks": "N/A",
+              "references": "",
+              "time_frame": "Week 19",
+              "_sdgIds": "[]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+              "_rowId": "41271185-1633-4f18-be5e-b79e5bf0b270"
+            }
+          ],
+          "metadata": {
+            "freshGeneration": true,
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "referenceReview": [
+              {
+                "rowIndex": 3,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              }
+            ],
+            "referenceMapping": [
+              {
+                "rowIndex": 3,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42",
+                "topicField": "content_area",
+                "topicHash": "c1cc3212707d3a2fd2a80a26",
+                "topicText": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                    "hash": "c1cc3212707d3a2fd2a80a26",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "5ce46059df8360a9b13e13dc",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              }
+            ]
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "055b3d7e614e9d89",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "2e41b959cee148fd",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "prerequisites": "2365a53fe17815bf",
+              "course_description": "057f56156255ee95",
+              "grading_computation": "57e5f10c8cae81ec",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "d413316076afe3dd",
+              "course_outcomes": "966db1f497122c27",
+              "course_outline": "ffdbcc3a27bee461",
+              "course_requirements": "a97c8fe87fa1f884",
+              "grading_system": "04409d5fb3de3f5a",
+              "_courseSdgIds": "812ea628fdcac753"
+            }
+          },
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-27T16:34:25.869Z",
+      "createdAt": "2026-11-27T16:04:25.869Z",
+      "status": "PROPOSED"
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_b18e1edcac12a3007f5f9152",
+    "syllabusId": "cmwyysu010000x9se151ovr1",
+    "actorId": "usr_qa_instructor",
+    "requestId": "excl151-include-1795795432184",
+    "baseUpdatedAt": "2026-11-27T15:56:58.767Z",
+    "standardsRevision": "7d4ad3f435b7b5bd210ebdec662345595f8e7d85b2802f623b62d3837a4abd98",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "0ff3ceee50e3c48c",
+    "contextHash": "ed80701465e7410a",
+    "promptVersion": "2.0",
+    "contractVersion": 2,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REGENERATE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "section_rows",
+          "targetSection": "learning_plan",
+          "fields": [
+            "desired_learning_outcomes",
+            "content_area",
+            "resources_materials",
+            "teaching_learning_activities",
+            "assessment_tasks",
+            "references",
+            "time_frame"
+          ]
+        },
+        "changes": [
+          {
+            "_rowId": "7c4eca44-de70-4aec-88f3-ba2f0c21d9d6",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "references": "",
+            "time_frame": "Week 1",
+            "content_area": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "assessment_tasks": "Attendance\nParticipation",
+            "resources_materials": "<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p>",
+            "desired_learning_outcomes": "<ol><li>Recognize the institutional vision, mission, goals and objectives (VMG/VMGO) as they apply to the BSIT program.</li><li>Describe the course overview, requirements, grading system and classroom policies.</li><li>Identify the scope of the computing discipline and the professional roles within the Information Technology profession.</li></ol>",
+            "teaching_learning_activities": "Interactive discussion\nSyllabus walkthrough\nIcebreaker activity",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li><li>Computing discipline and professional roles in the IT profession</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Describe the history of computing and its major milestones.</li><li>Examine the ACM recommendations for computing curricula and professional practice.</li><li>Identify the components of a computer system and their functions.</li></ol>",
+            "content_area": "<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>ACM Curriculum Reference Materials</p>",
+            "teaching_learning_activities": "Interactive discussion\nTimeline mapping activity\nGuided reading",
+            "assessment_tasks": "Quiz on computing history\nRecitation",
+            "references": "",
+            "time_frame": "Weeks 2-3",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computing History, ACM Recommendations and Computer System Components</strong></p><ul><li>Historical milestones of computing</li><li>ACM recommendations for computing education and practice</li><li>Computer system components and their functions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "4b7ba9e2-e92b-4a3a-b1c2-1fd108cc802d"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Describe hardware organization and computer architecture concepts.</li><li>Apply binary and data representation rules to convert numeric values.</li><li>Examine the functions of operating system concepts in managing computer resources.</li></ol>",
+            "content_area": "<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers</p>",
+            "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nNumber conversion drill",
+            "assessment_tasks": "Laboratory Exercise on binary conversion\nQuiz on hardware organization",
+            "references": "",
+            "time_frame": "Weeks 4-5",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Organization, Architecture, Binary/Data Representation and Operating System Concepts</strong></p><ul><li>Hardware organization and computer architecture</li><li>Binary and data representation</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "56e069d6-718e-4d37-bb2f-51a00fe4289e"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Describe networking principles and Internet protocols.</li><li>Identify cybersecurity threats, malware types and safe computing practices.</li><li>Examine ethical digital citizenship responsibilities in computing use.</li></ol>",
+            "content_area": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Case Study Handouts</p>",
+            "teaching_learning_activities": "Interactive discussion\nCase analysis\nGroup presentation",
+            "assessment_tasks": "Case analysis report\nQuiz on cybersecurity threats",
+            "references": "",
+            "time_frame": "Week 6",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Analyze computing problems using computational thinking skills.</li><li>Apply problem analysis techniques to decompose a given problem.</li><li>Formulate pseudocode that represents the solution to a problem.</li></ol>",
+            "content_area": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Problem Set Worksheets</p>",
+            "teaching_learning_activities": "Interactive discussion\nProblem-solving workshop\nPair programming drill",
+            "assessment_tasks": "Problem analysis worksheet\nPseudocode exercise",
+            "references": "",
+            "time_frame": "Week 7",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Computational thinking skills</li><li>Problem analysis and decomposition</li><li>Pseudocode formulation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "5199b1c5-67ef-47eb-aab0-9b5548867884"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Construct flowcharts that represent the logic of a computing solution.</li><li>Apply standard flowchart symbols and conventions to document a process.</li><li>Examine the alignment between pseudocode and flowchart representations.</li></ol>",
+            "content_area": "<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Flowcharting Software</p>",
+            "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nPeer review",
+            "assessment_tasks": "Flowchart exercise\nProject milestone: problem analysis and flowchart",
+            "references": "",
+            "time_frame": "Week 8",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Flowcharting and Solution Documentation</strong></p><ul><li>Standard flowchart symbols and conventions</li><li>Flowchart construction from pseudocode</li><li>Documenting solution logic</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "8cda41ec-6d87-4c78-bb64-db5e2f551ddc"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Examine the integration of computing fundamentals, data representation, networking and computational thinking covered in Weeks 1 to 8.</li><li>Apply problem analysis and flowcharting conventions to answer examination items.</li><li>Demonstrate accuracy in binary conversion and identification of cybersecurity threats.</li></ol>",
+            "content_area": "<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>Midterm Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+            "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+            "assessment_tasks": "Major Exam: Midterm Examination\nProject milestone: problem analysis and flowchart",
+            "references": "",
+            "time_frame": "Week 9",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Data Representation, Networking and Computational Thinking</strong></p><ul><li>Computing discipline, history and ACM recommendations</li><li>Hardware organization, architecture, binary/data representation and operating system concepts</li><li>Networking principles, Internet protocols, cybersecurity and ethical digital citizenship</li><li>Computational thinking, problem analysis, pseudocode and flowcharting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "87a030ca-8db1-48ce-b5e4-da19bff64a26"
+          },
+          {
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "content_area": "CARE WEEK",
+            "resources_materials": "N/A",
+            "teaching_learning_activities": "N/A",
+            "assessment_tasks": "N/A",
+            "references": "",
+            "time_frame": "Week 10",
+            "_sdgIds": "[]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+            "_rowId": "cd95969a-ba2d-4024-b432-059f8c49f62d"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Identify modern software engineering tools and their purposes in the development workflow.</li><li>Apply version control concepts to track changes in project files.</li><li>Examine the responsible use of AI prompt engineering tools in computing tasks.</li></ol>",
+            "content_area": "<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+            "teaching_learning_activities": "Interactive discussion\nHands-on laboratory exercise\nDemonstration",
+            "assessment_tasks": "Laboratory Exercise on version control\nQuiz on software engineering tools",
+            "references": "",
+            "time_frame": "Weeks 11-12",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Modern Software Engineering Tools, Version Control and AI Prompt Engineering</strong></p><ul><li>Modern IDEs and their features</li><li>Version control concepts</li><li>AI prompt engineering tools and responsible use</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "a86301f9-94b1-4737-ba21-14b4d0c36e9b"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Describe HTML5 and CSS web development standards.</li><li>Apply HTML5 structural elements to build accessible web pages.</li><li>Demonstrate proper document structure and semantic markup in a web page.</li></ol>",
+            "content_area": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Computers with IDE</p>",
+            "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nCode review session",
+            "assessment_tasks": "Laboratory Exercise on HTML5 pages\nProject milestone: e-portfolio structure",
+            "references": "",
+            "time_frame": "Weeks 13-14",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling and layout standards</li><li>Accessibility practices in web development</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "9c5a3b51-25c2-4d04-8c20-298d20e180d1"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Apply CSS styling to produce a consistent and accessible web-based e-portfolio.</li><li>Identify user needs for an accessible e-portfolio that presents work samples and professional reflections.</li><li>Examine local heritage and technology needs as content for the e-portfolio.</li></ol>",
+            "content_area": "<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>E-Portfolio Assessment Rubric</p>",
+            "teaching_learning_activities": "Interactive discussion\nProject workshop\nPeer review\nReal time consultations",
+            "assessment_tasks": "Project milestone: e-portfolio content and styling\nPeer review participation",
+            "references": "",
+            "time_frame": "Weeks 15-16",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Accessible Web-Based E-Portfolio Design and Content</strong></p><ul><li>Accessible layout and styling with CSS</li><li>Work samples and professional reflections</li><li>Local heritage and technology needs as portfolio content</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "0e143b08-1c0b-4adb-ada5-1657bd6e91d0"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Demonstrate a functional and accessible web-based e-portfolio that integrates work samples and professional reflections.</li><li>Apply teamwork roles in completing and presenting the e-portfolio.</li><li>Examine the ethical and societal impacts of the computing solutions presented.</li></ol>",
+            "content_area": "<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>E-Portfolio Assessment Rubric</p><p>Presentation Rubric</p><p>Learning Management System (LeOnS)</p>",
+            "teaching_learning_activities": "Project workshop\nGroup presentation\nPeer evaluation",
+            "assessment_tasks": "Project: web-based e-portfolio\nGroup presentation",
+            "references": "",
+            "time_frame": "Week 17",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>E-Portfolio Integration, Presentation and Professional Reflection</strong></p><ul><li>Integration of work samples and reflections</li><li>Accessibility and functionality checks</li><li>Team roles and presentation of the e-portfolio</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "644316a2-351c-4a02-8cc5-48983187bf99"
+          },
+          {
+            "desired_learning_outcomes": "<ol><li>Examine the integration of software engineering tools, web development standards and e-portfolio construction covered in Weeks 11 to 17.</li><li>Apply HTML5 and CSS standards to answer examination items.</li><li>Demonstrate understanding of version control concepts and responsible AI tool use.</li></ol>",
+            "content_area": "<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+            "resources_materials": "<p>Final Examination Questionnaire</p><p>Answer Sheets</p><p>Learning Management System (LeOnS)</p>",
+            "teaching_learning_activities": "Review session\nPractice test\nReal time consultations",
+            "assessment_tasks": "Major Exam: Final Examination\nProject: web-based e-portfolio",
+            "references": "",
+            "time_frame": "Week 18",
+            "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Software Engineering Tools, Web Development Standards and E-Portfolio Construction</strong></p><ul><li>Modern IDEs, version control concepts and AI prompt engineering tools</li><li>HTML5 and CSS web development standards</li><li>Accessible web-based e-portfolio design, content and professional reflections</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+            "_rowId": "63746bc4-45bb-45d6-ac3a-2691c2db3093"
+          },
+          {
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "content_area": "CARE WEEK",
+            "resources_materials": "N/A",
+            "teaching_learning_activities": "N/A",
+            "assessment_tasks": "N/A",
+            "references": "",
+            "time_frame": "Week 19",
+            "_sdgIds": "[]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+            "_rowId": "41271185-1633-4f18-be5e-b79e5bf0b270"
+          }
+        ],
+        "metadata": {
+          "freshGeneration": true,
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceReview": [
+            {
+              "rowIndex": 3,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            }
+          ],
+          "referenceMapping": [
+            {
+              "rowIndex": 3,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "0bdfa285-c4f0-4fbf-a52b-bc0659799b42",
+              "topicField": "content_area",
+              "topicHash": "c1cc3212707d3a2fd2a80a26",
+              "topicText": "<p><strong>Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship</strong></p><ul><li>Networking principles and Internet protocols</li><li>Cybersecurity threats, malware awareness and safe computing practices</li><li>Ethical digital citizenship</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                  "hash": "c1cc3212707d3a2fd2a80a26",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Networking Principles, Internet Protocols, Cybersecurity and Ethical Digital Citizenship; Networking principles and Internet protocols; Cybersecurity threats, malware awareness and safe computing practices; Ethical digital citizenship",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "5ce46059df8360a9b13e13dc",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "055b3d7e614e9d89",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "2e41b959cee148fd",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "057f56156255ee95",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "d413316076afe3dd",
+            "course_outcomes": "966db1f497122c27",
+            "course_outline": "ffdbcc3a27bee461",
+            "course_requirements": "a97c8fe87fa1f884",
+            "grading_system": "04409d5fb3de3f5a",
+            "_courseSdgIds": "812ea628fdcac753"
+          }
+        },
+        "contractVersion": 2
+      }
+    ],
+    "expiresAt": "2026-11-27T16:34:25.869Z",
+    "createdAt": "2026-11-27T16:04:25.869Z",
+    "status": "PROPOSED"
+  },
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [
+      "section"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "phases": [
+    {
+      "name": "plan",
+      "startedAt": "2026-11-27T16:03:52.228Z",
+      "endedAt": "2026-11-27T16:03:57.826Z",
+      "ms": 5598,
+      "route": "segment"
+    },
+    {
+      "name": "sections",
+      "startedAt": "2026-11-27T16:03:57.828Z",
+      "endedAt": "2026-11-27T16:04:24.025Z",
+      "ms": 26197,
+      "route": "segment"
+    },
+    {
+      "name": "citations",
+      "startedAt": "2026-11-27T16:04:24.034Z",
+      "endedAt": "2026-11-27T16:04:25.856Z",
+      "ms": 1822,
+      "route": "segment"
+    },
+    {
+      "name": "review",
+      "startedAt": "2026-11-27T16:04:25.856Z",
+      "endedAt": "2026-11-27T16:04:25.902Z",
+      "ms": 46,
+      "route": "segment"
+    },
+    {
+      "name": "assemble",
+      "startedAt": "2026-11-27T16:04:25.902Z",
+      "endedAt": "2026-11-27T16:04:26.438Z",
+      "ms": 536,
+      "route": "segment"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-27T16:03:52.231Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-27T16:03:55.902Z",
+      "type": "citation_selection",
+      "message": "Exclusive books ON: effective exclusiveBooks=true; selectedBookIds=[cmuvx29is090ypy8kdjd11e3u]."
+    },
+    {
+      "at": "2026-11-27T16:03:57.827Z",
+      "type": "phase_timing",
+      "message": "phase=plan route=segment ms=5598"
+    },
+    {
+      "at": "2026-11-27T16:04:24.025Z",
+      "type": "phase_timing",
+      "message": "phase=sections route=segment ms=26197"
+    },
+    {
+      "at": "2026-11-27T16:04:24.034Z",
+      "type": "citation_selection",
+      "message": "1 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+    },
+    {
+      "at": "2026-11-27T16:04:24.063Z",
+      "type": "citation_selection",
+      "message": "Instructor-selected books were prioritized: 0 supported candidate(s), 0 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+    },
+    {
+      "at": "2026-11-27T16:04:25.852Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-27T16:04:25.852Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-27T16:04:25.853Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 1755ms wall time; assessment model calls: 0ms cumulative request time, peak 0 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 2 summing 1752ms path time (title 418ms, vector 1422ms, description 212ms"
+    },
+    {
+      "at": "2026-11-27T16:04:25.853Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 1 campus, 1 backup; 0 evidence pair(s). Assessment calls: 0/32; elapsed 0s/240s."
+    },
+    {
+      "at": "2026-11-27T16:04:25.856Z",
+      "type": "phase_timing",
+      "message": "phase=citations route=segment ms=1822"
+    },
+    {
+      "at": "2026-11-27T16:04:25.902Z",
+      "type": "phase_timing",
+      "message": "phase=review route=segment ms=46"
+    },
+    {
+      "at": "2026-11-27T16:04:26.438Z",
+      "type": "phase_timing",
+      "message": "phase=assemble route=segment ms=536"
+    },
+    {
+      "at": "2026-11-27T16:04:26.438Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+  "clone": "cmwyysu010000x9se151ovr1",
+  "steps": [
+    {
+      "step": "out_of_target_rejected",
+      "http": 400,
+      "body": {
+        "success": false,
+        "message": "The named week was not answered with include_anyway on this draft's pending proposal.",
+        "data": {
+          "reasonCode": "OVERRIDE_OUT_OF_SCOPE",
+          "syllabusId": "cmwyysu010000x9se151ovr1",
+          "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+          "rowIndex": 2
+        }
+      },
+      "jobId": null
+    },
+    {
+      "step": "include_anyway",
+      "target": {
+        "rowIndex": 9,
+        "week": "Weeks 15-16",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      "patch": {
+        "http": 200,
+        "body": {
+          "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+          "resolved": false,
+          "targetResolved": true
+        }
+      },
+      "http": 202,
+      "jobId": "5d28a07b9878423bfb81af8a",
+      "status": "done",
+      "proposalId": "prop_7813a0259700ccad965453db",
+      "overrideEvents": [],
+      "overrideMetadata": [],
+      "rows": [
+        {
+          "index": 0,
+          "week": "Week 1",
+          "refs": ""
+        },
+        {
+          "index": 1,
+          "week": "Weeks 2-3",
+          "refs": ""
+        },
+        {
+          "index": 2,
+          "week": "Weeks 4-5",
+          "refs": ""
+        },
+        {
+          "index": 3,
+          "week": "Week 6",
+          "refs": ""
+        },
+        {
+          "index": 4,
+          "week": "Weeks 7-8",
+          "refs": ""
+        },
+        {
+          "index": 5,
+          "week": "Week 9",
+          "refs": ""
+        },
+        {
+          "index": 6,
+          "week": "Week 10",
+          "refs": ""
+        },
+        {
+          "index": 7,
+          "week": "Weeks 11-12",
+          "refs": ""
+        },
+        {
+          "index": 8,
+          "week": "Weeks 13-14",
+          "refs": ""
+        },
+        {
+          "index": 9,
+          "week": "Weeks 15-16",
+          "refs": "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf."
+        },
+        {
+          "index": 10,
+          "week": "Week 17",
+          "refs": ""
+        },
+        {
+          "index": 11,
+          "week": "Week 18",
+          "refs": "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf."
+        },
+        {
+          "index": 12,
+          "week": "Week 19",
+          "refs": ""
+        }
+      ]
+    },
+    {
+      "step": "move_to_additional",
+      "target": {
+        "rowIndex": 10,
+        "week": "Week 17",
+        "bookIds": [
+          "cmu7buf1s02cc7q8k8pdo6472",
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      },
+      "patch": {
+        "http": 200,
+        "body": {
+          "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+          "resolved": false,
+          "targetResolved": true
+        }
+      },
+      "http": 202,
+      "jobId": "9bf7ca0191ddc9336ed8acf9",
+      "status": "done",
+      "proposalId": "prop_0549d9f94a497b4650540619",
+      "rows": [
+        {
+          "index": 0,
+          "week": "Week 1",
+          "refs": ""
+        },
+        {
+          "index": 1,
+          "week": "Weeks 2-3",
+          "refs": ""
+        },
+        {
+          "index": 2,
+          "week": "Weeks 4-5",
+          "refs": ""
+        },
+        {
+          "index": 3,
+          "week": "Weeks 6-7",
+          "refs": ""
+        },
+        {
+          "index": 4,
+          "week": "Week 8",
+          "refs": ""
+        },
+        {
+          "index": 5,
+          "week": "Week 9",
+          "refs": ""
+        },
+        {
+          "index": 6,
+          "week": "Week 10",
+          "refs": ""
+        },
+        {
+          "index": 7,
+          "week": "Weeks 11-12",
+          "refs": "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+        },
+        {
+          "index": 8,
+          "week": "Weeks 13-14",
+          "refs": ""
+        },
+        {
+          "index": 9,
+          "week": "Weeks 15-16",
+          "refs": ""
+        },
+        {
+          "index": 10,
+          "week": "Week 17",
+          "refs": ""
+        },
+        {
+          "index": 11,
+          "week": "Week 18",
+          "refs": "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+        },
+        {
+          "index": 12,
+          "week": "Week 19",
+          "refs": ""
+        }
+      ]
+    },
+    {
+      "step": "exclude",
+      "target": {
+        "rowIndex": 2,
+        "week": "Weeks 4-5",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      "patch": {
+        "http": 200,
+        "body": {
+          "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+          "resolved": false,
+          "targetResolved": true
+        }
+      }
+    }
+  ],
+  "finalAnswers": [],
+  "finalResolved": null
+}

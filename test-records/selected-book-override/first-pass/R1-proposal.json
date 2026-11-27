@@ -1,0 +1,2680 @@
+{
+  "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+  "syllabusId": "cmwyysu010000x9se151ovr1",
+  "actorId": "usr_qa_instructor",
+  "requestId": "excl151-r1-1795791211786",
+  "baseUpdatedAt": "2026-11-27T14:52:41.114Z",
+  "standardsRevision": "7d4ad3f435b7b5bd210ebdec662345595f8e7d85b2802f623b62d3837a4abd98",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "0ff3ceee50e3c48c",
+  "contextHash": "6e74b8a2bb079872",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "suggested_additional_references",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "suggested_additional_references"
+      },
+      "changes": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&amp;identifierValue=10.1201/9781003357537&amp;type=googlepdf.</span></p></li></ul>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "suggested_additional_references",
+          "learning_plan",
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceEvidence": [
+          {
+            "bookId": "cmtt1clbe00o94k8kmizzjohh",
+            "renderedCitation": "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc."
+          },
+          {
+            "bookId": "cmv475i8a03k21h8kq8xtl6cm",
+            "renderedCitation": "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+          },
+          {
+            "bookId": "cmuvx29is090ypy8kdjd11e3u",
+            "renderedCitation": "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf."
+          }
+        ]
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "learning_plan": "055b3d7e614e9d89",
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_2",
+      "operation": "REGENERATE",
+      "targetSection": "course_assessment_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "course_assessment_measures"
+      },
+      "changes": "<p style=\"text-align:center\"><strong>MIDTERM E-PORTFOLIO PLAN RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\"><p><strong>Criteria</strong></p></th><th colspan=\"4\" style=\"text-align:center\"><p><strong>Rating</strong></p></th></tr><tr><th style=\"text-align:center\"><p>20</p></th><th style=\"text-align:center\"><p>15</p></th><th style=\"text-align:center\"><p>10</p></th><th style=\"text-align:center\"><p>5</p></th></tr></thead><tbody><tr><td><p><strong>Audience Profile and Content Inventory</strong></p></td><td><p>Profile and inventory are complete, specific to the intended audience, and every planned page is listed with its content source.</p></td><td><p>Profile and inventory are complete but two or three planned pages lack a stated content source.</p></td><td><p>Profile is generic and the inventory lists only half of the planned pages.</p></td><td><p>Profile and inventory are missing or list pages without any audience description.</p></td></tr><tr><td><p><strong>Accessibility Requirements</strong></p></td><td><p>Requirements cite recognized accessibility standards and specify concrete measures for text alternatives, contrast, and keyboard navigation.</p></td><td><p>Requirements cite standards and cover most measures, with one or two items left unspecified.</p></td><td><p>Requirements mention accessibility generally without linking measures to specific pages.</p></td><td><p>Accessibility requirements are absent or limited to a single unelaborated statement.</p></td></tr><tr><td><p><strong>Pseudocode and Flowchart of Site Structure</strong></p></td><td><p>Pseudocode follows accepted conventions and the flowchart uses correct symbols to represent navigation logic without ambiguity.</p></td><td><p>Pseudocode and flowchart are correct overall, with minor symbol or sequencing lapses.</p></td><td><p>Pseudocode or flowchart is incomplete, leaving several navigation paths undefined.</p></td><td><p>Pseudocode and flowchart are largely incorrect or do not match the planned pages.</p></td></tr><tr><td><p><strong>Initial Version-Controlled Page Set</strong></p></td><td><p>Initial pages are committed with clear messages, and the repository history shows each member's contribution.</p></td><td><p>Pages are committed, but messages are unclear or one member's contribution is undocumented.</p></td><td><p>Only some pages are committed and history is difficult to trace.</p></td><td><p>Pages are not version-controlled or the repository cannot be accessed.</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL E-PORTFOLIO OUTPUT RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\"><p><strong>Criteria</strong></p></th><th colspan=\"4\" style=\"text-align:center\"><p><strong>Rating</strong></p></th></tr><tr><th style=\"text-align:center\"><p>25</p></th><th style=\"text-align:center\"><p>19</p></th><th style=\"text-align:center\"><p>14</p></th><th style=\"text-align:center\"><p>8</p></th></tr></thead><tbody><tr><td><p><strong>Functional Web Pages</strong></p></td><td><p>All planned pages load correctly, navigation works on every page, and content displays as intended on desktop and mobile views.</p></td><td><p>Most pages load and navigate correctly, with one or two broken links or layout faults.</p></td><td><p>Half of the pages function, and navigation fails on several sections.</p></td><td><p>Fewer than half of the pages function or the site cannot be browsed.</p></td></tr><tr><td><p><strong>Standards-Compliant Markup and Styling</strong></p></td><td><p>Markup validates against web standards, semantic elements are used appropriately, and styling is consistent across pages.</p></td><td><p>Markup validates with minor warnings and styling is mostly consistent.</p></td><td><p>Markup shows several validation errors and styling is inconsistent.</p></td><td><p>Markup fails validation substantially and styling is largely absent.</p></td></tr><tr><td><p><strong>Accessibility Verification</strong></p></td><td><p>Accessibility checks are documented with results, and every identified barrier is corrected before publication.</p></td><td><p>Checks are documented and most barriers are corrected.</p></td><td><p>Checks are partial and several barriers remain uncorrected.</p></td><td><p>No accessibility verification evidence is submitted.</p></td></tr><tr><td><p><strong>Work Samples, Heritage Content, and Reflections</strong></p></td><td><p>Work samples, local heritage and technology needs, and professional reflections are substantial, accurate, and clearly organized.</p></td><td><p>Required content is present and accurate, with limited depth in one section.</p></td><td><p>Content is thin or one required section is missing.</p></td><td><p>Content is largely placeholder text with no heritage or reflection entries.</p></td></tr><tr><td><p><strong>Team Records and Tool Documentation</strong></p></td><td><p>Contribution log, peer evaluation, and tool documentation are complete and consistent with the repository history.</p></td><td><p>Records are complete but show minor inconsistencies with the repository history.</p></td><td><p>Records are incomplete or do not match the repository history.</p></td><td><p>Team records and tool documentation are not submitted.</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>MIDTERM EXAMINATION RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\"><p><strong>Criteria</strong></p></th><th colspan=\"4\" style=\"text-align:center\"><p><strong>Rating</strong></p></th></tr><tr><th style=\"text-align:center\"><p>20</p></th><th style=\"text-align:center\"><p>15</p></th><th style=\"text-align:center\"><p>10</p></th><th style=\"text-align:center\"><p>5</p></th></tr></thead><tbody><tr><td><p><strong>Computing Fundamentals and Hardware Organization</strong></p></td><td><p>Identifies functional units, architecture, and operating system roles accurately and uses correct terminology throughout.</p></td><td><p>Identifies most components correctly with occasional terminology lapses.</p></td><td><p>Identifies half of the components and confuses several terms.</p></td><td><p>Identifies few components and uses terminology incorrectly.</p></td></tr><tr><td><p><strong>Number Systems and Data Representation</strong></p></td><td><p>All conversions among binary, decimal, and hexadecimal are correct and encoding concepts are explained accurately.</p></td><td><p>Most conversions are correct with one or two computational slips.</p></td><td><p>Half of the conversions are correct and encoding explanations are partial.</p></td><td><p>Few conversions are correct and encoding is not explained.</p></td></tr><tr><td><p><strong>Cybersecurity, Ethics, and Safe Computing</strong></p></td><td><p>Classifies threats and malware correctly and justifies safe practices with cited professional and ethical standards.</p></td><td><p>Classifies most threats and cites standards with minor gaps.</p></td><td><p>Classifies some threats and cites standards loosely.</p></td><td><p>Misclassifies threats and provides no standards citation.</p></td></tr><tr><td><p><strong>Computational Thinking</strong></p></td><td><p>Decomposes the given problem into inputs, processes, and outputs and expresses the solution in correct pseudocode and flowchart form.</p></td><td><p>Decomposition is sound with minor errors in pseudocode or flowchart conventions.</p></td><td><p>Decomposition is partial and the solution logic is incomplete.</p></td><td><p>Problem is not decomposed and the solution logic is incorrect.</p></td></tr></tbody></table><p></p><p style=\"text-align:center\"><strong>FINAL EXAMINATION RUBRIC</strong></p><table><thead><tr><th rowspan=\"2\" style=\"text-align:center\"><p><strong>Criteria</strong></p></th><th colspan=\"4\" style=\"text-align:center\"><p><strong>Rating</strong></p></th></tr><tr><th style=\"text-align:center\"><p>20</p></th><th style=\"text-align:center\"><p>15</p></th><th style=\"text-align:center\"><p>10</p></th><th style=\"text-align:center\"><p>5</p></th></tr></thead><tbody><tr><td><p><strong>Networking and Internet Protocols</strong></p></td><td><p>Describes topologies, network types, and protocol functions accurately and traces data flow across networks correctly.</p></td><td><p>Describes most concepts accurately with minor protocol errors.</p></td><td><p>Describes half of the concepts and traces data flow with gaps.</p></td><td><p>Describes few concepts and cannot trace data flow.</p></td></tr><tr><td><p><strong>Web Standards and Valid Markup</strong></p></td><td><p>Applies semantic elements and styling rules correctly and explains validation results with reference to web standards.</p></td><td><p>Applies most elements and rules correctly with minor validation issues.</p></td><td><p>Applies some elements and rules, leaving several validation errors.</p></td><td><p>Applies few elements and rules and cannot explain validation.</p></td></tr><tr><td><p><strong>Software Engineering Tools and Version Control</strong></p></td><td><p>Explains version control workflows and tool use accurately and justifies responsible use of AI prompt engineering tools.</p></td><td><p>Explains most workflows and tool use with minor omissions.</p></td><td><p>Explains workflows partially and gives a shallow justification of responsible use.</p></td><td><p>Cannot explain version control workflows or responsible tool use.</p></td></tr><tr><td><p><strong>Accessible Publication and Team Practice</strong></p></td><td><p>Explains accessibility verification and publication steps accurately and evaluates team roles using contribution evidence.</p></td><td><p>Explains most steps and evaluates team roles with limited evidence.</p></td><td><p>Explains steps partially and evaluates team roles without evidence.</p></td><td><p>Cannot explain publication steps or team role evaluation.</p></td></tr></tbody></table><p></p>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753",
+          "continuous_quality_improvement_measures": "12ae32cb1ec02d01"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_3",
+      "operation": "REGENERATE",
+      "targetSection": "continuous_quality_improvement_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "continuous_quality_improvement_measures"
+      },
+      "changes": "<p>1. The instructor reviews quiz and laboratory exercise results after every grading period and reteaches topics where more than 30% of learners fall below the passing mark.</p><p>2. Learners who miss a quiz, laboratory exercise, or learning task are given a scheduled make-up session during CARE Week before the grade is finalized.</p><p>3. Midterm E-Portfolio Plans returned for revision must be resubmitted within seven days with a signed correction checklist.</p><p>4. Final E-Portfolio Outputs that fail accessibility verification are held from publication until the identified barriers are corrected and re-verified.</p><p>5. Team contribution logs and peer evaluations are reviewed each milestone, and teams with uneven participation receive a documented role realignment.</p><p>6. Examination items with a difficulty index outside the acceptable range are revised before the next term's item bank is released.</p><p>7. Learner feedback on the onsite and offsite learning split is collected at midterm and finals and summarized for curriculum review.</p>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753",
+          "course_assessment_measures": "12ae32cb1ec02d01"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_4",
+      "operation": "REGENERATE",
+      "targetSection": "course_outcomes",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outcomes",
+        "fields": [
+          "course_outcome",
+          "course_indicator"
+        ]
+      },
+      "changes": [
+        {
+          "course_outcome": "<p><strong>CO1:</strong> Apply core computing concepts, number systems, and data representation principles to solve discipline-based problems.</p>",
+          "course_indicator": "<p><strong>CI1:</strong> Correctly converts binary, decimal, and hexadecimal values and explains hardware organization using accurate computing terminology.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO2:</strong> Examine recognized professional standards, ethical practices, and safe computing conventions in the use of computing systems.</p>",
+          "course_indicator": "<p><strong>CI2:</strong> Cites ACM-based professional and ethical standards and applies safe computing practices in documented case analyses.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO3:</strong> Analyze computing problems and define the requirements appropriate to their solution using computational thinking.</p>",
+          "course_indicator": "<p><strong>CI3:</strong> Decomposes a stated problem into inputs, processes, and outputs, and expresses the solution in pseudocode and a flowchart.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications for a web-based e-portfolio.</p>",
+          "course_indicator": "<p><strong>CI4:</strong> Documented audience profile, content inventory, and accessibility requirements directly guide the e-portfolio structure.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO5:</strong> Demonstrate the use of current techniques and tools in constructing and publishing a functional web-based output.</p>",
+          "course_indicator": "<p><strong>CI5:</strong> Working e-portfolio pages are built with valid markup, version-controlled, and published with documented tool use.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO6:</strong> Perform assigned roles within a development team to accomplish shared project milestones.</p>",
+          "course_indicator": "<p><strong>CI6:</strong> Role assignments, contribution logs, and peer evaluation records show equitable participation in project milestones.</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "966db1f497122c27",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_5",
+      "operation": "REGENERATE",
+      "targetSection": "course_outline",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outline",
+        "fields": [
+          "week_range",
+          "learning_content"
+        ]
+      },
+      "changes": [
+        {
+          "week_range": "Week 1",
+          "learning_content": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li></ul><p><strong>The Computing Discipline and Profession</strong></p><ul><li>Computing history and generations of computers</li><li>Professional roles and career paths in the IT industry</li><li>ACM recommendations and professional practice</li></ul>"
+        },
+        {
+          "_rowId": "908fe75d-11c4-4f28-8e24-bdf4f14892c5",
+          "week_range": "Weeks 2–3",
+          "learning_content": "<p><strong>Computer System Components</strong></p><ul><li>Functional units: input, processing, memory, output</li><li>Hardware organization and basic architecture</li><li>Operating system concepts and resource management</li></ul>"
+        },
+        {
+          "_rowId": "22959d3a-58e0-4316-86d8-9e771979f2d5",
+          "week_range": "Weeks 4–5",
+          "learning_content": "<p><strong>Binary and Data Representation</strong></p><ul><li>Number systems and base conversion</li><li>Bits, bytes, and data formats</li><li>Character encoding and numerical representation</li></ul>"
+        },
+        {
+          "_rowId": "42f4d672-c2bb-463a-90df-be469be7c0ff",
+          "week_range": "Weeks 6–7",
+          "learning_content": "<p><strong>Cybersecurity, Ethics, and Digital Citizenship</strong></p><ul><li>Threats, malware awareness, and safe computing practices</li><li>Ethical digital citizenship and responsible use</li><li>ACM-based professional and ethical standards</li></ul>"
+        },
+        {
+          "_rowId": "d79dc4c7-b765-48de-a119-465e300304b5",
+          "week_range": "Week 8",
+          "learning_content": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Problem decomposition and algorithm design</li><li>Pseudocode formulation</li><li>Flowcharting symbols and conventions</li></ul>"
+        },
+        {
+          "_rowId": "bd3ea3c5-7f08-4f42-9512-27f475a8c96a",
+          "week_range": "Week 9",
+          "learning_content": "<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Computing discipline, hardware organization, and operating system concepts</li><li>Number systems and data representation</li><li>Cybersecurity, ethics, and safe computing practices</li><li>Problem decomposition, pseudocode, and flowcharting</li></ul>"
+        },
+        {
+          "_rowId": "e4f69566-e712-4866-91b1-4044ce4c567d",
+          "week_range": "Week 10",
+          "learning_content": "CARE WEEK"
+        },
+        {
+          "_rowId": "8da9db34-2ad8-4297-9e2f-221044a047d1",
+          "week_range": "Weeks 11–12",
+          "learning_content": "<p><strong>Networking and Internet Technologies</strong></p><ul><li>Networking principles, topologies, and network types</li><li>Internet protocols and addressing</li><li>World Wide Web and Internet services</li></ul><p><strong>User Needs and E-Portfolio Specifications</strong></p><ul><li>Audience profile and content inventory</li><li>Accessibility requirements and inclusive design</li></ul>"
+        },
+        {
+          "_rowId": "9ad9ea1f-a654-4294-ab30-a6afbcce27d0",
+          "week_range": "Weeks 13–14",
+          "learning_content": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling, box model, and layout</li><li>Web standards and valid markup</li></ul>"
+        },
+        {
+          "_rowId": "c214d2bf-3d44-4047-88e5-05518ca5ca1f",
+          "week_range": "Weeks 15–16",
+          "learning_content": "<p><strong>Software Engineering Tools and Team Practice</strong></p><ul><li>Modern integrated development environments</li><li>Version control concepts and collaborative workflows</li><li>AI prompt engineering tools and responsible use</li><li>Team roles, contribution logs, and peer evaluation</li></ul>"
+        },
+        {
+          "_rowId": "dc79f0a0-07d7-4235-bdf8-84b841e8e78f",
+          "week_range": "Week 17",
+          "learning_content": "<p><strong>E-Portfolio Construction and Publication</strong></p><ul><li>Work samples, local heritage and technology needs</li><li>Professional reflections and site navigation</li><li>Accessibility verification and publication</li></ul>"
+        },
+        {
+          "_rowId": "95b6681a-ced9-42bb-b5a0-fb286b6faa42",
+          "week_range": "Week 18",
+          "learning_content": "<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Networking principles and Internet protocols</li><li>HTML5 and CSS web development standards</li><li>Software engineering tools, version control, and team practice</li><li>Accessible e-portfolio construction and publication</li></ul>"
+        },
+        {
+          "_rowId": "d2c45df2-0b1e-4bd1-8753-0f5a43a6c6f0",
+          "week_range": "Week 19",
+          "learning_content": "CARE WEEK"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "learning_plan",
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "ffdbcc3a27bee461",
+        "dependencyHashes": {
+          "learning_plan": "055b3d7e614e9d89",
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_6",
+      "operation": "REGENERATE",
+      "targetSection": "alignment_assessment_tasks",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "alignment_assessment_tasks",
+        "fields": [
+          "course_objective",
+          "summative_assessment_task",
+          "details"
+        ]
+      },
+      "changes": [
+        {
+          "details": "<p>Short problem set requiring conversion among binary, decimal, and hexadecimal values and identification of hardware and operating system components.</p>",
+          "course_objective": "<p><strong>CO1:</strong> Apply core computing concepts, number systems, and data representation principles to solve discipline-based problems.</p>",
+          "summative_assessment_task": "<p>Quiz: Number Systems and Data Representation</p>"
+        },
+        {
+          "course_objective": "<p><strong>CO2:</strong> Examine recognized professional standards, ethical practices, and safe computing conventions in the use of computing systems.</p>",
+          "summative_assessment_task": "<p>Activity: Cybersecurity and Ethics Case Analysis</p>",
+          "details": "<p>Written case analysis of a malware or data-privacy incident citing ACM-based professional and ethical standards and safe computing practices.</p>"
+        },
+        {
+          "course_objective": "<p><strong>CO3:</strong> Analyze computing problems and define the requirements appropriate to their solution using computational thinking.</p>",
+          "summative_assessment_task": "<p>Major Exam: Midterm Examination</p>",
+          "details": "<p>Written examination covering Weeks 1 to 9 topics, including problem decomposition, pseudocode, and flowchart interpretation.</p>"
+        },
+        {
+          "course_objective": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications for a web-based e-portfolio.</p>",
+          "summative_assessment_task": "<p>Project: Midterm E-Portfolio Plan</p>",
+          "details": "<p>Submission of the audience profile, content inventory, wireframe, and accessibility requirements for the web-based e-portfolio.</p>"
+        },
+        {
+          "course_objective": "<p><strong>CO5:</strong> Demonstrate the use of current techniques and tools in constructing and publishing a functional web-based output.</p>",
+          "summative_assessment_task": "<p>Project: Final E-Portfolio Output</p>",
+          "details": "<p>Presentation of the published, accessible e-portfolio with work samples, local heritage and technology content, and professional reflections.</p>"
+        },
+        {
+          "course_objective": "<p><strong>CO6:</strong> Perform assigned roles within a development team to accomplish shared project milestones.</p>",
+          "summative_assessment_task": "<p>Project: Final E-Portfolio Output</p>",
+          "details": "<p>Team contribution log, role assignment matrix, and peer evaluation submitted with the final e-portfolio output.</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "e03e11d70a169c3c",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_7",
+      "operation": "REGENERATE",
+      "targetSection": "learning_plan",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "learning_plan",
+        "fields": [
+          "desired_learning_outcomes",
+          "content_area",
+          "resources_materials",
+          "teaching_learning_activities",
+          "assessment_tasks",
+          "references",
+          "time_frame"
+        ]
+      },
+      "changes": [
+        {
+          "_rowId": "7c4eca44-de70-4aec-88f3-ba2f0c21d9d6",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "",
+          "time_frame": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "content_area": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li></ul><p><strong>The Computing Discipline and Profession</strong></p><ul><li>Computing history and generations of computers</li><li>Professional roles and career paths in the IT industry</li><li>ACM recommendations and professional practice</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Attendance\nParticipation\nLearning Task 1 (Computing Discipline and Roles Matrix)",
+          "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+          "desired_learning_outcomes": "<ol><li>Recognize the institutional vision, mission, goals and objectives as they apply to BSIT study.</li><li>Describe the course requirements, grading system, and classroom policies for IT 101.</li></ol>",
+          "teaching_learning_activities": "Interactive discussion\nCourse orientation briefing\nGoal-setting activity\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li></ul><p><strong>The Computing Discipline and Profession</strong></p><ul><li>Computing history and generations of computers</li><li>Professional roles and career paths in the IT industry</li><li>ACM recommendations and professional practice</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Identify the functional units and hardware organization of a computer system.</li><li>Describe the stored-program concept and basic computer architecture.</li><li>Examine the role of the operating system in managing hardware resources.</li><li>Apply correct computing terminology when labeling system components.</li></ol>",
+          "content_area": "<p><strong>Computer System Components</strong></p><ul><li>Functional units: input, processing, memory, output</li><li>Hardware organization and basic architecture</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "assessment_tasks": "Quiz 1 (Hardware Organization)\nLaboratory Exercise 1 (System Component Identification)\nParticipation",
+          "time_frame": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\"]",
+          "references": "",
+          "_rowId": "8e67cb1f-1a4b-45b9-9682-76babc1e1d75",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nSystem Component Diagram Handout",
+          "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nLabeling drill\nCooperative Learning\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer System Components</strong></p><ul><li>Functional units: input, processing, memory, output</li><li>Hardware organization and basic architecture</li><li>Operating system concepts and resource management</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Explain how data is represented in binary form inside the computer.</li><li>Apply conversion procedures among binary, decimal, and hexadecimal number systems.</li><li>Analyze how characters and numbers are encoded for storage and processing.</li></ol>",
+          "content_area": "<p><strong>Binary and Data Representation</strong></p><ul><li>Number systems and base conversion</li><li>Bits, bytes, and data formats</li><li>Character encoding and numerical representation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "assessment_tasks": "Quiz 2 (Number Systems and Data Representation)\nLearning Task 2 (Conversion Problem Set)\nParticipation",
+          "time_frame": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\"]",
+          "references": "",
+          "_rowId": "dc022225-74b7-4d00-842e-ffa898bc7748",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nConversion Practice Sheets\nNumber System Charts",
+          "teaching_learning_activities": "Interactive discussion\nWorked-example demonstration\nBoard problem solving\nBuzz Session\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Binary and Data Representation</strong></p><ul><li>Number systems and base conversion</li><li>Bits, bytes, and data formats</li><li>Character encoding and numerical representation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Recognize common cybersecurity threats and malware categories.</li><li>Apply safe computing practices in laboratory and personal use scenarios.</li><li>Examine ethical digital citizenship and professional conduct standards.</li><li>Analyze a documented security incident against recognized ethical standards.</li></ol>",
+          "content_area": "<p><strong>Cybersecurity, Ethics, and Digital Citizenship</strong></p><ul><li>Threats, malware awareness, and safe computing practices</li><li>Ethical digital citizenship and responsible use</li><li>ACM-based professional and ethical standards</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Activity: Cybersecurity and Ethics Case Analysis\nQuiz 3 (Safe Computing Practices)\nParticipation",
+          "time_frame": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "",
+          "_rowId": "b69307ee-f209-4026-ab22-a3db1faab9e7",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCase Analysis Rubric\nACM Code of Ethics Handout",
+          "teaching_learning_activities": "Interactive discussion\nCase analysis\nBrainstorming\nGroup Dynamics\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Cybersecurity, Ethics, and Digital Citizenship</strong></p><ul><li>Threats, malware awareness, and safe computing practices</li><li>Ethical digital citizenship and responsible use</li><li>ACM-based professional and ethical standards</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Analyze a stated problem by decomposing it into inputs, processes, and outputs.</li><li>Apply pseudocode conventions to express a solution procedure.</li><li>Construct a flowchart that represents the logic of a proposed solution.</li><li>Examine the structure of the planned e-portfolio using computational thinking.</li></ol>",
+          "content_area": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Problem decomposition and algorithm design</li><li>Pseudocode formulation</li><li>Flowcharting symbols and conventions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "assessment_tasks": "Learning Task 3 (Pseudocode and Flowchart)\nQuiz 4 (Computational Thinking)\nParticipation",
+          "time_frame": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG4\"]",
+          "references": "",
+          "_rowId": "9c99148e-4e49-457c-8839-170bf8dda590",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nPseudocode and Flowchart Templates\nFlowchart Symbol Chart",
+          "teaching_learning_activities": "Interactive discussion\nProblem decomposition workshop\nFlowchart drafting\nPeer review\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Problem decomposition and algorithm design</li><li>Pseudocode formulation</li><li>Flowcharting symbols and conventions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Integrate computing fundamentals, data representation, cybersecurity, and computational thinking in a written examination.</li><li>Demonstrate accurate use of computing terminology across the midterm topics.</li><li>Present the documented e-portfolio plan with its pseudocode and flowchart.</li></ol>",
+          "content_area": "<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Computing discipline, hardware organization, and operating system concepts</li><li>Number systems and data representation</li><li>Cybersecurity, ethics, and safe computing practices</li><li>Problem decomposition, pseudocode, and flowcharting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Major Exam: Midterm Examination\nProject: Midterm E-Portfolio Plan\nAttendance",
+          "time_frame": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "",
+          "_rowId": "da612bf7-b679-4921-b6e4-c90ce576f2ed",
+          "resources_materials": "Midterm Examination Questionnaire\nMidterm E-Portfolio Plan Rubric\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Written examination\nProject plan presentation\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Computing discipline, hardware organization, and operating system concepts</li><li>Number systems and data representation</li><li>Cybersecurity, ethics, and safe computing practices</li><li>Problem decomposition, pseudocode, and flowcharting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "assessment_tasks": "N/A",
+          "time_frame": "Week 10",
+          "_sdgIds": "[]",
+          "references": "",
+          "_rowId": "433068fd-5399-4d55-a1cd-7240e3cae493",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Describe networking principles and network types used in organizations.</li><li>Explain Internet protocols and how data travels across networks.</li><li>Identify user needs and translate them into e-portfolio specifications.</li><li>Examine accessibility requirements for inclusive web content.</li></ol>",
+          "content_area": "<p><strong>Networking and Internet Technologies</strong></p><ul><li>Networking principles, topologies, and network types</li><li>Internet protocols and addressing</li><li>World Wide Web and Internet services</li></ul><p><strong>User Needs and E-Portfolio Specifications</strong></p><ul><li>Audience profile and content inventory</li><li>Accessibility requirements and inclusive design</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Quiz 5 (Networking and Internet Protocols)\nLearning Task 4 (Audience Profile and Content Inventory)\nParticipation",
+          "time_frame": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "",
+          "_rowId": "13620c83-d83b-47e1-8b06-f7d87088ade3",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNetwork Topology Diagrams\nAudience Profile Template",
+          "teaching_learning_activities": "Interactive discussion\nDiagram analysis\nContent inventory workshop\nCooperative Learning\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Networking and Internet Technologies</strong></p><ul><li>Networking principles, topologies, and network types</li><li>Internet protocols and addressing</li><li>World Wide Web and Internet services</li></ul><p><strong>User Needs and E-Portfolio Specifications</strong></p><ul><li>Audience profile and content inventory</li><li>Accessibility requirements and inclusive design</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Apply HTML5 structural elements to build valid web pages.</li><li>Apply CSS rules to control layout, typography, and color.</li><li>Demonstrate the use of a modern development environment to author pages.</li><li>Examine web standards compliance in the constructed pages.</li></ol>",
+          "content_area": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling, box model, and layout</li><li>Web standards and valid markup</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "assessment_tasks": "Laboratory Exercise 2 (HTML5 Page Construction)\nQuiz 6 (HTML5 and CSS Standards)\nParticipation",
+          "time_frame": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\"]",
+          "references": "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.\n\nSufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+          "_rowId": "3798b3a8-330a-4db7-aefb-369b0a4384fc",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nHTML Reference: Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks.\nLaboratory Workstations",
+          "teaching_learning_activities": "Interactive discussion\nLive coding demonstration\nGuided laboratory work\nMarkup validation drill\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling, box model, and layout</li><li>Web standards and valid markup</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Apply version control concepts to track changes in project files.</li><li>Demonstrate the use of current software engineering tools in building the e-portfolio.</li><li>Perform assigned team roles to complete a shared project milestone.</li><li>Examine the responsible use of AI prompt engineering tools in coursework.</li></ol>",
+          "content_area": "<p><strong>Software Engineering Tools and Team Practice</strong></p><ul><li>Modern integrated development environments</li><li>Version control concepts and collaborative workflows</li><li>AI prompt engineering tools and responsible use</li><li>Team roles, contribution logs, and peer evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Laboratory Exercise 3 (Version-Controlled Page Set)\nLearning Task 5 (Team Role and Contribution Log)\nParticipation",
+          "time_frame": "Weeks 15-16 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.",
+          "_rowId": "25ffbbab-6abb-4986-989b-827f3ef4218a",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nVersion Control Reference: Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks.\nTeam Role Matrix",
+          "teaching_learning_activities": "Interactive discussion\nTool demonstration\nTeam-based laboratory work\nContribution log review\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software Engineering Tools and Team Practice</strong></p><ul><li>Modern integrated development environments</li><li>Version control concepts and collaborative workflows</li><li>AI prompt engineering tools and responsible use</li><li>Team roles, contribution logs, and peer evaluation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Demonstrate the construction of a functional and accessible e-portfolio.</li><li>Apply accessibility checks to verify inclusive presentation of content.</li><li>Perform assigned roles in finalizing and publishing the team output.</li></ol>",
+          "content_area": "<p><strong>E-Portfolio Construction and Publication</strong></p><ul><li>Work samples, local heritage and technology needs</li><li>Professional reflections and site navigation</li><li>Accessibility verification and publication</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Project: Final E-Portfolio Output\nLaboratory Exercise 4 (Accessibility Verification)\nParticipation",
+          "time_frame": "Week 17 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "",
+          "_rowId": "82765d82-81da-42dd-b72e-76b7a6a7a6f6",
+          "resources_materials": "Learning Management System (LeOnS)\nAccessibility Checklist\nFinal E-Portfolio Rubric\nLaboratory Workstations",
+          "teaching_learning_activities": "Project work session\nAccessibility testing\nPeer review\nPublication walkthrough\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>E-Portfolio Construction and Publication</strong></p><ul><li>Work samples, local heritage and technology needs</li><li>Professional reflections and site navigation</li><li>Accessibility verification and publication</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<ol><li>Integrate networking, Internet protocols, web standards, and software engineering practices in a written examination.</li><li>Present the published e-portfolio with documented tool use and team records.</li><li>Examine professional reflections on the completed project experience.</li></ol>",
+          "content_area": "<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Networking principles and Internet protocols</li><li>HTML5 and CSS web development standards</li><li>Software engineering tools, version control, and team practice</li><li>Accessible e-portfolio construction and publication</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>",
+          "assessment_tasks": "Major Exam: Final Examination\nProject: Final E-Portfolio Output\nAttendance",
+          "time_frame": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG10\"]",
+          "references": "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.\n\nSufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.\n\nMariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.",
+          "_rowId": "8c9e876a-6982-440a-9a8f-3a6c7ecba207",
+          "resources_materials": "Final Examination Questionnaire\nFinal E-Portfolio Rubric\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Written examination\nProject presentation\nReflection sharing\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Networking principles and Internet protocols</li><li>HTML5 and CSS web development standards</li><li>Software engineering tools, version control, and team practice</li><li>Accessible e-portfolio construction and publication</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (10) Reduced Inequalities</p>\",\"ids\":[\"SDG4\",\"SDG10\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "CARE WEEK",
+          "assessment_tasks": "N/A",
+          "time_frame": "Week 19",
+          "_sdgIds": "[]",
+          "references": "",
+          "_rowId": "71c7fea7-50b4-41ea-afbf-e5da9d055994",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceReview": [
+          {
+            "rowIndex": 0,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers HTML history and web development, not computing history/generations, VMG/VMGO, IT career roles, or ACM professional practice. Only broad computing-field adjacency; no specific constituent concept of the week's scope is taught."
+              },
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript programming fundamentals do not teach course orientation, VMG/VMGO, computing history, IT career roles, or ACM professional practice."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a Git/GitHub team-workflow guide; 'jumpstart your career' is only broad career adjacency, not teaching professional IT roles/career paths, computing history, or ACM recommendations."
+              }
+            ]
+          },
+          {
+            "rowIndex": 1,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "componentId": "t1:c1",
+                "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                  "locator": "description:0",
+                  "contentHash": "91fbd5107adcee2540d1399a"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript web-page enhancement (forms, CSS, event listeners, Ajax) does not teach functional units (input/processing/memory/output), hardware organization/architecture, or OS resource management. No constituent concept of the week's scope is evidenced."
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML/CSS/JavaScript web authoring does not teach functional units, hardware organization, architecture, or operating system resource management."
+              }
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt teaches HTML/CSS/JavaScript web development, not number systems, base conversion, bits/bytes, character encoding, or numerical representation. No constituent concept of binary/data representation is evidenced."
+              }
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach cybersecurity threats, malware awareness, safe computing, ethical digital citizenship, or ACM ethical standards. No constituent concept of the week's scope is evidenced."
+              }
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML tags/elements and web development do not teach problem decomposition, algorithm design, pseudocode formulation, or flowcharting conventions. No constituent concept of computational thinking is evidenced."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach problem decomposition, algorithm design, pseudocode formulation, or flowcharting conventions."
+              }
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers HTML/CSS/JavaScript web development, none of the integration topics (computing discipline, hardware/OS, number systems, cybersecurity/ethics, pseudocode/flowcharting). No constituent concept is evidenced."
+              }
+            ]
+          },
+          {
+            "rowIndex": 7,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                  "locator": "description:0",
+                  "contentHash": "91fbd5107adcee2540d1399a"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript web-page enhancement does not teach networking principles/topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility/inclusive design. No constituent concept of the week's scope is evidenced."
+              },
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript language fundamentals do not teach networking principles, topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility design."
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt teaches HTML/CSS/JavaScript website building, not networking principles, topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility design."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt only describes a Git/GitHub guide; it evidences no networking principles, topologies, Internet protocols, WWW services, audience profiling, or accessibility concepts from the week's scope."
+              }
+            ]
+          },
+          {
+            "rowIndex": 8,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "JavaScript for Web Developers: Understanding the Basics",
+            "chunkExcerpt": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          },
+          {
+            "rowIndex": 9,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Beginning Git and GitHub",
+            "chunkExcerpt": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete",
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Software Engineering Tools and Team Practice; Modern integrated development environments; Version control concepts and collaborative workflows; AI prompt engineering tools and responsible use; Team roles, contribution logs, and peer evaluation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML/CSS/JavaScript web authoring does not teach IDEs, version control/collaborative workflows, AI prompt engineering, or team roles/contribution logs. No constituent concept of the week's scope is evidenced."
+              }
+            ]
+          },
+          {
+            "rowIndex": 10,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript language fundamentals do not teach e-portfolio construction, work samples/local heritage, professional reflections/site navigation, or accessibility verification/publication. No constituent concept is evidenced."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach e-portfolio construction, work samples, heritage/technology needs, professional reflections, or accessibility verification/publication."
+              }
+            ]
+          },
+          {
+            "rowIndex": 11,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "JavaScript for Web Developers: Understanding the Basics",
+            "chunkExcerpt": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          }
+        ],
+        "referenceMapping": [
+          {
+            "rowIndex": 0,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "7c4eca44-de70-4aec-88f3-ba2f0c21d9d6",
+            "topicField": "content_area",
+            "topicHash": "c5beb765694dd13aec607a3c",
+            "topicText": "<p><strong>Course Orientation</strong></p><ul><li>Institutional vision, mission, goals and objectives (VMG/VMGO)</li><li>Course overview, requirements, grading system and classroom policies</li></ul><p><strong>The Computing Discipline and Profession</strong></p><ul><li>Computing history and generations of computers</li><li>Professional roles and career paths in the IT industry</li><li>ACM recommendations and professional practice</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "hash": "c5beb765694dd13aec607a3c",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers HTML history and web development, not computing history/generations, VMG/VMGO, IT career roles, or ACM professional practice. Only broad computing-field adjacency; no specific constituent concept of the week's scope is taught."
+              },
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript programming fundamentals do not teach course orientation, VMG/VMGO, computing history, IT career roles, or ACM professional practice."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation; objectives (VMG/VMGO); Computing history and generations of computers; Professional roles and career paths in the IT industry; ACM recommendations and professional practice",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a Git/GitHub team-workflow guide; 'jumpstart your career' is only broad career adjacency, not teaching professional IT roles/career paths, computing history, or ACM recommendations."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 1,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "8e67cb1f-1a4b-45b9-9682-76babc1e1d75",
+            "topicField": "content_area",
+            "topicHash": "1663e6ef9ab86a2b0f8bb817",
+            "topicText": "<p><strong>Computer System Components</strong></p><ul><li>Functional units: input, processing, memory, output</li><li>Hardware organization and basic architecture</li><li>Operating system concepts and resource management</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "hash": "1663e6ef9ab86a2b0f8bb817",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "componentId": "t1:c1",
+                "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                  "locator": "description:0",
+                  "contentHash": "91fbd5107adcee2540d1399a"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript web-page enhancement (forms, CSS, event listeners, Ajax) does not teach functional units (input/processing/memory/output), hardware organization/architecture, or OS resource management. No constituent concept of the week's scope is evidenced."
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Computer System Components; Functional units: input, processing, memory, output; Hardware organization and basic architecture; Operating system concepts and resource management",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML/CSS/JavaScript web authoring does not teach functional units, hardware organization, architecture, or operating system resource management."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 2,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "dc022225-74b7-4d00-842e-ffa898bc7748",
+            "topicField": "content_area",
+            "topicHash": "a5bd4e02588162f2c37f8753",
+            "topicText": "<p><strong>Binary and Data Representation</strong></p><ul><li>Number systems and base conversion</li><li>Bits, bytes, and data formats</li><li>Character encoding and numerical representation</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation",
+                "hash": "a5bd4e02588162f2c37f8753",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Binary and Data Representation; Number systems and base conversion; Bits, bytes, and data formats; Character encoding and numerical representation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt teaches HTML/CSS/JavaScript web development, not number systems, base conversion, bits/bytes, character encoding, or numerical representation. No constituent concept of binary/data representation is evidenced."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 3,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "b69307ee-f209-4026-ab22-a3db1faab9e7",
+            "topicField": "content_area",
+            "topicHash": "01ebd97029ae6e33e69c30f1",
+            "topicText": "<p><strong>Cybersecurity, Ethics, and Digital Citizenship</strong></p><ul><li>Threats, malware awareness, and safe computing practices</li><li>Ethical digital citizenship and responsible use</li><li>ACM-based professional and ethical standards</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards",
+                "hash": "01ebd97029ae6e33e69c30f1",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Cybersecurity, Ethics, and Digital Citizenship; Threats, malware awareness, and safe computing practices; Ethical digital citizenship and responsible use; ACM-based professional and ethical standards",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach cybersecurity threats, malware awareness, safe computing, ethical digital citizenship, or ACM ethical standards. No constituent concept of the week's scope is evidenced."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 4,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "9c99148e-4e49-457c-8839-170bf8dda590",
+            "topicField": "content_area",
+            "topicHash": "92812ce9a85f8975b7c2e8d8",
+            "topicText": "<p><strong>Computational Thinking and Problem Analysis</strong></p><ul><li>Problem decomposition and algorithm design</li><li>Pseudocode formulation</li><li>Flowcharting symbols and conventions</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "hash": "92812ce9a85f8975b7c2e8d8",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML tags/elements and web development do not teach problem decomposition, algorithm design, pseudocode formulation, or flowcharting conventions. No constituent concept of computational thinking is evidenced."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Computational Thinking and Problem Analysis; Problem decomposition and algorithm design; Pseudocode formulation; Flowcharting symbols and conventions",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach problem decomposition, algorithm design, pseudocode formulation, or flowcharting conventions."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 5,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "da612bf7-b679-4921-b6e4-c90ce576f2ed",
+            "topicField": "content_area",
+            "topicHash": "be68b2834c03a2d9514378fb",
+            "topicText": "<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Computing discipline, hardware organization, and operating system concepts</li><li>Number systems and data representation</li><li>Cybersecurity, ethics, and safe computing practices</li><li>Problem decomposition, pseudocode, and flowcharting</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting",
+                "hash": "be68b2834c03a2d9514378fb",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Weeks 1-8 Lessons; Computing discipline, hardware organization, and operating system concepts; Number systems and data representation; Cybersecurity, ethics, and safe computing practices; Problem decomposition, pseudocode, and flowcharting",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers HTML/CSS/JavaScript web development, none of the integration topics (computing discipline, hardware/OS, number systems, cybersecurity/ethics, pseudocode/flowcharting). No constituent concept is evidenced."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 7,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "13620c83-d83b-47e1-8b06-f7d87088ade3",
+            "topicField": "content_area",
+            "topicHash": "118ecd020293f7af49e2363c",
+            "topicText": "<p><strong>Networking and Internet Technologies</strong></p><ul><li>Networking principles, topologies, and network types</li><li>Internet protocols and addressing</li><li>World Wide Web and Internet services</li></ul><p><strong>User Needs and E-Portfolio Specifications</strong></p><ul><li>Audience profile and content inventory</li><li>Accessibility requirements and inclusive design</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "hash": "118ecd020293f7af49e2363c",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                  "locator": "description:0",
+                  "contentHash": "91fbd5107adcee2540d1399a"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript web-page enhancement does not teach networking principles/topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility/inclusive design. No constituent concept of the week's scope is evidenced."
+              },
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript language fundamentals do not teach networking principles, topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility design."
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt teaches HTML/CSS/JavaScript website building, not networking principles, topologies, Internet protocols/addressing, WWW services, audience profiling, or accessibility design."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "Networking and Internet Technologies; Networking principles, topologies, and network types; Internet protocols and addressing; World Wide Web and Internet services; Audience profile and content inventory; Accessibility requirements and inclusive design",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt only describes a Git/GitHub guide; it evidences no networking principles, topologies, Internet protocols, WWW services, audience profiling, or accessibility concepts from the week's scope."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 8,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "3798b3a8-330a-4db7-aefb-369b0a4384fc",
+            "topicField": "content_area",
+            "topicHash": "2fad32fb21a8c778cbb0753c",
+            "topicText": "<p><strong>HTML5 and CSS Web Development Standards</strong></p><ul><li>HTML5 document structure and semantic elements</li><li>CSS styling, box model, and layout</li><li>Web standards and valid markup</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "HTML5 and CSS Web Development Standards; HTML5 document structure and semantic elements; CSS styling, box model, and layout; Web standards and valid markup",
+                "hash": "2fad32fb21a8c778cbb0753c",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "HTML5 and CSS Web Development Standards; HTML5 document structure and semantic elements; CSS styling, box model, and layout; Web standards and valid markup",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "bookId": "cmtt1clbe00o94k8kmizzjohh",
+                "citationId": "d:10.1007/978-1-4842-9774-2",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "bookId": "cmuvx29is090ypy8kdjd11e3u",
+                "citationId": "d:10.1201/9781003357537",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "d_cmuvx29is090ypy8kdjd11e3u_0",
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "basis": "catalog_description",
+                "contentHash": "f0b56e46297774374bde1293",
+                "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn how to insert JavaScript commands directly into the HTML document, and how the script executes when viewed in browser. This is a valuable resource for anyone who wants to create a website or any 2D or 3D game in HTML. After finishing this book, readers will be able to quickly build their website or game with absolute ease. This book: Discusses code optimization in HTML code, Web Scripting and Security ideas in HTML. Introduces HTML for Game Development, benefits and types of games (2D and 3D). Includes a Cheat Sheet of HTML where you will get all key terms and useful information that is easy to access.",
+                "locator": "description:0"
+              },
+              {
+                "evidenceId": "d_cmtt1clbe00o94k8kmizzjohh_0",
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "basis": "catalog_description",
+                "contentHash": "91fbd5107adcee2540d1399a",
+                "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                "locator": "description:0"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "evidenceId": "d_cmuvx29is090ypy8kdjd11e3u_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts."
+              },
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "evidenceId": "d_cmtt1clbe00o94k8kmizzjohh_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "including coverage of forms, CSS, Event Listeners, and Ajax"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "050014a6d375aaf6c1bee380",
+            "renderedCitations": [
+              "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+              "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 9,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "25ffbbab-6abb-4986-989b-827f3ef4218a",
+            "topicField": "content_area",
+            "topicHash": "0ab7be5d7f99e646c283945d",
+            "topicText": "<p><strong>Software Engineering Tools and Team Practice</strong></p><ul><li>Modern integrated development environments</li><li>Version control concepts and collaborative workflows</li><li>AI prompt engineering tools and responsible use</li><li>Team roles, contribution logs, and peer evaluation</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Software Engineering Tools and Team Practice; Modern integrated development environments; Version control concepts and collaborative workflows; AI prompt engineering tools and responsible use; Team roles, contribution logs, and peer evaluation",
+                "hash": "0ab7be5d7f99e646c283945d",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Software Engineering Tools and Team Practice; Modern integrated development environments; Version control concepts and collaborative workflows; AI prompt engineering tools and responsible use; Team roles, contribution logs, and peer evaluation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "bookId": "cmv475i8a03k21h8kq8xtl6cm",
+                "citationId": "d:10.1007/979-8-8688-0215-7",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "d_cmv475i8a03k21h8kq8xtl6cm_0",
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "basis": "catalog_description",
+                "contentHash": "bb94e36fe576f137a8f37cb7",
+                "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                "locator": "description:0"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "evidenceId": "d_cmv475i8a03k21h8kq8xtl6cm_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "This updated version is your complete guide to how Git and GitHub work in a professional team environment"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "fdd304a0fc6a5c2d2e83eda8",
+            "renderedCitations": [
+              "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "componentId": "t1:c1",
+                "phrase": "Software Engineering Tools and Team Practice; Modern integrated development environments; Version control concepts and collaborative workflows; AI prompt engineering tools and responsible use; Team roles, contribution logs, and peer evaluation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn ho",
+                  "locator": "description:0",
+                  "contentHash": "f0b56e46297774374bde1293"
+                },
+                "reason": "reviewed as different instructional meaning: HTML/CSS/JavaScript web authoring does not teach IDEs, version control/collaborative workflows, AI prompt engineering, or team roles/contribution logs. No constituent concept of the week's scope is evidenced."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 10,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "82765d82-81da-42dd-b72e-76b7a6a7a6f6",
+            "topicField": "content_area",
+            "topicHash": "c9194147b9da6d63fcd1e510",
+            "topicText": "<p><strong>E-Portfolio Construction and Publication</strong></p><ul><li>Work samples, local heritage and technology needs</li><li>Professional reflections and site navigation</li><li>Accessibility verification and publication</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "hash": "c9194147b9da6d63fcd1e510",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+                "title": "JavaScript",
+                "identityFingerprint": "7bb6e6bcdff741efaf79cb6d",
+                "componentId": "t1:c1",
+                "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "JavaScript is an easy-to-use, flexible, dynamic, prototype-based programming language predominantly used over the web. Although the initial focus of the language was to assist in the generation of dynamic web content, it soon found its way into numerous other applications. This book aims to cover the fundamentals of the language by providing a strong start for people who wish to start their journey to the JavaScript programming language. It provides the mandatory theoretical background, which is much needed for implementation of the exhaustive hands-on exercises and includes over 4000 lines of",
+                  "locator": "description:0",
+                  "contentHash": "00b56aa53ee1071a27c78505"
+                },
+                "reason": "reviewed as different instructional meaning: JavaScript language fundamentals do not teach e-portfolio construction, work samples/local heritage, professional reflections/site navigation, or accessibility verification/publication. No constituent concept is evidenced."
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "componentId": "t1:c1",
+                "phrase": "E-Portfolio Construction and Publication; Work samples, local heritage and technology needs; Professional reflections and site navigation; Accessibility verification and publication",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                  "locator": "description:0",
+                  "contentHash": "bb94e36fe576f137a8f37cb7"
+                },
+                "reason": "reviewed as different instructional meaning: Git/GitHub team workflow does not teach e-portfolio construction, work samples, heritage/technology needs, professional reflections, or accessibility verification/publication."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 11,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "8c9e876a-6982-440a-9a8f-3a6c7ecba207",
+            "topicField": "content_area",
+            "topicHash": "32fc03cbb64543f18e81a0e8",
+            "topicText": "<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Networking principles and Internet protocols</li><li>HTML5 and CSS web development standards</li><li>Software engineering tools, version control, and team practice</li><li>Accessible e-portfolio construction and publication</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Weeks 11-17 Lessons; Networking principles and Internet protocols; HTML5 and CSS web development standards; Software engineering tools, version control, and team practice; Accessible e-portfolio construction and publication",
+                "hash": "32fc03cbb64543f18e81a0e8",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Weeks 11-17 Lessons; Networking principles and Internet protocols; HTML5 and CSS web development standards; Software engineering tools, version control, and team practice; Accessible e-portfolio construction and publication",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "bookId": "cmtt1clbe00o94k8kmizzjohh",
+                "citationId": "d:10.1007/978-1-4842-9774-2",
+                "title": "JavaScript for Web Developers: Understanding the Basics",
+                "identityFingerprint": "817645c7433a209e6a6ab37b",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              },
+              {
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "bookId": "cmuvx29is090ypy8kdjd11e3u",
+                "citationId": "d:10.1201/9781003357537",
+                "title": "HTML",
+                "identityFingerprint": "3409dc70aef6a3948fc178df",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              },
+              {
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "bookId": "cmv475i8a03k21h8kq8xtl6cm",
+                "citationId": "d:10.1007/979-8-8688-0215-7",
+                "title": "Beginning Git and GitHub",
+                "identityFingerprint": "d5b7050e05120ce220feff11",
+                "role": "credited",
+                "campus": false,
+                "inBibliography": false
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "d_cmuvx29is090ypy8kdjd11e3u_0",
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "basis": "catalog_description",
+                "contentHash": "f0b56e46297774374bde1293",
+                "text": "HTML code is a programming language used in website building and website templates. It is used to format the look and format of a web page, to set design features such as basic layout, colors, and fonts. HTML: The Ultimate Guide provides a crash course in HTML, its history, key features, different versions available, various tags and elements, as well as the advantages and disadvantages. This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools. As the reader progresses through the lessons, they will learn how to insert JavaScript commands directly into the HTML document, and how the script executes when viewed in browser. This is a valuable resource for anyone who wants to create a website or any 2D or 3D game in HTML. After finishing this book, readers will be able to quickly build their website or game with absolute ease. This book: Discusses code optimization in HTML code, Web Scripting and Security ideas in HTML. Introduces HTML for Game Development, benefits and types of games (2D and 3D). Includes a Cheat Sheet of HTML where you will get all key terms and useful information that is easy to access.",
+                "locator": "description:0"
+              },
+              {
+                "evidenceId": "d_cmtt1clbe00o94k8kmizzjohh_0",
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "basis": "catalog_description",
+                "contentHash": "91fbd5107adcee2540d1399a",
+                "text": "This book teaches the basics of JavaScript basics for the enhancement of web pages, including coverage of forms, CSS, Event Listeners, and Ajax.",
+                "locator": "description:0"
+              },
+              {
+                "evidenceId": "d_cmv475i8a03k21h8kq8xtl6cm_0",
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "basis": "catalog_description",
+                "contentHash": "bb94e36fe576f137a8f37cb7",
+                "text": "This updated version is your complete guide to how Git and GitHub work in a professional team environment designed to help jumpstart your career.",
+                "locator": "description:0"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+                "evidenceId": "d_cmuvx29is090ypy8kdjd11e3u_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "This book also covers the fundamental concepts of CSS and JavaScript and guides the reader through creating websites and games with these tools."
+              },
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+                "evidenceId": "d_cmtt1clbe00o94k8kmizzjohh_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "including coverage of forms, CSS, Event Listeners, and Ajax"
+              },
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+                "evidenceId": "d_cmv475i8a03k21h8kq8xtl6cm_0",
+                "basis": "catalog_description",
+                "method": "semantic_judgment",
+                "quote": "This updated version is your complete guide to how Git and GitHub work in a professional team environment"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "0e6e0f43c1ad0f3d2795878c",
+            "renderedCitations": [
+              "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+              "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+              "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+            ],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "5ce46059df8360a9b13e13dc",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          }
+        ],
+        "clarification": {
+          "kind": "unsupported_selection",
+          "bookIds": [
+            "cmuvx29is090ypy8kdjd11e3u",
+            "cmu7buf1s02cc7q8k8pdo6472",
+            "cmv475i8a03k21h8kq8xtl6cm",
+            "cmtt1clbe00o94k8kmizzjohh"
+          ],
+          "supportedBookIds": [
+            "cmtt1clbe00o94k8kmizzjohh",
+            "cmuvx29is090ypy8kdjd11e3u",
+            "cmv475i8a03k21h8kq8xtl6cm"
+          ],
+          "reason": "requested_addition_count_unmet",
+          "options": [
+            "exclude",
+            "move_to_additional",
+            "include_anyway"
+          ],
+          "titles": {
+            "cmuvx29is090ypy8kdjd11e3u": "HTML",
+            "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+            "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub",
+            "cmtt1clbe00o94k8kmizzjohh": "JavaScript for Web Developers: Understanding the Basics"
+          },
+          "lines": [],
+          "selectionSource": "instructor",
+          "targets": [
+            {
+              "rowIndex": 0,
+              "week": "Week 1",
+              "bookIds": [
+                "cmuvx29is090ypy8kdjd11e3u",
+                "cmu7buf1s02cc7q8k8pdo6472",
+                "cmv475i8a03k21h8kq8xtl6cm"
+              ],
+              "titles": {
+                "cmuvx29is090ypy8kdjd11e3u": "HTML",
+                "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+                "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+              }
+            },
+            {
+              "rowIndex": 1,
+              "week": "Weeks 2-3",
+              "bookIds": [
+                "cmtt1clbe00o94k8kmizzjohh",
+                "cmuvx29is090ypy8kdjd11e3u"
+              ],
+              "titles": {
+                "cmtt1clbe00o94k8kmizzjohh": "JavaScript for Web Developers: Understanding the Basics",
+                "cmuvx29is090ypy8kdjd11e3u": "HTML"
+              }
+            },
+            {
+              "rowIndex": 2,
+              "week": "Weeks 4-5",
+              "bookIds": [
+                "cmuvx29is090ypy8kdjd11e3u"
+              ],
+              "titles": {
+                "cmuvx29is090ypy8kdjd11e3u": "HTML"
+              }
+            },
+            {
+              "rowIndex": 3,
+              "week": "Weeks 6-7",
+              "bookIds": [
+                "cmv475i8a03k21h8kq8xtl6cm"
+              ],
+              "titles": {
+                "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+              }
+            },
+            {
+              "rowIndex": 4,
+              "week": "Week 8",
+              "bookIds": [
+                "cmuvx29is090ypy8kdjd11e3u",
+                "cmv475i8a03k21h8kq8xtl6cm"
+              ],
+              "titles": {
+                "cmuvx29is090ypy8kdjd11e3u": "HTML",
+                "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+              }
+            },
+            {
+              "rowIndex": 5,
+              "week": "Week 9",
+              "bookIds": [
+                "cmuvx29is090ypy8kdjd11e3u"
+              ],
+              "titles": {
+                "cmuvx29is090ypy8kdjd11e3u": "HTML"
+              }
+            },
+            {
+              "rowIndex": 7,
+              "week": "Weeks 11-12",
+              "bookIds": [
+                "cmtt1clbe00o94k8kmizzjohh",
+                "cmu7buf1s02cc7q8k8pdo6472",
+                "cmuvx29is090ypy8kdjd11e3u",
+                "cmv475i8a03k21h8kq8xtl6cm"
+              ],
+              "titles": {
+                "cmtt1clbe00o94k8kmizzjohh": "JavaScript for Web Developers: Understanding the Basics",
+                "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+                "cmuvx29is090ypy8kdjd11e3u": "HTML",
+                "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+              }
+            },
+            {
+              "rowIndex": 9,
+              "week": "Weeks 15-16",
+              "bookIds": [
+                "cmuvx29is090ypy8kdjd11e3u"
+              ],
+              "titles": {
+                "cmuvx29is090ypy8kdjd11e3u": "HTML"
+              }
+            },
+            {
+              "rowIndex": 10,
+              "week": "Week 17",
+              "bookIds": [
+                "cmu7buf1s02cc7q8k8pdo6472",
+                "cmv475i8a03k21h8kq8xtl6cm"
+              ],
+              "titles": {
+                "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+                "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+              }
+            }
+          ]
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "055b3d7e614e9d89",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_8",
+      "operation": "REGENERATE",
+      "targetSection": "course_requirements",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_requirements",
+        "fields": [
+          "project_tasks"
+        ]
+      },
+      "changes": [
+        {
+          "grading_period": "Midterm",
+          "project_tasks": "<p><strong>Midterm E-Portfolio Plan:</strong> A documented plan containing the audience profile, content inventory, wireframe, and accessibility requirements for the web-based e-portfolio. It includes the pseudocode and flowchart of the site structure and the initial version-controlled page set.</p><p><strong>Written Examination:</strong> A major written examination covering topics from Weeks 1 to 9, including computing fundamentals, data representation, cybersecurity and ethics, and computational thinking.</p>",
+          "time_frame": "August to October"
+        },
+        {
+          "grading_period": "Final Term",
+          "project_tasks": "<p><strong>Final E-Portfolio Output:</strong> A published, functional, and accessible web-based e-portfolio presenting work samples, local heritage and technology needs, and professional reflections. It is delivered with the team contribution log, peer evaluation, and documented use of development tools.</p><p><strong>Written Examination:</strong> A major written examination covering topics from Weeks 11 to 18, including networking, Internet protocols, web standards, and software engineering practices.</p>",
+          "time_frame": "October to December"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "a97c8fe87fa1f884",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_9",
+      "operation": "REGENERATE",
+      "targetSection": "grading_system",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "grading_system",
+        "fields": [
+          "criteria"
+        ]
+      },
+      "changes": [
+        {
+          "criteria": "<p><strong>Class Standing</strong> (Quizzes, Laboratory Exercises, Learning Tasks, Activities, Participation and Attendance)</p>",
+          "percentage": "<p style=\"text-align:center\">40%</p>"
+        },
+        {
+          "criteria": "<p><strong>Examination</strong> (Midterm Examination covering Weeks 1-9; Final Examination covering Weeks 11-18)</p>",
+          "percentage": "<p style=\"text-align:center\">30%</p>"
+        },
+        {
+          "criteria": "<p><strong>Project</strong> (Midterm E-Portfolio Plan; Final E-Portfolio Output)</p>",
+          "percentage": "<p style=\"text-align:center\">30%</p>"
+        },
+        {
+          "criteria": "<p><strong>TOTAL</strong></p>",
+          "percentage": "<p style=\"text-align:center\">100%</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "04409d5fb3de3f5a",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "2e41b959cee148fd",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "057f56156255ee95",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "d413316076afe3dd",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "learning_plan": "055b3d7e614e9d89",
+          "_courseSdgIds": "812ea628fdcac753",
+          "course_assessment_measures": "12ae32cb1ec02d01",
+          "continuous_quality_improvement_measures": "12ae32cb1ec02d01"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-27T15:25:21.549Z",
+  "createdAt": "2026-11-27T14:55:21.549Z",
+  "status": "PROPOSED"
+}
