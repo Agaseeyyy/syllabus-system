@@ -157,7 +157,7 @@ function createDraft(overrides = {}) {
     status: "DRAFT",
     archived: false,
     courseId: "course_1",
-    curriculumId: "curr_1",
+    programId: "curr_1",
     creatorId: "user_instructor",
     // Prisma-shaped: the row persists standardsSnapshot; there is no
     // standardsRevision column to invent.
@@ -250,7 +250,7 @@ stubModule("../src/modules/ai/generation/generation-plan", {
     selectedSectionHint: "",
     semesterContext: "1st Semester, AY 2026-2027",
     // Authoritative term length for the synthetic course: 18 teaching weeks.
-    curriculumContext: {
+    planningContext: {
       weeks: 18,
       semester: "1st Semester",
       programs: [{ name: "Computer Science" }],
@@ -407,7 +407,7 @@ function withDb(initialSyllabus) {
     Object.assign(state, structuredClone(data), { updatedAt: new Date("2026-10-11T10:10:00.000Z") });
     return { ...state, contents: structuredClone(state.contents) };
   });
-  assign(prisma.curriculumCourse, "findFirst", async () => null);
+  assign(prisma.programCourse, "findFirst", async () => null);
   assign(prisma, "syllabusAiUpdate", {
     create: async ({ data }) => {
       const record = { ...data, createdAt: new Date(), updatedAt: new Date() };

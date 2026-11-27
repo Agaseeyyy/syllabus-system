@@ -4,7 +4,7 @@ const path = require("path");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const {
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
 } = require("./structure/rendering");
 const { structureFingerprint } = require("./structure/fingerprint");
 const { validateTemplateData } = require("./structure/validator");
@@ -94,7 +94,7 @@ async function generateTemplateDocument(id, data, options = {}) {
     const effectiveData = options.usePlaceholders
       ? fillEmptyWithPlaceholders(data, effectiveStructure)
       : data;
-    const normalizedData = validateSdgContents(normalizeCurriculumPoCoContents(
+    const normalizedData = validateSdgContents(normalizeProgramPoCoContents(
       effectiveData,
       effectiveStructure,
     ), effectiveStructure);

@@ -107,11 +107,15 @@ function makeStub() {
 
     for (const [key, value] of Object.entries(where)) {
       if (key === "AND" || key === "OR") continue;
-      if (key === "curriculum") {
-        const programName = value?.program?.name;
+      if (key === "program") {
+        const programName = value?.name;
         if (programName && row.programName !== programName) return false;
-        const inIds = value?.programId?.in;
+        continue;
+      }
+      if (key === "programId") {
+        const inIds = value?.in;
         if (inIds && !inIds.includes(row.programId)) return false;
+        if (typeof value === "string" && row.programId !== value) return false;
         continue;
       }
       if (key === "status") {
@@ -148,11 +152,11 @@ function makeStub() {
         status,
         programId,
         programName: programName ?? programNames.get(programId) ?? "",
+        program: { name: programName ?? programNames.get(programId) ?? "" },
         archived,
         updatedAt: new Date("2026-01-01T00:00:00Z"),
         courses: { courseCode: "CS 101", title: "Test Course" },
         instructors: [{ name: "Test Faculty", image: null }],
-        curriculum: { program: { name: programName ?? programNames.get(programId) ?? "" } },
       });
     },
   };
@@ -263,6 +267,6 @@ test("queue scope: unassigned PC derives a strict empty scope", async () => {
     assert.equal(scope.programIds.size, 0);
     // The empty programs scope still yields a filter that matches nothing;
     // it is never treated as an unbounded "see everything" fallback.
-    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { programId: "0" });
   });
 });

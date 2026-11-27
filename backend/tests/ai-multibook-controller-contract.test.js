@@ -152,7 +152,7 @@ async function runController({ emittedAttempts, supportedIds, catalog = SELECTED
   try {
     engine = await runAuthorizedUpdate({
       operationVersion: 3, instruction: INSTRUCTION, includeKeys: ["learning_plan"],
-      currentContents: base, structure, course: { title: "Methods of Research" }, curriculumContext: {},
+      currentContents: base, structure, course: { title: "Methods of Research" }, planningContext: {},
       priorityBooks: SELECTED, exclusiveBooks: true, deps: { callModel }, onEvent: (type, message) => events.push({ type, message }),
     });
     finalizeOptions = { course: { title: "Methods of Research" }, instruction: INSTRUCTION, callModel,

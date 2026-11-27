@@ -176,7 +176,7 @@ async function main() {
   cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
   source = await request("/api/v1/syllabus/" + sourceId);
   const year = crypto.randomInt(2400, 4800);
-  const created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id, academicYear: `${year}-${year+1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
+  const created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, programId: source.programId, templateId: source.template.id, academicYear: `${year}-${year+1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
   const draft = created.resources;
   if (!draft?.id) throw new Error("QA draft creation did not return a resource ID");
   baseline = await request("/api/v1/syllabus/" + draft.id);

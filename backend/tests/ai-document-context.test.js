@@ -124,8 +124,8 @@ test("private row identities and SDG selections are never editable text nodes", 
   assert.deepEqual(contentNodes(contents.arbitrary_matrix).map(node => node.field), ["renamed_cell"]);
 });
 
-test("generation can obtain the same authoritative scope from curriculum context", () => {
-  const context = createDocumentContext({ structure, contents: {}, curriculumContext: { courseSdgIds: ["SDG9"] } });
+test("generation can obtain the same authoritative scope from planning context", () => {
+  const context = createDocumentContext({ structure, contents: {}, planningContext: { courseSdgIds: ["SDG9"] } });
   assert.ok(context.prompt.includes('"label":"(9) Industry, Innovation and Infrastructure"'));
 });
 
@@ -248,7 +248,7 @@ test("context loading merges partial editor changes with saved sections and auth
   }
 });
 
-test("shared context supplies renamed curriculum and partial blocks without inventing dates or row identities", async () => {
+test("shared context supplies renamed sections and partial blocks without inventing dates or row identities", async () => {
   const schema = { variables: [
     { name: "scope_text", binding: "course_description" },
     { name: "co_text", semantic: { role: "course_outcomes", confirmed: true } },
@@ -265,8 +265,8 @@ test("shared context supplies renamed curriculum and partial blocks without inve
   const context = createDocumentContext({ contents: source, structure: schema, course: { description: "Stale course description" } });
   const data = JSON.parse(context.prompt.split("\n")[3]);
   assert.equal(data.course.description, source.scope_text);
-  assert.equal(data.curriculumSections.co_text, source.co_text);
-  assert.equal(data.curriculumSections.tasks_text, source.tasks_text);
+  assert.equal(data.documentSections.co_text, source.co_text);
+  assert.equal(data.documentSections.tasks_text, source.tasks_text);
   assert.deepEqual(data.scheduledBlocks[0].blocks.map(block => [block.startWeek, block.endWeek]), [[5, 6], [null, null], [null, null]]);
   assert.ok(data.scheduledBlocks[0].blocks.every(block => block.rowId === null));
   assert.equal(data.scheduledBlocks[0].blocks[0].content.task, source.tasks_text);

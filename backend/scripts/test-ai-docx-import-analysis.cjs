@@ -8,7 +8,7 @@ const api = process.env.QA_API_ROOT || "http://localhost:5000";
 const file = path.resolve(process.env.QA_DOCX_PATH || "/home/agaseeyyy/Downloads/ITA-315-Methods-of-Research-in-Computing_Omorog_Ramizares_GAD-AI-VERSION.docx");
 const output = path.resolve(process.env.QA_OUTPUT || path.join(repo, "test-results", "ai-docx-import-" + new Date().toISOString().replaceAll(":", "-")));
 const courseId = process.env.QA_COURSE_ID || "cmv0hgkmj00013qsex0nm56r1";
-const curriculumId = process.env.QA_CURRICULUM_ID || "cmu5o0a8q0000zmse4o8n6hzf";
+const programId = process.env.QA_PROGRAM_ID || "cmu5o0a8q0000zmse4o8n6hzf";
 
 async function main() {
   if (!fs.existsSync(file)) throw new Error("DOCX fixture not found: " + file);
@@ -24,7 +24,7 @@ async function main() {
   const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
   const form = new FormData();
   form.append("courseId", courseId);
-  form.append("curriculumId", curriculumId);
+  form.append("programId", programId);
   form.append("file", new Blob([fs.readFileSync(file)]), path.basename(file));
   const startedAt = new Date().toISOString();
   const started = Date.now();
@@ -51,7 +51,7 @@ async function main() {
     sourceFile: path.basename(file),
     sourceBytes: fs.statSync(file).size,
     courseId,
-    curriculumId,
+    programId,
     elapsedSeconds: Math.round((Date.now() - started) / 1000),
     httpStatus: response?.status ?? null,
     message: data?.message || data?.error || null,

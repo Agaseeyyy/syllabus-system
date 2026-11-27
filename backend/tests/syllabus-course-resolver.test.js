@@ -13,10 +13,10 @@ const resolverPath = path.resolve(__dirname, "..", "src", "modules", "syllabus",
 // --- in-memory prisma stub -------------------------------------------------
 
 function makeStub() {
-  const calls = { courseFindFirst: [], curriculumCourseFindMany: [], curriculumFindMany: 0 };
+  const calls = { courseFindFirst: [], programCourseFindMany: [], programFindMany: 0 };
   const courses = new Map(); // lowercase courseCode -> row
-  const placements = new Map(); // courseId -> [{ curriculumId, programName }]
-  const curricula = new Map(); // curriculumId -> programName
+  const placements = new Map(); // courseId -> [{ programId, programName }]
+  const programs = new Map(); // programId -> programName
 
   const prisma = {
     courses: {
@@ -33,26 +33,23 @@ function makeStub() {
           : null;
       },
     },
-    curriculumCourse: {
+    programCourse: {
       findMany: async (args) => {
-        calls.curriculumCourseFindMany.push(args);
+        calls.programCourseFindMany.push(args);
         return (placements.get(args.where.courseId) || []).map((p) => ({
-          curriculumId: p.curriculumId,
-          curriculum: { program: { name: curricula.get(p.curriculumId) || p.programName || "" } },
+          programId: p.programId,
+          program: { name: programs.get(p.programId) || p.programName || "" },
         }));
       },
     },
-    curriculum: {
+    program: {
       findMany: async () => {
-        calls.curriculumFindMany += 1;
-        return [...curricula.entries()].map(([id, programName]) => ({
-          id,
-          program: { name: programName },
-        }));
+        calls.programFindMany += 1;
+        return [...programs.entries()].map(([id, name]) => ({ id, name }));
       },
     },
   };
-  return { prisma, calls, courses, placements, curricula };
+  return { prisma, calls, courses, placements, programs };
 }
 
 function withStub(stub, fn) {
@@ -68,19 +65,19 @@ function freshResolver() {
   return require(resolverPath);
 }
 
-function seedCourse(stub, { id, courseCode, title = "", units = 3, curriculumId = null, programName = "" }) {
+function seedCourse(stub, { id, courseCode, title = "", units = 3, programId = null, programName = "" }) {
   stub.courses.set(courseCode.toLowerCase(), { id, courseCode, title, units });
-  if (curriculumId) {
-    stub.placements.set(id, [{ curriculumId, programName }]);
-    stub.curricula.set(curriculumId, programName);
+  if (programId) {
+    stub.placements.set(id, [{ programId, programName }]);
+    stub.programs.set(programId, programName);
   }
 }
 
-function seedPlacement(stub, { courseId, curriculumId, programName = "" }) {
+function seedPlacement(stub, { courseId, programId, programName = "" }) {
   const list = stub.placements.get(courseId) || [];
-  list.push({ curriculumId, programName });
+  list.push({ programId, programName });
   stub.placements.set(courseId, list);
-  stub.curricula.set(curriculumId, programName);
+  stub.programs.set(programId, programName);
 }
 
 // The document's own code (ITEC 321, deleted) appears before a
@@ -95,7 +92,7 @@ const DOC_TEXT = [
 
 test("table labels detect the syllabus course instead of its prerequisite", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "research", courseCode: "ITA 315", curriculumId: "bsit", programName: "BSIT" });
+  seedCourse(stub, { id: "research", courseCode: "ITA 315", programId: "bsit", programName: "BSIT" });
   seedCourse(stub, { id: "prerequisite", courseCode: "IT 3110" });
   const text = [
     "A.\tDEGREE PROGRAM\t:\tBachelor of Science in Information Technology",
@@ -105,10 +102,10 @@ test("table labels detect the syllabus course instead of its prerequisite", asyn
     "G. PRE/CO-REQUISITE/S\t:\tNONE/IT 3110",
   ].join("\n");
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: text });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: text });
     assert.equal(result.courseId, "research");
-    assert.equal(result.curriculumId, "bsit");
+    assert.equal(result.programId, "bsit");
     assert.equal(result.courseNotFound, false);
   });
   assert.deepEqual(stub.calls.courseFindFirst.map((call) => call.where.courseCode.equals), ["ITA 315"]);
@@ -121,12 +118,12 @@ test("deleted course prompts instead of binding to a later code in the document"
   seedCourse(stub, { id: "capstone", courseCode: "IT 3211", title: "Capstone Project 1" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: DOC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: DOC_TEXT });
 
     assert.equal(result.courseNotFound, true);
     assert.equal(result.courseId, null);
-    assert.equal(result.curriculumId, null);
+    assert.equal(result.programId, null);
     assert.equal(result.detectedCourse.courseCode, "ITEC 321");
     assert.equal(result.detectedCourse.title, "Web Systems and Technologies 3");
     assert.equal(result.detectedCourse.units, 3);
@@ -141,27 +138,27 @@ test("deleted course prompts instead of binding to a later code in the document"
 
 // --- normal bind ------------------------------------------------------------
 
-test("existing course with curriculum placement binds without prompting", async () => {
+test("existing course with program placement binds without prompting", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", curriculumId: "curr-1" });
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", programId: "curr-1" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: DOC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: DOC_TEXT });
 
     assert.equal(result.courseNotFound, false);
     assert.equal(result.courseId, "itec321");
-    assert.equal(result.curriculumId, "curr-1");
+    assert.equal(result.programId, "curr-1");
   });
 });
 
 test("compact document code matches a spaced DB code", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", curriculumId: "curr-1" });
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", programId: "curr-1" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({
       extractedText: "Course Code: ITEC321\nCourse Title: Web Systems 3",
     });
 
@@ -172,17 +169,17 @@ test("compact document code matches a spaced DB code", async () => {
 
 // --- prompts for placement ---------------------------------------------------
 
-test("existing course without curriculum placement prompts with its DB details", async () => {
+test("existing course without program placement prompts with its DB details", async () => {
   const stub = makeStub();
   seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", units: 2 });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: DOC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: DOC_TEXT });
 
     assert.equal(result.courseNotFound, true);
     assert.equal(result.courseId, "itec321");
-    assert.equal(result.curriculumId, null);
+    assert.equal(result.programId, null);
     assert.equal(result.detectedCourse.courseCode, "ITEC 321");
     assert.equal(result.detectedCourse.title, "Web Systems and Technologies 3");
     assert.equal(result.detectedCourse.units, 2);
@@ -191,30 +188,30 @@ test("existing course without curriculum placement prompts with its DB details",
 
 // --- explicit targeting short-circuits --------------------------------------
 
-test("explicit courseId and curriculumId bypass detection entirely", async () => {
+test("explicit courseId and programId bypass detection entirely", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({
       extractedText: DOC_TEXT,
       courseId: "c1",
-      curriculumId: "k1",
+      programId: "k1",
     });
 
-    assert.deepEqual(result, { courseId: "c1", curriculumId: "k1", courseNotFound: false });
+    assert.deepEqual(result, { courseId: "c1", programId: "k1", courseNotFound: false });
   });
 
   assert.equal(stub.calls.courseFindFirst.length, 0);
-  assert.equal(stub.calls.curriculumCourseFindMany.length, 0);
+  assert.equal(stub.calls.programCourseFindMany.length, 0);
 });
 
 test("document with no code-like text prompts with empty prefill", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({
       extractedText: "Course Title: Independent Study\nCredit Units: 3",
     });
 
@@ -247,15 +244,15 @@ const CSPC_TEXT = [
 
 test("ISO/SY header stamps never bind; labeled course code wins", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", programId: "bsit", programName: "Bachelor of Science in Information Technology" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: CSPC_TEXT });
 
     assert.equal(result.courseNotFound, false);
     assert.equal(result.courseId, "itec321");
-    assert.equal(result.curriculumId, "curr-bsit");
+    assert.equal(result.programId, "bsit");
   });
 
   const queried = stub.calls.courseFindFirst.map((c) => c.where.courseCode.equals);
@@ -269,8 +266,8 @@ test("header stamps are skipped even without a course-code label", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({
       extractedText: "ISO 9001:2015\n1st Semester, SY 2025 - 2026\nCourse Title: Independent Study",
     });
 
@@ -279,49 +276,49 @@ test("header stamps are skipped even without a course-code label", async () => {
   });
 });
 
-// --- curriculum placement picked by the document's degree program ------------
+// --- program placement picked by the document's degree program ------------
 
-test("course placed in multiple curricula picks the one matching the degree program", async () => {
+test("course placed in multiple programs picks the one matching the degree program", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", curriculumId: "curr-blis", programName: "Bachelor of Science in Library and Information Science" });
-  seedPlacement(stub, { courseId: "itec321", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", programId: "blis", programName: "Bachelor of Science in Library and Information Science" });
+  seedPlacement(stub, { courseId: "itec321", programId: "bsit", programName: "Bachelor of Science in Information Technology" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: CSPC_TEXT });
 
     assert.equal(result.courseNotFound, false);
-    assert.equal(result.curriculumId, "curr-bsit");
+    assert.equal(result.programId, "bsit");
   });
 });
 
 test("program acronym in the document still matches the stored program", async () => {
   const stub = makeStub();
-  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", curriculumId: "curr-blis", programName: "Bachelor of Science in Library and Information Science" });
-  seedPlacement(stub, { courseId: "itec321", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", programId: "blis", programName: "Bachelor of Science in Library and Information Science" });
+  seedPlacement(stub, { courseId: "itec321", programId: "bsit", programName: "Bachelor of Science in Information Technology" });
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({
       extractedText: "Course Code: ITEC 321\nDegree Program : BSIT",
     });
 
-    assert.equal(result.curriculumId, "curr-bsit");
+    assert.equal(result.programId, "bsit");
   });
 });
 
-test("course not found prefills the degree program and suggested curriculum", async () => {
+test("course not found prefills the degree program and suggested program", async () => {
   const stub = makeStub();
-  stub.curricula.set("curr-bsit", "Bachelor of Science in Information Technology");
-  stub.curricula.set("curr-blis", "Bachelor of Science in Library and Information Science");
+  stub.programs.set("bsit", "Bachelor of Science in Information Technology");
+  stub.programs.set("blis", "Bachelor of Science in Library and Information Science");
 
   await withStub(stub, async () => {
-    const { detectCourseAndCurriculum } = freshResolver();
-    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+    const { detectCourseAndProgram } = freshResolver();
+    const result = await detectCourseAndProgram({ extractedText: CSPC_TEXT });
 
     assert.equal(result.courseNotFound, true);
     assert.equal(result.detectedCourse.courseCode, "ITEC 321");
     assert.equal(result.detectedCourse.degreeProgram, "Bachelor of Science in Information Technology");
-    assert.equal(result.suggestedCurriculumId, "curr-bsit");
+    assert.equal(result.suggestedProgramId, "bsit");
   });
 });

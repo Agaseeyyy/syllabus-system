@@ -3,7 +3,7 @@
 // Active-term placement gate tests.
 // Run: node --test tests/academic-term.test.js
 //
-// A course placement belongs to one semester of the curriculum. Syllabus creation
+// A course placement belongs to one semester of the program plan. Syllabus creation
 // must reject a placement that is not the semester in system settings, so an
 // instructor cannot start next term's syllabus early or reopen a finished one.
 // An unconfigured academic year or an unrecognized semester skips the gate.
@@ -47,7 +47,7 @@ const syllabusServicePath = path.resolve(
 
 const DRAFT_PAYLOAD = {
   courseId: "course-1",
-  curriculumId: "curriculum-1",
+  programId: "p",
   templateId: "template-1",
 };
 
@@ -71,7 +71,8 @@ function makeStub({
     courseDescription: null,
     prerequisites: null,
     instructors: [{ id: "instructor-1" }],
-    curriculum: { id: "curriculum-1", name: "BSIT", program: { id: "p", name: "BSIT" } },
+    programId: "p",
+    program: { id: "p", name: "BSIT" },
   },
 }) {
   const calls = { create: [] };
@@ -110,7 +111,7 @@ function makeStub({
         status: "APPROVED",
       }),
     },
-    curriculumCourse: {
+    programCourse: {
       findUnique: async () => placement,
     },
     user: {
@@ -245,7 +246,7 @@ test("createDraft rejects an archived syllabus for the same semester", async () 
   assert.ok(error, "a closed term must not be restartable");
   assert.equal(
     error.message,
-    "A syllabus already exists for this course, curriculum, academic year, and semester.",
+    "A syllabus already exists for this course, program, academic year, and semester.",
   );
   assert.equal(error.status, 409);
   assert.equal(error.data.existingSyllabusId, "syllabus-closed");
@@ -339,13 +340,13 @@ test("createDraft lets an admin draft a placement nobody is assigned to", async 
   assert.equal(stub.calls.create.length, 1);
 });
 
-test("createDraft rejects a course that has no placement in that curriculum", async () => {
+test("createDraft rejects a course that has no placement in that program", async () => {
   const { error } = await runCreateDraft(
     { ...ACTIVE_TERM, placement: null },
     ASSIGNED_INSTRUCTOR,
   );
 
-  assertBlockedWith(error, "This course is not placed in the selected curriculum.", 400);
+  assertBlockedWith(error, "This course is not placed in the selected program.", 400);
 });
 
 test("createDraft fails closed when the caller carries no identity", async () => {

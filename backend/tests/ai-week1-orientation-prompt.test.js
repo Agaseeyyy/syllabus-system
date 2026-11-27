@@ -35,7 +35,7 @@ function structureWithRoles({ planName = "learning_plan", planLabel = "Learning 
 
 function baseArgs(structure, extra = {}) {
   return {
-    curriculumContext: { weeks: 18, yearLevel: 3, programs: [{ name: "BS Information Technology" }], courseCode: "IT 101", courseTitle: "Introduction to Computing", semester: "1st Semester" },
+    planningContext: { weeks: 18, yearLevel: 3, programs: [{ name: "BS Information Technology" }], courseCode: "IT 101", courseTitle: "Introduction to Computing", semester: "1st Semester" },
     courseTitle: "Introduction to Computing",
     courseDescription: "This course provides an overview of the computing industry and the Information Technology profession.",
     courseCode: "IT 101",

@@ -17,7 +17,7 @@ function sourceFixture() {
         variables: [],
         loops: [{
           name: "outcome_framework",
-          label: "Outcome-Based Curriculum Framework",
+          label: "Outcome-Based Program Framework",
           fields: [
             { name: "core_values", label: "Core Values" },
             { name: "course_outcomes", label: "Course Outcomes" },

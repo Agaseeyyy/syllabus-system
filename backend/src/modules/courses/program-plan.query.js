@@ -1,14 +1,12 @@
-// Sort keys the curriculum catalog may request. `program` and `coursesMapped`
-// sort through a relation, so each key builds its own Prisma orderBy instead of
-// naming a column. An unknown key falls back to the default order, so nothing a
-// client invents reaches Prisma.
+// Sort keys the program-plan catalog may request. `coursesMapped` sorts through
+// the placement relation, so it builds its own Prisma orderBy instead of naming
+// a column. An unknown key falls back to the default order.
 const SORT_BUILDERS = {
   name: (direction) => ({ name: direction }),
-  program: (direction) => ({ program: { name: direction } }),
-  coursesMapped: (direction) => ({ courses: { _count: direction } }),
+  coursesMapped: (direction) => ({ programCourses: { _count: direction } }),
 };
 
-const DEFAULT_ORDER_BY = { createdAt: "desc" };
+const DEFAULT_ORDER_BY = { name: "asc" };
 
 /** Splits ?sort= into a Prisma orderBy, or the default when the key is unknown. */
 function parseSort(sort) {
@@ -29,10 +27,10 @@ function clampPage({ page, pageSize }) {
 
 /**
  * User search terms as an `AND` array. They cannot be merged into the program
- * scope object: both write `programId`, and the scope entry is what keeps a
- * reviewer inside their own program.
+ * scope object: both write `id`, and the scope entry is what keeps a reviewer
+ * inside their own program.
  */
-function buildCurriculumFilters({ q, programId }) {
+function buildProgramPlanFilters({ q, programId }) {
   const filters = [];
   const search = String(q ?? "").trim();
 
@@ -40,7 +38,7 @@ function buildCurriculumFilters({ q, programId }) {
     filters.push({ name: { contains: search, mode: "insensitive" } });
   }
   if (programId) {
-    filters.push({ programId });
+    filters.push({ id: programId });
   }
 
   return filters;
@@ -49,5 +47,5 @@ function buildCurriculumFilters({ q, programId }) {
 module.exports = {
   parseSort,
   clampPage,
-  buildCurriculumFilters,
+  buildProgramPlanFilters,
 };

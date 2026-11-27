@@ -96,7 +96,7 @@ test("scrubber: caller forwards authorized concepts to the row filter", () => {
 
 function promptArgs(needs = 18) {
   return {
-    curriculumContext: { yearLevel: 1, weeks: needs, semester: "1st Semester", programs: [{ name: "BS Computer Science" }] },
+    planningContext: { yearLevel: 1, weeks: needs, semester: "1st Semester", programs: [{ name: "BS Computer Science" }] },
     courseTitle: "Introduction to Computing", courseDescription: COURSE_TEXT, courseCode: "IT 101",
     currentContents: {}, instruction: GAD, structure: { loops: [], variables: [] },
   };
@@ -180,7 +180,7 @@ test("value stage: a prose RAI edit is not an SDG target and a stray sdgIds payl
       value: { text: "Course Orientation with responsible AI use", sdgIds: ["SDG4"] } }] };
   };
   const result = await runOperationUpdate({ instruction: RAI, keys: ["learning_plan"], currentContents,
-    structure: { variables: [], loops: [planLoop] }, course: {}, curriculumContext: {}, callModel, requestedConcepts: extractRequestedConcepts(RAI) });
+    structure: { variables: [], loops: [planLoop] }, course: {}, planningContext: {}, callModel, requestedConcepts: extractRequestedConcepts(RAI) });
   assert.equal(sawSdgFlag, false, "a prose edit must not be presented as an SDG target");
   assert.equal(result.groups[0].changes.values[0].value.text, "Course Orientation with responsible AI use");
   assert.equal(result.groups[0].changes.values[0].value.sdgIds, undefined,
@@ -205,7 +205,7 @@ test("variance: an SDG-flavored plan for a GAD prose request cannot reach ALREAD
       value: { text: "Course Orientation with GAD perspectives", sdgIds: ["SDG4"] } }] };
   };
   const result = await runOperationUpdate({ instruction: GAD, keys: ["learning_plan"], currentContents,
-    structure: { variables: [], loops: [planLoop] }, course: {}, curriculumContext: {}, callModel });
+    structure: { variables: [], loops: [planLoop] }, course: {}, planningContext: {}, callModel });
   assert.equal(result.groups[0].changes.values[0].value.sdgIds, undefined);
   assert.match(result.groups[0].changes.values[0].value.text, /GAD perspectives/);
 });

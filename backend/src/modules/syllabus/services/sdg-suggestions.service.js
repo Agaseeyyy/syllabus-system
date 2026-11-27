@@ -14,12 +14,12 @@ async function suggestSyllabusSdgs(id, user, suppliedContents) {
   return suggestCourseSdgs({ title: syllabus.courses?.title, description, topics });
 }
 
-async function suggestCreationSdgs({ courseId, curriculumId, courseDescription }, user) {
-  const placement = await prisma.curriculumCourse.findUnique({
-    where: { curriculumId_courseId: { curriculumId, courseId } },
-    include: { course: true, instructors: true, curriculum: { include: { program: true } } },
+async function suggestCreationSdgs({ courseId, programId, courseDescription }, user) {
+  const placement = await prisma.programCourse.findUnique({
+    where: { programId_courseId: { programId, courseId } },
+    include: { course: true, instructors: true, program: true },
   });
-  if (!placement) throw new AppError("Select a course with a curriculum placement.", 404);
+  if (!placement) throw new AppError("Select a course with a program placement.", 404);
   await assertCanCreateForPlacement({ actor: user, placement });
   return suggestCourseSdgs({ title: placement.course.title,
     description: courseDescription ?? placement.courseDescription ?? "", topics: [] });

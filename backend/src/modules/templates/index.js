@@ -37,7 +37,7 @@ const {
   CARE_WEEK_ROW_TYPE,
 } = require("./utils/constants");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
-const { normalizeCurriculumPoCoContents } = require("./structure/rendering");
+const { normalizeProgramPoCoContents } = require("./structure/rendering");
 const templateCrudService = require("./template.service");
 const templateAnalysisService = require("./template-analysis.service");
 const templateCompileService = require("./template-compile.service");
@@ -100,7 +100,7 @@ module.exports = {
   CARE_WEEK_ROW_TYPE,
   // Content initialization, rendering, and placeholder filling
   fillEmptyWithPlaceholders,
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
   initializeSyllabusContent,
   prefillSelectedProgramOutcomesInContents,
   reconcileImportedProgramOutcomes,

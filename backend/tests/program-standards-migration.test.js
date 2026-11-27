@@ -47,9 +47,9 @@ function clientFor(ref) {
     },
     template: { findUnique: async ({ where }) => structuredClone(ref.value.templates[where.id] ?? null) },
     courses: { findUnique: async () => structuredClone(ref.value.course) },
-    curriculumCourse: { findUnique: async () => structuredClone({
+    programCourse: { findUnique: async () => structuredClone({
       course: ref.value.course, courseDescription: "Computing methods", prerequisites: "", corequisites: "",
-      instructors: [], curriculum: { programId: "program", program: { id: "program", name: "Computer Science" } },
+      instructors: [], programId: "program", program: { id: "program", name: "Computer Science" },
     }) },
     syllabus: {
       findUnique: async ({ where }) => {
@@ -137,7 +137,7 @@ function fixture(t) {
     programs: {}, catalogs: [], templates: { legacy: old, managed: target },
     course: { id: "course", courseCode: "CS101", title: "Computing", units: 3, classes: [{ type: "LECTURE", hours: 3 }] },
     drafts: { draft: {
-      id: "draft", templateId: "legacy", courseId: "course", curriculumId: "curriculum",
+      id: "draft", templateId: "legacy", courseId: "course", programId: "program",
       academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1, status: "DRAFT", archived: false,
       updatedAt: new Date("2026-10-10T00:00:00Z"), standardsSnapshot: null, selectedProgramOutcomes: [],
       contents: { notes: "Authored teaching notes", outcomes: [{ po: "PO4: Apply computing methods", pi: "PI4: Select a method", activity: "Authored exercise" }] },
@@ -168,7 +168,7 @@ test("combined migration resolves required dean using the reviewed signatory and
   assert.equal(draft.contents.notes, "Authored teaching notes");
   assert.equal(draft.contents.outcomes[0].activity, "Authored exercise");
   assert.deepEqual(draft.standardsSnapshot.readiness, []);
-  const context = await creationContext({ courseId: "course", curriculumId: "curriculum", templateId: "managed" });
+  const context = await creationContext({ courseId: "course", programId: "program", templateId: "managed" });
   assert.equal(draft.standardsSnapshot.revision, context.revision);
   assert.ok(writes.findIndex(write => write.kind === "settings") < writes.findIndex(write => write.kind === "draft"));
   const backup = JSON.parse(fs.readFileSync(backupPath, "utf8"));

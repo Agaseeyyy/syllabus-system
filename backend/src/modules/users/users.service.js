@@ -87,7 +87,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
   // `type: "all"` has no program list, so only a bounded scope filters rows.
   const assignmentScope =
     scope && scope.type === "programs"
-      ? { curriculum: { programId: { in: [...scope.programIds] } } }
+      ? { programId: { in: [...scope.programIds] } }
       : null;
 
   const instructors = await prisma.user.findMany({
@@ -103,13 +103,13 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       // always null and the faculty table can never show a reviewer's program.
       programId: true,
       siasInstructorCode: true,
-      curriculumCourseAssignments: {
+      programCourseAssignments: {
         // A reviewer's scope is program-level, so placements outside it are
         // invisible to them and must not feed their course counts.
         where: assignmentScope ?? undefined,
         select: {
           courseId: true,
-          curriculumId: true,
+          programId: true,
           course: { select: { courseCode: true } },
         },
         orderBy: { course: { courseCode: "asc" } },
@@ -121,47 +121,54 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
   const courseIds = [
     ...new Set(
       instructors.flatMap((instructor) =>
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.courseId),
+        instructor.programCourseAssignments.map((assignment) => assignment.courseId),
       ),
     ),
   ];
-  const curriculumIds = [
+  const programIds = [
     ...new Set(
       instructors.flatMap((instructor) =>
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.curriculumId),
+        instructor.programCourseAssignments.map((assignment) => assignment.programId),
       ),
     ),
   ];
+
+  // The counts are per-viewer too: an approved syllabus in a program the
+  // reviewer cannot see is not their progress. Both filters now address the
+  // same scalar, so intersect them instead of letting one overwrite the other.
+  const scopeProgramIds =
+    syllabusScope?.programId === "0" ? [] : syllabusScope?.programId?.in ?? null;
+  const visibleProgramIds =
+    scopeProgramIds === null
+      ? programIds
+      : programIds.filter((id) => scopeProgramIds.includes(id));
 
   const approvedSyllabi = await prisma.syllabus.findMany({
     where: {
       status: "APPROVED",
       courseId: { in: courseIds },
-      curriculumId: { in: curriculumIds },
+      programId: { in: visibleProgramIds },
       // Archived approved rows do not count as progress.
       OR: [{ archived: null }, { archived: false }],
-      // The counts are per-viewer too: an approved syllabus in a program the
-      // reviewer cannot see is not their progress.
-      ...(syllabusScope ?? {}),
     },
-    select: { courseId: true, curriculumId: true },
+    select: { courseId: true, programId: true },
   });
 
   const approvedPairs = new Set(
-    approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.curriculumId}`),
+    approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.programId}`),
   );
 
   const instructorsWithStats = instructors.map((instructor) => {
     const assignedCourses = [
       ...new Set(
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.course.courseCode),
+        instructor.programCourseAssignments.map((assignment) => assignment.course.courseCode),
       ),
     ];
     const totalCourses = assignedCourses.length;
     const approvedCount = new Set(
-      instructor.curriculumCourseAssignments
+      instructor.programCourseAssignments
         .filter((assignment) =>
-          approvedPairs.has(`${assignment.courseId}:${assignment.curriculumId}`),
+          approvedPairs.has(`${assignment.courseId}:${assignment.programId}`),
         )
         .map((assignment) => assignment.courseId),
     ).size;

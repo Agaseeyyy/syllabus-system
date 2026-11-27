@@ -1,6 +1,6 @@
 "use strict";
 
-// Import "Curriculum 2023" courses for BSIT / BSCS / BSIS / BLIS from the
+// Import the 2023 prospectus courses for BSIT / BSCS / BSIS / BLIS from the
 // 2023 prospectus docx files (.files/prospectus/). Course rows, placement,
 // units and prerequisites were extracted from those docx files and verified
 // against each semester page's "TOTAL UNITS" line; duplicated pages in the
@@ -12,23 +12,21 @@
 //   - classComponents:   heuristic Lec/Lab split (see classComponentsFor)
 // so a syllabus can be generated for every imported course right away.
 //
-// Idempotent: courses upsert by courseCode, curricula upsert by
-// (programId + name), curriculum courses upsert by (curriculumId, courseId).
+// Idempotent: courses upsert by courseCode, program courses upsert by
+// (programId, courseId).
 //
 // Usage (from backend/):
 //   node scripts/import-prospectus-2023.js --dry-run
 //   node scripts/import-prospectus-2023.js
-//   node scripts/import-prospectus-2023.js --replace   # wipe + recreate the 4 curricula
+//   node scripts/import-prospectus-2023.js --replace   # wipe + recreate the 4 program plans
 //
-// --replace deletes CurriculumCourse/ClassComponent/Courses rows that belong
-// ONLY to the four "Curriculum 2023" curricula (cascade-safe), then reimports.
+// --replace deletes program-course links and courses that belong ONLY to the
+// four 2023 prospectus plans (cascade-safe), then reimports.
 
 const { config } = require("dotenv");
 if (process.env.DATABASE_URL === undefined) config({ path: require("path").resolve(__dirname, "../.env") });
 
 const { prisma } = require("../src/shared/lib/db");
-
-const CURRICULUM_NAME = "Curriculum 2023";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const REPLACE = process.argv.includes("--replace");
@@ -459,22 +457,9 @@ function verifyTotals() {
   return problems;
 }
 
-async function findOrCreateCurriculum(programId) {
-  const existing = await prisma.curriculum.findFirst({
-    where: { name: CURRICULUM_NAME, programId },
-  });
-  if (existing) return { curriculum: existing, created: false };
-  const curriculum = await prisma.curriculum.create({
-    data: { name: CURRICULUM_NAME, programId },
-  });
-  return { curriculum, created: true };
-}
-
 async function importProgram({ programId, rows }) {
   const program = await prisma.program.findUnique({ where: { id: programId } });
   if (!program) throw new Error(`Program ${programId} not found. Run seed or create it first.`);
-
-  const { curriculum, created: curriculumCreated } = await findOrCreateCurriculum(programId);
 
   let coursesCreated = 0;
   let coursesUpdated = 0;
@@ -487,7 +472,7 @@ async function importProgram({ programId, rows }) {
 
     // Courses has no unique constraint on courseCode, so upsert-by-code is
     // not possible — resolve manually. Shared courses (GE/PE/NSTP and any
-    // code that already exists from another curriculum) are reused, not
+    // code that already exists in another program) are reused, not
     // duplicated.
     let course = await prisma.courses.findFirst({ where: { courseCode: code } });
     if (course) {
@@ -512,20 +497,20 @@ async function importProgram({ programId, rows }) {
     }
 
     const prerequisites = normalizePrereq(prereq);
-    const existingLink = await prisma.curriculumCourse.findUnique({
-      where: { curriculumId_courseId: { curriculumId: curriculum.id, courseId: course.id } },
+    const existingLink = await prisma.programCourse.findUnique({
+      where: { programId_courseId: { programId, courseId: course.id } },
       select: { id: true },
     });
     if (existingLink) {
-      await prisma.curriculumCourse.update({
+      await prisma.programCourse.update({
         where: { id: existingLink.id },
         data: { yearLevel: [year], semester, courseDescription: description, prerequisites },
       });
       linksUpdated++;
     } else {
-      await prisma.curriculumCourse.create({
+      await prisma.programCourse.create({
         data: {
-          curriculumId: curriculum.id,
+          programId,
           courseId: course.id,
           yearLevel: [year],
           semester,
@@ -539,9 +524,7 @@ async function importProgram({ programId, rows }) {
 
   return {
     programId,
-    curriculumId: curriculum.id,
     total: rows.length,
-    curriculumCreated,
     coursesCreated,
     coursesUpdated,
     linksCreated,
@@ -576,23 +559,18 @@ async function main() {
   }
 
   if (REPLACE) {
-    const names = PROGRAMS.map((p) => p.programId);
-    const olds = await prisma.curriculum.findMany({
-      where: { name: CURRICULUM_NAME, programId: { in: names } },
-      select: { id: true, programId: true, _count: { select: { courses: true } } },
-    });
-    for (const c of olds) {
-      // Only unlink/delete courses that are exclusively in this curriculum.
+    const programIds = PROGRAMS.map((p) => p.programId);
+    for (const programId of programIds) {
+      // Only delete courses that are not placed in any other program.
       const exclusive = await prisma.courses.findMany({
-        where: { curriculum: { every: { id: c.id } } },
+        where: { programCourses: { every: { programId: { in: programIds } } } },
         select: { id: true },
       });
-      await prisma.curriculumCourse.deleteMany({ where: { curriculumId: c.id } });
+      await prisma.programCourse.deleteMany({ where: { programId } });
       if (exclusive.length > 0) {
         await prisma.courses.deleteMany({ where: { id: { in: exclusive.map((x) => x.id) } } });
       }
-      await prisma.curriculum.delete({ where: { id: c.id } });
-      console.log(`replaced curriculum for ${c.programId} (${c._count.courses} links, ${exclusive.length} exclusive courses removed)`);
+      console.log(`replaced program plan for ${programId} (${exclusive.length} exclusive courses removed)`);
     }
   }
 
@@ -604,7 +582,7 @@ async function main() {
   console.log("\nImported:");
   for (const r of results) {
     console.log(
-      `  ${r.programId}: curriculum ${r.curriculumId}${r.curriculumCreated ? " (created)" : ""} — ${r.coursesCreated} courses created, ${r.coursesUpdated} reused, ${r.linksCreated} links added, ${r.linksUpdated} refreshed`,
+      `  ${r.programId}: ${r.coursesCreated} courses created, ${r.coursesUpdated} reused, ${r.linksCreated} links added, ${r.linksUpdated} refreshed`,
     );
   }
   console.log("\nDone. Course descriptions are placeholders — replace with official catalog text when available.");

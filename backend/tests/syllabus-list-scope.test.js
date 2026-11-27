@@ -26,11 +26,11 @@ const BSIT = "BSIT";
 
 function makeStub(chairProgramId = null) {
   const syllabi = new Map();
-  // userId -> [{ courseId, curriculumId }] placements that user holds.
+  // userId -> [{ courseId, programId }] placements that user holds.
   const placements = new Map();
 
   const prisma = {
-    curriculumCourse: {
+    programCourse: {
       findMany: async (args) => placements.get(args.where?.instructors?.some?.id) ?? [],
     },
     // The one row getUserProgramScope reads for a Program Chair.
@@ -126,10 +126,6 @@ function course(id, code) {
   return { id, courseCode: code, title: `Title ${code}`, units: 3 };
 }
 
-function curriculum(id, programId) {
-  return { id, name: `Curriculum ${id}`, program: { id: programId, name: programId } };
-}
-
 function seededStub(chairProgramId = null) {
   const stub = makeStub(chairProgramId);
 
@@ -140,13 +136,13 @@ function seededStub(chairProgramId = null) {
     creatorId: PC,
     instructorIds: [PC],
     courseId: "course-1",
-    curriculumId: "curr-1",
+    programId: "program-1",
     academicYear: "2025-2026",
     semester: "1st Semester",
     archived: false,
     updatedAt: new Date(1),
     courses: course("course-1", "IT 101"),
-    curriculum: curriculum("curr-1", BSIT),
+    program: { id: "program-1", name: BSIT },
     instructors: [{ id: PC, name: "PC One", image: null }],
   });
 
@@ -157,13 +153,13 @@ function seededStub(chairProgramId = null) {
     creatorId: OTHER_INSTRUCTOR,
     instructorIds: [OTHER_INSTRUCTOR, PC],
     courseId: "course-2",
-    curriculumId: "curr-1",
+    programId: "program-1",
     academicYear: "2025-2026",
     semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(2),
     courses: course("course-2", "IT 102"),
-    curriculum: curriculum("curr-1", BSIT),
+    program: { id: "program-1", name: BSIT },
     instructors: [
       { id: OTHER_INSTRUCTOR, name: "Other", image: null },
       { id: PC, name: "PC One", image: null },
@@ -177,13 +173,13 @@ function seededStub(chairProgramId = null) {
     creatorId: OTHER_INSTRUCTOR,
     instructorIds: [OTHER_INSTRUCTOR],
     courseId: "course-3",
-    curriculumId: "curr-1",
+    programId: "program-1",
     academicYear: "2025-2026",
     semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(3),
     courses: course("course-3", "IT 201"),
-    curriculum: curriculum("curr-1", BSIT),
+    program: { id: "program-1", name: BSIT },
     instructors: [{ id: OTHER_INSTRUCTOR, name: "Other", image: null }],
   });
 
@@ -194,35 +190,35 @@ function seededStub(chairProgramId = null) {
     creatorId: PC,
     instructorIds: [PC],
     courseId: "course-4",
-    curriculumId: "curr-1",
+    programId: "program-1",
     academicYear: "2023-2024",
     semester: "1st Semester",
     archived: true,
     updatedAt: new Date(4),
     courses: course("course-4", "IT 202"),
-    curriculum: curriculum("curr-1", BSIT),
+    program: { id: "program-1", name: BSIT },
     instructors: [{ id: PC, name: "PC One", image: null }],
   });
 
-  // A syllabus from another curriculum and academic year.
+  // A syllabus from another program and academic year.
   stub.syllabi.set("placement-only", {
     id: "placement-only",
     status: "PENDING",
     creatorId: "someone-else",
     instructorIds: ["someone-else"],
     courseId: "course-5",
-    curriculumId: "curr-2",
+    programId: "program-2",
     academicYear: "2024-2025",
     semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(5),
     courses: course("course-5", "IT 301"),
-    curriculum: curriculum("curr-2", BSIT),
+    program: { id: "program-2", name: BSIT },
     instructors: [{ id: "someone-else", name: "Someone", image: null }],
   });
 
   // Retain placement data to ensure list visibility no longer depends on it.
-  stub.placements.set(OTHER_INSTRUCTOR, [{ courseId: "course-5", curriculumId: "curr-2" }]);
+  stub.placements.set(OTHER_INSTRUCTOR, [{ courseId: "course-5", programId: "program-2" }]);
 
   return stub;
 }
@@ -268,7 +264,7 @@ function viewableSyllabus(programId) {
   return {
     creatorId: OTHER_INSTRUCTOR,
     instructors: [],
-    curriculum: { id: "curr-1", programId },
+    programId,
   };
 }
 

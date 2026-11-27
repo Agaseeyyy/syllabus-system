@@ -29,7 +29,7 @@ export const CitationRowStatusSchema = z.enum(["complete", "partial", "unsupport
 export const CitationComponentStatusSchema = z.enum(["supported", "unsupported", "insufficient_evidence", "unavailable"]);
 
 // Draft-stage judgment of what one scheduled content item IS. A source-availability
-// decision, never a curriculum decision: no purpose exempts a required subject.
+// decision, never a program decision: no purpose exempts a required subject.
 export const CitationContentPurposeSchema = z.enum([
   "academic_instruction", "institutional_administrative", "assessment_review", "milestone_deliverable",
 ]);

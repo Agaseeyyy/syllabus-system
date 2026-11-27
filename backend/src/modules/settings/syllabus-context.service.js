@@ -7,22 +7,21 @@ const { hasManagedFields } = require("./standard-fields");
 const { getChoiceCatalogKey, COURSE_SDG_SELECTION } = require("@syllabus-system/shared");
 
 async function creationContext(
-  { courseId, curriculumId, actor, templateId, academicYear, semester },
+  { courseId, programId, actor, templateId, academicYear, semester },
   client = prisma,
 ) {
-  if (!courseId || !curriculumId)
-    throw new AppError("Select a course and curriculum placement.", 400);
-  const placement = await client.curriculumCourse.findUnique({
-    where: { curriculumId_courseId: { curriculumId, courseId } },
+  if (!courseId || !programId)
+    throw new AppError("Select a course and program placement.", 400);
+  const placement = await client.programCourse.findUnique({
+    where: { programId_courseId: { programId, courseId } },
     include: {
       course: { include: { classes: true } },
       instructors: true,
-      curriculum: { include: { program: true } },
+      program: true,
     },
   });
-  if (!placement) throw new AppError("This course is not placed in the selected curriculum.", 400);
+  if (!placement) throw new AppError("This course is not placed in the selected program.", 400);
   if (actor) await assertCanCreateForPlacement({ actor, placement });
-  const programId = placement.curriculum.programId;
   const [shared, programSettings, catalogs, courseOutcomeCatalog] = await Promise.all([
     client.systemSettings.findUnique({ where: { id: "default" } }),
     settings.getProgramSettings(programId, client),
@@ -103,7 +102,7 @@ async function creationContext(
         placement.courseDescription,
         placement.prerequisites,
         placement.corequisites,
-        placement.curriculum.program.name,
+        placement.program.name,
         placement.instructors.map((instructor) => [instructor.id, instructor.name]).sort(),
         placement.course.classes.map((component) => [component.type, component.hours]).sort(),
         catalogs.map((catalog) => [catalog.id, catalog.revision]).sort(),

@@ -21,7 +21,7 @@ function createClient(overrides = {}) {
     program: {
       findMany: async () => [{ id: "program", name: "Computing" }],
     },
-    curriculumCourse: {
+    programCourse: {
       findFirst: async () => ({ id: "placement" }),
       findMany: async () => [],
     },
@@ -77,7 +77,7 @@ test("rejects staff writes and courses outside the program", async () => {
   );
 
   const client = createClient({
-    curriculumCourse: { findFirst: async () => null, findMany: async () => [] },
+    programCourse: { findFirst: async () => null, findMany: async () => [] },
   });
   await assert.rejects(
     saveCourseOutcomeCatalog(input, actor, client),
@@ -85,13 +85,13 @@ test("rejects staff writes and courses outside the program", async () => {
   );
 });
 
-test("lists and deduplicates courses placed in multiple program curricula", async () => {
+test("lists and deduplicates courses placed in multiple programs", async () => {
   const placements = [
-    { curriculum: { programId: "program" }, course: { id: "course", courseCode: "CS101", title: "Programming" } },
-    { curriculum: { programId: "program" }, course: { id: "course", courseCode: "CS101", title: "Programming" } },
+    { programId: "program", course: { id: "course", courseCode: "CS101", title: "Programming" } },
+    { programId: "program", course: { id: "course", courseCode: "CS101", title: "Programming" } },
   ];
   const client = createClient({
-    curriculumCourse: { findFirst: async () => null, findMany: async () => placements },
+    programCourse: { findFirst: async () => null, findMany: async () => placements },
   });
   const result = await listCourseOutcomeCatalogs(actor, client);
   assert.equal(result.coursesByProgram.program.length, 1);

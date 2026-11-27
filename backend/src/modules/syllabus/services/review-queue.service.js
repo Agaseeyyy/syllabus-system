@@ -13,8 +13,8 @@ const QUEUE_SELECT = {
       title: true,
     },
   },
-  curriculum: {
-    select: { program: { select: { name: true } } },
+  program: {
+    select: { name: true },
   },
   instructors: {
     select: { id: true, name: true, image: true },
@@ -41,7 +41,7 @@ function mapReviewItem(syllabus) {
     courseTitle: syllabus.courses?.title ?? "",
     facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
     facultyImage: syllabus.instructors[0]?.image ?? null,
-    program: syllabus.curriculum?.program?.name ?? "",
+    program: syllabus.program?.name ?? "",
   };
 }
 
@@ -86,7 +86,7 @@ async function getReviewQueue({
   const requestedProgram =
     program && scopeProgramNames.includes(program) ? program : undefined;
   const programFilter = requestedProgram
-    ? { curriculum: { program: { name: requestedProgram } } }
+    ? { program: { name: requestedProgram } }
     : null;
 
   const where = {

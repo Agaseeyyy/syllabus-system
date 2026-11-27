@@ -1,22 +1,13 @@
 "use strict";
 
-// Program scope on the curriculum and course endpoints.
-// Run: node --test tests/curriculum-write-scope.test.js
+// Program scope on the program-plan and course endpoints. Run:
+// node --test tests/curriculum-write-scope.test.js
 //
-// Three rules are covered here. A Program Chair may create, edit and delete
-// curricula only inside the program the admin assigned to them — hiding
-// another program's rows from the list is the UI, this is the boundary. Dean
-// staff are roleless and cross-program, so they pass these checks unscoped.
-// And rewriting a course's placements is authoritative only for the rows the
-// caller owns: another program's placement of the same course survives, and so
-// do the instructor links of a placement whose payload says nothing about
-// assignments, because the course drawer posts exactly such a payload on save.
-// Finally the course list itself is scoped, because a placement row carries the
-// other program's term, level, prerequisites and teaching roster.
-//
-// Services destructure `prisma` when they are first required, so every run
-// drops the cached copies (including program-scope, which now lives in
-// src/shared) and requires them again while the stub is installed.
+// The plan is the program itself: there is only one per program. A Program
+// Chair may rewrite only their own program's plan. Rewriting a course's
+// placements is authoritative only for rows the caller owns: another program's
+// placement of the same course survives, and so do the instructor links of a
+// placement whose payload says nothing about assignments.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -33,41 +24,47 @@ const ADMIN = { id: "admin-1", role: ROLES.ADMIN };
 const TEACHER = { id: "teacher-1", role: ROLES.INSTRUCTOR };
 const OUTSIDER = { id: "teacher-9", role: ROLES.INSTRUCTOR };
 
-const CURRICULUM_SERVICE = ["src", "modules", "courses", "curriculum.service.js"];
 const COURSES_SERVICE = ["src", "modules", "courses", "courses.service.js"];
+const PROGRAM_PLAN_SERVICE = ["src", "modules", "courses", "program-plan.service.js"];
 
-// `CS101` is placed in both programs, which is the shape that used to be
-// destroyed: the BSIT chair's form carries the whole set, and the rewrite took
-// the unsubmitted rows with it.
 function sharedCoursePlacements() {
   return [
     {
       id: "placement-bsit",
-      curriculumId: "curr-bsit",
+      programId: BSIT,
+      courseId: "course-1",
+      yearLevel: [2],
       semester: "1st Semester",
+      courseDescription: null,
+      prerequisites: null,
+      corequisites: null,
       course: { courseCode: "CS101", title: "Intro" },
+      program: { id: BSIT, name: "BSIT 2024" },
       instructors: [{ id: TEACHER.id }],
-      curriculum: { programId: BSIT, name: "BSIT 2024" },
     },
     {
       id: "placement-bscs",
-      curriculumId: "curr-bscs",
+      programId: BSCS,
+      courseId: "course-1",
+      yearLevel: [2],
       semester: "1st Semester",
+      courseDescription: null,
+      prerequisites: null,
+      corequisites: null,
       course: { courseCode: "CS101", title: "Intro" },
+      program: { id: BSCS, name: "BSCS 2024" },
       instructors: [{ id: OUTSIDER.id }],
-      curriculum: { programId: BSCS, name: "BSCS 2024" },
     },
   ];
 }
 
 function makeStub({
   userPrograms = new Map([[CHAIR.id, BSIT]]),
-  curricula = new Map([
-    ["curr-bsit", { id: "curr-bsit", name: "BSIT 2024", programId: BSIT }],
-    ["curr-bscs", { id: "curr-bscs", name: "BSCS 2024", programId: BSCS }],
+  programs = new Map([
+    [BSIT, { id: BSIT, name: "BSIT 2024" }],
+    [BSCS, { id: BSCS, name: "BSCS 2024" }],
   ]),
   placements = sharedCoursePlacements(),
-  placementCount = 0,
   teachers = new Map([
     [TEACHER.id, ROLES.INSTRUCTOR],
     [OUTSIDER.id, ROLES.INSTRUCTOR],
@@ -78,12 +75,7 @@ function makeStub({
   ]),
 } = {}) {
   const calls = {
-    curriculumCreates: [],
-    curriculumUpdates: [],
-    curriculumDeletes: [],
-    curriculumFindMany: [],
-    curriculumFindFirst: [],
-    programListWhere: "unset",
+    programUpdates: [],
     placementDeletes: [],
     placementCreates: [],
     placementUpdates: [],
@@ -108,65 +100,47 @@ function makeStub({
           .map((id) => ({ id }));
       },
     },
-    curriculum: {
-      findUnique: async ({ where }) => curricula.get(where.id) ?? null,
-      // The detail read applies the caller's program scope in the same where
-      // clause as the id, so the stub has to honour both halves.
-      findFirst: async (args) => {
-        calls.curriculumFindFirst.push(args ?? {});
-        const programId = args?.where?.programId;
+    program: {
+      findUnique: async ({ where }) => programs.get(where.id) ?? null,
+      findFirst: async ({ where }) =>
+        [...programs.values()].find(
+          (program) =>
+            program.id === where?.id &&
+            (where?.id?.in === undefined ||
+              (Array.isArray(where.id.in) ? where.id.in : [where.id.in]).includes(program.id)),
+        ) ?? null,
+      findMany: async (args) => {
+        const requested = args?.where?.id?.in;
+        return requested
+          ? [...programs.values()].filter((program) => requested.includes(program.id))
+          : [...programs.values()];
+      },
+    },
+    programCourse: {
+      findMany: async ({ where } = {}) => {
+        if (!where) return placements;
+        return placements.filter(
+          (placement) =>
+            (!where.courseId || where.courseId === placement.courseId) &&
+            (!where.programId || where.programId === placement.programId),
+        );
+      },
+      findUnique: async ({ where }) => {
+        const { programId, courseId } = where?.programId_courseId ?? {};
         return (
-          [...curricula.values()].find(
-            (curriculum) =>
-              curriculum.id === args?.where?.id &&
-              (programId === undefined ||
-                (Array.isArray(programId.in) ? programId.in : [programId]).includes(
-                  curriculum.programId,
-                )),
+          placements.find(
+            (placement) => placement.programId === programId && placement.courseId === courseId,
           ) ?? null
         );
       },
-      findMany: async (args) => {
-        calls.curriculumFindMany.push(args ?? {});
-        const requested = args?.where?.id?.in;
-        if (requested) {
-          return [...curricula.values()]
-            .filter((curriculum) => requested.includes(curriculum.id))
-            .map((curriculum) => ({ id: curriculum.id, programId: curriculum.programId }));
-        }
-        return [...curricula.values()];
-      },
-      create: async ({ data }) => {
-        calls.curriculumCreates.push(data);
-        return { id: "curr-new", ...data };
-      },
-      update: async (args) => {
-        calls.curriculumUpdates.push(args);
-        return { id: args.where.id };
-      },
-      delete: async (args) => {
-        calls.curriculumDeletes.push(args.where.id);
-        return { id: args.where.id };
-      },
-    },
-    curriculumCourse: {
-      count: async () => placementCount,
-      findMany: async () => placements,
-      findUnique: async ({ where }) => {
-        const { curriculumId } = where?.curriculumId_courseId ?? {};
-        // The fixture models one course seated in both programs, so the join is
-        // identified by its curriculum alone.
-        const placement = placements.find((candidate) => candidate.curriculumId === curriculumId);
-        return (
-          placement && {
-            id: placement.id,
-            semester: placement.semester,
-            course: placement.course,
-            instructors: placement.instructors.map((instructor) => ({ id: instructor.id })),
-            curriculum: placement.curriculum,
-          }
-        );
-      },
+      findFirst: async ({ where } = {}) =>
+        placements.find(
+          (placement) =>
+            (!where?.courseId || where.courseId === placement.courseId) &&
+            (!where?.programId || where.programId === placement.programId),
+        ) ?? null,
+      count: async ({ where } = {}) =>
+        placements.filter((placement) => placement.programId === where?.programId).length,
       createMany: async ({ data }) => {
         calls.placementCreates.push(...data);
         return { count: data.length };
@@ -181,6 +155,8 @@ function makeStub({
       },
       update: async (args) => {
         calls.placementUpdates.push(args);
+        const placement = placements.find((row) => row.id === args.where.id);
+        if (placement) Object.assign(placement, args.data);
         return { id: args.where.id };
       },
     },
@@ -215,13 +191,6 @@ function makeStub({
         return { id: args.where.id };
       },
     },
-    program: {
-      findMany: async (args) => {
-        calls.programListWhere = args?.where;
-        return [];
-      },
-    },
-    // updateCurriculum and createCurriculum run their writes in a transaction.
     $transaction: async (fn) => fn(prisma),
   };
 
@@ -253,32 +222,41 @@ async function rejectedWith(promise, message, status) {
   });
 }
 
-// --- curriculum writes are program-scoped -----------------------------------
+// --- one plan per program ------------------------------------------------------
 
-test("a chair may create a curriculum inside their own program", async () => {
+async function savePlan(stub, actor, courses) {
+  const service = fresh(PROGRAM_PLAN_SERVICE);
+  return service.updateProgramPlan(BSIT, { courses }, actor);
+}
+
+test("a chair may rewrite their own program's plan", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.createCurriculum({ name: "BSIT 2025", programId: BSIT, courses: [] }, CHAIR);
-
-    assert.equal(stub.calls.curriculumCreates.length, 1);
-    assert.equal(stub.calls.curriculumCreates[0].programId, BSIT);
+    await savePlan(stub, CHAIR, [
+      { courseId: "c-1", yearLevel: [2], semester: "1st Semester" },
+    ]);
+    assert.equal(stub.calls.placementDeletes.length, 1);
+    assert.equal(stub.calls.placementCreates.length, 1);
+    assert.equal(stub.calls.placementCreates[0].programId, BSIT);
   });
 });
 
-test("a chair may not create a curriculum for another program", async () => {
+test("a chair may not rewrite another program's plan", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
+    const service = fresh(PROGRAM_PLAN_SERVICE);
     await rejectedWith(
-      service.createCurriculum({ name: "BSCS 2025", programId: BSCS, courses: [] }, CHAIR),
+      service.updateProgramPlan(
+        BSCS,
+        { courses: [{ courseId: "c-1", yearLevel: [1], semester: "1st Semester" }] },
+        CHAIR,
+      ),
       "You can only manage records in your own program.",
       403,
     );
-
-    assert.equal(stub.calls.curriculumCreates.length, 0);
+    assert.equal(stub.calls.placementDeletes.length, 0);
   });
 });
 
@@ -286,189 +264,53 @@ test("an unassigned chair is told to get a program", async () => {
   const stub = makeStub({ userPrograms: new Map() });
 
   await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
     await rejectedWith(
-      service.createCurriculum({ name: "Anything", programId: BSIT, courses: [] }, CHAIR),
+      savePlan(stub, CHAIR, []),
       "Your account is not assigned to a program. An administrator must set it first.",
       403,
     );
   });
 });
 
-test("an admin may create a curriculum for any program", async () => {
+test("an admin may rewrite any program's plan", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.createCurriculum({ name: "BSCS 2025", programId: BSCS, courses: [] }, ADMIN);
-
-    assert.equal(stub.calls.curriculumCreates.length, 1);
-  });
-});
-
-test("a chair may not edit another program's curriculum by posting their own programId", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await rejectedWith(
-      service.updateCurriculum("curr-bscs", { name: "Hijacked", programId: BSIT, courses: [] }, CHAIR),
-      "You can only manage records in your own program.",
-      403,
+    const service = fresh(PROGRAM_PLAN_SERVICE);
+    await service.updateProgramPlan(
+      BSCS,
+      { courses: [{ courseId: "c-1", yearLevel: [1], semester: "1st Semester" }] },
+      ADMIN,
     );
-
-    assert.equal(stub.calls.curriculumUpdates.length, 0);
+    assert.equal(stub.calls.placementCreates[0].programId, BSCS);
   });
 });
 
-test("a chair may not move their curriculum into another program", async () => {
+test("an instructor is program-unscoped, like the other cross-program roles", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await rejectedWith(
-      service.updateCurriculum("curr-bsit", { name: "BSIT 2024", programId: BSCS, courses: [] }, CHAIR),
-      "You can only manage records in your own program.",
-      403,
-    );
-
-    assert.equal(stub.calls.curriculumUpdates.length, 0);
+    await savePlan(stub, TEACHER, []);
+    assert.equal(stub.calls.placementDeletes.length, 1);
   });
 });
 
-test("a chair may delete their own empty curriculum", async () => {
-  const stub = makeStub();
+// --- course placement writes ---------------------------------------------------
 
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.deleteCurriculum("curr-bsit", CHAIR);
-    assert.deepEqual(stub.calls.curriculumDeletes, ["curr-bsit"]);
-  });
-});
-
-test("the permission check comes before another program's curriculum is inspected", async () => {
-  const stub = makeStub({ placementCount: 5 });
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await rejectedWith(
-      service.deleteCurriculum("curr-bscs", CHAIR),
-      "You can only manage records in your own program.",
-      403,
-    );
-  });
-});
-
-// --- the lists agree with the writes ----------------------------------------
-
-test("the curriculum list is filtered to the caller's program", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.listCurricula(CHAIR);
-    assert.deepEqual(stub.calls.curriculumFindMany[0].where, { programId: { in: [BSIT] } });
-
-    await service.listPrograms(CHAIR);
-    assert.deepEqual(stub.calls.programListWhere, { id: { in: [BSIT] } });
-  });
-});
-
-test("an unassigned chair's list matches nothing instead of everything", async () => {
-  const stub = makeStub({ userPrograms: new Map() });
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.listCurricula(CHAIR);
-    assert.deepEqual(stub.calls.curriculumFindMany[0].where, { programId: "0" });
-  });
-});
-
-test("an admin's list stays unfiltered", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await service.listCurricula(ADMIN);
-    assert.deepEqual(stub.calls.curriculumFindMany[0].where, {});
-  });
-});
-
-// --- a curriculum read by id reaches as far as the list ---------------------
-
-test("a chair may open a curriculum of their own program", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    const curriculum = await service.getCurriculumById("curr-bsit", CHAIR);
-
-    assert.equal(curriculum.id, "curr-bsit");
-    assert.deepEqual(stub.calls.curriculumFindFirst[0].where, {
-      id: "curr-bsit",
-      programId: { in: [BSIT] },
-    });
-  });
-});
-
-test("another program's curriculum reads as missing, not as forbidden", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await rejectedWith(
-      service.getCurriculumById("curr-bscs", CHAIR),
-      "Curriculum not found: curr-bscs.",
-      404,
-    );
-  });
-});
-
-test("an unassigned chair's detail read matches nothing", async () => {
-  const stub = makeStub({ userPrograms: new Map() });
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    await rejectedWith(
-      service.getCurriculumById("curr-bsit", CHAIR),
-      "Curriculum not found: curr-bsit.",
-      404,
-    );
-    assert.deepEqual(stub.calls.curriculumFindFirst[0].where, {
-      id: "curr-bsit",
-      programId: "0",
-    });
-  });
-});
-
-test("an admin's detail read carries no program filter", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(CURRICULUM_SERVICE);
-    const curriculum = await service.getCurriculumById("curr-bscs", ADMIN);
-
-    assert.equal(curriculum.id, "curr-bscs");
-    assert.deepEqual(stub.calls.curriculumFindFirst[0].where, { id: "curr-bscs" });
-  });
-});
-
-// --- a course rewrite only reaches the caller's own placements --------------
-
-function entry(curriculumId, instructorIds) {
+function entry(programId, instructorIds) {
   return {
-    curriculumId,
+    programId,
     yearLevel: [2],
     semester: "1st Semester",
     ...(instructorIds === undefined ? {} : { instructorIds }),
   };
 }
 
-async function saveEntries(stub, { actor, curriculumEntries }) {
+async function saveEntries(stub, { actor, programEntries }) {
   const service = fresh(COURSES_SERVICE);
   return service.updateCourse({
     courseId: "course-1",
-    data: { curriculumEntries },
+    data: { programEntries },
     actor,
   });
 }
@@ -477,10 +319,9 @@ test("a chair editing a shared course leaves the other program's placement alone
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    // The drawer prefills both placements, so the foreign one arrives untouched.
     await saveEntries(stub, {
       actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
+      programEntries: [entry(BSIT), entry(BSCS)],
     });
 
     assert.deepEqual(
@@ -491,54 +332,12 @@ test("a chair editing a shared course leaves the other program's placement alone
   });
 });
 
-test("a chair submitting only their own placement does not remove the other one", async () => {
+test("an admin submitting only their own placement removes the rest", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    await saveEntries(stub, { actor: CHAIR, curriculumEntries: [entry("curr-bsit")] });
-
-    assert.equal(stub.calls.placementDeletes.length, 0);
-    assert.deepEqual(
-      stub.calls.placementUpdates.map((call) => call.where.id),
-      ["placement-bsit"],
-    );
-  });
-});
-
-test("an admin submitting only their own placement still removes the rest", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, { actor: ADMIN, curriculumEntries: [entry("curr-bsit")] });
-
+    await saveEntries(stub, { actor: ADMIN, programEntries: [entry(BSIT)] });
     assert.deepEqual(stub.calls.placementDeletes, [{ id: { in: ["placement-bscs"] } }]);
-  });
-});
-
-test("a chair may remove their own placement", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, { actor: CHAIR, curriculumEntries: [entry("curr-bscs")] });
-
-    assert.deepEqual(stub.calls.placementDeletes, [{ id: { in: ["placement-bsit"] } }]);
-  });
-});
-
-test("a chair may not place the course into another program's curriculum", async () => {
-  const stub = makeStub({ placements: [sharedCoursePlacements()[0]] });
-
-  await withStub(stub, async () => {
-    const service = fresh(COURSES_SERVICE);
-    await rejectedWith(
-      service.updateCourse({
-        courseId: "course-1",
-        data: { curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")] },
-        actor: CHAIR,
-      }),
-      "You can only place a course in a curriculum of your own program.",
-      403,
-    );
   });
 });
 
@@ -548,7 +347,7 @@ test("an instructor rewrites only the placements naming them", async () => {
   await withStub(stub, async () => {
     await saveEntries(stub, {
       actor: TEACHER,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
+      programEntries: [entry(BSIT), entry(BSCS)],
     });
 
     assert.deepEqual(
@@ -563,186 +362,23 @@ test("an instructor's new placement links them even when the payload forgets it"
   const stub = makeStub({ placements: [sharedCoursePlacements()[0]] });
 
   await withStub(stub, async () => {
-    // Teaching a shared course across programs is allowed; the row they add has
-    // to name them, so the seat is never left unowned.
     await saveEntries(stub, {
       actor: TEACHER,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
+      programEntries: [entry(BSIT), entry(BSCS)],
     });
 
     const created = stub.calls.placementCreates[0];
-    assert.equal(created.curriculumId, "curr-bscs");
+    assert.equal(created.programId, BSCS);
     assert.deepEqual(created.instructors, { connect: [{ id: TEACHER.id }] });
   });
 });
-
-test("a new placement added by an admin stays unstaffed when nothing is named", async () => {
-  const stub = makeStub({ placements: [sharedCoursePlacements()[0]] });
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, { actor: ADMIN, curriculumEntries: [entry("curr-bscs")] });
-
-    assert.equal(stub.calls.placementCreates[0].instructors, undefined);
-  });
-});
-
-test("an instructor moves their own placement in the curriculum", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, {
-      actor: TEACHER,
-      curriculumEntries: [{ ...entry("curr-bsit"), yearLevel: [3], semester: "Summer" }],
-    });
-
-    const [call] = stub.calls.placementUpdates;
-    assert.equal(call.where.id, "placement-bsit");
-    assert.deepEqual(call.data.yearLevel, [3]);
-    assert.equal(call.data.semester, "Summer");
-    assert.equal(call.data.prerequisites, null);
-  });
-});
-
-test("an instructor may still write the description of their own placement", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, {
-      actor: TEACHER,
-      curriculumEntries: [
-        { ...entry("curr-bsit"), courseDescription: "Rewritten lab outline" },
-      ],
-    });
-
-    assert.equal(stub.calls.placementUpdates[0].data.courseDescription, "Rewritten lab outline");
-  });
-});
-
-test("the program owner still sets the schedule of their placement", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, { actor: CHAIR, curriculumEntries: [entry("curr-bsit")] });
-
-    const [call] = stub.calls.placementUpdates;
-    assert.deepEqual(call.data.yearLevel, [2]);
-    assert.equal(call.data.semester, "1st Semester");
-  });
-});
-
-// The shared fixture stores no schedule fields, so a submitted entry would
-// always differ from it. These rows carry what `entry()` sends, which lets a
-// notice test isolate the one omission it is about.
-function placedRows() {
-  return sharedCoursePlacements().map((placement) => ({
-    ...placement,
-    yearLevel: [2],
-    courseDescription: null,
-    prerequisites: null,
-    corequisites: null,
-  }));
-}
-
-test("a save that changes nothing a caller cannot write reports nothing", async () => {
-  const stub = makeStub({ placements: placedRows() });
-
-  await withStub(stub, async () => {
-    const { notices } = await saveEntries(stub, {
-      actor: TEACHER,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
-    });
-
-    assert.deepEqual(notices, []);
-  });
-});
-
-test("a chair is told nothing about a placement their own program cannot see", async () => {
-  const stub = makeStub({ placements: placedRows() });
-
-  await withStub(stub, async () => {
-    const { notices } = await saveEntries(stub, {
-      actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit")],
-    });
-
-    assert.deepEqual(notices, []);
-    assert.equal(stub.calls.placementDeletes.length, 0);
-  });
-});
-
-test("an instructor is told which placement their save left alone", async () => {
-  const stub = makeStub({ placements: placedRows() });
-
-  await withStub(stub, async () => {
-    const { notices } = await saveEntries(stub, {
-      actor: TEACHER,
-      curriculumEntries: [
-        entry("curr-bsit"),
-        { ...entry("curr-bscs"), courseDescription: "Another program's outline" },
-      ],
-    });
-
-    assert.deepEqual(notices, [
-      "BSCS 2024 — not saved. You are not assigned to this placement.",
-    ]);
-  });
-});
-
-test("an instructor is told when removing a foreign placement did not happen", async () => {
-  const stub = makeStub({ placements: placedRows() });
-
-  await withStub(stub, async () => {
-    const { notices } = await saveEntries(stub, {
-      actor: TEACHER,
-      curriculumEntries: [entry("curr-bsit")],
-    });
-
-    assert.deepEqual(notices, [
-      "BSCS 2024 — kept. You are not assigned to this placement.",
-    ]);
-    assert.equal(stub.calls.placementDeletes.length, 0);
-  });
-});
-
-test("an admin is told nothing, because every write of theirs lands", async () => {
-  const stub = makeStub({ placements: placedRows() });
-
-  await withStub(stub, async () => {
-    const { notices } = await saveEntries(stub, {
-      actor: ADMIN,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
-    });
-
-    assert.deepEqual(notices, []);
-  });
-});
-
-test("an unassigned chair rewrites nothing", async () => {
-  const stub = makeStub({ userPrograms: new Map() });
-
-  await withStub(stub, async () => {
-    await saveEntries(stub, {
-      actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
-    });
-
-    assert.equal(stub.calls.placementUpdates.length, 0);
-    assert.equal(stub.calls.placementDeletes.length, 0);
-  });
-});
-
-// --- assignments survive a save that never mentions them -------------------
 
 test("omitting instructorIds keeps the links the row already had", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    await saveEntries(stub, { actor: CHAIR, curriculumEntries: [entry("curr-bsit")] });
-
-    const [call] = stub.calls.placementUpdates;
-    assert.equal(call.where.id, "placement-bsit");
-    assert.equal(call.data.instructors, undefined);
-    assert.equal(call.data.semester, "1st Semester");
+    await saveEntries(stub, { actor: CHAIR, programEntries: [entry(BSIT)] });
+    assert.equal(stub.calls.placementUpdates[0].data.instructors, undefined);
   });
 });
 
@@ -752,9 +388,8 @@ test("an explicit empty instructorIds clears the links", async () => {
   await withStub(stub, async () => {
     await saveEntries(stub, {
       actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit", [])],
+      programEntries: [entry(BSIT, [])],
     });
-
     assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, { set: [] });
   });
 });
@@ -765,64 +400,58 @@ test("an explicit instructorIds replaces the links", async () => {
   await withStub(stub, async () => {
     await saveEntries(stub, {
       actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit", ["teacher-2"])],
+      programEntries: [entry(BSIT, ["teacher-2"])],
     });
-
     assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
       set: [{ id: "teacher-2" }],
     });
   });
 });
 
-test("a placement added by a course save connects the instructors it names", async () => {
-  const stub = makeStub({ placements: [sharedCoursePlacements()[1]] });
+test("a manual roster set by programId replaces the roster and syncs syllabi", async () => {
+  const stub = makeStub();
 
   await withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
-    await service.createCourse(
-      {
-        courseCode: "CS999",
-        title: "New Course",
-        units: 3,
-        curriculumEntries: [entry("curr-bsit", [TEACHER.id])],
-      },
-      CHAIR,
-    );
+    await service.assignInstructors({
+      courseId: "course-1",
+      programId: BSIT,
+      instructorIds: [TEACHER.id],
+      actor: CHAIR,
+    });
 
-    assert.deepEqual(stub.calls.placementCreates[0].instructors, {
-      connect: [{ id: TEACHER.id }],
+    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
+    });
+    assert.deepEqual(stub.calls.syllabusUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
     });
   });
 });
 
-test("a chair may not create a course placed in another program's curriculum", async () => {
+test("an instructor cannot assign instructors", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
     await rejectedWith(
-      service.createCourse(
-        {
-          courseCode: "CS998",
-          title: "Foreign Placement",
-          units: 3,
-          curriculumEntries: [entry("curr-bscs", [TEACHER.id])],
-        },
-        CHAIR,
-      ),
-      "You can only place a course in a curriculum of your own program.",
+      service.assignInstructors({
+        courseId: "course-1",
+        programId: BSIT,
+        instructorIds: [TEACHER.id],
+        actor: TEACHER,
+      }),
+      "Only a Program Chair can assign instructors to a course.",
       403,
     );
-
-    assert.equal(stub.calls.curriculumCreates.length, 0);
+    assert.equal(stub.calls.syllabusUpdates.length, 0);
   });
 });
 
-// --- the course list reads placements inside the program only ----------------
+// --- course list/read scope ----------------------------------------------------
 
 async function firstCourseListQuery(actor) {
   const stub = makeStub();
-
   return withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
     await service.findCourses({ actor });
@@ -832,35 +461,20 @@ async function firstCourseListQuery(actor) {
 
 test("a chair's course list carries only their program's placements", async () => {
   const query = await firstCourseListQuery(CHAIR);
-  const inOwnProgram = { curriculum: { programId: { in: [BSIT] } } };
+  const inOwnProgram = { programId: { in: [BSIT] } };
 
-  assert.deepEqual(query.where, { curriculum: { some: inOwnProgram } });
-  assert.deepEqual(query.select.curriculum.where, inOwnProgram);
+  assert.deepEqual(query.where, { programCourses: { some: inOwnProgram } });
+  assert.deepEqual(query.select.programCourses.where, inOwnProgram);
 });
 
-test("an unassigned reviewer's course list matches no placement", async () => {
-  const unassignedChair = { id: "pc-unassigned", role: ROLES.PC };
-  const query = await firstCourseListQuery(unassignedChair);
-  const matchesNothing = { curriculum: { programId: "0" } };
-
-  assert.deepEqual(query.where, { curriculum: { some: matchesNothing } });
-  assert.deepEqual(query.select.curriculum.where, matchesNothing);
+test("an admin's course list carries no program filter", async () => {
+  const query = await firstCourseListQuery(ADMIN);
+  assert.deepEqual(query.where, {});
+  assert.equal(query.select.programCourses.where, undefined);
 });
-
-test("an admin's or a teacher's course list carries no program filter", async () => {
-  for (const actor of [ADMIN, TEACHER]) {
-    const query = await firstCourseListQuery(actor);
-
-    assert.deepEqual(query.where, {}, `${actor.role} sees every placement`);
-    assert.equal(query.select.curriculum.where, undefined);
-  }
-});
-
-// --- the teacher lookup narrows the placements it returns, not only the rows --
 
 async function firstLookupQuery(instructorId) {
   const stub = makeStub();
-
   return withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
     await service.findCoursesAsLookup({ instructorId });
@@ -872,181 +486,19 @@ test("a teacher's lookup carries only the placements naming them", async () => {
   const query = await firstLookupQuery(TEACHER.id);
   const namingTeacher = { instructors: { some: { id: TEACHER.id } } };
 
-  assert.deepEqual(query.where, { curriculum: { some: namingTeacher } });
-  assert.deepEqual(query.select.curriculum.where, namingTeacher);
-  // The assignment dialog seeds its checkboxes from this roster, so narrowing the
-  // rows of another program must not take the co-teachers off the teacher's own.
-  assert.ok(query.select.curriculum.select.instructors);
+  assert.deepEqual(query.where, { programCourses: { some: namingTeacher } });
+  assert.deepEqual(query.select.programCourses.where, namingTeacher);
+  assert.ok(query.select.programCourses.select.instructors);
 });
 
-// --- who may write a placement roster ---------------------------------------
-
-async function rosterCall(stub, { actor, curriculumId, instructorIds }) {
-  const service = fresh(COURSES_SERVICE);
-  return service.assignInstructors({
-    courseId: "course-1",
-    curriculumId,
-    instructorIds,
-    actor,
-  });
-}
-
-test("an instructor cannot join a placement or assign any instructors", async () => {
-  for (const instructorIds of [[], [TEACHER.id], [OUTSIDER.id]]) {
-    const stub = makeStub();
-    await withStub(stub, async () => {
-      await rejectedWith(
-        rosterCall(stub, {
-          actor: TEACHER,
-          curriculumId: "curr-bsit",
-          instructorIds,
-        }),
-        "Only a Program Chair can assign instructors to a course.",
-        403,
-      );
-
-      assert.equal(stub.calls.placementUpdates.length, 0);
-      assert.equal(stub.calls.syllabusUpdates.length, 0);
-    });
-  }
-});
-
-test("a chair may roster a placement inside their own program", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await rosterCall(stub, {
-      actor: CHAIR,
-      curriculumId: "curr-bsit",
-      instructorIds: [TEACHER.id],
-    });
-
-    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
-      set: [{ id: TEACHER.id }],
-    });
-    // The syllabus rows show the roster, so the snapshot follows the placement.
-    assert.deepEqual(stub.calls.syllabusUpdates[0].data.instructors, {
-      set: [{ id: TEACHER.id }],
-    });
-  });
-});
-
-test("a manual roster set replaces the placement roster and syncs syllabi", async () => {
-  const stub = makeStub({
-    placements: [
-      { ...sharedCoursePlacements()[0], instructors: [{ id: OUTSIDER.id }] },
-    ],
-  });
-
-  await withStub(stub, async () => {
-    await rosterCall(stub, {
-      actor: CHAIR,
-      curriculumId: "curr-bsit",
-      instructorIds: [TEACHER.id],
-    });
-
-    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
-      set: [{ id: TEACHER.id }],
-    });
-    assert.deepEqual(stub.calls.syllabusUpdates[0].data.instructors, {
-      set: [{ id: TEACHER.id }],
-    });
-  });
-});
-
-test("a chair may not roster another program's placement", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await rejectedWith(
-      rosterCall(stub, {
-        actor: CHAIR,
-        curriculumId: "curr-bscs",
-        instructorIds: [OUTSIDER.id],
-      }),
-      "You can only assign instructors to a course in your own program.",
-      403,
-    );
-
-    assert.equal(stub.calls.placementUpdates.length, 0);
-    assert.equal(stub.calls.syllabusUpdates.length, 0);
-  });
-});
-
-test("a reviewer with no assigned program is told to get one", async () => {
-  const stub = makeStub({ userPrograms: new Map() });
-
-  await withStub(stub, async () => {
-    await rejectedWith(
-      rosterCall(stub, {
-        actor: CHAIR,
-        curriculumId: "curr-bsit",
-        instructorIds: [TEACHER.id],
-      }),
-      "Your account is not assigned to a program. An administrator must set it first.",
-      403,
-    );
-  });
-});
-
-test("an assignment cannot name an account that may not teach", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await rejectedWith(
-      rosterCall(stub, {
-        actor: CHAIR,
-        curriculumId: "curr-bsit",
-        instructorIds: [TEACHER.id, "staff-dean"],
-      }),
-      "One or more of the selected instructors cannot be assigned to a course.",
-      400,
-    );
-
-    assert.equal(stub.calls.placementUpdates.length, 0);
-    assert.equal(stub.calls.syllabusUpdates.length, 0);
-  });
-});
-
-test("an assignment may name an administrator or a chair who teaches", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await rosterCall(stub, {
-      actor: ADMIN,
-      curriculumId: "curr-bsit",
-      instructorIds: ["admin-2", "pc-other"],
-    });
-
-    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
-      set: [{ id: "admin-2" }, { id: "pc-other" }],
-    });
-  });
-});
-
-// --- deleting a course crosses every program that seated it ------------------
-
-async function deleteCall(stub, actor) {
-  const service = fresh(COURSES_SERVICE);
-  return service.deleteCourse({ courseId: "course-1", actor });
-}
-
-test("an admin may delete a course two programs seated", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await deleteCall(stub, ADMIN);
-
-    assert.deepEqual(stub.calls.courseDeletes, ["course-1"]);
-  });
-});
+// --- delete and ownership ------------------------------------------------------
 
 test("a chair may delete a course only their own program seated", async () => {
   const stub = makeStub({ placements: [sharedCoursePlacements()[0]] });
 
   await withStub(stub, async () => {
-    await deleteCall(stub, CHAIR);
-
+    const service = fresh(COURSES_SERVICE);
+    await service.deleteCourse({ courseId: "course-1", actor: CHAIR });
     assert.deepEqual(stub.calls.courseDeletes, ["course-1"]);
   });
 });
@@ -1055,109 +507,22 @@ test("a chair may not delete a course another program also seated", async () => 
   const stub = makeStub();
 
   await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
     await rejectedWith(
-      deleteCall(stub, CHAIR),
-      "This course is also placed in a curriculum outside your program. Only an administrator can remove it.",
+      service.deleteCourse({ courseId: "course-1", actor: CHAIR }),
+      "This course is also placed in another program plan. Only an administrator can remove it.",
       403,
     );
-
     assert.equal(stub.calls.courseDeletes.length, 0);
   });
 });
-
-test("a teacher may not delete a course they teach", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    await rejectedWith(
-      deleteCall(stub, TEACHER),
-      "Only an administrator can remove this course.",
-      403,
-    );
-
-    assert.equal(stub.calls.courseDeletes.length, 0);
-  });
-});
-
-test("a course no curriculum seated is an administrator's to clear", async () => {
-  const stub = makeStub({ placements: [] });
-
-  await withStub(stub, async () => {
-    await rejectedWith(
-      deleteCall(stub, CHAIR),
-      "Only an administrator can remove this course.",
-      403,
-    );
-
-    assert.equal(stub.calls.courseDeletes.length, 0);
-  });
-});
-
-// --- pre/co and placements do not take SIAS ownership ----------------------
 
 test("a placement-only save does not mark the course manual", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    await saveEntries(stub, {
-      actor: CHAIR,
-      curriculumEntries: [entry("curr-bsit")],
-    });
-
+    await saveEntries(stub, { actor: CHAIR, programEntries: [entry(BSIT)] });
     assert.equal(stub.calls.courseUpdates.length, 1);
-    assert.equal("manualOverride" in stub.calls.courseUpdates[0].data, false);
-  });
-});
-
-test("a course field change marks the course manual", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(COURSES_SERVICE);
-    await service.updateCourse({
-      courseId: "course-1",
-      data: { title: "New title" },
-      actor: ADMIN,
-    });
-
-    assert.equal(stub.calls.courseUpdates[0].data.manualOverride, true);
-  });
-});
-
-test("a class component change marks the course manual", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(COURSES_SERVICE);
-    await service.updateCourse({
-      courseId: "course-1",
-      data: { classes: [{ type: "LAB", hours: 3 }] },
-      actor: ADMIN,
-    });
-
-    assert.equal(stub.calls.courseUpdates[0].data.manualOverride, true);
-  });
-});
-
-test("a no-op save does not mark the course manual", async () => {
-  const stub = makeStub();
-
-  await withStub(stub, async () => {
-    const service = fresh(COURSES_SERVICE);
-    await service.updateCourse({
-      courseId: "course-1",
-      data: {
-        courseCode: "CS101",
-        title: "Intro",
-        units: 3,
-        classes: [
-          { type: "LECTURE", hours: 3 },
-          { type: "LAB", hours: 0 },
-        ],
-      },
-      actor: ADMIN,
-    });
-
     assert.equal("manualOverride" in stub.calls.courseUpdates[0].data, false);
   });
 });

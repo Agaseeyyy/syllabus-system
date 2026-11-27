@@ -9,7 +9,7 @@ const { getPlacementTermBlockMessage } = require("../../../shared/utils/academic
 const { Syllabus } = require("@syllabus-system/shared");
 const { templateService } = require("../../templates");
 const {
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
   normalizeValueSources,
 } = require("../../templates");
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
@@ -37,7 +37,7 @@ const {
 const { assertCanCreateForPlacement } = require("../../../shared/lib/program-scope");
 const {
   resolveLatestCourseMetadata,
-  detectCourseAndCurriculum,
+  detectCourseAndProgram,
 } = require("../import/course-resolver");
 const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
 
@@ -62,13 +62,13 @@ async function cleanupUploadTempFiles(tmpPath, file) {
 }
 
 /**
- * Phase 1 of import: extract text, auto-detect course/curriculum, LLM-map onto
+ * Phase 1 of import: extract text, auto-detect course/program, LLM-map onto
  * the template structure, and overlay authoritative metadata.
  *
  * Performs NO database writes — the client reviews the returned analysis
  * before committing via createImportedDraftFromContents (phase 2).
  *
- * @returns {Promise<{templateId, courseId, curriculumId, contents, unmapped, stats}>}
+ * @returns {Promise<{templateId, courseId, programId, contents, unmapped, stats}>}
  * @throws {AppError} 400 on bad file/template, 404 on missing template,
  *   502 on LLM mapping failure
  */
@@ -80,7 +80,7 @@ async function analyzeImportedFile({ file, body, user }) {
     (Buffer.isBuffer(file.buffer) && file.buffer.subarray(0, 5).toString("ascii") === "%PDF-");
   if (ext !== ".docx" || isPdf) throw new AppError("Only .docx files are permitted.", 400);
   let courseId = (body.courseId || "").toString().trim() || null;
-  let curriculumId = (body.curriculumId || "").toString().trim() || null;
+  let programId = (body.programId || "").toString().trim() || null;
   const sharedSettings = await require("../../settings").getSettings();
   const templateId = sharedSettings.defaultTemplateId;
 
@@ -114,17 +114,17 @@ async function analyzeImportedFile({ file, body, user }) {
     const detectionText = sections.map((section) => section.type === "table"
       ? (section.fullRows || []).map((row) => row.join("\t")).join("\n")
       : section.fullText || "").join("\n");
-    const detected = await detectCourseAndCurriculum({ extractedText: detectionText, courseId, curriculumId, user });
+    const detected = await detectCourseAndProgram({ extractedText: detectionText, courseId, programId, user });
     courseId = detected.courseId;
-    curriculumId = detected.curriculumId;
+    programId = detected.programId;
 
-    if (courseId && curriculumId && user.role === ROLES.INSTRUCTOR) {
-      const assignedPlacement = await prisma.curriculumCourse.findFirst({
-        where: { courseId, curriculumId, instructors: { some: { id: user.id } } },
+    if (courseId && programId && user.role === ROLES.INSTRUCTOR) {
+      const assignedPlacement = await prisma.programCourse.findFirst({
+        where: { courseId, programId, instructors: { some: { id: user.id } } },
         select: { courseId: true },
       });
       if (!assignedPlacement) {
-        throw new AppError("You are not assigned to this course in the selected curriculum. Ask your Program Chair to update your teaching assignment before importing.", 403);
+        throw new AppError("You are not assigned to this course in the selected program. Ask your Program Chair to update your teaching assignment before importing.", 403);
       }
     }
 
@@ -180,7 +180,7 @@ async function analyzeImportedFile({ file, body, user }) {
     }
 
     if (courseId) {
-      const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
+      const latestMeta = await resolveLatestCourseMetadata({ courseId, programId, user });
       if (latestMeta) {
         base = applyCourseMetadataToContents(base, structure, latestMeta, {
           overwriteMetadata: true,
@@ -198,23 +198,23 @@ async function analyzeImportedFile({ file, body, user }) {
       unmapped, stats, warnings, filename: originalname, importedAt: new Date().toISOString(),
     } };
 
-    const availablePlacements = detected.courseNotFound ? await prisma.curriculumCourse.findMany({
+    const availablePlacements = detected.courseNotFound ? await prisma.programCourse.findMany({
       where: { instructors: { some: { id: user.id } } },
-      select: { courseId: true, curriculumId: true, semester: true,
-        course: { select: { courseCode: true, title: true } }, curriculum: { select: { name: true } } },
+      select: { courseId: true, programId: true, semester: true,
+        course: { select: { courseCode: true, title: true } }, program: { select: { name: true } } },
       orderBy: { course: { title: "asc" } },
     }) : [];
     return {
       templateId,
       courseId: courseId || null,
-      curriculumId: curriculumId || null,
+      programId: programId || null,
       courseNotFound: Boolean(detected.courseNotFound),
       detectedCourse: detected.detectedCourse ? { ...detected.detectedCourse,
         lectureHours: importedHours.contact_hours_lec, labHours: importedHours.contact_hours_lab,
       } : null,
-      suggestedCurriculumId: detected.suggestedCurriculumId || null,
-      availableCourses: availablePlacements.map(placement => ({ courseId: placement.courseId, curriculumId: placement.curriculumId,
-        code: placement.course.courseCode, title: placement.course.title, curriculumName: placement.curriculum.name,
+      suggestedProgramId: detected.suggestedProgramId || null,
+      availableCourses: availablePlacements.map(placement => ({ courseId: placement.courseId, programId: placement.programId,
+        code: placement.course.courseCode, title: placement.course.title, programName: placement.program.name,
         unavailableReason: getPlacementTermBlockMessage(placement.semester, sharedSettings.semester) })),
       contents: returnContents,
       unmapped,
@@ -232,18 +232,18 @@ async function analyzeImportedFile({ file, body, user }) {
  * syllabus row. Canonical identity fields (code, title, units, hours) are
  * re-applied from the current DB records rather than trusting stale text from
  * the document. Only the description prefers imported text and takes the
- * curriculum-course value when the import leaves it empty.
+ * program-course value when the import leaves it empty.
  *
  * @param {Object} payload
  * @param {string} payload.templateId
  * @param {string} [payload.courseId]
- * @param {string} [payload.curriculumId]
+ * @param {string} [payload.programId]
  * @param {Object} payload.contents - reviewed contents from phase 1
  * @param {Object} payload.user - req.user (actor)
  * @returns {Promise<Syllabus>} created DRAFT syllabus
  */
 async function createImportedDraftFromContents(payload) {
-  let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
+  let { templateId, courseId, programId, contents, user, newCourse } = payload;
   const selections = Syllabus.pick({ selectedProgramOutcomeIds: true, choiceSelections: true, standardsRevision: true }).parse(payload);
   if (newCourse) {
     throw new AppError("Course creation is not available during import. Select an assigned course or ask your Program Chair to update the catalog.", 403);
@@ -263,35 +263,35 @@ async function createImportedDraftFromContents(payload) {
 
   templateId = (templateId || "").toString().trim() || null;
   courseId = (courseId || "").toString().trim() || null;
-  curriculumId = (curriculumId || "").toString().trim() || null;
+  programId = (programId || "").toString().trim() || null;
 
-  if (courseId && !curriculumId) {
-    const cc = await prisma.curriculumCourse.findFirst({
+  if (courseId && !programId) {
+    const cc = await prisma.programCourse.findFirst({
       where: { courseId },
-      select: { curriculumId: true },
+      select: { programId: true },
     });
     if (!cc) {
       // The draft needs a placement to hang off, and the only candidates left
-      // are curricula this request never named. Picking one — newest first, as
+      // are programs this request never named. Picking one — first, as
       // this used to — files the course inside an arbitrary program's
-      // structure, so ask for the decision instead of inventing it.
+      // plan, so ask for the decision instead of inventing it.
       throw new AppError(
-        "This course is not placed in a curriculum yet. Select the curriculum it belongs to.",
+        "This course is not placed in a program yet. Select the program it belongs to.",
         400,
       );
     }
-    curriculumId = cc.curriculumId;
+    programId = cc.programId;
   }
 
   // The import can file a draft for any course it detected, so the same
   // authoring scope that drives the lists is enforced here.
-  const placement = curriculumId
-    ? await prisma.curriculumCourse.findUnique({
-        where: { curriculumId_courseId: { curriculumId, courseId } },
+  const placement = programId
+    ? await prisma.programCourse.findUnique({
+        where: { programId_courseId: { programId, courseId } },
         select: {
           semester: true,
           instructors: { select: { id: true } },
-          curriculum: { select: { programId: true } },
+          programId: true,
         },
       })
     : null;
@@ -320,7 +320,7 @@ async function createImportedDraftFromContents(payload) {
   for (const [k, v] of Object.entries(sanitized)) base[k] = v;
   base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
-  const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
+  const latestMeta = await resolveLatestCourseMetadata({ courseId, programId, user });
   if (!latestMeta) throw new AppError("Course not found.", 404);
 
   const academicYear = latestMeta.academicYear;
@@ -328,9 +328,9 @@ async function createImportedDraftFromContents(payload) {
   const yearLevel = latestMeta.yearLevel;
 
   let existing;
-  if (curriculumId) {
+  if (programId) {
     existing = await prisma.syllabus.findFirst({
-      where: { courseId, curriculumId, academicYear, semester, OR: [{ archived: null }, { archived: false }] },
+      where: { courseId, programId, academicYear, semester, OR: [{ archived: null }, { archived: false }] },
     });
   } else {
     existing = await prisma.syllabus.findFirst({
@@ -338,7 +338,7 @@ async function createImportedDraftFromContents(payload) {
     });
   }
   if (existing) {
-    throw new AppError("A syllabus already exists for this course, curriculum, academic year, and semester.", 409);
+    throw new AppError("A syllabus already exists for this course, program, academic year, and semester.", 409);
   }
 
   // Program outcomes reconciliation:
@@ -362,7 +362,7 @@ async function createImportedDraftFromContents(payload) {
     { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true }
   );
 
-  const assignedInstructorIds = latestMeta.curriculum?.instructors?.map((i) => i.id) ?? [];
+  const assignedInstructorIds = latestMeta.programCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : (user?.id ? [user.id] : []);
 
   let importMeta = contents._importMeta || null;
@@ -373,7 +373,7 @@ async function createImportedDraftFromContents(payload) {
   const { resolveSyllabusStandards } = require("./standards.service");
   let importedSelections = { selectedProgramOutcomeIds: [], choiceSelections: {} };
   if (settingsService.hasManagedFields(structure)) {
-    const context = await settingsService.creationContext({ courseId, curriculumId, templateId, actor: user });
+    const context = await settingsService.creationContext({ courseId, programId, templateId, actor: user });
     let evidence = importMeta?.selectionEvidence ?? await collectImportedSelectionEvidence(incoming, structure);
     if (evidence.version !== 2 || !evidence.outcomeRows) {
       const rowEvidence = await collectImportedSelectionEvidence(incoming, structure);
@@ -384,7 +384,7 @@ async function createImportedDraftFromContents(payload) {
     storedContents = { ...storedContents, _importMeta: importMeta };
   }
   const standards = await resolveSyllabusStandards({
-    template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
+    template, templateId, courseId, programId, academicYear, semester, yearLevel,
     status: "DRAFT", contents: storedContents, selectedProgramOutcomes: [],
     choiceSelections: { ...importedSelections.choiceSelections,
       ...(sdgMapping.courseIds.length ? { [require("@syllabus-system/shared").COURSE_SDG_SELECTION]: sdgMapping.courseIds } : {}),
@@ -396,7 +396,7 @@ async function createImportedDraftFromContents(payload) {
   const syllabus = await prisma.syllabus.create({
     data: {
       courseId,
-      curriculumId,
+      programId,
       templateId,
       academicYear,
       semester,
@@ -412,7 +412,7 @@ async function createImportedDraftFromContents(payload) {
     },
     include: {
       instructors: { select: { id: true, name: true } },
-      curriculum: { select: { id: true, name: true } },
+      program: { select: { id: true, name: true } },
       courses: { select: { courseCode: true, title: true } },
     },
   });
@@ -438,7 +438,7 @@ async function importAndCreateDraft({ file, body, user }) {
   const syllabus = await createImportedDraftFromContents({
     templateId: analysis.templateId,
     courseId: analysis.courseId,
-    curriculumId: analysis.curriculumId,
+    programId: analysis.programId,
     selectedProgramOutcomeIds: typeof body.selectedProgramOutcomeIds === "string" ? JSON.parse(body.selectedProgramOutcomeIds) : body.selectedProgramOutcomeIds,
     choiceSelections: typeof body.choiceSelections === "string" ? JSON.parse(body.choiceSelections) : body.choiceSelections,
     standardsRevision: body.standardsRevision,
@@ -464,7 +464,7 @@ async function importAndCreateDraft({ file, body, user }) {
  * Pre-commit PDF preview for the import review screen. Renders from the
  * template + client-provided contents because no syllabus row exists yet.
  */
-async function previewImportedContentsPdf({ templateId, contents, courseId, curriculumId, selectedProgramOutcomeIds, choiceSelections, standardsRevision, user }) {
+async function previewImportedContentsPdf({ templateId, contents, courseId, programId, selectedProgramOutcomeIds, choiceSelections, standardsRevision, user }) {
   if (!templateId || typeof templateId !== "string") throw new AppError("templateId is required.", 400);
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) {
     throw new AppError("A contents object is required.", 400);
@@ -478,13 +478,13 @@ async function previewImportedContentsPdf({ templateId, contents, courseId, curr
   } : {}), ...choiceSelections };
 
   if (require("../../settings").hasManagedFields(template.structure)) {
-    const context = await require("../../settings").creationContext({ courseId, curriculumId, actor: user, templateId });
+    const context = await require("../../settings").creationContext({ courseId, programId, actor: user, templateId });
     const importedSelections = await resolveImportedSelections({
       evidence: await collectImportedSelectionEvidence(contents, template.structure), context,
     });
     const settings = await require("../../settings").getSettings();
     const resolved = await require("./standards.service").resolveSyllabusStandards({
-      template, templateId, courseId, curriculumId, contents, status: "DRAFT",
+      template, templateId, courseId, programId, contents, status: "DRAFT",
       academicYear: settings.academicYear, semester: settings.semester,
       selectedProgramOutcomes: [], choiceSelections: choiceSelections ?? {},
     }, { selectedProgramOutcomeIds: selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds,
@@ -499,7 +499,7 @@ async function previewImportedContentsPdf({ templateId, contents, courseId, curr
 
   const { buffer } = await templateService.generateTemplateDocument(
     templateId,
-    normalizeCurriculumPoCoContents(effectiveContents, template.structure),
+    normalizeProgramPoCoContents(effectiveContents, template.structure),
   );
   return {
     buffer: await convertDocxBufferToPdf(buffer),

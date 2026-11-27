@@ -50,17 +50,17 @@ function formatSemesterAcademicYear(semester, academicYear) {
 const META_BY_BINDING = {
   course_title: ({ course }) => course?.title ?? "",
   course_code: ({ course }) => course?.courseCode ?? "",
-  degree_program: ({ curriculum }) => curriculum?.program?.name ?? "",
+  degree_program: ({ programCourse }) => programCourse?.program?.name ?? "",
   credit_units: ({ course }) =>
     course?.units == null ? "" : String(course.units),
-  course_description: ({ curriculum }) => curriculum?.courseDescription ?? "",
-  prerequisites: ({ curriculum }) =>
-    formatPreCorequisites(curriculum?.prerequisites, curriculum?.corequisites),
+  course_description: ({ programCourse }) => programCourse?.courseDescription ?? "",
+  prerequisites: ({ programCourse }) =>
+    formatPreCorequisites(programCourse?.prerequisites, programCourse?.corequisites),
   semester: ({ semester, academicYear }) =>
     formatSemesterAcademicYear(semester, academicYear),
   academic_year: ({ academicYear }) => academicYear ?? "",
-  instructor_email: ({ curriculum }) =>
-    (curriculum?.instructors ?? [])
+  instructor_email: ({ programCourse }) =>
+    (programCourse?.instructors ?? [])
       .map((i) => i?.email ?? "")
       .filter(Boolean)
       .join(", "),
@@ -79,7 +79,7 @@ const META_BY_BINDING = {
 };
 
 // Description and contact email prefer uploaded wording. Other bound academic
-// metadata comes from the course/curriculum records, even when those are empty.
+// metadata comes from the course/placement records, even when those are empty.
 
 function valueForMetaBinding(binding, meta) {
   const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
@@ -88,7 +88,7 @@ function valueForMetaBinding(binding, meta) {
 
 function valueForVariableBinding(binding, meta) {
   const key = fieldBindingKey(binding);
-  const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
+  const instructors = meta.course?.instructors ?? meta.programCourse?.instructors;
 
   if (!Array.isArray(instructors) || instructors.length === 0) {
     return ["course.instructors.names", "course.instructors.titles", "course.instructors.roles", "course.instructors.emails"].includes(key) ? "" : undefined;
@@ -156,7 +156,7 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
 
     if (options.seedPreparedBy && isEmpty && !v.locked && v.valueSource === "user" && v.binding === "sign_off" &&
       (v.source?.signatoryRole === "prepared" || v.name === "prepared_by")) {
-      const instructors = meta?.curriculum?.instructors ?? meta?.course?.instructors ?? [];
+      const instructors = meta?.programCourse?.instructors ?? meta?.course?.instructors ?? [];
       next[v.name] = instructors.filter(instructor => String(instructor.name ?? "").trim()).map(instructor =>
         formatMetadataParagraph(String(instructor.name).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
       ).join("");
@@ -199,7 +199,7 @@ function applyBoundLoopsToContents(contents, structure, meta) {
   for (const loop of structure?.loops ?? []) {
     if (loop?.binding !== "course.instructors") continue;
 
-    const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
+    const instructors = meta.course?.instructors ?? meta.programCourse?.instructors;
     if (!Array.isArray(instructors) || instructors.length === 0) continue;
 
     const existingRows = Array.isArray(contents[loop.name])

@@ -179,7 +179,7 @@ function sdgRunParams(ids, observed) {
     return { values: [{ operationId: input.tasks[0].operation.id, value: { text: input.tasks[0].currentText, sdgIds: ids } }] };
   };
   return { params: { instruction: "add topic sdgs for the content area, do not change already existing topics there",
-    keys: ["learning_plan"], currentContents, structure: planStructure, course: {}, curriculumContext: {}, callModel },
+    keys: ["learning_plan"], currentContents, structure: planStructure, course: {}, planningContext: {}, callModel },
     currentContents, sawStructuredTask: () => sawStructuredTask, observed };
 }
 

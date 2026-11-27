@@ -35,7 +35,7 @@ const META = {
       { type: "LAB", hours: 54 },
     ],
   },
-  curriculum: {
+  programCourse: {
     courseDescription: "A course about practices.",
     prerequisites: "IT316",
     program: { name: "BSIT" },
@@ -150,7 +150,7 @@ test("cover course titles are uppercase and bold without changing Course Informa
 
 test("creation seeds editable Prepared By from assigned instructors with bold names and ranks below", () => {
   const structure = { variables: [{ name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false, richText: true }], loops: [] };
-  const metadata = { curriculum: { instructors: [
+  const metadata = { programCourse: { instructors: [
     { name: "Ana & Cruz", title: "Assistant Professor <II>" },
     { name: "Ben Reyes", title: null },
   ] } };
@@ -177,8 +177,8 @@ test("Prepared By creation defaults preserve authored credentials and do not aff
 
 test("Prepared By handles renamed anchors, empty assignments and blank rich text without inventing ranks", () => {
   const structure = { variables: [{ name: "faculty_signature", binding: "sign_off", valueSource: "user", source: { signatoryRole: "prepared" } }], loops: [] };
-  assert.equal(applyCourseMetadataToContents({}, structure, { curriculum: { instructors: [] } }, { seedPreparedBy: true }).faculty_signature, "");
-  const result = applyCourseMetadataToContents({ faculty_signature: "<p>&nbsp;</p>" }, structure, { curriculum: { instructors: [{ name: "Ana Cruz" }] } }, { seedPreparedBy: true });
+  assert.equal(applyCourseMetadataToContents({}, structure, { programCourse: { instructors: [] } }, { seedPreparedBy: true }).faculty_signature, "");
+  const result = applyCourseMetadataToContents({ faculty_signature: "<p>&nbsp;</p>" }, structure, { programCourse: { instructors: [{ name: "Ana Cruz" }] } }, { seedPreparedBy: true });
   assert.equal(result.faculty_signature, "<p><strong>ANA CRUZ</strong></p>");
 });
 
@@ -190,7 +190,7 @@ test("prerequisites binding renders combined Pre/Co with a slash, or None", () =
   const cell = (prerequisites, corequisites) => {
     const meta = {
       ...META,
-      curriculum: { ...META.curriculum, prerequisites, corequisites },
+      programCourse: { ...META.programCourse, prerequisites, corequisites },
     };
     return applyCourseMetadataToContents({}, structure, meta).pre_co_cell;
   };
@@ -224,7 +224,7 @@ test("semester binding renders superscript ordinal plus S/Y academic year", () =
   assert.equal(cell("1st Semester", ""), "1<sup>st</sup> Semester");
 });
 
-test("degree_program binds to the curriculum program name, not the course title", () => {
+test("degree_program binds to the program name, not the course title", () => {
   assert.equal(normalizeBinding("degree_program", "v_dp"), "degree_program");
   const structure = {
     variables: [
@@ -239,7 +239,7 @@ test("degree_program binds to the curriculum program name, not the course title"
   // No program on the record: an empty value, never a course-title fallback.
   const noProgram = applyCourseMetadataToContents({}, structure, {
     ...META,
-    curriculum: { ...META.curriculum, program: undefined },
+    programCourse: { ...META.programCourse, program: undefined },
   });
   assert.equal(noProgram.program_line, "");
 });
@@ -421,7 +421,7 @@ test("PO catalog takes only PO-led cells and tolerates stray <strong> fragments"
       {
         program_outcomes: stacked,
         indicators: "<p>PI 1: some indicator.</p>",
-        prose: "The curriculum aims to develop skilled professionals.",
+        prose: "The program aims to develop skilled professionals.",
       },
     ],
   });
@@ -558,7 +558,7 @@ test("stacked template-owned matrix seeds static cells once and leaves CO editab
       name: "alignment",
       binding: "constructive_alignment",
       valueSource: "program",
-      semantic: { id: "matrix", role: "curriculum_matrix", confirmed: true },
+      semantic: { id: "matrix", role: "program_matrix", confirmed: true },
       outcomeLayout: "stacked_cell",
       source: { tableBlockId: "tbl_1", templateRowIndex: 2, rowSpan: 1 },
       fields: [

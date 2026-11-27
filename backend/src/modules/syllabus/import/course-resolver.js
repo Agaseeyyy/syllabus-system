@@ -1,9 +1,9 @@
-// Course/curriculum resolution for syllabus import.
+// Course/program resolution for syllabus import.
 //
 // Detection precedence matters for correctness: text-derived course code beats
 // instructor assignment beats "first course ever" — a wrong silent fallback
 // would file the import under an unrelated course. Metadata is resolved from
-// the latest records (settings -> curriculum -> last syllabus) rather than
+// the latest records (settings -> program plan -> last syllabus) rather than
 // copied from the uploaded document, which is often outdated.
 const { prisma } = require("../../../shared/lib/db");
 const settingsService = require("../../settings");
@@ -11,34 +11,34 @@ const { ROLES } = require("../../../shared/constants/roles");
 const { AppError } = require("../../../shared/utils/AppError");
 
 /**
- * Resolve the authoritative course/curriculum metadata used to overwrite
+ * Resolve the authoritative course/program metadata used to overwrite
  * metadata fields on import.
  *
  * Precedence (deliberate — DB records beat the uploaded document, which is
  * often outdated): academicYear settings > latest syllabus > current year;
- * semester settings > curriculum course > latest syllabus > "1st Semester";
- * instructors curriculum assignment > latest syllabus > the importing user.
+ * semester settings > program course > latest syllabus > "1st Semester";
+ * instructors program-plan assignment > latest syllabus > the importing user.
  *
  * @returns {Promise<Object|null>} null when the course does not exist
  */
-async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
+async function resolveLatestCourseMetadata({ courseId, programId, user }) {
   if (!courseId) return null;
 
-  const [course, curriculumCourse, settings, latestSyllabus] = await Promise.all([
+  const [course, programCourse, settings, latestSyllabus] = await Promise.all([
     prisma.courses.findUnique({
       where: { id: courseId },
       include: { classes: true },
     }),
-    curriculumId
-      ? prisma.curriculumCourse.findUnique({
-          where: { curriculumId_courseId: { curriculumId, courseId } },
+    programId
+      ? prisma.programCourse.findUnique({
+          where: { programId_courseId: { programId, courseId } },
           select: {
             semester: true,
             yearLevel: true,
             courseDescription: true,
             prerequisites: true,
             instructors: { select: { id: true, name: true, email: true, title: true } },
-            curriculum: { select: { id: true, name: true, program: { select: { id: true, name: true } } } },
+            program: { select: { id: true, name: true } },
           },
         })
       : null,
@@ -46,7 +46,7 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
     prisma.syllabus.findFirst({
       where: {
         courseId,
-        ...(curriculumId ? { curriculumId } : {}),
+        ...(programId ? { programId } : {}),
       },
       orderBy: { createdAt: "desc" },
       select: {
@@ -68,18 +68,18 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
 
   const semester =
     settings?.semester ||
-    curriculumCourse?.semester ||
+    programCourse?.semester ||
     latestSyllabus?.semester ||
     "1st Semester";
 
   const yearLevel =
-    Number(curriculumCourse?.yearLevel?.[0]) ||
+    Number(programCourse?.yearLevel?.[0]) ||
     latestSyllabus?.yearLevel ||
     1;
 
   const instructors =
-    curriculumCourse?.instructors?.length
-      ? curriculumCourse.instructors
+    programCourse?.instructors?.length
+      ? programCourse.instructors
       : latestSyllabus?.instructors?.length
       ? latestSyllabus.instructors
       : user?.id
@@ -93,12 +93,12 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
       units: course.units ? `${course.units} units` : "",
       classes: course.classes || [],
     },
-    curriculum: curriculumCourse
+    programCourse: programCourse
       ? {
-          courseDescription: curriculumCourse.courseDescription,
-          prerequisites: curriculumCourse.prerequisites,
+          courseDescription: programCourse.courseDescription,
+          prerequisites: programCourse.prerequisites,
           instructors,
-          program: curriculumCourse.curriculum?.program,
+          program: programCourse.program,
         }
       : {
           courseDescription: "",
@@ -114,7 +114,7 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
   };
 }
 
-// --- auto-detect course/curriculum from the extracted text when not provided ---
+// --- auto-detect course/program from the extracted text when not provided ---
 const COURSE_CODE_PATTERN = /\b([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)\b/g;
 
 // Institutional header stamps that pattern-match as course codes in the CSPC
@@ -187,40 +187,40 @@ function programMatchScore(programName, degreeText) {
   return score;
 }
 
-async function pickCurriculumForCourse(courseId, degreeProgram, user) {
-  const placements = await prisma.curriculumCourse.findMany({
+async function pickProgramForCourse(courseId, degreeProgram, user) {
+  const placements = await prisma.programCourse.findMany({
     where: { courseId, ...(user?.role === ROLES.INSTRUCTOR ? { instructors: { some: { id: user.id } } } : {}) },
-    select: { curriculumId: true, curriculum: { select: { program: { select: { name: true } } } } },
+    select: { programId: true, program: { select: { name: true } } },
   });
   if (placements.length === 0) return null;
-  if (placements.length === 1) return placements[0].curriculumId;
+  if (placements.length === 1) return placements[0].programId;
   if (degreeProgram) {
     let bestId = null;
     let bestScore = 0;
     for (const p of placements) {
-      const score = programMatchScore(p.curriculum?.program?.name, degreeProgram);
+      const score = programMatchScore(p.program?.name, degreeProgram);
       if (score > bestScore) {
         bestScore = score;
-        bestId = p.curriculumId;
+        bestId = p.programId;
       }
     }
     if (bestId) return bestId;
   }
-  return placements.map((p) => p.curriculumId).sort()[0];
+  return placements.map((p) => p.programId).sort()[0];
 }
 
-async function suggestCurriculumForProgram(degreeProgram) {
+async function suggestProgramForDegree(degreeProgram) {
   if (!degreeProgram) return null;
-  const curricula = await prisma.curriculum.findMany({
-    select: { id: true, program: { select: { name: true } } },
+  const programs = await prisma.program.findMany({
+    select: { id: true, name: true },
   });
   let bestId = null;
   let bestScore = 0;
-  for (const c of curricula) {
-    const score = programMatchScore(c.program?.name, degreeProgram);
+  for (const program of programs) {
+    const score = programMatchScore(program.name, degreeProgram);
     if (score > bestScore) {
       bestScore = score;
-      bestId = c.id;
+      bestId = program.id;
     }
   }
   return bestId;
@@ -253,11 +253,11 @@ function extractCandidateCourseDetails(extractedText) {
  * Resolve the import target from the document's own course code. Returns
  * courseNotFound when no DB course matches, so the user is prompted.
  */
-async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user }) {
-  if (courseId && curriculumId) return { courseId, curriculumId, courseNotFound: false };
+async function detectCourseAndProgram({ extractedText, courseId, programId, user }) {
+  if (courseId && programId) return { courseId, programId, courseNotFound: false };
 
   let detectedCourseId = courseId;
-  let detectedCurriculumId = curriculumId;
+  let detectedProgramId = programId;
   const degreeProgram = extractDegreeProgram(extractedText);
 
   if (!detectedCourseId) {
@@ -280,28 +280,28 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
   // report it so the user can select an existing assigned course.
   if (!detectedCourseId) {
     const candidate = extractCandidateCourseDetails(extractedText);
-    let suggestedCurriculumId = null;
+    let suggestedProgramId = null;
     try {
-      suggestedCurriculumId = await suggestCurriculumForProgram(degreeProgram);
+      suggestedProgramId = await suggestProgramForDegree(degreeProgram);
     } catch (_) {}
     return {
       courseId: null,
-      curriculumId: null,
+      programId: null,
       courseNotFound: true,
-      suggestedCurriculumId,
+      suggestedProgramId,
       detectedCourse: { ...candidate, degreeProgram },
     };
   }
 
-  if (detectedCourseId && !detectedCurriculumId) {
+  if (detectedCourseId && !detectedProgramId) {
     try {
-      detectedCurriculumId = await pickCurriculumForCourse(detectedCourseId, degreeProgram, user);
+      detectedProgramId = await pickProgramForCourse(detectedCourseId, degreeProgram, user);
     } catch (_) {}
   }
 
-  // If the course exists in the database but is not assigned to any curriculum yet,
-  // we prompt the user to configure its placement so curriculumId is never null.
-  if (detectedCourseId && !detectedCurriculumId) {
+  // If the course exists in the database but is not placed in any program yet,
+  // we prompt the user to configure its placement so programId is never null.
+  if (detectedCourseId && !detectedProgramId) {
     if (user?.role === ROLES.INSTRUCTOR) {
       throw new AppError("You are not assigned to the course identified in this syllabus. Ask your Program Chair to update your teaching assignment before importing.", 403);
     }
@@ -309,15 +309,15 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
       where: { id: detectedCourseId },
       select: { courseCode: true, title: true, units: true },
     });
-    let suggestedCurriculumId = null;
+    let suggestedProgramId = null;
     try {
-      suggestedCurriculumId = await suggestCurriculumForProgram(degreeProgram);
+      suggestedProgramId = await suggestProgramForDegree(degreeProgram);
     } catch (_) {}
     return {
       courseId: detectedCourseId,
-      curriculumId: null,
+      programId: null,
       courseNotFound: true,
-      suggestedCurriculumId,
+      suggestedProgramId,
       detectedCourse: {
         courseCode: existingCourse?.courseCode || "",
         title: existingCourse?.title || "",
@@ -329,12 +329,12 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
 
   return {
     courseId: detectedCourseId,
-    curriculumId: detectedCurriculumId,
+    programId: detectedProgramId,
     courseNotFound: false,
   };
 }
 
 module.exports = {
   resolveLatestCourseMetadata,
-  detectCourseAndCurriculum,
+  detectCourseAndProgram,
 };

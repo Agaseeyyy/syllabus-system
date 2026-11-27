@@ -325,7 +325,7 @@ async function createDraft(source) {
     try {
       const created = await request("/api/v1/syllabus/draft", {
         courseId: source.courseId,
-        curriculumId: source.curriculumId,
+        programId: source.programId,
         templateId: source.template.id,
         academicYear: `${year}-${year + 1}`,
         semester: source.semester,

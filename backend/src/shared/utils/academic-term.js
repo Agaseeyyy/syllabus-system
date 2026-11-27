@@ -1,4 +1,4 @@
-// Academic term ordering inside one academic year. Curriculum placements store a
+// Academic term ordering inside one academic year. Program placements store a
 // semester only; the academic year always comes from system settings.
 const SEMESTER_ORDER = ["1st Semester", "2nd Semester", "Summer"];
 
@@ -10,7 +10,7 @@ function normalizeSemester(value) {
 }
 
 /**
- * Compares a curriculum placement's semester with the active semester.
+ * Compares a program placement's semester with the active semester.
  *
  * @param {unknown} placementSemester Semester stored on the placement row.
  * @param {unknown} activeSemester Semester from system settings.

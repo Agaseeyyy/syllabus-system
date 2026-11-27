@@ -257,7 +257,7 @@ async function runAuthorizedUpdate({
   currentContents = {},
   structure,
   course = {},
-  curriculumContext = {},
+  planningContext = {},
   lockedFields = {},
   llmModel = null,
   minimumAdditions = 1,
@@ -288,7 +288,7 @@ async function runAuthorizedUpdate({
       if (editable.size && pinnedRows.every(row => row && typeof row === "object" && !Array.isArray(row) && Object.keys(row).every(field => managed.has(field)))) locked.delete(loop.name);
     }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
-    return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
+    return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, planningContext, callModel: executeModel,
       contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence, priorityBooks, exclusiveBooks, requestedConcepts });
   }
 
@@ -305,7 +305,7 @@ async function runAuthorizedUpdate({
     }
     const constraints = proposalService.deriveSectionConstraints({
       targetSection: key,
-      curriculumContext,
+      planningContext,
       currentContents,
       structure,
     });
@@ -413,7 +413,7 @@ async function runAuthorizedUpdate({
     };
     let feedback = "";
     let lastErrors = [];
-    const documentContext = createDocumentContext({ contents: workingContents, structure, course, curriculumContext, callModel: deps?.callModel ?? llmCall.generateChunkWithRetry, llmModel, signal });
+    const documentContext = createDocumentContext({ contents: workingContents, structure, course, planningContext, callModel: deps?.callModel ?? llmCall.generateChunkWithRetry, llmModel, signal });
 
     for (let attempt = 0; attempt <= MAX_REPAIR_ATTEMPTS; attempt += 1) {
       let output;

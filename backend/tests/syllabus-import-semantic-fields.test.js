@@ -206,7 +206,7 @@ test("retries a mapping that returns an empty PO loop when the source has PO lab
     { id: "po2", kind: "cell", html: "<p><strong>PO2:</strong> Second outcome</p>" },
   ];
   const result = await withModelResponses([
-    { program_outcomes: [], _unmapped: [{ heading: "OUTCOME-BASED CURRICULUM FRAMEWORK", excerpt: "PO1..." }] },
+    { program_outcomes: [], _unmapped: [{ heading: "OUTCOME-BASED PROGRAM FRAMEWORK", excerpt: "PO1..." }] },
     { program_outcomes: [
       { program_outcome: { sourceBlocks: ["po1"] } },
       { program_outcome: { sourceBlocks: ["po2"] } },
@@ -321,7 +321,7 @@ test("creation emphasizes only the cover title, independent of variable names", 
 test("standards restore catalog metadata and preserve only authored course descriptions across refreshes", () => {
   const contents = { ...sourceValues, _importMeta: { filename: "source.docx" } };
   const options = { structure, contents, context, selectedIds: ["catalog-b"], choiceSelections: { global_priorities: ["SDG4"] },
-    courseMetadata: { course: { title: "Current course", classes: [] }, curriculum: {} } };
+    courseMetadata: { course: { title: "Current course", classes: [] }, programCourse: {} } };
   const initial = resolveStandardFields(options);
   assert.equal(initial.contents.overview, sourceValues.overview);
   assert.equal(initial.contents.prior_studies, "NONE");
@@ -333,7 +333,7 @@ test("standards restore catalog metadata and preserve only authored course descr
   const tampered = resolveStandardFields({ ...options, contents: { ...initial.contents, overview: "Changed locked description", class_meeting: "99" }, previousSnapshot: initial.snapshot });
   assert.equal(tampered.contents.overview, "Changed locked description");
   assert.equal(tampered.contents.class_meeting, "0");
-  const catalogUpdated = resolveStandardFields({ ...options, courseMetadata: { course: { title: "Current course", classes: [{ type: "LECTURE", hours: 4 }] }, curriculum: {} } });
+  const catalogUpdated = resolveStandardFields({ ...options, courseMetadata: { course: { title: "Current course", classes: [{ type: "LECTURE", hours: 4 }] }, programCourse: {} } });
   assert.equal(catalogUpdated.contents.class_meeting, "4");
   assert.equal(catalogUpdated.contents.practical_meeting, "0");
 });
@@ -344,7 +344,7 @@ test("database values replace incorrect imported academic metadata while descrip
     { name: "before", binding: "prerequisites" }, { name: "email", binding: "instructor_email" },
     { name: "text", binding: "course_description" }, { name: "office_hours", binding: "consultation_hours" },
   ], loops: [] };
-  const metadata = { course: { courseCode: "DB-101", title: "Catalog title" }, curriculum: {
+  const metadata = { course: { courseCode: "DB-101", title: "Catalog title" }, programCourse: {
     prerequisites: "DB-100", corequisites: "DB-102", courseDescription: "Catalog description", instructors: [],
   } };
   const options = { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true };
@@ -362,7 +362,7 @@ test("database values replace incorrect imported academic metadata while descrip
 
 test("imported instructor email takes priority and empty email falls back to assigned instructors", () => {
   const fields = { variables: [{ name: "contact", binding: "instructor_email" }], loops: [] };
-  const metadata = { curriculum: { instructors: [{ email: "assigned@example.com" }] } };
+  const metadata = { programCourse: { instructors: [{ email: "assigned@example.com" }] } };
   const options = { overwriteMetadata: true, preserveDocumentContent: true };
   assert.equal(applyCourseMetadataToContents({ contact: "<p>imported@example.com</p>" }, fields, metadata, options).contact, "<p>imported@example.com</p>");
   assert.equal(applyCourseMetadataToContents({ contact: "<p></p>" }, fields, metadata, options).contact, "assigned@example.com");
@@ -380,7 +380,7 @@ test("prerequisite formatting preserves missing sides and uses uppercase NONE", 
     [" CCIT 101 ,CCIT 102, ", "CCIT 103", "CCIT 101, CCIT 102/CCIT 103"],
     ["NONE", "IT 3110", "NONE/IT 3110"],
   ]) {
-    const resolved = applyCourseMetadataToContents({}, target, { curriculum: { prerequisites, corequisites } });
+    const resolved = applyCourseMetadataToContents({}, target, { programCourse: { prerequisites, corequisites } });
     assert.equal(resolved.academic_requirements, expected);
   }
 });

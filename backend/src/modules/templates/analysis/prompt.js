@@ -67,7 +67,7 @@ Rules:
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for summary topic schedules and course timeframe outlines
   - "learning_plan": for detailed instructional plans with outcomes, activities, assessments and resources
-  - "constructive_alignment": for constructive alignment matrix, curriculum mapping
+  - "constructive_alignment": for constructive alignment matrix, program mapping
   - "course_outcomes": for intended learning outcomes, course outcomes
   - "user_input": for preserved template-owned ILO, PEO, and Core Values fields. Pair with semanticRole "institutional_learning_outcome", "program_educational_objective", or "core_value", valueSource "template", and locked true.
   - "course_requirements": for course requirements, major deliverables

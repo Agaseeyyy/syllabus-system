@@ -453,7 +453,7 @@ test("annotation identity is the server row id plus the content item", async () 
   assert.ok(draft.requirements[0].rowId.length > 20, "the row half is the server-minted identity");
 });
 
-test("an incomplete or unknown annotation never changes the curriculum of record", async () => {
+test("an incomplete or unknown annotation never changes the program of record", async () => {
   const book = campusBook("nets", "Networking Essentials", "Teaches network configuration and troubleshooting.");
   const rows = [{ week: "Weeks 1-2", topic: "Network configuration and troubleshooting", refs: "" }];
   const index = indexRetainedSources([book]);
@@ -896,7 +896,7 @@ test("a pair is judged on the union of its top two evidence windows, so a TOC-an
 });
 
 test("milestone assessment rows are mandated at the computed weeks in the scheduled-blocks user prompt", () => {
-  const prompt = getSyllabusPrompt({ curriculumContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 },
+  const prompt = getSyllabusPrompt({ planningContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: "Introduction to Computing", courseCode: "IT 101", courseDescription: "Computing fundamentals.",
     structure: { variables: [], sectionOrder: ["plan"], loops: [{ name: "plan", valueSource: "user", minRows: 1,
       semantic: { role: "learning_plan", confirmed: true }, fields: [{ name: "week", valueSource: "user" }, { name: "topic", valueSource: "user" }] }] },
@@ -905,7 +905,7 @@ test("milestone assessment rows are mandated at the computed weeks in the schedu
   assert.ok(prompt.includes('one at "Week 9" (midterm examination)'), "18-week term places the midterm at Week 9");
   assert.ok(prompt.includes('one at "Week 17" (final examination or defense)'), "18-week term places the final at Week 17");
   assert.ok(prompt.includes("never the exam event itself"), "the Content Area names the assessed topics, not the exam event");
-  const shortTerm = getSyllabusPrompt({ curriculumContext: { weeks: 10, programs: [], onsitePct: 70, offsitePct: 30 },
+  const shortTerm = getSyllabusPrompt({ planningContext: { weeks: 10, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: "Introduction to Computing", courseCode: "IT 101", courseDescription: "Computing fundamentals.",
     structure: { variables: [], sectionOrder: ["plan"], loops: [{ name: "plan", valueSource: "user", minRows: 1,
       semantic: { role: "learning_plan", confirmed: true }, fields: [{ name: "week", valueSource: "user" }, { name: "topic", valueSource: "user" }] }] },

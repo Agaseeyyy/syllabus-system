@@ -21,9 +21,9 @@ const scopePath = path.resolve(__dirname, "..", "src", "shared", "lib", "program
 const dashPath = path.resolve(__dirname, "..", "src", "modules", "dashboard", "dashboard.service.js");
 
 // Minimal AND/OR/field matcher for the syllabus relation this metric builds:
-// { archived } null/false rules, { curriculum: { programId: { in } } }, and a
-// literal { id } (the strict empty scope emits { id: "0" }, which matches
-// nothing).
+// { archived } null/false rules, { programId: { in } }, and a
+// literal scalar (the strict empty scope emits { programId: "0" }, which
+// matches nothing).
 function syllabusMatches(syl, where) {
   if (!where) return true;
   if (Array.isArray(where.AND)) return where.AND.every((c) => syllabusMatches(syl, c));
@@ -37,9 +37,10 @@ function syllabusMatches(syl, where) {
       } else if (syl.archived !== value) return false;
       continue;
     }
-    if (key === "curriculum") {
-      const inIds = value?.programId?.in;
+    if (key === "programId") {
+      const inIds = value?.in;
       if (inIds && !inIds.includes(syl.programId)) return false;
+      if (typeof value === "string" && syl.programId !== value) return false;
       continue;
     }
     if (key === "id") {

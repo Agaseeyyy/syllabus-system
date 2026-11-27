@@ -142,7 +142,7 @@ async function runWithEcho(echoText, ids, initialSdgIds = "[]") {
     return { values: [{ operationId: input.tasks[0].operation.id, value: { text: echoText, sdgIds: ids } }] };
   };
   const result = await runOperationUpdate({ instruction: "add topic sdgs for the content area, do not change already existing topics there",
-    keys: ["learning_plan"], currentContents, structure: planStructure, course: {}, curriculumContext: {}, callModel });
+    keys: ["learning_plan"], currentContents, structure: planStructure, course: {}, planningContext: {}, callModel });
   return { result, currentContents, sawTask: () => sawTask };
 }
 

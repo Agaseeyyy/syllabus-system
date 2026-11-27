@@ -17,7 +17,7 @@ async function suggestSyllabusCourseOutcomes(id, user, suppliedContents) {
   if (!["DRAFT", "REVISION"].includes(syllabus.status)) {
     throw new AppError("Course outcome suggestions are available for editable drafts.", 400);
   }
-  const programId = syllabus.curriculum?.program?.id;
+  const programId = syllabus.program?.id;
   const catalog = programId
     ? await prisma.courseOutcomeCatalog.findUnique({
       where: { programId_courseId: { programId, courseId: syllabus.courseId } },
