@@ -1,14 +1,14 @@
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
-import { AdminCurriculaView } from "./admin-curricula-view";
-import type { CurriculumEditTarget } from "../types/curriculum";
+import { AdminProgramPlansView } from "./admin-program-plans-view";
+import type { ProgramPlanEditTarget } from "../types/program-plan";
 import type { ProgramOption } from "../types";
 
-const placeholderCurricula: CurriculumEditTarget[] = [
+const placeholderProgramPlans: ProgramPlanEditTarget[] = [
   {
     id: "cur-1",
-    name: "BSIT Curriculum",
+    name: "BSIT ProgramPlan",
     programId: "p-1",
     program: { id: "p-1", name: "BSIT" },
     entries: [],
@@ -17,18 +17,18 @@ const placeholderCurricula: CurriculumEditTarget[] = [
 
 const placeholderPrograms: ProgramOption[] = [{ id: "p-1", name: "BSIT" }];
 
-// Streaming skeleton shared by every role's (main)/curricula/loading.tsx.
+// Streaming skeleton shared by every role's (main)/program-plans/loading.tsx.
 // The empty filter state and `total` matching the placeholder rows are what the
 // real page cannot render while the server fetch is still streaming.
-export function CurriculaLoading() {
+export function ProgramPlansLoading() {
   return (
     <AppPageShell>
       <PhantomSkeleton>
-        <AdminCurriculaView
-          curricula={placeholderCurricula}
+        <AdminProgramPlansView
+          programPlans={placeholderProgramPlans}
           courseOptions={[]}
           programs={placeholderPrograms}
-          total={placeholderCurricula.length}
+          total={placeholderProgramPlans.length}
           page={1}
           pageSize={9}
           query=""

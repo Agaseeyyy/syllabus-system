@@ -8,14 +8,14 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { ApiResult } from "@/shared/lib/fetch-result";
 import type {
-  CurriculumEditEntry,
-  CurriculumEditTarget,
-} from "@/modules/courses/types/curriculum";
+  ProgramCourseEditEntry,
+  ProgramPlanEditTarget,
+} from "@/modules/courses/types/program-plan";
 
 /** One page of rows for both the table and the card grid. */
-export const CURRICULA_PAGE_SIZE = 9;
+export const PROGRAM_PLANS_PAGE_SIZE = 9;
 
-export type CurriculaQuery = {
+export type ProgramPlansQuery = {
   q?: string;
   programId?: string;
   sort?: string;
@@ -23,18 +23,18 @@ export type CurriculaQuery = {
   pageSize?: number;
 };
 
-export type CurriculaPage = {
-  curricula: CurriculumEditTarget[];
+export type ProgramPlansPage = {
+  programs: ProgramPlanEditTarget[];
   total: number;
   page: number;
   pageSize: number;
 };
 
-export type GetCurriculumCatalogResult = ApiResult<CurriculaPage>;
+export type GetProgramPlanCatalogResult = ApiResult<ProgramPlansPage>;
 
-/** The paginated endpoint returns placements under `courses`; the dialog reads `entries`. */
-type CurriculumRow = Omit<CurriculumEditTarget, "entries"> & {
-  courses: CurriculumEditEntry[];
+/** The paginated endpoint returns placements under `programCourses`; the dialog reads `entries`. */
+type ProgramPlanRow = Omit<ProgramPlanEditTarget, "entries"> & {
+  programCourses: ProgramCourseEditEntry[];
 };
 
 /**
@@ -47,7 +47,7 @@ function toQueryString({
   sort,
   page,
   pageSize,
-}: CurriculaQuery): string {
+}: ProgramPlansQuery): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (programId) params.set("programId", programId);
@@ -58,39 +58,39 @@ function toQueryString({
 }
 
 /**
- * Fetches one page of curricula with the server-side search, filter, sort and
+ * Fetches one page of program plans with the server-side search, filter, sort and
  * pagination params applied. Each row carries its own mapped courses, so the
- * edit dialog needs no course join. Curriculum writes invalidate it through
+ * edit dialog needs no course join. Plan writes invalidate it through
  * `updateTag("courses")` in the courses revalidation helpers.
  */
-async function fetchCurriculumCatalog(
+async function fetchProgramPlanCatalog(
   cookie: string,
   queryString: string,
-): Promise<GetCurriculumCatalogResult> {
+): Promise<GetProgramPlanCatalogResult> {
   "use cache";
   cacheTag("courses");
 
   try {
-    const url = `${API_BASE_URL}/v1/curriculums${queryString ? `?${queryString}` : ""}`;
+    const url = `${API_BASE_URL}/v1/program-plans${queryString ? `?${queryString}` : ""}`;
     const response = await fetch(url, { headers: { cookie } });
 
     if (!response.ok) {
       return {
         ok: false,
-        error: `Failed to fetch curricula: ${response.statusText}`,
+        error: `Failed to fetch program plans: ${response.statusText}`,
       };
     }
 
-    const body = (await response.json()) as Omit<CurriculaPage, "curricula"> & {
-      curricula: CurriculumRow[];
+    const body = (await response.json()) as Omit<ProgramPlansPage, "programs"> & {
+      programs: ProgramPlanRow[];
     };
     return {
       ok: true,
       data: {
         ...body,
-        curricula: body.curricula.map(({ courses, ...curriculum }) => ({
-          ...curriculum,
-          entries: courses,
+        programs: body.programs.map(({ programCourses, ...program }) => ({
+          ...program,
+          entries: programCourses,
         })),
       },
     };
@@ -103,11 +103,11 @@ async function fetchCurriculumCatalog(
   }
 }
 
-export const getCurriculumCatalog = cache(
-  async (query: CurriculaQuery): Promise<GetCurriculumCatalogResult> => {
+export const getProgramPlanCatalog = cache(
+  async (query: ProgramPlansQuery): Promise<GetProgramPlanCatalogResult> => {
     // Redirects when there is no session.
     await requireUser();
     const cookie = (await headers()).get("cookie") ?? "";
-    return fetchCurriculumCatalog(cookie, toQueryString(query));
+    return fetchProgramPlanCatalog(cookie, toQueryString(query));
   },
 );

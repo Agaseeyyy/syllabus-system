@@ -56,7 +56,7 @@ function FacultyProgramCell({ row }: { row: Row<FacultyMember> }) {
   const { programId, role } = row.original;
   // programId is the admin-assigned oversight program, which only Program
   // Chairs and Dean Staff have; instructors take their program from the
-  // curricula their courses sit in, so there is nothing to show here.
+  // programs their courses sit in, so there is nothing to show here.
   if (role !== ROLES.PC && role !== ROLES.STAFF) {
     return <span className="text-sm text-muted-foreground">—</span>;
   }

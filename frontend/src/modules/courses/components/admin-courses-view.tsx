@@ -10,11 +10,11 @@ import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawe
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import type {
   AdminCourse,
-  CurriculumOption,
+  ProgramPlanOption,
   InstructorOption,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+} from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { ROLES } from "@/shared/constants/roles";
 import { StatCard } from "@/shared/components/data-display/stat-card";
@@ -41,11 +41,11 @@ type Props = {
   page: number;
   pageSize: number;
   unassignedCount: number;
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   courseOptions: CourseOption[];
   instructors: InstructorOption[];
   query: string;
-  curriculumFilter: string;
+  programPlanFilter: string;
   sort: string;
   mine: boolean;
   showMineFilter: boolean;
@@ -59,11 +59,11 @@ export function AdminCoursesView({
   page,
   pageSize,
   unassignedCount,
-  curricula,
+  programPlans,
   courseOptions,
   instructors,
   query,
-  curriculumFilter,
+  programPlanFilter,
   sort,
   mine,
   showMineFilter,
@@ -90,14 +90,14 @@ export function AdminCoursesView({
       router.push(
         buildQueueHref(basePath, {
           q: query || undefined,
-          curriculumId: curriculumFilter || undefined,
+          programId: programPlanFilter || undefined,
           sort: sort || undefined,
           mine: mine ? "1" : undefined,
           ...overrides,
         }),
       );
     },
-    [router, basePath, query, curriculumFilter, sort, mine],
+    [router, basePath, query, programPlanFilter, sort, mine],
   );
 
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
@@ -107,9 +107,9 @@ export function AdminCoursesView({
     pushHref({ sort: `${field}:${current === "asc" ? "desc" : "asc"}`, page: undefined });
   };
 
-  const sortedCurricula = useMemo(
-    () => [...curricula].sort((a, b) => a.name.localeCompare(b.name)),
-    [curricula],
+  const sortedProgramPlans = useMemo(
+    () => [...programPlans].sort((a, b) => a.name.localeCompare(b.name)),
+    [programPlans],
   );
 
   return (
@@ -131,8 +131,8 @@ export function AdminCoursesView({
           iconClassName="text-primary"
         />
         <StatCard
-          value={curricula.length}
-          label="Total Curricula"
+          value={programPlans.length}
+          label="Total ProgramPlans"
           icon={GraduationCap}
           cardClassName="bg-card/40 border"
           iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
@@ -167,20 +167,20 @@ export function AdminCoursesView({
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-full sm:w-64">
             <Select
-              value={curriculumFilter || "all"}
+              value={programPlanFilter || "all"}
               onValueChange={(value) =>
                 pushHref({
-                  curriculumId: value === "all" ? undefined : value,
+                  programId: value === "all" ? undefined : value,
                   page: undefined,
                 })
               }
             >
               <SelectTrigger className="w-full sm:w-64">
-                <SelectValue placeholder="All Curricula" />
+                <SelectValue placeholder="All ProgramPlans" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Curricula</SelectItem>
-                {sortedCurricula.map((c) => (
+                <SelectItem value="all">All ProgramPlans</SelectItem>
+                {sortedProgramPlans.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
                   </SelectItem>
@@ -241,7 +241,7 @@ export function AdminCoursesView({
             mode="create"
             open={createOpen}
             onOpenChange={setCreateOpen}
-            curricula={sortedCurricula}
+            programPlans={sortedProgramPlans}
             courses={courseOptions}
           />
           <CourseFormDrawer
@@ -251,7 +251,7 @@ export function AdminCoursesView({
               if (!open) setEditTarget(null);
             }}
             course={editTarget ?? undefined}
-            curricula={sortedCurricula}
+            programPlans={sortedProgramPlans}
             courses={courseOptions}
           />
         </>

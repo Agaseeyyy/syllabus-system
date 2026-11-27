@@ -6,7 +6,7 @@ import AdminCoursesPage, {
 
 export const metadata: Metadata = {
   title: "Courses | Admin",
-  description: "Manage courses and curricula",
+  description: "Manage courses and programPlans",
 };
 
 export default function AdminCoursesRoute({

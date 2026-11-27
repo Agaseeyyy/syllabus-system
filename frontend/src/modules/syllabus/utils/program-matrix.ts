@@ -2,20 +2,20 @@ import type { SyllabusLoopRow, TemplateLoop } from "@/modules/syllabus/types/syl
 import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-rows";
 
 /** The saved mapping, rather than header spelling, determines matrix layout. */
-export function isCurriculumPoCoMatrixLoop(loop: TemplateLoop): boolean {
-  return (loop.outcomeLayout === "stacked_cell" || loop.semantic?.role === "curriculum_matrix") && !loop.protectedColIndices?.length;
+export function isProgramPoCoMatrixLoop(loop: TemplateLoop): boolean {
+  return (loop.outcomeLayout === "stacked_cell" || loop.semantic?.role === "program_matrix") && !loop.protectedColIndices?.length;
 }
 
 /**
- * PO/CO curriculum map loops are stored as an array in JSON (AI, imports),
+ * PO/CO program map loops are stored as an array in JSON (AI, imports),
  * but edited as one row with newline-separated PO and CO columns so the draft UI
  * does not paginate one matrix row per outcome pair.
  */
-export function collapseCurriculumPoCoLoopRows(
+export function collapseProgramPoCoLoopRows(
   loop: TemplateLoop | undefined,
   rows: SyllabusLoopRow[],
 ): SyllabusLoopRow[] {
-  if (rows.length <= 1 || !loop || !isCurriculumPoCoMatrixLoop(loop)) return rows;
+  if (rows.length <= 1 || !loop || !isProgramPoCoMatrixLoop(loop)) return rows;
   const fieldNames = (loop.fields ?? []).map(field => field.name);
   const merged = buildEmptyLoopRow(fieldNames);
   for (const name of fieldNames) {

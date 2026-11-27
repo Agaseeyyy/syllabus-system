@@ -7,14 +7,14 @@ import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { ApiResult } from "@/shared/lib/fetch-result";
-import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import type { AdminCourse } from "@/modules/courses/types/program-plan";
 
 /** One page of rows for both the table and the card grid. */
 export const COURSES_PAGE_SIZE = 9;
 
 export type CoursesQuery = {
   q?: string;
-  curriculumId?: string;
+  programId?: string;
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -38,7 +38,7 @@ export type GetCoursesResult = ApiResult<CoursesPage>;
  */
 function toQueryString({
   q,
-  curriculumId,
+  programId,
   sort,
   page,
   pageSize,
@@ -46,7 +46,7 @@ function toQueryString({
 }: CoursesQuery): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
-  if (curriculumId) params.set("curriculumId", curriculumId);
+  if (programId) params.set("programId", programId);
   if (sort) params.set("sort", sort);
   if (page) params.set("page", String(page));
   if (pageSize) params.set("pageSize", String(pageSize));
@@ -56,7 +56,7 @@ function toQueryString({
 
 /**
  * Fetches one page of courses with the server-side search, filter, sort and
- * pagination params applied. Course and curriculum writes invalidate it through
+ * pagination params applied. Course and plan writes invalidate it through
  * `updateTag("courses")` in the courses revalidation helpers.
  */
 async function fetchCourses(

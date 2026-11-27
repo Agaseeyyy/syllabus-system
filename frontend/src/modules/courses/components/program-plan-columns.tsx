@@ -4,25 +4,25 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { SortHeader } from "@/shared/components/data-display/sort-header";
-import type { CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/courses/types/program-plan";
 
-/** Columns the curricula endpoint accepts in `sort`. */
-export type CurriculumSortField = "name" | "program" | "coursesMapped";
+/** Columns the program-plans endpoint accepts in `sort`. */
+export type ProgramPlanSortField = "name" | "program" | "coursesMapped";
 
-export function getCurriculumColumns({
+export function getProgramPlanColumns({
   onEdit,
   sort,
   onSort,
 }: {
-  onEdit: (curriculum: CurriculumOption) => void;
+  onEdit: (programPlan: ProgramPlanOption) => void;
   sort: string;
-  onSort: (field: CurriculumSortField) => void;
-}): ColumnDef<CurriculumOption>[] {
+  onSort: (field: ProgramPlanSortField) => void;
+}): ColumnDef<ProgramPlanOption>[] {
   return [
     {
       accessorKey: "name",
       header: () => (
-        <SortHeader label="Curriculum Name" field="name" sort={sort} onSort={onSort} />
+        <SortHeader label="ProgramPlan Name" field="name" sort={sort} onSort={onSort} />
       ),
       cell: ({ row }) => (
         <span className="font-semibold text-foreground transition-colors">{row.original.name}</span>
@@ -69,7 +69,7 @@ export function getCurriculumColumns({
             size="bare"
             onClick={() => onEdit(row.original)}
             className="h-8 w-8"
-            title="Edit curriculum"
+            title="Edit program plan"
           >
             <Pencil className="size-3.5" />
           </Button>

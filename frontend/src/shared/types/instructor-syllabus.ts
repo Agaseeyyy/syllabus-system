@@ -22,7 +22,7 @@ export type InstructorSyllabus = {
     id: string;
     name: string;
   }[];
-  curriculum: {
+  program: {
     id: string;
     name: string;
   } | null;

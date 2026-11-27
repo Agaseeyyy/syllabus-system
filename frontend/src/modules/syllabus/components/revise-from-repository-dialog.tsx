@@ -43,7 +43,7 @@ export function ReviseFromRepositoryDialog({
   variant = "default",
   className,
   courseId,
-  curriculumId,
+  programId,
   onSuccess,
 }: {
   triggerLabel?: string;
@@ -51,7 +51,7 @@ export function ReviseFromRepositoryDialog({
   variant?: "default" | "outline" | "secondary";
   className?: string;
   courseId?: string;
-  curriculumId?: string;
+  programId?: string;
   templates?: Template[];
   onSuccess?: (syllabusId: string) => void;
   sharedTemplateId?: string | null;
@@ -130,7 +130,7 @@ export function ReviseFromRepositoryDialog({
         const request = {
           sourceRepositoryId: selectedId,
           ...(courseId ? { courseId } : {}),
-          ...(curriculumId ? { curriculumId } : {}),
+          ...(programId ? { programId } : {}),
           ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
         };
         let result = await createRevisionDraft(request);

@@ -1,4 +1,4 @@
-export type CurriculumOption = {
+export type ProgramPlanOption = {
   id: string;
   name: string;
   programId: string;
@@ -6,8 +6,8 @@ export type CurriculumOption = {
   _count?: { courses: number };
 };
 
-/** Course entry as the curriculum edit dialog expects it. */
-export type CurriculumEditEntry = {
+/** Course entry as the program plan edit dialog expects it. */
+export type ProgramCourseEditEntry = {
   courseId: string;
   yearLevel: number[];
   semester: string;
@@ -16,13 +16,13 @@ export type CurriculumEditEntry = {
   corequisites?: string | null;
 };
 
-/** Curriculum row enriched with its course entries for the edit dialog. */
-export type CurriculumEditTarget = CurriculumOption & {
-  entries: CurriculumEditEntry[];
+/** Program row enriched with its course entries for the edit dialog. */
+export type ProgramPlanEditTarget = ProgramPlanOption & {
+  entries: ProgramCourseEditEntry[];
 };
 
-export type CurriculumEntry = {
-  curriculumId: string;
+export type ProgramPlanEntry = {
+  programId: string;
   yearLevel: number[];
   semester: string;
   courseDescription?: string | null;
@@ -43,15 +43,15 @@ export type AdminCourse = {
   title: string;
   units: number;
   classes: { type: string; hours: number }[];
-  curriculum: {
+  programCourses: {
     id: string;
-    curriculumId: string;
+    programId: string;
     yearLevel: number[];
     semester: string;
     courseDescription?: string | null;
     prerequisites?: string | null;
     corequisites?: string | null;
-    curriculum?: {
+    program?: {
       id: string;
       name: string;
       program?: { id: string; name: string };

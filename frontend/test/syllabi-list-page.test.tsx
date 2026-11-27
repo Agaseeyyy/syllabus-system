@@ -5,8 +5,8 @@ vi.mock("@/modules/syllabus/data/get-syllabus-list-page", () => ({
   getSyllabusListPage: vi.fn(),
 }));
 vi.mock("@/modules/settings/data/get-settings", () => ({ getSettings: vi.fn() }));
-vi.mock("@/modules/courses/data/get-curricula", () => ({
-  getCurricula: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+vi.mock("@/modules/courses/data/get-program-plans", () => ({
+  getProgramPlans: vi.fn().mockResolvedValue({ ok: true, data: [] }),
 }));
 vi.mock("@/modules/templates/data/get-templates", () => ({
   getTemplates: vi.fn().mockResolvedValue({ ok: true, data: { templates: [] } }),

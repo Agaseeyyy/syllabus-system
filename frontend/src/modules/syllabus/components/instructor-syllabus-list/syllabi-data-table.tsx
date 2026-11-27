@@ -30,7 +30,7 @@ import {
   copySyllabusPublicShareLink,
 } from "@/modules/syllabus/hooks/use-syllabi-columns";
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
-import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/syllabus/types/program-plan";
 import type {
   SyllabiListState,
   SyllabiSortField,
@@ -47,7 +47,7 @@ type SyllabiDataTableProps = {
   semesters: string[];
   query: SyllabiListState;
   templates: Template[];
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   currentUserId: string;
 };
 
@@ -61,7 +61,7 @@ export function SyllabiDataTable({
   semesters,
   query,
   templates,
-  curricula,
+  programPlans,
   currentUserId,
 }: SyllabiDataTableProps) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -241,7 +241,7 @@ export function SyllabiDataTable({
               onBulkDeleteClick={handleBulkDeleteClick}
               currentPath={currentPath}
               templates={templates}
-              curricula={curricula}
+              programPlans={programPlans}
             />
           }
         >

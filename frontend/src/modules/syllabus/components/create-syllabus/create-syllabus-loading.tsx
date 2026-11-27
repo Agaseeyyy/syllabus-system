@@ -3,7 +3,7 @@ import { CreateSyllabusWizard } from "./create-syllabus-wizard";
 
 import type { Course } from "@/modules/syllabus/types/wizard";
 import type { Template } from "@/shared/types/template";
-import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/syllabus/types/program-plan";
 
 // Mock props exist only to give the real wizard representative content so
 // phantom-ui has something to measure. `inert` neutralises the fallback: it can
@@ -18,7 +18,7 @@ const mockTemplates: Template[] = [
   { id: "loading-t1", name: "Standard Template", description: null, status: "active", path: "", createdAt: "", updatedAt: "", modifiedBy: "", programOutcomes: [] },
 ];
 
-const mockCurricula: CurriculumOption[] = [];
+const mockProgramPlans: ProgramPlanOption[] = [];
 
 export function CreateSyllabusLoading() {
   return (
@@ -27,7 +27,7 @@ export function CreateSyllabusLoading() {
         <CreateSyllabusWizard
           courses={mockCourses}
           templates={mockTemplates}
-          curricula={mockCurricula}
+          programPlans={mockProgramPlans}
         />
       </div>
     </PhantomSkeleton>

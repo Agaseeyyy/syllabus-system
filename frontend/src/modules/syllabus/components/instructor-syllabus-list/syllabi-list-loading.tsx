@@ -17,7 +17,7 @@ const placeholderSyllabi: InstructorSyllabus[] = Array.from({ length: 8 }, (_, i
   yearLevel: 1,
   courses: { id: `c-${i}`, courseCode: "IT 101", title: "Introduction to Computing" },
   programs: [{ id: "p-1", name: "BSIT" }],
-  curriculum: { id: "cur-1", name: "BSIT Curriculum" },
+  program: { id: "cur-1", name: "BSIT Program" },
   instructors: [{ id: "i-1", name: "Jane Doe" }],
 }));
 
@@ -50,7 +50,7 @@ export function SyllabiListLoading() {
         semesters={["1st Semester"]}
         query={placeholderQuery}
         templates={[]}
-        curricula={[]}
+        programPlans={[]}
         currentUserId=""
       />
     </PhantomSkeleton>

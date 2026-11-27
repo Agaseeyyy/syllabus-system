@@ -1,21 +1,21 @@
 import { Suspense } from "react";
 import { AlertCircleIcon } from "lucide-react";
 
-import { AdminCurriculaView } from "@/modules/courses/components/admin-curricula-view";
-import { CurriculaLoading } from "@/modules/courses/components/curricula-loading";
+import { AdminProgramPlansView } from "@/modules/courses/components/admin-program-plans-view";
+import { ProgramPlansLoading } from "@/modules/courses/components/program-plans-loading";
 import {
-  CURRICULA_PAGE_SIZE,
-  getCurriculumCatalog,
-} from "@/modules/courses/data/get-curriculum-catalog";
+  PROGRAM_PLANS_PAGE_SIZE,
+  getProgramPlanCatalog,
+} from "@/modules/courses/data/get-program-plan-catalog";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getPrograms } from "@/modules/courses/data/get-programs";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
-import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
+import type { ProgramPlanEditTarget } from "@/modules/courses/types/program-plan";
 import type { ProgramOption } from "@/modules/courses/types";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 
-export type CurriculaSearchParams = {
+export type ProgramPlansSearchParams = {
   q?: string;
   programId?: string;
   sort?: string;
@@ -23,23 +23,23 @@ export type CurriculaSearchParams = {
 };
 
 type Props = {
-  searchParams: Promise<CurriculaSearchParams>;
-  /** Where the toolbar writes its filters, e.g. "/admin/curricula". */
+  searchParams: Promise<ProgramPlansSearchParams>;
+  /** Where the toolbar writes its filters, e.g. "/admin/program-plans". */
   basePath: string;
 };
 
-export default function AdminCurriculaPage({ searchParams, basePath }: Props) {
+export default function AdminProgramPlansPage({ searchParams, basePath }: Props) {
   return (
     <AppPageShell>
-      <Suspense fallback={<CurriculaLoading />}>
-        <CurriculaCatalog searchParams={searchParams} basePath={basePath} />
+      <Suspense fallback={<ProgramPlansLoading />}>
+        <ProgramPlansCatalog searchParams={searchParams} basePath={basePath} />
       </Suspense>
     </AppPageShell>
   );
 }
 
-async function CurriculaCatalog({ searchParams, basePath }: {
-  searchParams: Promise<CurriculaSearchParams>;
+async function ProgramPlansCatalog({ searchParams, basePath }: {
+  searchParams: Promise<ProgramPlansSearchParams>;
   basePath: string;
 }) {
   const { q, programId, sort, page } = await searchParams;
@@ -49,12 +49,12 @@ async function CurriculaCatalog({ searchParams, basePath }: {
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
 
   const [result, programsResult, optionsResult] = await Promise.all([
-    getCurriculumCatalog({
+    getProgramPlanCatalog({
       q: query || undefined,
       programId: programFilter || undefined,
       sort: sortValue || undefined,
       page: pageIndex,
-      pageSize: CURRICULA_PAGE_SIZE,
+      pageSize: PROGRAM_PLANS_PAGE_SIZE,
     }),
     getPrograms(),
     getCourseOptions(),
@@ -63,7 +63,7 @@ async function CurriculaCatalog({ searchParams, basePath }: {
   const loadError = result.ok ? null : result.error;
   const pageData = result.ok ? result.data : null;
 
-  const curricula: CurriculumEditTarget[] = pageData?.curricula ?? [];
+  const programPlans: ProgramPlanEditTarget[] = pageData?.programs ?? [];
   const programs: ProgramOption[] = programsResult.ok ? programsResult.data : [];
   const courseOptions: CourseOption[] = optionsResult.ok ? optionsResult.data : [];
 
@@ -72,18 +72,18 @@ async function CurriculaCatalog({ searchParams, basePath }: {
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Unable to load curricula</AlertTitle>
+          <AlertTitle>Unable to load program plans</AlertTitle>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : null}
 
-      <AdminCurriculaView
-        curricula={curricula}
+      <AdminProgramPlansView
+        programPlans={programPlans}
         courseOptions={courseOptions}
         programs={programs}
         total={pageData?.total ?? 0}
         page={pageIndex}
-        pageSize={pageData?.pageSize ?? CURRICULA_PAGE_SIZE}
+        pageSize={pageData?.pageSize ?? PROGRAM_PLANS_PAGE_SIZE}
         query={query}
         programFilter={programFilter}
         sort={sortValue}

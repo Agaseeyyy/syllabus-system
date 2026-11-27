@@ -4,8 +4,8 @@ import { Trash2, Settings2 } from "lucide-react";
 import type { Control } from "react-hook-form";
 
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
-import type { CurriculumFormValues } from "@/modules/courses/lib/schemas";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
+import type { ProgramPlanFormValues } from "@/modules/courses/lib/schemas";
 import { Button } from "@/shared/components/ui/button";
 
 export function SemesterCourseRow({
@@ -20,7 +20,7 @@ export function SemesterCourseRow({
   courseOpt: CourseOption | undefined;
   index: number;
   isEditing: boolean;
-  control: Control<CurriculumFormValues>;
+  control: Control<ProgramPlanFormValues>;
   courseOptions?: CourseOption[];
   onToggleEdit: () => void;
   onRemove: () => void;

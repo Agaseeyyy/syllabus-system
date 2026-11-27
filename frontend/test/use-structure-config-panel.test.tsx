@@ -50,7 +50,7 @@ describe("useStructureConfigPanel", () => {
       variables: [], loops: [{ name: "matrix", fields: [{ name: "renamed_column",
         binding: "program_outcomes", valueSource: "program", locked: false,
         semantic: { id: "column-id", role: "program_outcome", confirmed: true } }],
-      semantic: { id: "table-id", role: "curriculum_matrix", confirmed: true } }],
+      semantic: { id: "table-id", role: "program_matrix", confirmed: true } }],
     } as TemplateStructure });
     act(() => result.current.setSemanticRole("column-id", "program_educational_objective"));
     expect(result.current.structure.loops[0].fields[0]).toMatchObject({

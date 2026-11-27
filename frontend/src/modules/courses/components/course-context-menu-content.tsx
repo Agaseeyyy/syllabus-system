@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, UserPlus } from "lucide-react";
-import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import type { AdminCourse } from "@/modules/courses/types/program-plan";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -34,10 +34,10 @@ export function CourseContextMenuContent({
         </ContextMenuItem>
       ) : null}
       {canEdit ? (
-        course.curriculum.length === 0 ? (
+        course.programCourses.length === 0 ? (
           <ContextMenuItem
             disabled
-            title="Add course to a curriculum first to assign instructors"
+            title="Add course to a program first to assign instructors"
           >
             <UserPlus className="size-3.5" />
             <span>Assign Instructors</span>

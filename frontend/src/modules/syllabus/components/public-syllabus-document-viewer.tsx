@@ -10,7 +10,7 @@ type Props = {
   pdfUrl: string;
   courseCode: string;
   title: string;
-  programOrCurriculum?: string;
+  programName?: string;
   academicYear: string;
   semester: string;
   units?: number | null;
@@ -20,7 +20,7 @@ export function PublicSyllabusDocumentViewer({
   pdfUrl,
   courseCode,
   title,
-  programOrCurriculum,
+  programName,
   academicYear,
   semester,
   units,
@@ -59,7 +59,7 @@ export function PublicSyllabusDocumentViewer({
               </h1>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
-              {programOrCurriculum ? `${programOrCurriculum} • ` : ""}
+              {programName ? `${programName} • ` : ""}
               AY {academicYear} • {semester}
               {units ? ` • ${units} Units` : ""}
             </p>

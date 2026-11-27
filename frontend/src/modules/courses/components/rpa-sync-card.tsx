@@ -72,7 +72,7 @@ export function RpaSyncCard({ status, error }: Props) {
       <CardHeader>
         <CardTitle>SIAS sync</CardTitle>
         <CardDescription>
-          Courses, curriculum placements, and course instructor rosters. Prerequisites
+          Courses, program placements, and course instructor rosters. Prerequisites
           and co-requisites are not synced.
         </CardDescription>
       </CardHeader>

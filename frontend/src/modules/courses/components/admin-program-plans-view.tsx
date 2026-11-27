@@ -4,26 +4,24 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
-  PlusIcon,
   Search,
   Pencil,
 } from "lucide-react";
 
-import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
+import { ProgramPlanEditDialog } from "@/modules/courses/components/program-plan-edit-dialog";
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
-import { CurriculumCard } from "./curriculum-card";
+import { ProgramPlanCard } from "./program-plan-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
 import {
-  getCurriculumColumns,
-  type CurriculumSortField,
-} from "./curriculum-columns";
+  getProgramPlanColumns,
+  type ProgramPlanSortField,
+} from "./program-plan-columns";
 import type {
-  CurriculumEditTarget,
-  CurriculumOption,
-} from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+  ProgramPlanEditTarget,
+  ProgramPlanOption,
+} from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import type { ProgramOption } from "@/modules/courses/types";
-import { Button } from "@/shared/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -48,8 +46,8 @@ import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
 
 type Props = {
-  /** One page of curricula, already filtered and ordered by the server. */
-  curricula: CurriculumEditTarget[];
+  /** One page of program plans, already filtered and ordered by the server. */
+  programPlans: ProgramPlanEditTarget[];
   courseOptions: CourseOption[];
   programs: ProgramOption[];
   total: number;
@@ -61,8 +59,8 @@ type Props = {
   basePath: string;
 };
 
-export function AdminCurriculaView({
-  curricula,
+export function AdminProgramPlansView({
+  programPlans,
   courseOptions,
   programs,
   total,
@@ -74,8 +72,7 @@ export function AdminCurriculaView({
   basePath,
 }: Props) {
   const router = useRouter();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<CurriculumEditTarget | null>(
+  const [editTarget, setEditTarget] = useState<ProgramPlanEditTarget | null>(
     null,
   );
   // A display preference, not a query, so it stays out of the URL.
@@ -99,20 +96,19 @@ export function AdminCurriculaView({
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
 
   const handleSort = useCallback(
-    (field: CurriculumSortField) => {
+    (field: ProgramPlanSortField) => {
       const current = sort.startsWith(`${field}:`) ? sort.split(":")[1] : undefined;
       pushHref({ sort: `${field}:${current === "asc" ? "desc" : "asc"}`, page: undefined });
     },
     [sort, pushHref],
   );
 
-  const openEdit = useCallback((curriculum: CurriculumOption) => {
-    setEditTarget(curriculum as CurriculumEditTarget);
-    setCreateOpen(true);
+  const openEdit = useCallback((programPlan: ProgramPlanOption) => {
+    setEditTarget(programPlan as ProgramPlanEditTarget);
   }, []);
 
   const columns = useMemo(
-    () => getCurriculumColumns({ onEdit: openEdit, sort, onSort: handleSort }),
+    () => getProgramPlanColumns({ onEdit: openEdit, sort, onSort: handleSort }),
     [openEdit, sort, handleSort],
   );
 
@@ -124,7 +120,7 @@ export function AdminCurriculaView({
   const startRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endRow = Math.min(page * pageSize, total);
   const paginationLabel = (start: number, end: number, rowCount: number) =>
-    `Showing ${start}–${end} of ${rowCount} curricula`;
+    `Showing ${start}–${end} of ${rowCount} program plans`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -137,7 +133,7 @@ export function AdminCurriculaView({
             </InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Search curricula..."
+            placeholder="Search program plans..."
             value={queryDraft}
             onChange={(e) => setQueryDraft(e.target.value)}
           />
@@ -172,43 +168,30 @@ export function AdminCurriculaView({
             onViewModeChange={setViewMode}
           />
 
-          <Button onClick={() => setCreateOpen(true)} className="h-9">
-            <PlusIcon className="mr-2 size-4" />
-            New Curriculum
-          </Button>
         </div>
       </div>
 
-      {curricula.length === 0 ? (
+      {programPlans.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">
           <div className="rounded-2xl bg-muted/40 p-4 border">
             <GraduationCap className="size-8 text-muted-foreground" />
           </div>
           <div className="max-w-sm">
             <p className="text-sm font-semibold text-foreground">
-              No curricula found
+              No program plans found
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Try adjusting your filters or create a new curriculum to get
-              started.
+              Try adjusting your filters.
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="mt-2"
-          >
-            Create a curriculum
-          </Button>
         </div>
       ) : (
-        <DataTableCard title="Curriculum Records">
+        <DataTableCard title="Program plan records">
           {viewMode === "list" ? (
             <DataTable
               columns={columns}
-              data={curricula}
-              emptyLabel="No curricula found."
+              data={programPlans}
+              emptyLabel="No program plans found."
               rowCount={total}
               paginationLabel={paginationLabel}
               {...queuePaginationProps(page, pageSize, pushHref)}
@@ -217,7 +200,7 @@ export function AdminCurriculaView({
                 <ContextMenuContent className="w-44">
                   <ContextMenuItem onClick={() => openEdit(row.original)}>
                     <Pencil className="size-3.5" />
-                    <span>Edit Curriculum</span>
+                    <span>Edit ProgramPlan</span>
                   </ContextMenuItem>
                 </ContextMenuContent>
               )}
@@ -227,7 +210,7 @@ export function AdminCurriculaView({
               startRow={startRow}
               endRow={endRow}
               totalRows={total}
-              itemLabel="curricula"
+              itemLabel="program plans"
               pageIndex={page - 1}
               pageCount={pageCount}
               onPageChange={(delta) =>
@@ -236,10 +219,10 @@ export function AdminCurriculaView({
                 })
               }
             >
-              {curricula.map((curriculum) => (
-                <CurriculumCard
-                  key={curriculum.id}
-                  curriculum={curriculum}
+              {programPlans.map((programPlan) => (
+                <ProgramPlanCard
+                  key={programPlan.id}
+                  programPlan={programPlan}
                   onView={openEdit}
                 />
               ))}
@@ -248,20 +231,20 @@ export function AdminCurriculaView({
         </DataTableCard>
       )}
 
-      <CurriculumCreateDialog
-        open={createOpen}
-        onOpenChange={(open) => {
-          setCreateOpen(open);
-          if (!open) setEditTarget(null);
-        }}
-        courses={courseOptions}
-        programs={programs}
-        curriculumToEdit={editTarget}
-        onSuccess={() => {
-          setEditTarget(null);
-          router.refresh();
-        }}
-      />
+      {editTarget ? (
+        <ProgramPlanEditDialog
+          open={Boolean(editTarget)}
+          onOpenChange={(open) => {
+            if (!open) setEditTarget(null);
+          }}
+          courses={courseOptions}
+          planToEdit={editTarget}
+          onSuccess={() => {
+            setEditTarget(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

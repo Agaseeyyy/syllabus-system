@@ -3,8 +3,8 @@
 import { Trash2 } from "lucide-react";
 import type { Control } from "react-hook-form";
 
-import type { InstructorOption } from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+import type { InstructorOption } from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import type { CourseFormValues } from "@/modules/courses/lib/schemas";
 import { Badge } from "@/shared/components/ui/badge";
@@ -19,7 +19,7 @@ import { cn } from "@/shared/utils/utils";
 const LOCKED_REASON = "You are not assigned to this placement.";
 
 type PlacementEntryCardProps = {
-  curriculumName?: string;
+  programName?: string;
   control: Control<CourseFormValues>;
   namePrefix: string;
   instructors?: InstructorOption[];
@@ -32,7 +32,7 @@ type PlacementEntryCardProps = {
 };
 
 export function PlacementEntryCard({
-  curriculumName,
+  programName,
   control,
   namePrefix,
   instructors,
@@ -47,7 +47,7 @@ export function PlacementEntryCard({
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="flex items-center gap-2">
             <span className="text-xs font-bold text-foreground truncate max-w-70">
-              {curriculumName ?? "Curriculum"}
+              {programName ?? "ProgramPlan"}
             </span>
           </span>
           {!canWrite && (

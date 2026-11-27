@@ -10,10 +10,10 @@ import { commitImportCourseSelectionAction } from "@/modules/syllabus/actions/co
 
 export type ImportCourseOption = {
   courseId: string;
-  curriculumId: string;
+  programId: string;
   code: string;
   title: string;
-  curriculumName: string;
+  programName: string;
   unavailableReason?: string | null;
 };
 
@@ -49,10 +49,10 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated
     titleSimilarity(importedTitle, b.title) - titleSimilarity(importedTitle, a.title));
   const nearestAvailable = options.find(option => !option.unavailableReason);
   const [selectedPlacement, setSelectedPlacement] = useState(() =>
-    importedTitle && nearestAvailable ? `${nearestAvailable.courseId}:${nearestAvailable.curriculumId}` : "");
+    importedTitle && nearestAvailable ? `${nearestAvailable.courseId}:${nearestAvailable.programId}` : "");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
-  const selected = options.find(option => `${option.courseId}:${option.curriculumId}` === selectedPlacement);
+  const selected = options.find(option => `${option.courseId}:${option.programId}` === selectedPlacement);
 
   function handleImport() {
     if (!selected || selected.unavailableReason) return;
@@ -60,7 +60,7 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated
     startTransition(async () => {
       const result = await commitImportCourseSelectionAction({
         templateId: courseSetupData.templateId, contents: courseSetupData.contents,
-        courseId: selected.courseId, curriculumId: selected.curriculumId,
+        courseId: selected.courseId, programId: selected.programId,
       });
       if (result.success) {
         toast.success("Imported syllabus draft.");
@@ -77,7 +77,7 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated
       <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="space-y-1">
         <p className="font-semibold">Select the current course</p>
-        <p className="text-muted-foreground">The imported course code does not match a current course record. It may belong to an older curriculum.</p>
+        <p className="text-muted-foreground">The imported course code does not match a current course record. It may belong to an older program.</p>
         <p>{[courseSetupData.detectedCourse?.courseCode, courseSetupData.detectedCourse?.title].filter(Boolean).join(" · ")}</p>
       </div>
     </div>
@@ -85,8 +85,8 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated
       <Label htmlFor="import-existing-course">Assigned course ({options.length} placements)</Label>
       <Select value={selectedPlacement} onValueChange={setSelectedPlacement} disabled={isPending}>
         <SelectTrigger id="import-existing-course" className="w-full"><SelectValue placeholder="Select the course this syllabus belongs to" /></SelectTrigger>
-        <SelectContent>{options.map(option => <SelectItem key={`${option.courseId}:${option.curriculumId}`} value={`${option.courseId}:${option.curriculumId}`} disabled={Boolean(option.unavailableReason)}>
-          {option.code} · {option.title} · {option.curriculumName}
+        <SelectContent>{options.map(option => <SelectItem key={`${option.courseId}:${option.programId}`} value={`${option.courseId}:${option.programId}`} disabled={Boolean(option.unavailableReason)}>
+          {option.code} · {option.title} · {option.programName}
           {option.unavailableReason ? `: ${option.unavailableReason}` : importedTitle && option === nearestAvailable ? " (closest available title)" : ""}
         </SelectItem>)}</SelectContent>
       </Select>

@@ -11,10 +11,10 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { authClient } from "@/shared/lib/auth/auth-client";
 
-import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+import type { AdminCourse, ProgramPlanOption, InstructorOption } from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
-import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
+import { ProgramPlacementPicker } from "@/modules/courses/components/program-placement-picker";
 import { canWritePlacement } from "@/modules/courses/lib/placement-authority";
 import {
   courseSchema,
@@ -48,7 +48,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   course?: AdminCourse;
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   instructors?: InstructorOption[];
   courses?: CourseOption[];
 };
@@ -58,7 +58,7 @@ export function CourseFormDrawer({
   onOpenChange,
   mode,
   course,
-  curricula,
+  programPlans,
   instructors,
   courses,
 }: Props) {
@@ -72,7 +72,7 @@ export function CourseFormDrawer({
       units: 3,
       lectureHours: 3,
       labHours: 0,
-      curriculumEntries: [],
+      programEntries: [],
     },
   });
   const [error, setError] = useState<string | null>(null);
@@ -81,10 +81,10 @@ export function CourseFormDrawer({
   const { control, reset, handleSubmit, watch } = form;
   const { fields, append, remove } = useFieldArray({
     control,
-    name: "curriculumEntries",
+    name: "programEntries",
   });
 
-  const watchedEntries = watch("curriculumEntries") || [];
+  const watchedEntries = watch("programEntries") || [];
   const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
 
   useEffect(() => {
@@ -97,8 +97,8 @@ export function CourseFormDrawer({
         units: course.units,
         lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours ?? 0,
         labHours: course.classes.find((c) => c.type === "LAB")?.hours ?? 0,
-        curriculumEntries: course.curriculum.map((entry) => ({
-          curriculumId: entry.curriculumId,
+        programEntries: course.programCourses.map((entry) => ({
+          programId: entry.programId,
           yearLevel: entry.yearLevel,
           semester: normalizeSemesterValue(entry.semester),
           courseDescription: entry.courseDescription ?? "",
@@ -113,7 +113,7 @@ export function CourseFormDrawer({
         units: 3,
         lectureHours: 3,
         labHours: 0,
-        curriculumEntries: [],
+        programEntries: [],
       });
     }
   }, [open, mode, course, reset]);
@@ -156,7 +156,7 @@ export function CourseFormDrawer({
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
           <DrawerDescription>
-            Define the course details and the curricula placements it belongs to.
+            Define the course details and the program placements it belongs to.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -183,7 +183,7 @@ export function CourseFormDrawer({
             >
               <Alert>
                 <AlertDescription>
-                  Prerequisites and co-requisites are managed in Curriculum.
+                  Prerequisites and co-requisites are managed in ProgramPlan.
                   SIAS sync does not fill them.
                 </AlertDescription>
               </Alert>
@@ -306,7 +306,7 @@ export function CourseFormDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-foreground">
-                      Curriculum Placements
+                      ProgramPlan Placements
                     </h3>
                     {watchedEntries.length > 0 && (
                       <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
@@ -315,16 +315,16 @@ export function CourseFormDrawer({
                     )}
                   </div>
 
-                  <CurriculumPlacementPicker
-                    curricula={curricula}
-                    selectedIds={watchedEntries.map((e) => e.curriculumId)}
-                    onToggle={(curriculumId) => {
-                      const index = fields.findIndex((e) => e.curriculumId === curriculumId);
+                  <ProgramPlacementPicker
+                    programPlans={programPlans}
+                    selectedIds={watchedEntries.map((e) => e.programId)}
+                    onToggle={(programId) => {
+                      const index = fields.findIndex((e) => e.programId === programId);
                       if (index !== -1) {
                         remove(index);
                       } else {
                         append({
-                          curriculumId,
+                          programId,
                           yearLevel: [1],
                           semester: "1st Semester",
                           courseDescription: "",
@@ -339,15 +339,15 @@ export function CourseFormDrawer({
                 {fields.length === 0 ? (
                   <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
                     <p className="text-xs text-muted-foreground">
-                      Click “Add Placements” to assign this course to curricula.
+                      Click “Add Placements” to assign this course to programs.
                     </p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">
                     {fields.map((row, index) => {
-                      const currInfo = curricula.find((c) => c.id === row.curriculumId);
-                      const storedPlacement = course?.curriculum.find(
-                        (entry) => entry.curriculumId === row.curriculumId,
+                      const currInfo = programPlans.find((c) => c.id === row.programId);
+                      const storedPlacement = course?.programCourses.find(
+                        (entry) => entry.programId === row.programId,
                       );
                       const canWrite = canWritePlacement(
                         session?.user?.role,
@@ -358,9 +358,9 @@ export function CourseFormDrawer({
                       return (
                         <PlacementEntryCard
                           key={row.id}
-                          curriculumName={currInfo?.name}
+                          programName={currInfo?.name}
                           control={control}
-                          namePrefix={`curriculumEntries.${index}`}
+                          namePrefix={`programEntries.${index}`}
                           instructors={instructors}
                           courseOptions={courses}
                           excludeCourseId={course?.id}
@@ -374,9 +374,9 @@ export function CourseFormDrawer({
               </section>
             </div>
 
-            {form.formState.errors.curriculumEntries && (
+            {form.formState.errors.programEntries && (
               <p className="text-destructive text-xs px-6 py-1">
-                {form.formState.errors.curriculumEntries.message}
+                {form.formState.errors.programEntries.message}
               </p>
             )}
 

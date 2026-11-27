@@ -7,7 +7,7 @@ import {
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
-import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
+import { collapseProgramPoCoLoopRows } from "@/modules/syllabus/utils/program-matrix";
 import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-rows";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
@@ -68,7 +68,7 @@ export function normalizeDraftContents({
     const emptyRowOptions = supportsCareWeekRows(loop)
       ? { rowType: NORMAL_ROW_TYPE }
       : undefined;
-    const collapsedRows = collapseCurriculumPoCoLoopRows(loop, normalizedRows);
+    const collapsedRows = collapseProgramPoCoLoopRows(loop, normalizedRows);
 
     const fixedLength = FIXED_LOOP_LENGTHS[loop.name];
     const minLength = MIN_LOOP_LENGTHS[loop.name];

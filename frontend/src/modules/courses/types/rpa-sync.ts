@@ -14,7 +14,6 @@ export type RpaSyncStats = {
   placementsUpdated?: number;
   placementsUnchanged?: number;
   placementsSkipped?: number;
-  ambiguousCurricula?: number;
   rosterLinks?: number;
   rosterLinksAdded?: number;
   rosterLinksUnchanged?: number;
@@ -61,7 +60,6 @@ export type RpaSyncReport = {
   failedInstructors: { code: string; reason: string }[];
   ambiguousCourses: { code: string; title: string | null; candidates: string[] }[];
   placementSkipped: { code: string; section: string | null; reason: string }[];
-  ambiguousCurricula: { programId: string; candidates: string[] }[];
   unmatchedInstructors: { code: string | null; name: string | null; reason: string }[];
   unmatchedSubjects: { code: string; section: string | null; reason: string }[];
 };

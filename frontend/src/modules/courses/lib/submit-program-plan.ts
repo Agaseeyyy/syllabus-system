@@ -3,16 +3,16 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 import { ROLES } from "@/shared/constants/roles";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import {
-  curriculumSchema,
-  serializeCurriculumPayload,
+  programPlanSchema,
+  serializeProgramPlanPayload,
 } from "@/modules/courses/lib/schemas";
-import { revalidateCurricula } from "@/modules/courses/lib/revalidate-curricula";
+import { revalidateProgramPlans } from "@/modules/courses/lib/revalidate-program-plans";
 
 /**
- * Shared submit envelope for the curriculum create/update actions: validate,
- * PUT/POST to the curriculums endpoint, revalidate on success.
+ * Shared submit envelope for the program-plan update action: validate,
+ * PUT to the program-plans endpoint, revalidate on success.
  */
-export async function submitCurriculum(
+export async function submitProgramPlan(
   method: "POST" | "PUT",
   path: string,
   payload: unknown,
@@ -20,7 +20,7 @@ export async function submitCurriculum(
 ) {
   await requireUser([ROLES.STAFF, ROLES.PC]);
 
-  const parsed = curriculumSchema.safeParse(payload);
+  const parsed = programPlanSchema.safeParse(payload);
   if (!parsed.success) {
     return {
       success: false,
@@ -29,7 +29,7 @@ export async function submitCurriculum(
         .join("; "),
     };
   }
-  const body = JSON.stringify(serializeCurriculumPayload(parsed.data));
+  const body = JSON.stringify(serializeProgramPlanPayload(parsed.data));
 
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -46,7 +46,7 @@ export async function submitCurriculum(
       };
     }
 
-    revalidateCurricula();
+    revalidateProgramPlans();
     return { success: true };
   } catch (err) {
     return {

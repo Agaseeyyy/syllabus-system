@@ -6,9 +6,9 @@ export type Course = {
   title: string;
   units: string;
   classes: string;
-  curriculumId?: string | null;
-  curriculumIds?: string[];
-  curriculumSemesterById?: Record<string, string | null>;
+  programId?: string | null;
+  programIds?: string[];
+  programSemesterById?: Record<string, string | null>;
   courseDescription?: string | null;
   locked?: boolean;
   creationDisabledReason?: string;

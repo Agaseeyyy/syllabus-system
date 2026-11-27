@@ -14,7 +14,7 @@ import {
   CommandList,
 } from "@/shared/components/ui/command";
 import { cn } from "@/shared/utils/utils";
-import type { CurriculumFormValues } from "@/modules/courses/lib/schemas";
+import type { ProgramPlanFormValues } from "@/modules/courses/lib/schemas";
 
 export type CourseOption = {
   id: string;
@@ -22,7 +22,7 @@ export type CourseOption = {
   title: string;
 };
 
-type MappedCourse = CurriculumFormValues["courses"][number];
+type MappedCourse = ProgramPlanFormValues["courses"][number];
 
 type Props = {
   courses: CourseOption[];
@@ -32,7 +32,7 @@ type Props = {
   onCourseSelect: (courseId: string) => void;
 };
 
-export function CurriculumCoursePicker({
+export function ProgramCoursePicker({
   courses,
   mappedCourses,
   activeYear,
@@ -62,7 +62,7 @@ export function CurriculumCoursePicker({
               </CommandEmpty>
               <CommandGroup>
                 {courses.map((course) => {
-                  // A course is selected if it is mapped to ANY semester in the curriculum
+                  // A course is selected if it is mapped to ANY semester in the program
                   const mappedEntry = mappedCourses.find((wc) => wc.courseId === course.id);
                   const isSelected = !!mappedEntry;
 

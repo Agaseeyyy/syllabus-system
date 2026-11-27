@@ -17,7 +17,7 @@ import {
   AssignInstructorsDialog,
   type AssignableCourse,
 } from "@/modules/courses/components/assign-instructors-dialog";
-import type { InstructorOption } from "@/modules/courses/types/curriculum";
+import type { InstructorOption } from "@/modules/courses/types/program-plan";
 
 afterEach(cleanup);
 
@@ -40,19 +40,19 @@ function makeCourse(overrides?: Partial<AssignableCourse>): AssignableCourse {
     courseCode: "CS1",
     title: "Intro to CS",
     units: 3,
-    curriculum: [
+    programCourses: [
       {
-        curriculumId: "cA",
+        programId: "cA",
         yearLevel: [1],
         semester: "1st",
-        curriculum: { name: "BSIT" },
+        program: { name: "BSIT" },
         instructors: [{ id: "i1", name: "Ada Lovelace", email: "ada@x.com" }],
       },
       {
-        curriculumId: "cB",
+        programId: "cB",
         yearLevel: [2],
         semester: "2nd",
-        curriculum: { name: "BSIT" },
+        program: { name: "BSIT" },
         instructors: [],
       },
     ],
@@ -142,8 +142,8 @@ describe("AssignInstructorsDialog", () => {
   it("re-syncs the selection when the course prop is replaced with new assignments", () => {
     const courseA = makeCourse();
     const courseB = makeCourse();
-    courseB.curriculum = courseB.curriculum.map((entry) =>
-      entry.curriculumId === "cA"
+    courseB.programCourses = courseB.programCourses.map((entry) =>
+      entry.programId === "cA"
         ? { ...entry, instructors: [{ id: "i1", name: "Ada Lovelace", email: "ada@x.com" }, { id: "i2", name: "Bob Marley", email: "bob@x.com" }] }
         : entry,
     );
@@ -170,14 +170,14 @@ describe("AssignInstructorsDialog", () => {
     expect(selectedCount()).toContain("(2 selected)");
   });
 
-  it("honors defaultCurriculumId for the initial placement", () => {
+  it("honors defaultProgramId for the initial placement", () => {
     render(
       <AssignInstructorsDialog
         open
         onOpenChange={() => {}}
         course={makeCourse()}
         instructors={instructors}
-        defaultCurriculumId="cB"
+        defaultProgramId="cB"
       />,
     );
     expect(checkedState(/Ada/)).toBe(false);

@@ -12,12 +12,12 @@ export default async function CreateSyllabusPage({
 }: {
   searchParams: Promise<{
     courseId?: string;
-    curriculumId?: string;
+    programId?: string;
     templateId?: string;
     importedDraftId?: string;
   }>;
 }) {
-  const { courseId, curriculumId, templateId, importedDraftId } = await searchParams;
+  const { courseId, programId, templateId, importedDraftId } = await searchParams;
 
-  return <CreateSyllabusContent courseId={courseId} curriculumId={curriculumId} templateId={templateId} importedDraftId={importedDraftId} />;
+  return <CreateSyllabusContent courseId={courseId} programId={programId} templateId={templateId} importedDraftId={importedDraftId} />;
 }

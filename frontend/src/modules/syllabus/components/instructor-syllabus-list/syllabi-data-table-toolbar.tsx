@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/syllabus/types/program-plan";
 import type { SyllabiListState } from "@/modules/syllabus/types/syllabi-list";
 import type { Template } from "@/shared/types/template";
 
@@ -43,7 +43,7 @@ type SyllabiDataTableToolbarProps = {
   onBulkDeleteClick: () => void;
   currentPath: string;
   templates: Template[];
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
 };
 
 export function SyllabiDataTableToolbar({
@@ -61,7 +61,7 @@ export function SyllabiDataTableToolbar({
   onBulkDeleteClick,
   currentPath,
   templates,
-  curricula,
+  programPlans,
 }: SyllabiDataTableToolbarProps) {
   // Keep the effective setting visible even when no syllabus exists for it yet.
   const ayOptions =
@@ -111,7 +111,7 @@ export function SyllabiDataTableToolbar({
             variant="outline"
             className="w-full sm:w-auto"
             templates={templates}
-            curricula={curricula}
+            programPlans={programPlans}
           />
           <ReviseFromRepositoryDialog
             triggerLabel="Revise from Repository"

@@ -27,7 +27,7 @@ export type CreateRevisionDraftResult =
 export async function createRevisionDraft(input: {
   sourceRepositoryId: string;
   courseId?: string;
-  curriculumId?: string;
+  programId?: string;
   templateId?: string;
   instruction?: string;
   jobId?: string;
@@ -40,7 +40,7 @@ export async function createRevisionDraft(input: {
     isRevision: true,
   };
   if (input.courseId) body.courseId = input.courseId;
-  if (input.curriculumId) body.curriculumId = input.curriculumId;
+  if (input.programId) body.programId = input.programId;
   if (input.templateId) body.templateId = input.templateId;
   if (input.instruction) body.instruction = input.instruction;
 

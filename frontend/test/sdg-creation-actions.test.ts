@@ -14,7 +14,7 @@ it("sends legacy creation SDGs and a description override without requiring a ma
   const form = new FormData();
   form.set("templateId", "template");
   form.set("courseId", "course");
-  form.set("curriculumId", "curriculum");
+  form.set("programId", "programPlan");
   form.set("selectedProgramOutcomes", "[]");
   form.set("choiceSelections", '{"_courseSdgs":["SDG9"]}');
   form.set("courseDescription", "Edited syllabus description");
@@ -28,7 +28,7 @@ it("sends legacy creation SDGs and a description override without requiring a ma
 it("validates recommendation evidence size before calling the API", async () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
-  expect((await requestCreationSdgSuggestions("course", "curriculum", "x".repeat(20001))).ok).toBe(false);
+  expect((await requestCreationSdgSuggestions("course", "programPlan", "x".repeat(20001))).ok).toBe(false);
   expect(fetch).not.toHaveBeenCalled();
 });
 

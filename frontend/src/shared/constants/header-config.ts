@@ -45,11 +45,11 @@ export const headerConfig: Record<
   "/program-chair/courses": {
     title: "Courses",
     description:
-      "Manage academic course records, curriculum mappings, and instructor assignments.",
+      "Manage academic course records, programPlan mappings, and instructor assignments.",
   },
-  "/program-chair/curricula": {
-    title: "Curricula",
-    description: "Manage academic programs and curriculum course mappings.",
+  "/program-chair/program-plans": {
+    title: "ProgramPlans",
+    description: "Manage academic programs and programPlan course mappings.",
   },
   "/program-chair/review-queue": {
     title: "Review Queue",
@@ -111,13 +111,13 @@ export const headerConfig: Record<
 
   // ─── Admin routes ──────────────────────────────────────────────────────────
   "/admin/courses": {
-    title: "Courses & Curricula",
+    title: "Courses & ProgramPlans",
     description:
-      "Manage academic course records, curriculum mappings, and instructor assignments.",
+      "Manage academic course records, programPlan mappings, and instructor assignments.",
   },
-  "/admin/curricula": {
-    title: "Curricula",
-    description: "Manage academic programs and curriculum course mappings.",
+  "/admin/program-plans": {
+    title: "ProgramPlans",
+    description: "Manage academic programs and programPlan course mappings.",
   },
   "/admin/template-library": {
     title: "Template Library",

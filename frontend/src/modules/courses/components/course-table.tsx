@@ -7,7 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type {
   AdminCourse,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
+} from "@/modules/courses/types/program-plan";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
@@ -85,19 +85,19 @@ export function CourseTable({
         ),
       },
       {
-        id: "curriculumMapping",
-        header: "Curricula Mapping",
+        id: "programPlanMapping",
+        header: "ProgramPlans Mapping",
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
-            {row.original.curriculum.length === 0 ? (
+            {row.original.programCourses.length === 0 ? (
               <span className="text-xs text-muted-foreground/60 italic">Unmapped</span>
             ) : (
-              row.original.curriculum.map((entry) => (
+              row.original.programCourses.map((entry) => (
                 <Badge
                   key={entry.id}
                   variant="muted"
                 >
-                  {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
+                  {entry.program?.name ?? entry.programId} ·{" "}
                   {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
                   {normalizeSemesterValue(entry.semester)}
                 </Badge>
@@ -130,7 +130,7 @@ export function CourseTable({
                   >
                     <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
                   </Button>
-                  {course.curriculum.length === 0 ? (
+                  {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span className="inline-flex">
@@ -139,7 +139,7 @@ export function CourseTable({
                             size="sm"
                             variant="ghost"
                             disabled
-                            aria-label="Add course to a curriculum first to assign instructors"
+                            aria-label="Add course to a program first to assign instructors"
                             className="size-7"
                           >
                             <UserPlus className="size-3.5 text-muted-foreground" />
@@ -147,7 +147,7 @@ export function CourseTable({
                         </span>
                       </TooltipTrigger>
                       <TooltipContent side="left" sideOffset={6}>
-                        Add course to a curriculum first to assign instructors
+                        Add course to a program first to assign instructors
                       </TooltipContent>
                     </Tooltip>
                   ) : (

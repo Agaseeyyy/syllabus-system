@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { InstructorOption } from "@/modules/courses/types/curriculum";
+import type { InstructorOption } from "@/modules/courses/types/program-plan";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { fetchResult } from "@/shared/lib/fetch-result";
 

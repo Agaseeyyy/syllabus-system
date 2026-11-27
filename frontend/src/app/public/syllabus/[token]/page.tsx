@@ -14,7 +14,6 @@ type PublicSyllabusData = {
   academicYear: string;
   semester: string;
   yearLevel: number | null;
-  curriculumName?: string;
   programName?: string;
   updatedAt: string;
   pdfUrl: string;
@@ -65,7 +64,7 @@ export default async function PublicSyllabusPage({ params }: Props) {
       pdfUrl={pdfDownloadUrl}
       courseCode={syllabus.courseCode}
       title={syllabus.title}
-      programOrCurriculum={syllabus.programName || syllabus.curriculumName}
+      programName={syllabus.programName || syllabus.programName}
       academicYear={syllabus.academicYear}
       semester={syllabus.semester}
       units={syllabus.units}

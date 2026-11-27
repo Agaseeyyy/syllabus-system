@@ -5,7 +5,7 @@ import { submitCourse } from "@/modules/courses/lib/submit-course";
 
 export async function assignInstructors(payload: {
   courseId: string;
-  curriculumId: string;
+  programId: string;
   instructorIds: string[];
 }) {
   await requireUser();
@@ -13,7 +13,7 @@ export async function assignInstructors(payload: {
     "POST",
     `/v1/courses/${payload.courseId}/assign-instructors`,
     {
-      curriculumId: payload.curriculumId,
+      programId: payload.programId,
       instructorIds: payload.instructorIds,
     },
     "Failed to assign instructors",

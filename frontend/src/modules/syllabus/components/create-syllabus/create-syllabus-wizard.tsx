@@ -21,7 +21,7 @@ import { ImportSyllabusDialog } from "@/modules/syllabus/components/import-sylla
 import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 
 import type { Course } from "@/modules/syllabus/types/wizard";
-import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/syllabus/types/program-plan";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Template } from "@/shared/types/template";
@@ -60,18 +60,18 @@ function getStepVariants(direction: 1 | -1) {
 export function CreateSyllabusWizard({
   courses,
   templates,
-  curricula,
+  programPlans,
   courseId,
-  curriculumId,
+  programId,
   templateId,
   sharedDefaultTemplateId,
   importedDraft,
 }: {
   courses: Course[];
   templates: Template[];
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   courseId?: string;
-  curriculumId?: string;
+  programId?: string;
   templateId?: string;
   sharedDefaultTemplateId?: string | null;
   importedDraft?: SyllabusDraft;
@@ -86,7 +86,7 @@ export function CreateSyllabusWizard({
   });
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>(importedDraft?.selectedProgramOutcomeIds?.length
     ? importedDraft.selectedProgramOutcomeIds : importedDraft?.selectedProgramOutcomes.map(outcome => outcome.id) ?? []);
-  const [selectedCurriculumId, setSelectedCurriculumId] = useState(importedDraft?.curriculumId ?? curriculumId ?? "");
+  const [selectedProgramPlanId, setSelectedProgramPlanId] = useState(importedDraft?.programId ?? programId ?? "");
   const [context, setContext] = useState<SyllabusCreationContext | null>(importedDraft?.standardsContext ?? null);
   const [contextError, setContextError] = useState("");
   const [contextRequest, setContextRequest] = useState(0);
@@ -109,8 +109,8 @@ export function CreateSyllabusWizard({
   const [reviewError, setReviewError] = useState("");
   const isPending = isCreating || isSavingReview;
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
-  const placementIds = selectedCourse?.curriculumIds ?? (selectedCourse?.curriculumId ? [selectedCourse.curriculumId] : []);
-  const placementId = importedDraft?.curriculumId ?? (placementIds.includes(selectedCurriculumId) ? selectedCurriculumId : placementIds.length === 1 ? placementIds[0] : "");
+  const placementIds = selectedCourse?.programIds ?? (selectedCourse?.programId ? [selectedCourse.programId] : []);
+  const placementId = importedDraft?.programId ?? (placementIds.includes(selectedProgramPlanId) ? selectedProgramPlanId : placementIds.length === 1 ? placementIds[0] : "");
   const loadingContext = !!selectedCourseId && !!placementId && !context && !contextError;
   useEffect(() => {
     let active = true;
@@ -161,7 +161,7 @@ export function CreateSyllabusWizard({
     setContextRequest((current) => current + 1);
   }
   function handlePlacementChange(placement: string) {
-    setSelectedCurriculumId(placement);
+    setSelectedProgramPlanId(placement);
     setContext(null);
     setContextError("");
     setSelectedOutcomeIds([]);
@@ -283,14 +283,14 @@ export function CreateSyllabusWizard({
               templateId={template || undefined}
               sharedTemplate={isSharedTemplate || !!sharedDefaultTemplateId}
               templates={templates}
-              curricula={curricula}
+              programPlans={programPlans}
             />}
             {!importedDraft && <ReviseFromRepositoryDialog
               triggerLabel="Revise from Repository"
               hideLabelOnMobile
               variant="outline"
               courseId={selectedCourseId ?? undefined}
-              curriculumId={placementId || undefined}
+              programId={placementId || undefined}
               sharedTemplateId={context?.templateId ?? sharedDefaultTemplateId}
               templates={templates}
             />}
@@ -302,7 +302,7 @@ export function CreateSyllabusWizard({
           <Stepper step={step} />
           {importedDraft && <p className="text-sm text-muted-foreground">Review the outcomes and choices matched from the source syllabus, then continue to the draft.</p>}
           {reviewError && <Alert variant="destructive"><AlertTitle>Could not save selections</AlertTitle><AlertDescription>{reviewError}</AlertDescription></Alert>}
-          {step === 1 && selectedCourse && placementIds.length > 1 && <Field><FieldLabel>Program and curriculum placement</FieldLabel><Select value={placementId} onValueChange={handlePlacementChange}><SelectTrigger aria-label="Program and curriculum placement"><SelectValue placeholder="Select the program for this syllabus" /></SelectTrigger><SelectContent><SelectGroup>{placementIds.map((id) => { const placement = curricula.find((item) => item.id === id); return <SelectItem key={id} value={id}>{placement?.program?.name ? `${placement.program.name} · ` : ""}{placement?.name ?? id}</SelectItem>; })}</SelectGroup></SelectContent></Select></Field>}
+          {step === 1 && selectedCourse && placementIds.length > 1 && <Field><FieldLabel>Program placement</FieldLabel><Select value={placementId} onValueChange={handlePlacementChange}><SelectTrigger aria-label="Program placement"><SelectValue placeholder="Select the program for this syllabus" /></SelectTrigger><SelectContent><SelectGroup>{placementIds.map((id) => { const placement = programPlans.find((item) => item.id === id); return <SelectItem key={id} value={id}>{placement?.program?.name ? `${placement.program.name} · ` : ""}{placement?.name ?? id}</SelectItem>; })}</SelectGroup></SelectContent></Select></Field>}
           {loadingContext && <p role="status" className="text-sm text-muted-foreground">Loading program standards and grading…</p>}
           {pathname.startsWith("/program-chair") && (contextError || context?.readiness.length) ? <Link className="text-sm underline underline-offset-4" href="/program-chair/settings">Open program standards settings</Link> : null}
           {(contextError || (isSharedTemplate && context.readiness.length > 0)) && <Alert variant="destructive"><AlertTitle>Course standards need attention</AlertTitle><AlertDescription>{contextError || context?.readiness.join(" ")} Contact your program chair or dean staff to update Settings.</AlertDescription></Alert>}
@@ -404,7 +404,7 @@ export function CreateSyllabusWizard({
               action={action}
               courseId={selectedCourseId}
               templateId={template}
-              curriculumId={placementId}
+              programId={placementId}
               selectedProgramOutcomes={selectedProgramOutcomes}
               selectedProgramOutcomeIds={isSharedTemplate ? selectedOutcomeIds : undefined}
               choiceSelections={choiceSelections}

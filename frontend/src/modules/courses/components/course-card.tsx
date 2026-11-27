@@ -4,7 +4,7 @@ import { Pencil, UserPlus } from "lucide-react";
 import type {
   AdminCourse,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
+} from "@/modules/courses/types/program-plan";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -75,21 +75,21 @@ export function CourseCard({
         {/* Mappings inside Card Body */}
         <CardContent>
           <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-            Mapped Curricula ({course.curriculum.length})
+            Mapped programs ({course.programCourses.length})
           </p>
           <div className="flex flex-wrap gap-1">
-            {course.curriculum.length === 0 ? (
+            {course.programCourses.length === 0 ? (
               <span className="text-muted-foreground text-xs italic">Unmapped</span>
             ) : (
-              course.curriculum.slice(0, 3).map((entry) => (
+              course.programCourses.slice(0, 3).map((entry) => (
                 <Badge key={entry.id} variant="muted" size="sm">
-                  {entry.curriculum?.name ?? "Curriculum"}
+                  {entry.program?.name ?? "Program"}
                 </Badge>
               ))
             )}
-            {course.curriculum.length > 3 && (
+            {course.programCourses.length > 3 && (
               <Badge variant="outline" mono size="sm" dashed>
-                +{course.curriculum.length - 3} more
+                +{course.programCourses.length - 3} more
               </Badge>
             )}
           </div>
@@ -110,7 +110,7 @@ export function CourseCard({
                     <Pencil className="size-3.5" />
                     <span className="text-xs font-semibold">Edit</span>
                   </Button>
-                  {course.curriculum.length === 0 ? (
+                  {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span className="flex-1 inline-flex">
@@ -126,7 +126,7 @@ export function CourseCard({
                         </span>
                       </TooltipTrigger>
                       <TooltipContent sideOffset={6}>
-                        Add course to a curriculum first to assign instructors
+                        Add course to a program first to assign instructors
                       </TooltipContent>
                     </Tooltip>
                   ) : (

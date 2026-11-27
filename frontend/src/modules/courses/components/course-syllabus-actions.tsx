@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Eye, FilePlus2 } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import type { CourseSyllabusActions as CourseSyllabusActionLinks } from "@/modules/courses/types/curriculum";
+import type { CourseSyllabusActions as CourseSyllabusActionLinks } from "@/modules/courses/types/program-plan";
 
 export function CourseSyllabusActions({
   actions,

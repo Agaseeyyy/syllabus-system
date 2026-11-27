@@ -7,25 +7,21 @@ import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
-  createCurriculum,
-} from "@/modules/courses/actions/create-curriculum.action";
-import {
-  updateCurriculum,
-} from "@/modules/courses/actions/update-curriculum.action";
+  updateProgramPlan,
+} from "@/modules/courses/actions/update-program-plan.action";
 import { SemesterCourseRow } from "@/modules/courses/components/semester-course-row";
 import {
-  CurriculumCoursePicker,
+  ProgramCoursePicker,
   type CourseOption,
-} from "@/modules/courses/components/curriculum-course-picker";
-import { CurriculumConfigFields } from "@/modules/courses/components/curriculum-config-fields";
+} from "@/modules/courses/components/program-course-picker";
+import { ProgramConfigFields } from "@/modules/courses/components/program-config-fields";
 import {
-  curriculumSchema,
+  programPlanSchema,
   normalizeSemesterValue,
-  type CurriculumFormValues,
+  type ProgramPlanFormValues,
 } from "@/modules/courses/lib/schemas";
 import { parseCodeList } from "@/modules/courses/utils/code-list";
-import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
-import type { ProgramOption } from "@/modules/courses/types";
+import type { ProgramPlanEditTarget } from "@/modules/courses/types/program-plan";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog,
@@ -41,24 +37,21 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   courses?: CourseOption[];
-  programs?: ProgramOption[];
-  curriculumToEdit?: CurriculumEditTarget | null;
+  planToEdit: ProgramPlanEditTarget;
   onSuccess?: () => void;
 };
 
-export function CurriculumCreateDialog({
+export function ProgramPlanEditDialog({
   open,
   onOpenChange,
   courses = [],
-  programs = [],
-  curriculumToEdit,
+  planToEdit,
   onSuccess,
 }: Props) {
   const router = useRouter();
-  const isEditMode = !!curriculumToEdit;
-  const form = useForm<CurriculumFormValues>({
-    resolver: zodResolver(curriculumSchema) as Resolver<CurriculumFormValues>,
-    defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
+  const form = useForm<ProgramPlanFormValues>({
+    resolver: zodResolver(programPlanSchema) as Resolver<ProgramPlanFormValues>,
+    defaultValues: { name: planToEdit.name, programId: planToEdit.programId, courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -72,25 +65,19 @@ export function CurriculumCreateDialog({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    if (curriculumToEdit?.id) {
-      reset({
-        name: curriculumToEdit.name,
-        programId: curriculumToEdit.programId,
-        courses: curriculumToEdit.entries.map((c) => ({
-          courseId: c.courseId,
-          yearLevel: Array.isArray(c.yearLevel)
-            ? c.yearLevel
-            : [c.yearLevel],
-          semester: normalizeSemesterValue(c.semester),
-          courseDescription: c.courseDescription ?? null,
-          prerequisites: parseCodeList(c.prerequisites),
-          corequisites: parseCodeList(c.corequisites),
-        })),
-      });
-    } else {
-      reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
-    }
-  }, [open, curriculumToEdit, reset, programs]);
+    reset({
+      name: planToEdit.name,
+      programId: planToEdit.programId,
+      courses: planToEdit.entries.map((c) => ({
+        courseId: c.courseId,
+        yearLevel: Array.isArray(c.yearLevel) ? c.yearLevel : [c.yearLevel],
+        semester: normalizeSemesterValue(c.semester),
+        courseDescription: c.courseDescription ?? null,
+        prerequisites: parseCodeList(c.prerequisites),
+        corequisites: parseCodeList(c.corequisites),
+      })),
+    });
+  }, [open, planToEdit, reset]);
   const { fields, append, remove } = useFieldArray({
     control,
     name: "courses",
@@ -123,21 +110,10 @@ export function CurriculumCreateDialog({
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
     startTransition(async () => {
-      const result = isEditMode && curriculumToEdit
-        ? await updateCurriculum(curriculumToEdit.id, {
-            name: values.name,
-            programId: values.programId,
-            courses: values.courses,
-          })
-        : await createCurriculum({
-            name: values.name,
-            programId: values.programId,
-            courses: values.courses,
-          });
+      const result = await updateProgramPlan(planToEdit.id, {
+        courses: values.courses,
+      });
       if (result.success) {
-        if (!isEditMode) {
-          reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
-        }
         setEditingIndex(null);
         onSuccess?.();
         onOpenChange(false);
@@ -166,11 +142,9 @@ export function CurriculumCreateDialog({
             {/* Modal Header */}
             <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b shrink-0 bg-background">
               <DialogHeader>
-                <DialogTitle>{isEditMode ? "Edit Curriculum" : "New Curriculum Planner"}</DialogTitle>
+                <DialogTitle>Edit program plan</DialogTitle>
                 <DialogDescription>
-                  {isEditMode
-                    ? "Update the curriculum details, courses, and mappings."
-                    : "Configure the year and semester layout for the new curriculum program."}
+                  Update the year and semester placement of courses in this program.
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -178,8 +152,7 @@ export function CurriculumCreateDialog({
             {/* Scrollable Form Content via ScrollArea */}
             <ScrollArea className="flex-1 min-h-0 w-full">
               <div className="p-4 sm:p-6 flex flex-col gap-4 w-full min-w-0">
-                {/* Top Config: Curriculum Name + Program */}
-                <CurriculumConfigFields control={control} programs={programs} />
+                <ProgramConfigFields plan={planToEdit} />
 
                 {/* Main Planner Workspace */}
                 <div className="flex flex-col gap-4 w-full min-w-0">
@@ -207,7 +180,7 @@ export function CurriculumCreateDialog({
                     </span>
                   </div>
 
-                  {/* Curricula Semesters Grid Split */}
+                  {/* ProgramPlans Semesters Grid Split */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
                     {["1st Semester", "2nd Semester"].map((semester) => {
                       const semesterCourses = getSemesterCourses(activeYearTab, semester);
@@ -262,7 +235,7 @@ export function CurriculumCreateDialog({
                           </ScrollArea>
 
                           {/* Semester Footer: Add Course Dropdown */}
-                          <CurriculumCoursePicker
+                          <ProgramCoursePicker
                             courses={courses}
                             mappedCourses={watchedCourses}
                             activeYear={activeYearTab}
@@ -292,13 +265,7 @@ export function CurriculumCreateDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending
-                  ? isEditMode
-                    ? "Saving..."
-                    : "Creating..."
-                  : isEditMode
-                    ? "Save changes"
-                    : "Create Curriculum"}
+                {isPending ? "Saving..." : "Save changes"}
               </Button>
             </div>
           </form>

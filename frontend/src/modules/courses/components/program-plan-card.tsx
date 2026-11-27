@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, Pencil } from "lucide-react";
-import type { CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/courses/types/program-plan";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
@@ -14,13 +14,13 @@ import {
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
 
-type CurriculumCardProps = {
-  curriculum: CurriculumOption;
-  onView?: (curriculum: CurriculumOption) => void;
+type ProgramPlanCardProps = {
+  programPlan: ProgramPlanOption;
+  onView?: (programPlan: ProgramPlanOption) => void;
 };
 
-export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
-  const courseCount = curriculum._count?.courses ?? 0;
+export function ProgramPlanCard({ programPlan, onView }: ProgramPlanCardProps) {
+  const courseCount = programPlan._count?.courses ?? 0;
 
   const cardNode = (
     <InteractiveCard
@@ -32,7 +32,7 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
       onClick={(e) => {
         const target = e.target as HTMLElement;
         if (target.closest("button, a")) return;
-        onView?.(curriculum);
+        onView?.(programPlan);
       }}
     >
       <Card className="h-fit">
@@ -40,17 +40,17 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
           <CardDescription className="flex items-center justify-between">
             <StatusBadge status="Active" />
             <span className="text-xs font-mono text-muted-foreground">
-              Program Curriculum
+              Program plan
             </span>
           </CardDescription>
 
-          <CardTitle className="cursor-help" title={curriculum.name}>
-            {curriculum.name}
+          <CardTitle className="cursor-help" title={programPlan.name}>
+            {programPlan.name}
           </CardTitle>
 
-          {curriculum.program ? (
+          {programPlan.program ? (
             <CardDescription>
-              Program: {curriculum.program.name}
+              Program: {programPlan.program.name}
             </CardDescription>
           ) : null}
         </CardHeader>
@@ -75,7 +75,7 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
             variant="muted"
             size="sm"
             className="flex-1 h-8"
-            onClick={() => onView?.(curriculum)}
+            onClick={() => onView?.(programPlan)}
           >
             <Eye className="size-3.5" />
             <span className="text-xs font-semibold">View</span>
@@ -95,9 +95,9 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
         {cardNode}
       </ContextMenuTrigger>
       <ContextMenuContent className="w-44">
-        <ContextMenuItem onClick={() => onView(curriculum)}>
+        <ContextMenuItem onClick={() => onView(programPlan)}>
           <Pencil className="size-3.5" />
-          <span>Edit Curriculum</span>
+          <span>Edit program plan</span>
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

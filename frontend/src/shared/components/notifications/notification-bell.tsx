@@ -147,7 +147,7 @@ export function NotificationBell() {
       return;
     }
     const catalog = APPROVAL_CATALOG_ROUTE[notification.type];
-    // The dean-staff tree has no courses/curricula routes; staff never receive
+    // The dean-staff tree has no courses/programPlans routes; staff never receive
     // these types (they go to the program's PCs or the creator). The
     // Legacy assignment-request notifications land on the course catalog.
     if (catalog && routeTree(detailBase) !== "dean-staff") {

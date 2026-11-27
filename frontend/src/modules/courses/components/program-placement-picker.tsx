@@ -2,7 +2,7 @@
 
 import { Check, PlusIcon } from "lucide-react";
 
-import type { CurriculumOption } from "@/modules/courses/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/courses/types/program-plan";
 import { Button } from "@/shared/components/ui/button";
 import {
   Popover,
@@ -20,14 +20,14 @@ import {
 import { cn } from "@/shared/utils/utils";
 
 type Props = {
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   selectedIds: string[];
-  onToggle: (curriculumId: string) => void;
+  onToggle: (programId: string) => void;
 };
 
-// Searchable curriculum multi-select popover. Purely presentational: it reports
+// Searchable program multi-select popover. Purely presentational: it reports
 // the toggled id and lets the caller own the field-array mutation.
-export function CurriculumPlacementPicker({ curricula, selectedIds, onToggle }: Props) {
+export function ProgramPlacementPicker({ programPlans, selectedIds, onToggle }: Props) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -42,13 +42,13 @@ export function CurriculumPlacementPicker({ curricula, selectedIds, onToggle }: 
       </PopoverTrigger>
       <PopoverContent className="w-(--width-picker)" align="end">
         <Command>
-          <CommandInput placeholder="Search curriculum..." className="h-8" />
+          <CommandInput placeholder="Search programs..." className="h-8" />
           <CommandList className="max-h-62.5 overflow-y-auto">
             <CommandEmpty>
-              No curricula found
+              No programs found
             </CommandEmpty>
             <CommandGroup>
-              {curricula.map((c) => {
+              {programPlans.map((c) => {
                 const isSelected = selectedIds.includes(c.id);
 
                 return (

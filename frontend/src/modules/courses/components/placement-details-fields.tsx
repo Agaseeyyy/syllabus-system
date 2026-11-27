@@ -4,8 +4,8 @@ import { PlusIcon, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Control, FieldValues, Path } from "react-hook-form";
 
-import type { InstructorOption } from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+import type { InstructorOption } from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import MultiSelect from "@/shared/components/ui/multi-select";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -45,13 +45,13 @@ const SEMESTER_OPTIONS = ["1st Semester", "2nd Semester", "Summer"] as const;
 
 type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;
-  /** react-hook-form path prefix, e.g. "curriculumEntries.0" or "courses.0". */
+  /** react-hook-form path prefix, e.g. "programEntries.0" or "courses.0". */
   namePrefix: string;
   /** Board variant only: whether the collapsible prerequisites/description block is open. */
   expanded?: boolean;
   /**
    * "drawer" mirrors CourseFormDrawer (year/semester grid plus always-visible
-   * prerequisites/description). "board" mirrors CurriculumCreateDialog's
+   * prerequisites/description). "board" mirrors ProgramPlanEditDialog's
    * compact row details (prerequisites/description only, no grid: year and
    * semester are chosen by the board, not per-row inputs).
    */
@@ -216,13 +216,13 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
 
   const prerequisitesField = renderCodeListField(
     prerequisitesName,
-    isDrawer ? "Prerequisites (this curriculum)" : "Prerequisites",
+    isDrawer ? "Prerequisites (this programPlan)" : "Prerequisites",
     "Select prerequisite courses",
   );
 
   const corequisitesField = renderCodeListField(
     corequisitesName,
-    isDrawer ? "Co-requisites (this curriculum)" : "Co-requisites",
+    isDrawer ? "Co-requisites (this programPlan)" : "Co-requisites",
     "Select co-requisite courses",
   );
 
@@ -233,7 +233,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       render={({ field: inputField }) => (
         <FormItem>
           <FieldLabel locked={readOnly} lockedReason={lockedReason}>
-            {isDrawer ? "Course Description (this curriculum)" : "Course Description (Override)"}
+            {isDrawer ? "Course Description (this programPlan)" : "Course Description (Override)"}
           </FieldLabel>
           <FormControl>
             <Textarea

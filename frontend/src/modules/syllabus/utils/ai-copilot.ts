@@ -53,7 +53,7 @@ function inferCopilotContext(
 
   if (
     hasAny(searchable, [
-      "curriculum framework",
+      "program framework",
       "framework",
       "program outcome",
       "course outcome",
@@ -102,7 +102,7 @@ export function isAiCopilotEligibleSection(
   return !isDraftLandingExcludedSection(section);
 }
 
-/** Prefer Curriculum Framework, then other AI-support contexts, then first non-metadata section. */
+/** Prefer program framework, then other AI-support contexts, then first non-metadata section. */
 export function getDraftLandingSectionIndex(
   sections: EditableSyllabusSection[],
 ): number {
