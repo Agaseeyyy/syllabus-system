@@ -16,7 +16,12 @@ const { API_PREFIX } = require("./src/shared/constants/routes");
 require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync");
 const { startNotificationOutboxJob } = require("./src/modules/notifications");
-const { startRpaSyncJob } = require("./src/modules/sias");
+const { startRpaSyncJob, runInstructorSync } = require("./src/modules/sias");
+const { onUserCreated } = require("./src/shared/lib/auth-events");
+
+// A new user row may be a SIAS instructor. Run their scoped load sync once,
+// right after sign-up, instead of waiting for the weekly full sync.
+onUserCreated((user) => runInstructorSync({ userId: user.id }));
 
 const app = express();
 

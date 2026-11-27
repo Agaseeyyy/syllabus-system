@@ -7,6 +7,7 @@
 const { SiasClient, SiasApiError, readConfig, assertConfigured } = require("./client");
 const { runSiasSync } = require("./sync.service");
 const { runRpaSync, getRpaSyncStatus } = require("./rpa-sync.service");
+const { runInstructorSync } = require("./instructor-sync.service");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const { startRpaSyncJob } = require("./rpa-sync.job");
 const { captureClient, captureFaculties } = require("./capture");
@@ -31,6 +32,7 @@ module.exports = {
   assertConfigured,
   runSiasSync,
   runRpaSync,
+  runInstructorSync,
   getRpaSyncStatus,
   syncFacultyCache,
   startRpaSyncJob,

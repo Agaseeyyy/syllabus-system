@@ -224,6 +224,9 @@ and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
 agree. The sync also seats each offered course in its program's primary
 `CurriculumCourse`, using the section's year and the settings semester. It
 never writes prerequisites, co-requisites, descriptions, or rosters.
+On first sign-in, a Better Auth `user.create` hook runs the same planner for
+that instructor only: one load fetch and their assignments, no placements or
+class-component writes and no full-sync status.
 Normalized rows omit instructor identity, so the sync stamps the queried
 faculty code and roster name before matching. The raw endpoint with
 `subjectDict` remains the legacy CLI/replay/capture path only; the old

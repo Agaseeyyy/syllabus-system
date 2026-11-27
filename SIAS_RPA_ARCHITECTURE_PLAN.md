@@ -364,7 +364,18 @@ AI, dashboard, repository, notifications, and courses.
 - Deprecation is deferred until prerequisites and co-requisites have another
   home and all references are audited.
 
-### 4.6 Onboarding and signatories (later)
+### 4.6 First sign-in assignment
+
+- A Better Auth `user.create` hook runs a scoped SIAS sync for the new user.
+- The scoped run resolves `SiasFaculty` by saved code, unique full name, then
+  unique first+last name.
+- It fetches only that instructor's load and upserts their assignments. It does
+  not write placements, class components, stale-assignment deletions, or the
+  full-sync status.
+- The weekly/manual full sync remains the reconciler for everything else.
+- No claim table and no placeholder user are needed.
+
+### 4.7 Onboarding and signatories (later)
 
 - On first Google signup, normalize the Google name and search `SiasFaculty`.
 - Unique match: show the SIAS name (with middle initial) and ask the user to

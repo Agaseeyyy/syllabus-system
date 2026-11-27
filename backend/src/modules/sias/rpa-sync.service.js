@@ -206,13 +206,23 @@ async function runRpaSync({
   client,
   prismaClient = prisma,
   retryDelayMs = 250,
+  instructorCode = null,
+  writeStatus = true,
+  refreshFaculty = true,
 } = {}) {
   const sias = client || SiasClient.fromEnv();
   const term = await resolvePeriod(period, { client: sias });
   const wantedDepartment = String(department || "CCS").trim().toUpperCase();
+  const scoped = Boolean(instructorCode);
 
   try {
-    const facultyResult = await syncFacultyCache({ client: sias, prismaClient });
+    const facultyResult = refreshFaculty
+      ? await syncFacultyCache({ client: sias, prismaClient })
+      : {
+          fetched: 0,
+          cached: await prismaClient.siasFaculty.count(),
+          lastSyncedAt: null,
+        };
     const [faculties, users] = await Promise.all([
       prismaClient.siasFaculty.findMany(),
       prismaClient.user.findMany({
@@ -241,29 +251,33 @@ async function runRpaSync({
         usersByFirstLast.set(loose, bucket);
       }
     }
-    const codes = [
-      ...new Set(
-        [
-          ...faculties
-            .filter((faculty) => String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment)
-            .map((faculty) => faculty.code),
-          ...faculties
-            .filter(
-              (faculty) =>
-                !faculty.departmentCode &&
-                (userCodes.has(normalizeCode(faculty.code)) ||
-                  usersByName.get(nameKey(faculty.name))?.length === 1 ||
-                  usersByFirstLast.get(firstLastKey(faculty.name))?.length === 1),
-            )
-            .map((faculty) => faculty.code),
-        ]
-          .map((code) => String(code).trim())
-          .filter(Boolean),
-      ),
-    ];
-    if (codes.length === 0) {
+    const codes = scoped
+      ? [String(instructorCode).trim()]
+      : [
+          ...new Set(
+            [
+              ...faculties
+                .filter((faculty) => String(faculty.departmentCode ?? "").toUpperCase() === wantedDepartment)
+                .map((faculty) => faculty.code),
+              ...faculties
+                .filter(
+                  (faculty) =>
+                    !faculty.departmentCode &&
+                    (userCodes.has(normalizeCode(faculty.code)) ||
+                      usersByName.get(nameKey(faculty.name))?.length === 1 ||
+                      usersByFirstLast.get(firstLastKey(faculty.name))?.length === 1),
+                )
+                .map((faculty) => faculty.code),
+            ]
+              .map((code) => String(code).trim())
+              .filter(Boolean),
+          ),
+        ];
+    if (codes.length === 0 || (scoped && !codes[0])) {
       throw new Error(
-        `No SIAS faculty found in department ${department}. Check SIAS_DEPARTMENT and the faculty cache.`,
+        scoped
+          ? "Instructor code is required for a scoped sync."
+          : `No SIAS faculty found in department ${department}. Check SIAS_DEPARTMENT and the faculty cache.`,
       );
     }
 
@@ -393,6 +407,7 @@ async function runRpaSync({
     // A full snapshot owns the term only when every load succeeded and every
     // row was understood. Partial or empty reads never clear stale rows.
     const fullSnapshot =
+      !scoped &&
       failures.length === 0 &&
       coursePlan.ambiguousCourses.length === 0;
 
@@ -414,12 +429,14 @@ async function runRpaSync({
       }
       stats.coursesUpdated = coursePlan.courseUpdates.length;
 
-      const placementPlan = planPlacements({
-        subjectRows,
-        courses,
-        programs,
-        semester: settings?.semester || term.semester,
-      });
+      const placementPlan = scoped
+        ? { placements: [], skipped: [], ambiguousCurricula: [] }
+        : planPlacements({
+            subjectRows,
+            courses,
+            programs,
+            semester: settings?.semester || term.semester,
+          });
       stats.placementsSkipped = placementPlan.skipped.length;
       stats.ambiguousCurricula = placementPlan.ambiguousCurricula.length;
 
@@ -469,11 +486,13 @@ async function runRpaSync({
         }
       }
 
-      const classComponentPlan = planClassComponents({
-        subjectRows,
-        courses,
-        overwriteManualCourses: Boolean(overwriteManualCourses),
-      });
+      const classComponentPlan = scoped
+        ? { writes: [], conflicts: [], skippedManual: 0 }
+        : planClassComponents({
+            subjectRows,
+            courses,
+            overwriteManualCourses: Boolean(overwriteManualCourses),
+          });
       stats.classComponentConflicts = classComponentPlan.conflicts.length;
       stats.classComponentsSkippedManual = classComponentPlan.skippedManual;
 
@@ -613,6 +632,8 @@ async function runRpaSync({
           ...(actorId ? { actorId } : {}),
           metadata: {
             mode: "apply",
+            scope: scoped ? "instructor" : "department",
+            instructorCode: scoped ? codes[0] : null,
             fullSnapshot: canOwnTerm,
             overwriteManualCourses: Boolean(overwriteManualCourses),
             ...stats,
@@ -628,6 +649,8 @@ async function runRpaSync({
 
       return {
         mode: "apply",
+        scope: scoped ? "instructor" : "department",
+        instructorCode: scoped ? codes[0] : null,
         term,
         department,
         level,
@@ -644,14 +667,18 @@ async function runRpaSync({
       };
     });
 
-    await recordStatus(prismaClient, "SUCCESS", stats);
+    if (writeStatus) {
+      await recordStatus(prismaClient, "SUCCESS", stats);
+    }
     return report;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    try {
-      await recordStatus(prismaClient, "FAILED", { error: message });
-    } catch {
-      // The original failure is the useful one; a status write must not hide it.
+    if (writeStatus) {
+      try {
+        await recordStatus(prismaClient, "FAILED", { error: message });
+      } catch {
+        // The original failure is the useful one; a status write must not hide it.
+      }
     }
     throw error;
   }

@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db/index.js";
+import { emitUserCreated } from "./auth-events.js";
 
 const authUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
 
@@ -85,6 +86,27 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          // First sign-in creates the user row. Assign that instructor's load
+          // immediately instead of waiting for the weekly full sync. Scoped:
+          // one roster refresh plus one subject-load request.
+          try {
+            await Promise.race([
+              emitUserCreated(user),
+              new Promise((resolve) => setTimeout(resolve, 15_000)),
+            ]);
+          } catch (err) {
+            console.error(
+              "[sias] post-signup load sync failed:",
+              err?.message,
+            );
+          }
+          return { data: user };
+        },
+      },
+    },
     session: {
       create: {
         after: async (session) => {

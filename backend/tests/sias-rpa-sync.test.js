@@ -11,6 +11,7 @@ const {
 } = require("../src/modules/sias/rpa-sync.planner");
 const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
+const { findSiasFacultyForUser } = require("../src/modules/sias/instructor-sync.service");
 const { normalizeLoad } = require("../scripts/mock-sias");
 
 const USERS = [
@@ -579,6 +580,91 @@ test("all-CCS run creates courses, assigns without curriculum, and audits", asyn
   assert.equal(calls.audits[0].action, "SIAS_RPA_SYNC");
   assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
   assert.equal(courses.length, 2);
+});
+
+test("a scoped run fetches one instructor and leaves other assignments alone", async () => {
+  const other = {
+    id: "a-other",
+    courseId: "c-other",
+    instructorId: "u-2",
+    programId: "BSIT",
+    yearLevel: 1,
+    section: "BSIT 1A",
+    classCode: "D9999",
+    sectionKey: "d9999",
+    periodCode: "26-1",
+    schedule: {},
+  };
+  const { report, calls, client } = run({
+    db: { assignments: [other] },
+    options: { instructorCode: "AZZLER", writeStatus: false },
+  });
+  const result = await report;
+
+  assert.equal(result.scope, "instructor");
+  assert.equal(result.instructorCode, "AZZLER");
+  assert.equal(result.fullSnapshot, false);
+  assert.deepEqual(client.loadCalls.map((call) => call.instructor), ["AZZLER"]);
+  assert.equal(result.stats.instructorsQueried, 1);
+  assert.equal(
+    calls.statuses.some((entry) => "lastStatus" in entry || "lastStats" in entry),
+    false,
+  );
+  assert.equal(calls.assignmentDeletes.length, 0);
+  assert.equal(calls.placementCreates.length, 0);
+  assert.equal(calls.classComponentCreates.length, 0);
+});
+
+function facultyStub(rows) {
+  return {
+    siasFaculty: {
+      findFirst: async ({ where }) =>
+        rows.find((row) => row.code === where.code) ?? null,
+      findMany: async () => rows,
+    },
+  };
+}
+
+test("the sign-in finder prefers a saved SIAS code", async () => {
+  const result = await findSiasFacultyForUser({
+    user: { name: "Noel V. Paguio", siasInstructorCode: "AZZLER" },
+    prismaClient: facultyStub([{ code: "AZZLER", name: "Paguio, Noel V." }]),
+  });
+
+  assert.equal(result.code, "AZZLER");
+  assert.equal(result.matchedBy, "siasInstructorCode");
+});
+
+test("the sign-in finder falls back to a unique full name", async () => {
+  const result = await findSiasFacultyForUser({
+    user: { name: "Noel V. Paguio", siasInstructorCode: null },
+    prismaClient: facultyStub([{ code: "AZZLER", name: "Paguio, Noel V." }]),
+  });
+
+  assert.equal(result.code, "AZZLER");
+  assert.equal(result.matchedBy, "name");
+});
+
+test("the sign-in finder reports ambiguous names", async () => {
+  const result = await findSiasFacultyForUser({
+    user: { name: "Noel Paguio", siasInstructorCode: null },
+    prismaClient: facultyStub([
+      { code: "A", name: "Paguio, Noel V." },
+      { code: "B", name: "Paguio, Noel A." },
+    ]),
+  });
+
+  assert.equal(result.reason, "ambiguous_name");
+  assert.deepEqual(result.candidates, ["A", "B"]);
+});
+
+test("the sign-in finder reports no match", async () => {
+  const result = await findSiasFacultyForUser({
+    user: { name: "Unknown Person", siasInstructorCode: null },
+    prismaClient: facultyStub([{ code: "AZZLER", name: "Paguio, Noel V." }]),
+  });
+
+  assert.equal(result.reason, "not_mapped");
 });
 
 test("manual courses are skipped unless the run forces an overwrite", async () => {
