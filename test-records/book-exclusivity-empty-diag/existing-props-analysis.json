@@ -1,0 +1,457 @@
+[
+  {
+    "id": "prop_4a488e783f7aedec99f732be",
+    "createdAt": "2026-11-27T10:46:03.819Z",
+    "evidenceCount": 12,
+    "cited": [
+      {
+        "id": "cmtj8t4mm00n55v8kd2otctiu",
+        "title": "New perspectives on computer concepts",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcr3r000dcz8kl1tk9ccm",
+        "title": "Professionals and careers in computer science and technology",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrh2002ecz8kncyhuk4t",
+        "title": "The web accessibility project",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmtj8llq300bc5v8kvzsut52z",
+        "title": "Computer fundamentals",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrey0020cz8kmw9nt8a1",
+        "title": "C programming",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrzn0068cz8kiufu3fdu",
+        "title": "Learn enough HTML, CSS and layout to be dangerous",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmu1n9c9007dof18kerh8ef83",
+        "title": "The architecture of computer hardware, systems software, & networking",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrw3005hcz8kpwo2qpry",
+        "title": "Introduction to information technology and computer fundamentals",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmu1kslc30241f18ke9asxfts",
+        "title": "Core concepts in computer science",
+        "year": 2019,
+        "selected": false
+      },
+      {
+        "id": "cmv475i8a03k21h8kq8xtl6cm",
+        "title": "Beginning Git and GitHub",
+        "year": 2024,
+        "selected": true
+      },
+      {
+        "id": "cmtt1clbe00o94k8kmizzjohh",
+        "title": "JavaScript for Web Developers: Understanding the Basics",
+        "year": 2023,
+        "selected": true
+      },
+      {
+        "id": "cmuvx1kyb0225py8kdn2pfgcr",
+        "title": "Problem Solving Techniques",
+        "year": 2024,
+        "selected": false
+      }
+    ],
+    "outside": [
+      {
+        "id": "cmtj8t4mm00n55v8kd2otctiu",
+        "title": "New perspectives on computer concepts",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcr3r000dcz8kl1tk9ccm",
+        "title": "Professionals and careers in computer science and technology",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrh2002ecz8kncyhuk4t",
+        "title": "The web accessibility project",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmtj8llq300bc5v8kvzsut52z",
+        "title": "Computer fundamentals",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrey0020cz8kmw9nt8a1",
+        "title": "C programming",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrzn0068cz8kiufu3fdu",
+        "title": "Learn enough HTML, CSS and layout to be dangerous",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmu1n9c9007dof18kerh8ef83",
+        "title": "The architecture of computer hardware, systems software, & networking",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrw3005hcz8kpwo2qpry",
+        "title": "Introduction to information technology and computer fundamentals",
+        "year": 2023,
+        "selected": false
+      },
+      {
+        "id": "cmu1kslc30241f18ke9asxfts",
+        "title": "Core concepts in computer science",
+        "year": 2019,
+        "selected": false
+      },
+      {
+        "id": "cmuvx1kyb0225py8kdn2pfgcr",
+        "title": "Problem Solving Techniques",
+        "year": 2024,
+        "selected": false
+      }
+    ],
+    "inside": [
+      {
+        "id": "cmv475i8a03k21h8kq8xtl6cm",
+        "title": "Beginning Git and GitHub",
+        "year": 2024,
+        "selected": true
+      },
+      {
+        "id": "cmtt1clbe00o94k8kmizzjohh",
+        "title": "JavaScript for Web Developers: Understanding the Basics",
+        "year": 2023,
+        "selected": true
+      }
+    ],
+    "lpRows": 14,
+    "lpCitationLines": [
+      "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268.",
+      "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268.",
+      "Zoltán K.átai. 2021. Algorythmics. Technologically and artistically enhanced computer science education. Repository of the Academy's Library (Library of the Hungarian Academy of Sciences). http://real.mtak.hu/123062/1/2021-Katai-AlgoRythmics-REAL.pdf.",
+      "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+      "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+      "3G E.-Learning. 2019. Core concepts in computer science. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11290.",
+      "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+      "Besueña, Jerelyn S. 2023. Introduction to information technology and computer fundamentals. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28700.",
+      "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+      "3G E.-Learning. 2019. Core concepts in computer science. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11290.",
+      "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+      "Jena, Sisir Kumar. 2022. C programming. CRC Press, an imprint of Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27995.",
+      "J. Sharel, Mrs. G. Baby Joice. 2024. Problem Solving Techniques. http://dx.doi.org/10.59646/pst/220.",
+      "Palani, Narayanan. 2023. The web accessibility project. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30513.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.",
+      "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Palani, Narayanan. 2023. The web accessibility project. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30513.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+    ],
+    "searchStats": {
+      "pathMetrics": {
+        "pathMs": {},
+        "totalMs": 0,
+        "requests": 0,
+        "candidates": 0,
+        "chunkOnlyCandidates": 0,
+        "chunkOnlyWithChunks": 0
+      },
+      "blockQueries": 0,
+      "backupQueries": 0,
+      "campusQueries": 0,
+      "evidencePairs": 49,
+      "proposedItems": 11,
+      "discoveryWallMs": 0,
+      "repairCandidates": 2,
+      "repairComponents": 0,
+      "replacementItems": 2,
+      "sharedCandidates": 0,
+      "sharedComponents": 0,
+      "weekGapCandidates": 10,
+      "weekGapComponents": 3,
+      "priorityCandidates": 23,
+      "priorityComponents": 6,
+      "proposedCandidates": 14,
+      "proposedComponents": 13,
+      "replacementRecords": 2,
+      "retainedCandidates": 0,
+      "retainedComponents": 0,
+      "namedExcludedNoEvidence": 8
+    },
+    "citationRequest": {
+      "countMode": null,
+      "yearFloor": null,
+      "excludedTitles": [],
+      "requestedCount": null,
+      "excludedBookIds": [],
+      "allowedSourceTags": [
+        "CSPC_LIBRARY",
+        "OPEN_ALEX",
+        "OAPEN"
+      ],
+      "generalReadingTitles": []
+    }
+  },
+  {
+    "id": "prop_22896d68700218fedc83f439",
+    "createdAt": "2026-11-27T10:48:00.619Z",
+    "evidenceCount": 0,
+    "cited": [],
+    "outside": [],
+    "inside": [],
+    "lpRows": 13,
+    "lpCitationLines": [
+      "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+      "Cyganek, Bogusław. 2021. Introduction to programming with C++ for engineers. Wiley-IEEE Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28515.",
+      "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+      "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+      "Thomas Mailund. 2021. Introduction to Computational Thinking. Apress eBooks. https://doi.org/10.1007/978-1-4842-7077-6.",
+      "Holmes, Mary. 2021. Operating systems. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27238.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+    ],
+    "searchStats": null,
+    "citationRequest": {
+      "countMode": null,
+      "yearFloor": null,
+      "excludedTitles": [],
+      "requestedCount": null,
+      "excludedBookIds": [],
+      "allowedSourceTags": [
+        "CSPC_LIBRARY",
+        "OPEN_ALEX",
+        "OAPEN"
+      ],
+      "generalReadingTitles": []
+    }
+  },
+  {
+    "id": "prop_f998de2e33c52de990d2eab7",
+    "createdAt": "2026-11-27T10:53:56.744Z",
+    "evidenceCount": 10,
+    "cited": [
+      {
+        "id": "cmu1n9c9007dof18kerh8ef83",
+        "title": "The architecture of computer hardware, systems software, & networking",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcs5z007qcz8kixu99svm",
+        "title": "Operating systems",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmu1negr207nlf18kzpcfk0ua",
+        "title": "Principles of computer science",
+        "year": 2020,
+        "selected": false
+      },
+      {
+        "id": "cmu1noivn08a5f18k26nkho3l",
+        "title": "Computer systems and networking technology",
+        "year": 2019,
+        "selected": false
+      },
+      {
+        "id": "cmw8vnvxs04ueiwser9g2ev34",
+        "title": "Computer architecture and organization",
+        "year": 2020,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrey0020cz8kmw9nt8a1",
+        "title": "C programming",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmtt1clbe00o94k8kmizzjohh",
+        "title": "JavaScript for Web Developers: Understanding the Basics",
+        "year": 2023,
+        "selected": true
+      },
+      {
+        "id": "cmv475i8a03k21h8kq8xtl6cm",
+        "title": "Beginning Git and GitHub",
+        "year": 2024,
+        "selected": true
+      },
+      {
+        "id": "cmuvx29is090ypy8kdjd11e3u",
+        "title": "HTML",
+        "year": 2023,
+        "selected": true
+      },
+      {
+        "id": "cmv475cqw02g01h8k2qo15wj2",
+        "title": "ADVANCED OPERATING SYSTEMS by Dr. A. Vishnuvardhan Reddy, Dr. K.V. Rameswara Reddy, Dr. M. Madhusudhan Reddy, Mr. G.V. Ramana Reddy.",
+        "year": 2026,
+        "selected": false
+      }
+    ],
+    "outside": [
+      {
+        "id": "cmu1n9c9007dof18kerh8ef83",
+        "title": "The architecture of computer hardware, systems software, & networking",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcs5z007qcz8kixu99svm",
+        "title": "Operating systems",
+        "year": 2021,
+        "selected": false
+      },
+      {
+        "id": "cmu1negr207nlf18kzpcfk0ua",
+        "title": "Principles of computer science",
+        "year": 2020,
+        "selected": false
+      },
+      {
+        "id": "cmu1noivn08a5f18k26nkho3l",
+        "title": "Computer systems and networking technology",
+        "year": 2019,
+        "selected": false
+      },
+      {
+        "id": "cmw8vnvxs04ueiwser9g2ev34",
+        "title": "Computer architecture and organization",
+        "year": 2020,
+        "selected": false
+      },
+      {
+        "id": "cmtsgcrey0020cz8kmw9nt8a1",
+        "title": "C programming",
+        "year": 2022,
+        "selected": false
+      },
+      {
+        "id": "cmv475cqw02g01h8k2qo15wj2",
+        "title": "ADVANCED OPERATING SYSTEMS by Dr. A. Vishnuvardhan Reddy, Dr. K.V. Rameswara Reddy, Dr. M. Madhusudhan Reddy, Mr. G.V. Ramana Reddy.",
+        "year": 2026,
+        "selected": false
+      }
+    ],
+    "inside": [
+      {
+        "id": "cmtt1clbe00o94k8kmizzjohh",
+        "title": "JavaScript for Web Developers: Understanding the Basics",
+        "year": 2023,
+        "selected": true
+      },
+      {
+        "id": "cmv475i8a03k21h8kq8xtl6cm",
+        "title": "Beginning Git and GitHub",
+        "year": 2024,
+        "selected": true
+      },
+      {
+        "id": "cmuvx29is090ypy8kdjd11e3u",
+        "title": "HTML",
+        "year": 2023,
+        "selected": true
+      }
+    ],
+    "lpRows": 13,
+    "lpCitationLines": [
+      "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+      "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.",
+      "3G E.-Learning. 2020. Computer architecture and organization. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26334.",
+      "Jena, Sisir Kumar. 2022. C programming. CRC Press, an imprint of Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27995.",
+      "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.",
+      "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+      "Holmes, Mary. 2021. Operating systems. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27238.",
+      "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+      "A. Vishnuvardhan Reddy et al. 2026. ADVANCED OPERATING SYSTEMS by Dr. A. Vishnuvardhan Reddy, Dr. K.V. Rameswara Reddy, Dr. M. Madhusudhan Reddy, Mr. G.V. Ramana Reddy. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.21451253.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Mark Simon. 2023. JavaScript for Web Developers: Understanding the Basics. Apress eBooks. https://link.springer.com/content/pdf/bfm:978-1-4842-9774-2/1?pdf=chapter%20toc.",
+      "Sufyan bin Uzayr. 2023. HTML. CRC Press eBooks. https://api.taylorfrancis.com/content/books/mono/download?identifierName=doi&identifierValue=10.1201/9781003357537&type=googlepdf.",
+      "Mariot Tsitoara. 2024. Beginning Git and GitHub. Apress eBooks. https://doi.org/10.1007/979-8-8688-0215-7."
+    ],
+    "searchStats": {
+      "pathMetrics": {
+        "pathMs": {},
+        "totalMs": 0,
+        "requests": 0,
+        "candidates": 0,
+        "chunkOnlyCandidates": 0,
+        "chunkOnlyWithChunks": 0
+      },
+      "blockQueries": 0,
+      "backupQueries": 0,
+      "campusQueries": 0,
+      "evidencePairs": 39,
+      "proposedItems": 10,
+      "discoveryWallMs": 0,
+      "repairCandidates": 0,
+      "repairComponents": 0,
+      "replacementItems": 0,
+      "sharedCandidates": 0,
+      "sharedComponents": 0,
+      "weekGapCandidates": 18,
+      "weekGapComponents": 9,
+      "priorityCandidates": 21,
+      "priorityComponents": 6,
+      "proposedCandidates": 0,
+      "proposedComponents": 0,
+      "replacementRecords": 0,
+      "retainedCandidates": 0,
+      "retainedComponents": 0,
+      "namedExcludedNoEvidence": 10
+    },
+    "citationRequest": {
+      "countMode": null,
+      "yearFloor": null,
+      "excludedTitles": [],
+      "requestedCount": null,
+      "excludedBookIds": [],
+      "allowedSourceTags": [
+        "CSPC_LIBRARY",
+        "OPEN_ALEX",
+        "OAPEN"
+      ],
+      "generalReadingTitles": []
+    }
+  }
+]

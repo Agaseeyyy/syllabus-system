@@ -1,0 +1,172 @@
+{
+  "tag": "R3-lp-only-noexcl",
+  "cloneId": "cmwyvvlwy0002xnsec69ls4yk",
+  "submitHttp": 202,
+  "jobId": "37d13f34564c87e543a4607f",
+  "error": "",
+  "mode": "segment",
+  "auto": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "exclusiveBooks": false,
+  "selectedBookIds": [
+    "cmuvx29is090ypy8kdjd11e3u",
+    "cmv475i8a03k21h8kq8xtl6cm",
+    "cmu7buf1s02cc7q8k8pdo6472",
+    "cmtt1clbe00o94k8kmizzjohh"
+  ],
+  "instruction": "Generate the Learning Plan.",
+  "polls": 18,
+  "terminal": "done",
+  "reasonCode": null,
+  "proposalId": "prop_1e264ab1790a9a6921236888",
+  "proposalStatus": "PROPOSED",
+  "groupCount": 1,
+  "targetSections": [
+    "learning_plan"
+  ],
+  "referenceEvidence": [],
+  "referenceReviewBooks": [
+    {
+      "section": "learning_plan",
+      "row": 0,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 0,
+      "title": "Beginning Git and GitHub",
+      "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 1,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 1,
+      "title": "Beginning Git and GitHub",
+      "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 2,
+      "title": "JavaScript",
+      "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 2,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 3,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 3,
+      "title": "Beginning Git and GitHub",
+      "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 5,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 5,
+      "title": "Beginning Git and GitHub",
+      "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 8,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 10,
+      "title": "JavaScript for Web Developers: Understanding the Basics",
+      "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 10,
+      "title": "JavaScript",
+      "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 10,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 10,
+      "title": "Beginning Git and GitHub",
+      "sourceId": "cmv475i8a03k21h8kq8xtl6cm",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 11,
+      "title": "JavaScript for Web Developers: Understanding the Basics",
+      "sourceId": "cmtt1clbe00o94k8kmizzjohh",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 11,
+      "title": "JavaScript",
+      "sourceId": "cmu7buf1s02cc7q8k8pdo6472",
+      "verdict": "not_suitable"
+    },
+    {
+      "section": "learning_plan",
+      "row": 11,
+      "title": "HTML",
+      "sourceId": "cmuvx29is090ypy8kdjd11e3u",
+      "verdict": "not_suitable"
+    }
+  ],
+  "searchStats": null,
+  "citationRequest": {
+    "allowedSourceTags": [
+      "CSPC_LIBRARY",
+      "OPEN_ALEX",
+      "OAPEN"
+    ],
+    "excludedBookIds": [],
+    "excludedTitles": [],
+    "yearFloor": null,
+    "requestedCount": null,
+    "countMode": null,
+    "generalReadingTitles": []
+  }
+}

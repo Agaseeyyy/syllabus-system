@@ -1,0 +1,76 @@
+◇ injected env (25) from .env // tip: ⌘ override existing { override: true }
+Backend running on 0.0.0.0:5001
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m20.844 ms - 30[0m
+[0mGET /api/v1/syllabus/cmwyvvlvl0001xnsem5uyea4y [32m200 [0m2123.811 ms - 96915[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m234.724 ms - 142[0m
+[ai.service] plan scope {"includeKeys":["learning_plan"],"requestedConcepts":[],"sdgRequest":false}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[EXCLDIAG scope] {"mode":"segment","auto":false,"hasInstruction":false,"requestedScope":["learning_plan"],"referenceAction":null,"includesReferences":true,"selectionApplies":true,"exclusiveBooks":true,"selectedCount":4}
+[llm-client] ttfb=2511ms
+[llm-client] total=2790ms chunks=27
+[ai/catalog-tool] subject gate rejected query (best similarity 26%): "networking internet protocols cybersecurity ethics digital citizenship"
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m1417.893 ms - 620[0m
+[llm-client] ttfb=1158ms
+[llm-client] total=1293ms chunks=13
+[ai/references] course relevance excluded 26/36 catalog candidates
+[llm-client] ttfb=929ms
+[llm-client] total=976ms chunks=11
+[ai/references] course relevance excluded 32/39 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m16.174 ms - 620[0m
+[llm-client] ttfb=1967ms
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m24.646 ms - 620[0m
+[llm-client] total=9975ms chunks=469
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m14.735 ms - 1013[0m
+[llm-client] ttfb=1104ms
+[llm-client] ttfb=1339ms
+[llm-client] total=1440ms chunks=19
+[llm-client] total=4076ms chunks=178
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m20.341 ms - 1013[0m
+[llm-client] ttfb=1748ms
+[llm-client] total=3634ms chunks=165
+[llm-client] ttfb=1636ms
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m35.167 ms - 1013[0m
+[llm-client] total=3152ms chunks=68
+[llm-client] ttfb=1090ms
+[llm-client] total=1930ms chunks=30
+[EXCLDIAG planner] {"exclusiveBooks":true,"priorityIds":4,"catalogAssisted":false,"hasSelectedBooks":false,"noSelectionWeekAdd":false,"weekGapApplicable":false,"referenceTextLines":0}
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m67.295 ms - 1297[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m1244.466 ms - 1297[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m16.607 ms - 1297[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m19.412 ms - 1427[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m33.260 ms - 1427[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m12.570 ms - 1560[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m20.241 ms - 1693[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m10.820 ms - 1693[0m
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m202 [0m15.998 ms - 1956[0m
+[ai/generation] proposal drop no_sections_generated {"section":"course_title"}
+[ai/generation] proposal drop no_sections_generated {"section":"semester_academic_year"}
+[ai/generation] proposal drop no_sections_generated {"section":"degree_program"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_code"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title_2"}
+[ai/generation] proposal drop no_sections_generated {"section":"credit_units"}
+[ai/generation] proposal drop no_sections_generated {"section":"sdg_focus"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lec"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lab"}
+[ai/generation] proposal drop no_sections_generated {"section":"prerequisites"}
+[ai/generation] proposal drop no_sections_generated {"section":"consultation_hours"}
+[ai/generation] proposal drop no_sections_generated {"section":"instructor_email"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_description"}
+[ai/generation] proposal drop no_sections_generated {"section":"suggested_additional_references"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_computation"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_assessment_measures"}
+[ai/generation] proposal drop no_sections_generated {"section":"continuous_quality_improvement_measures"}
+[ai/generation] proposal drop no_sections_generated {"section":"prepared_by"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_chair_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"dean_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outline"}
+[ai/generation] proposal drop no_sections_generated {"section":"alignment_assessment_tasks"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_requirements"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_system"}
+[llm-client] ttfb=743ms
+[llm-client] total=782ms chunks=5
+[ai.service] mention adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/ec770eb93be039f0446fc406 [32m200 [0m22.383 ms - 319076[0m

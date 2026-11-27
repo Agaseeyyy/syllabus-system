@@ -1,0 +1,7 @@
+R1-full-auto-excl poll 12 running
+R1-full-auto-excl poll 24 running
+R1-full-auto-excl done prop_d333dd953577472e40953b79 groups 9 error 
+R2-lp-only-excl poll 12 running
+R2-lp-only-excl done prop_372c05fd19db7f6131333ca1 groups 1 error 
+R3-lp-only-noexcl poll 12 running
+R3-lp-only-noexcl done prop_1e264ab1790a9a6921236888 groups 1 error 

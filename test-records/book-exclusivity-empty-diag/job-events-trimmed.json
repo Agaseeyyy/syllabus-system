@@ -1,0 +1,910 @@
+{
+  "R1": {
+    "jobId": "a01d982a6850ec8a793a0c72",
+    "status": "done",
+    "phases": [
+      {
+        "name": "plan",
+        "startedAt": "2026-11-27T11:16:55.429Z",
+        "endedAt": "2026-11-27T11:16:55.693Z",
+        "ms": 264,
+        "route": "full"
+      },
+      {
+        "name": "section.course_outline",
+        "startedAt": "2026-11-27T11:18:57.834Z",
+        "endedAt": "2026-11-27T11:18:57.859Z",
+        "ms": 25,
+        "route": "full"
+      },
+      {
+        "name": "section.assessment",
+        "startedAt": "2026-11-27T11:18:57.836Z",
+        "endedAt": "2026-11-27T11:19:07.152Z",
+        "ms": 9316,
+        "route": "full"
+      },
+      {
+        "name": "sections",
+        "startedAt": "2026-11-27T11:16:55.708Z",
+        "endedAt": "2026-11-27T11:19:07.286Z",
+        "ms": 131578,
+        "route": "full"
+      },
+      {
+        "name": "citations",
+        "startedAt": "2026-11-27T11:19:07.286Z",
+        "endedAt": "2026-11-27T11:19:07.369Z",
+        "ms": 83,
+        "route": "full"
+      },
+      {
+        "name": "review",
+        "startedAt": "2026-11-27T11:19:07.369Z",
+        "endedAt": "2026-11-27T11:19:07.592Z",
+        "ms": 223,
+        "route": "full"
+      },
+      {
+        "name": "assemble",
+        "startedAt": "2026-11-27T11:19:07.592Z",
+        "endedAt": "2026-11-27T11:19:10.306Z",
+        "ms": 2714,
+        "route": "full"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-11-27T11:16:55.454Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+      },
+      {
+        "at": "2026-11-27T11:16:55.694Z",
+        "type": "phase_timing",
+        "message": "phase=plan route=full ms=264"
+      },
+      {
+        "at": "2026-11-27T11:16:55.728Z",
+        "type": "citation_selection",
+        "message": "4 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+      },
+      {
+        "at": "2026-11-27T11:17:03.027Z",
+        "type": "chunk_done",
+        "message": "Generated \"outcomes\" in 7s."
+      },
+      {
+        "at": "2026-11-27T11:17:30.763Z",
+        "type": "chunk_done",
+        "message": "Generated \"scheduled_blocks\" in 28s (8 library lookups)."
+      },
+      {
+        "at": "2026-11-27T11:17:30.873Z",
+        "type": "citation_proposals",
+        "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 107 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+      },
+      {
+        "at": "2026-11-27T11:17:43.503Z",
+        "type": "citation_selection",
+        "message": "Instructor-selected books were prioritized: 4 supported candidate(s), 25 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+      },
+      {
+        "at": "2026-11-27T11:17:57.940Z",
+        "type": "citation_timing",
+        "message": "Week-level judge batches (§143): 3 staged week(s) replayed in waves of up to 4 in 7814ms; assessor peak 2 in flight, 8/32 calls. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:18:05.168Z",
+        "type": "grounding_gap",
+        "message": "Relaxed second-pass discovery for Week 8 (5 hrs: 2 Lec, 3 Lab): 5 additional candidate(s)."
+      },
+      {
+        "at": "2026-11-27T11:18:31.881Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)."
+      },
+      {
+        "at": "2026-11-27T11:18:44.741Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 9 (5 hrs: 2 Lec, 3 Lab)."
+      },
+      {
+        "at": "2026-11-27T11:18:47.029Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 15-17 (15 hrs: 6 Lec, 9 Lab)."
+      },
+      {
+        "at": "2026-11-27T11:18:47.029Z",
+        "type": "citation_reuse",
+        "message": "Evidence oracle (§117): 3 week(s), 18 fetch(es), 0 cache hit(s), 0 line(s) in 26910ms. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:18:47.029Z",
+        "type": "evidence_oracle_diagnostics",
+        "message": "{\"enabled\":true,\"weeksAttempted\":3,\"fetches\":18,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":26910,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[{\"source\":\"doi_landing\",\"status\":\"id"
+      },
+      {
+        "at": "2026-11-27T11:18:47.064Z",
+        "type": "citation_selection",
+        "message": "Final selection refused 1 supported source(s) with uncovered edges (alias_conflict 1). Examples: alias_conflict: Mobile IP. Refusal is a capacity/identity constraint, not evidence the catalog lacks support."
+      },
+      {
+        "at": "2026-11-27T11:18:47.109Z",
+        "type": "citation_reuse",
+        "message": "Reviewed 0 proposed source/exercise pair(s) from 10 content item(s) in the draft's own catalog lookups (0 component(s) supported; 10 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 0 short content item(s) - 0 distinct record(s), 0 pair(s), 0"
+      },
+      {
+        "at": "2026-11-27T11:18:47.109Z",
+        "type": "citation_reuse",
+        "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 14416ms; 0 timeout(s). No prompt, policy or grading rule changed."
+      },
+      {
+        "at": "2026-11-27T11:18:47.109Z",
+        "type": "citation_reuse",
+        "message": "Adaptive relaxed second pass (§113): 1 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 22168ms; stopped: total_budget_exhausted. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:18:47.109Z",
+        "type": "citation_timing",
+        "message": "Discovery batches: 0ms wall time; assessment model calls: 36690ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+      },
+      {
+        "at": "2026-11-27T11:18:47.109Z",
+        "type": "citation_plan",
+        "message": "Component-level citation planning: 7 complete, 0 partial, 2 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 43 evidence pair(s). Assessment calls: 10/32; elapsed 76s/240s."
+      },
+      {
+        "at": "2026-11-27T11:18:49.057Z",
+        "type": "chunk_done",
+        "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+      },
+      {
+        "at": "2026-11-27T11:18:57.831Z",
+        "type": "chunk_done",
+        "message": "Generated \"learning_plan_detail\" in 9s."
+      },
+      {
+        "at": "2026-11-27T11:18:57.836Z",
+        "type": "chunk_done",
+        "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+      },
+      {
+        "at": "2026-11-27T11:18:57.859Z",
+        "type": "phase_timing",
+        "message": "phase=section.course_outline route=full ms=25"
+      },
+      {
+        "at": "2026-11-27T11:19:07.152Z",
+        "type": "chunk_done",
+        "message": "Generated \"assessment\" in 9s."
+      },
+      {
+        "at": "2026-11-27T11:19:07.152Z",
+        "type": "phase_timing",
+        "message": "phase=section.assessment route=full ms=9316"
+      },
+      {
+        "at": "2026-11-27T11:19:07.286Z",
+        "type": "phase_timing",
+        "message": "phase=sections route=full ms=131578"
+      },
+      {
+        "at": "2026-11-27T11:19:07.369Z",
+        "type": "phase_timing",
+        "message": "phase=citations route=full ms=83"
+      },
+      {
+        "at": "2026-11-27T11:19:07.592Z",
+        "type": "phase_timing",
+        "message": "phase=review route=full ms=223"
+      },
+      {
+        "at": "2026-11-27T11:19:10.306Z",
+        "type": "phase_timing",
+        "message": "phase=assemble route=full ms=2714"
+      },
+      {
+        "at": "2026-11-27T11:19:10.306Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ],
+    "weekGapDiagnostics": {
+      "enabled": true,
+      "weeksAttempted": 3,
+      "candidatesAdded": 15,
+      "elapsedMs": 14416,
+      "timeouts": 0,
+      "skippedReason": null,
+      "weeks": [
+        {
+          "weekRef": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "topicSnippet": "Course Orientation; objectives (VMG/VMGO); Computing discipline and professional roles in the IT profession",
+          "query": "Course Orientation; objectives (VMG/VMGO); Computing discipline and professional roles in the IT profession",
+          "staged": [
+            {
+              "bookId": "cmtsgcsnj00bscz8kyvesl5nm",
+              "title": "Introduction to computer programming and numerical methods",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+              "title": "Professionals and careers in computer science and technology",
+              "year": 2021,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6441782712936585
+            },
+            {
+              "bookId": "cmtj8nyk100ff5v8kvyt0vqxd",
+              "title": "Introduction to project management",
+              "year": 2023,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtt1ckni00hx4k8k0suxno9f",
+              "title": "Introduction to Computers and Programming using Python: A Project-based Approach",
+              "year": 2021,
+              "source": "OPEN_ALEX"
+            },
+            {
+              "bookId": "cmuvx1hlo014mpy8k0eexpwzt",
+              "title": "Pedagogical Innovations in Computer Science Education",
+              "year": 2026,
+              "source": "OPEN_ALEX",
+              "similarity": 0.6104651174919555
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmtsgcsnj00bscz8kyvesl5nm",
+              "title": "Introduction to computer programming and numerical methods",
+              "verdict": "unsupported",
+              "reason": "Numerical methods/programming text; no VMG/VMGO, course orientation, computing discipline or IT professional roles treatment."
+            },
+            {
+              "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+              "title": "Professionals and careers in computer science and technology",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtj8nyk100ff5v8kvyt0vqxd",
+              "title": "Introduction to project management",
+              "verdict": "unsupported",
+              "reason": "Project mission/vision/goals are organizational project management, not institutional VMG/VMGO or computing discipline/professional roles."
+            },
+            {
+              "bookId": "cmtt1ckni00hx4k8k0suxno9f",
+              "title": "Introduction to Computers and Programming using Python: A Project-based Approach",
+              "verdict": "unsupported",
+              "reason": "Only broad field adjacency (new to computing); no VMG/VMGO, course orientation, or IT professional roles concept taught."
+            },
+            {
+              "bookId": "cmuvx1hlo014mpy8k0eexpwzt",
+              "title": "Pedagogical Innovations in Computer Science Education",
+              "verdict": "unsupported",
+              "reason": "The excerpt only discusses computing as a broad discipline/foundational literacy; it does not teach professional roles in the IT profession, VMG/VMGO, or course orientation specifics."
+            }
+          ],
+          "notJudged": []
+        },
+        {
+          "weekRef": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+          "topicSnippet": "Computing History, Profession and System Components; History and generations of computing; ACM recommendations and professional practice; Co",
+          "query": "Computing History, Profession and System Components; History and generations of computing; ACM recommendations and professional practice; Computer system components: hardware, software, data, people, procedures",
+          "staged": [
+            {
+              "bookId": "cmu1j2t6d01al9g8kdbhbzzku",
+              "title": "Introduction to computing",
+              "year": 2023,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcryz0062cz8ky1ao6x74",
+              "title": "Introduction to computing systems",
+              "year": 2020,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6924264477061944
+            },
+            {
+              "bookId": "cmvy7rswj00sohk8kmbzu4t64",
+              "title": "Computer & technology basics",
+              "year": 2020,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6290494136302716
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmu1j2t6d01al9g8kdbhbzzku",
+              "title": "Introduction to computing",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtsgcryz0062cz8ky1ao6x74",
+              "title": "Introduction to computing systems",
+              "verdict": "unsupported",
+              "reason": "Title names only general computing systems field; no specific constituent concept (history, ACM practice, system components) evidenced."
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmvy7rswj00sohk8kmbzu4t64",
+              "title": "Computer & technology basics"
+            }
+          ],
+          "notJudgedReason": "source_cap_reached"
+        },
+        {
+          "weekRef": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+          "topicSnippet": "Data Representation and Operating System Concepts; Character codes, numeric formats and multimedia encoding; Operating system functions: pro",
+          "query": "Data Representation and Operating System Concepts; Character codes, numeric formats and multimedia encoding; Operating system functions: process, memory and file management; Hands-on file and directory operations",
+          "staged": [
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals",
+              "year": 2021,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "year": 2024,
+              "source": "CSPC_LIBRARY"
+            },
+            {
+              "bookId": "cmtsgcs5z007qcz8kixu99svm",
+              "title": "Operating systems",
+              "year": 2021,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6994691728912997
+            },
+            {
+              "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+              "title": "Operating system concepts",
+              "year": 2022,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6617165812760756
+            },
+            {
+              "bookId": "cmu1nq4td08dnf18k38a4jt4y",
+              "title": "Network operating systems",
+              "year": 2019,
+              "source": "CSPC_LIBRARY",
+              "similarity": 0.6231652126809839
+            }
+          ],
+          "judged": [
+            {
+              "bookId": "cmtsgcs5z007qcz8kixu99svm",
+              "title": "Operating systems",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmu1lllyq03q0f18kq2a8pai2",
+              "title": "Operating system concepts",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "title": "Computer fundamentals",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            },
+            {
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "title": "Computer fundamentals",
+              "verdict": "supported",
+              "reason": "semantic_judgment"
+            }
+          ],
+          "notJudged": [
+            {
+              "bookId": "cmu1nq4td08dnf18k38a4jt4y",
+              "title": "Network operating systems"
+            }
+          ],
+          "notJudgedReason": "source_cap_reached"
+        }
+      ],
+      "weekConcurrency": 4,
+      "weekBatchElapsedMs": 7814
+    }
+  },
+  "R2": {
+    "jobId": "dd208e3a76d811311fc800e7",
+    "status": "done",
+    "phases": [
+      {
+        "name": "plan",
+        "startedAt": "2026-11-27T11:19:14.006Z",
+        "endedAt": "2026-11-27T11:19:16.825Z",
+        "ms": 2819,
+        "route": "segment"
+      },
+      {
+        "name": "sections",
+        "startedAt": "2026-11-27T11:19:16.835Z",
+        "endedAt": "2026-11-27T11:19:42.489Z",
+        "ms": 25654,
+        "route": "segment"
+      },
+      {
+        "name": "citations",
+        "startedAt": "2026-11-27T11:19:42.530Z",
+        "endedAt": "2026-11-27T11:20:42.641Z",
+        "ms": 60111,
+        "route": "segment"
+      },
+      {
+        "name": "review",
+        "startedAt": "2026-11-27T11:20:42.641Z",
+        "endedAt": "2026-11-27T11:20:42.970Z",
+        "ms": 329,
+        "route": "segment"
+      },
+      {
+        "name": "assemble",
+        "startedAt": "2026-11-27T11:20:42.971Z",
+        "endedAt": "2026-11-27T11:20:45.628Z",
+        "ms": 2657,
+        "route": "segment"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-11-27T11:19:14.015Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+      },
+      {
+        "at": "2026-11-27T11:19:16.826Z",
+        "type": "phase_timing",
+        "message": "phase=plan route=segment ms=2819"
+      },
+      {
+        "at": "2026-11-27T11:19:42.489Z",
+        "type": "phase_timing",
+        "message": "phase=sections route=segment ms=25654"
+      },
+      {
+        "at": "2026-11-27T11:19:42.530Z",
+        "type": "citation_selection",
+        "message": "4 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+      },
+      {
+        "at": "2026-11-27T11:19:55.806Z",
+        "type": "citation_selection",
+        "message": "Instructor-selected books were prioritized: 9 supported candidate(s), 32 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+      },
+      {
+        "at": "2026-11-27T11:20:20.972Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 1."
+      },
+      {
+        "at": "2026-11-27T11:20:22.582Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 2-3."
+      },
+      {
+        "at": "2026-11-27T11:20:34.074Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 4-5."
+      },
+      {
+        "at": "2026-11-27T11:20:39.680Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 6."
+      },
+      {
+        "at": "2026-11-27T11:20:41.490Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 7."
+      },
+      {
+        "at": "2026-11-27T11:20:42.401Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 8."
+      },
+      {
+        "at": "2026-11-27T11:20:42.464Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 9."
+      },
+      {
+        "at": "2026-11-27T11:20:42.507Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 12."
+      },
+      {
+        "at": "2026-11-27T11:20:42.560Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 15."
+      },
+      {
+        "at": "2026-11-27T11:20:42.560Z",
+        "type": "citation_reuse",
+        "message": "Evidence oracle (§117): 9 week(s), 36 fetch(es), 0 cache hit(s), 0 line(s) in 32624ms. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:20:42.560Z",
+        "type": "evidence_oracle_diagnostics",
+        "message": "{\"enabled\":true,\"weeksAttempted\":9,\"fetches\":36,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":32624,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[{\"source\":\"doi_landing\",\"status\":\"identity_rejected\",\"bookId\":"
+      },
+      {
+        "at": "2026-11-27T11:20:42.588Z",
+        "type": "grounding_gap",
+        "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+      },
+      {
+        "at": "2026-11-27T11:20:42.589Z",
+        "type": "citation_reuse",
+        "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+      },
+      {
+        "at": "2026-11-27T11:20:42.589Z",
+        "type": "citation_timing",
+        "message": "Discovery batches: 13999ms wall time; assessment model calls: 16606ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 17 summing 48691ms path time (title 15764ms, vector 32231ms, descrip"
+      },
+      {
+        "at": "2026-11-27T11:20:42.589Z",
+        "type": "citation_plan",
+        "message": "Component-level citation planning: 5 complete, 0 partial, 0 without support, 9 uncovered component(s). Searches: 9 campus, 8 backup; 32 evidence pair(s). Assessment calls: 7/32; elapsed 60s/240s."
+      },
+      {
+        "at": "2026-11-27T11:20:42.641Z",
+        "type": "phase_timing",
+        "message": "phase=citations route=segment ms=60111"
+      },
+      {
+        "at": "2026-11-27T11:20:42.971Z",
+        "type": "phase_timing",
+        "message": "phase=review route=segment ms=329"
+      },
+      {
+        "at": "2026-11-27T11:20:45.628Z",
+        "type": "phase_timing",
+        "message": "phase=assemble route=segment ms=2657"
+      },
+      {
+        "at": "2026-11-27T11:20:45.628Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ],
+    "weekGapDiagnostics": null
+  },
+  "R3": {
+    "jobId": "37d13f34564c87e543a4607f",
+    "status": "done",
+    "phases": [
+      {
+        "name": "plan",
+        "startedAt": "2026-11-27T11:20:49.595Z",
+        "endedAt": "2026-11-27T11:20:52.714Z",
+        "ms": 3119,
+        "route": "segment"
+      },
+      {
+        "name": "sections",
+        "startedAt": "2026-11-27T11:20:52.725Z",
+        "endedAt": "2026-11-27T11:21:11.497Z",
+        "ms": 18772,
+        "route": "segment"
+      },
+      {
+        "name": "citations",
+        "startedAt": "2026-11-27T11:21:11.520Z",
+        "endedAt": "2026-11-27T11:22:18.794Z",
+        "ms": 67274,
+        "route": "segment"
+      },
+      {
+        "name": "review",
+        "startedAt": "2026-11-27T11:22:18.794Z",
+        "endedAt": "2026-11-27T11:22:18.866Z",
+        "ms": 72,
+        "route": "segment"
+      },
+      {
+        "name": "assemble",
+        "startedAt": "2026-11-27T11:22:18.866Z",
+        "endedAt": "2026-11-27T11:22:20.891Z",
+        "ms": 2025,
+        "route": "segment"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-11-27T11:20:49.603Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+      },
+      {
+        "at": "2026-11-27T11:20:52.715Z",
+        "type": "phase_timing",
+        "message": "phase=plan route=segment ms=3119"
+      },
+      {
+        "at": "2026-11-27T11:21:11.497Z",
+        "type": "phase_timing",
+        "message": "phase=sections route=segment ms=18772"
+      },
+      {
+        "at": "2026-11-27T11:21:11.520Z",
+        "type": "citation_selection",
+        "message": "4 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+      },
+      {
+        "at": "2026-11-27T11:21:33.582Z",
+        "type": "citation_selection",
+        "message": "Instructor-selected books were prioritized: 3 supported candidate(s), 23 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+      },
+      {
+        "at": "2026-11-27T11:22:04.282Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 1."
+      },
+      {
+        "at": "2026-11-27T11:22:13.888Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 2-3."
+      },
+      {
+        "at": "2026-11-27T11:22:14.061Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle (google_volumes): retrieved 1 evidence line(s) for «Introduction to computing systems»."
+      },
+      {
+        "at": "2026-11-27T11:22:18.776Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 18."
+      },
+      {
+        "at": "2026-11-27T11:22:18.776Z",
+        "type": "citation_reuse",
+        "message": "Evidence oracle (§117): 4 week(s), 6 fetch(es), 1 cache hit(s), 1 line(s) in 24327ms. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:22:18.776Z",
+        "type": "evidence_oracle_diagnostics",
+        "message": "{\"enabled\":true,\"weeksAttempted\":4,\"fetches\":6,\"cacheHits\":1,\"linesRetrieved\":1,\"elapsedMs\":24327,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[{\"source\":\"zenodo\",\"status\":\"not_applicable\",\"bookId\":\"cmtsgcry"
+      },
+      {
+        "at": "2026-11-27T11:22:18.787Z",
+        "type": "grounding_gap",
+        "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+      },
+      {
+        "at": "2026-11-27T11:22:18.787Z",
+        "type": "citation_reuse",
+        "message": "Tried 12 retained and 6 post-block shared candidate/component pair(s); 3 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+      },
+      {
+        "at": "2026-11-27T11:22:18.787Z",
+        "type": "citation_timing",
+        "message": "Discovery batches: 4753ms wall time; assessment model calls: 38237ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 6 summing 13936ms path time (title 4438ms, vector 8951ms, description"
+      },
+      {
+        "at": "2026-11-27T11:22:18.787Z",
+        "type": "citation_plan",
+        "message": "Component-level citation planning: 8 complete, 0 partial, 0 without support, 3 uncovered component(s). Searches: 6 campus, 0 backup; 48 evidence pair(s). Assessment calls: 11/32; elapsed 67s/240s."
+      },
+      {
+        "at": "2026-11-27T11:22:18.794Z",
+        "type": "phase_timing",
+        "message": "phase=citations route=segment ms=67274"
+      },
+      {
+        "at": "2026-11-27T11:22:18.866Z",
+        "type": "phase_timing",
+        "message": "phase=review route=segment ms=72"
+      },
+      {
+        "at": "2026-11-27T11:22:20.891Z",
+        "type": "phase_timing",
+        "message": "phase=assemble route=segment ms=2025"
+      },
+      {
+        "at": "2026-11-27T11:22:20.891Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ],
+    "weekGapDiagnostics": null
+  },
+  "R4": {
+    "jobId": "ec770eb93be039f0446fc406",
+    "status": "done",
+    "phases": [
+      {
+        "name": "plan",
+        "startedAt": "2026-11-27T11:22:48.322Z",
+        "endedAt": "2026-11-27T11:22:48.568Z",
+        "ms": 246,
+        "route": "segment"
+      },
+      {
+        "name": "sections",
+        "startedAt": "2026-11-27T11:22:48.599Z",
+        "endedAt": "2026-11-27T11:23:09.161Z",
+        "ms": 20562,
+        "route": "segment"
+      },
+      {
+        "name": "citations",
+        "startedAt": "2026-11-27T11:23:09.197Z",
+        "endedAt": "2026-11-27T11:23:57.105Z",
+        "ms": 47908,
+        "route": "segment"
+      },
+      {
+        "name": "review",
+        "startedAt": "2026-11-27T11:23:57.105Z",
+        "endedAt": "2026-11-27T11:23:57.257Z",
+        "ms": 152,
+        "route": "segment"
+      },
+      {
+        "name": "assemble",
+        "startedAt": "2026-11-27T11:23:57.257Z",
+        "endedAt": "2026-11-27T11:23:58.198Z",
+        "ms": 941,
+        "route": "segment"
+      }
+    ],
+    "events": [
+      {
+        "at": "2026-11-27T11:22:48.351Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+      },
+      {
+        "at": "2026-11-27T11:22:48.568Z",
+        "type": "phase_timing",
+        "message": "phase=plan route=segment ms=246"
+      },
+      {
+        "at": "2026-11-27T11:23:09.161Z",
+        "type": "phase_timing",
+        "message": "phase=sections route=segment ms=20562"
+      },
+      {
+        "at": "2026-11-27T11:23:09.197Z",
+        "type": "citation_selection",
+        "message": "4 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+      },
+      {
+        "at": "2026-11-27T11:23:22.506Z",
+        "type": "citation_selection",
+        "message": "Instructor-selected books were prioritized: 5 supported candidate(s), 29 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+      },
+      {
+        "at": "2026-11-27T11:23:37.407Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 1."
+      },
+      {
+        "at": "2026-11-27T11:23:45.559Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 2-3."
+      },
+      {
+        "at": "2026-11-27T11:23:49.171Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 4-5."
+      },
+      {
+        "at": "2026-11-27T11:23:51.887Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 6-7."
+      },
+      {
+        "at": "2026-11-27T11:23:54.643Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 8."
+      },
+      {
+        "at": "2026-11-27T11:23:56.960Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 9."
+      },
+      {
+        "at": "2026-11-27T11:23:56.991Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Weeks 11-12."
+      },
+      {
+        "at": "2026-11-27T11:23:57.011Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 13."
+      },
+      {
+        "at": "2026-11-27T11:23:57.033Z",
+        "type": "grounding_gap",
+        "message": "Evidence oracle: no admissible external evidence for Week 17."
+      },
+      {
+        "at": "2026-11-27T11:23:57.033Z",
+        "type": "citation_reuse",
+        "message": "Evidence oracle (§117): 9 week(s), 36 fetch(es), 0 cache hit(s), 0 line(s) in 22919ms. No judge criterion, cap or verdict class changed."
+      },
+      {
+        "at": "2026-11-27T11:23:57.034Z",
+        "type": "evidence_oracle_diagnostics",
+        "message": "{\"enabled\":true,\"weeksAttempted\":9,\"fetches\":36,\"cacheHits\":0,\"linesRetrieved\":0,\"elapsedMs\":22919,\"skippedReason\":null,\"weeks\":[{\"weekRef\":\"Week 1\",\"staged\":0,\"judged\":0,\"sources\":[],\"lines\":0,\"fromCache\":false,\"verdicts\":[],\"attempts\":[{\"source\":\"doi_landing\",\"status\":\"identity_rejected\",\"bookId\":"
+      },
+      {
+        "at": "2026-11-27T11:23:57.075Z",
+        "type": "grounding_gap",
+        "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+      },
+      {
+        "at": "2026-11-27T11:23:57.076Z",
+        "type": "citation_reuse",
+        "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+      },
+      {
+        "at": "2026-11-27T11:23:57.076Z",
+        "type": "citation_timing",
+        "message": "Discovery batches: 11514ms wall time; assessment model calls: 14456ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 15 summing 36323ms path time (title 11725ms, vector 23755ms, descrip"
+      },
+      {
+        "at": "2026-11-27T11:23:57.076Z",
+        "type": "citation_plan",
+        "message": "Component-level citation planning: 3 complete, 0 partial, 0 without support, 9 uncovered component(s). Searches: 9 campus, 6 backup; 29 evidence pair(s). Assessment calls: 5/32; elapsed 48s/240s."
+      },
+      {
+        "at": "2026-11-27T11:23:57.105Z",
+        "type": "phase_timing",
+        "message": "phase=citations route=segment ms=47908"
+      },
+      {
+        "at": "2026-11-27T11:23:57.257Z",
+        "type": "phase_timing",
+        "message": "phase=review route=segment ms=152"
+      },
+      {
+        "at": "2026-11-27T11:23:58.199Z",
+        "type": "phase_timing",
+        "message": "phase=assemble route=segment ms=941"
+      },
+      {
+        "at": "2026-11-27T11:23:58.199Z",
+        "type": "done",
+        "message": "Draft completed."
+      }
+    ],
+    "weekGapDiagnostics": null
+  }
+}
