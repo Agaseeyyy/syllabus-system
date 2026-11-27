@@ -31,7 +31,8 @@ const PROGRAM_COURSE_SELECT = {
 function normalizeProgramCourses(courses) {
   if (!Array.isArray(courses)) return [];
 
-  return courses.map((entry, index) => {
+  const byCourse = new Map();
+  courses.forEach((entry, index) => {
     if (!entry.courseId) {
       throw new AppError(`courses[${index}].courseId is required.`, 400);
     }
@@ -52,15 +53,17 @@ function normalizeProgramCourses(courses) {
       );
     }
 
-    return {
+    byCourse.set(entry.courseId, {
       courseId: entry.courseId,
       yearLevel: yearLevel.map((n) => Number(n)),
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
       prerequisites: entry.prerequisites || null,
       corequisites: entry.corequisites || null,
-    };
+    });
   });
+
+  return [...byCourse.values()];
 }
 
 /**
@@ -171,20 +174,43 @@ async function updateProgramPlan(programId, { courses }, actor) {
   const normalizedCourses = normalizeProgramCourses(courses);
 
   return prisma.$transaction(async (tx) => {
-    await tx.programCourse.deleteMany({ where: { programId } });
+    const existing = await tx.programCourse.findMany({
+      where: { programId },
+      select: { id: true, courseId: true },
+    });
+    const existingByCourse = new Map(
+      existing.map((placement) => [placement.courseId, placement]),
+    );
+    const keep = new Set(normalizedCourses.map((entry) => entry.courseId));
+    const removeIds = existing
+      .filter((placement) => !keep.has(placement.courseId))
+      .map((placement) => placement.id);
 
-    if (normalizedCourses.length > 0) {
-      await tx.programCourse.createMany({
-        data: normalizedCourses.map((entry) => ({
-          programId,
-          courseId: entry.courseId,
-          yearLevel: entry.yearLevel,
-          semester: entry.semester,
-          courseDescription: entry.courseDescription,
-          prerequisites: entry.prerequisites,
-          corequisites: entry.corequisites,
-        })),
-      });
+    if (removeIds.length > 0) {
+      await tx.programCourse.deleteMany({ where: { id: { in: removeIds } } });
+    }
+
+    // Update in place. Deleting and recreating would drop the roster links
+    // attached to a placement, even when the course stays in the plan.
+    for (const entry of normalizedCourses) {
+      const data = {
+        yearLevel: entry.yearLevel,
+        semester: entry.semester,
+        courseDescription: entry.courseDescription,
+        prerequisites: entry.prerequisites,
+        corequisites: entry.corequisites,
+      };
+      const placement = existingByCourse.get(entry.courseId);
+      if (placement) {
+        await tx.programCourse.update({
+          where: { id: placement.id },
+          data,
+        });
+      } else {
+        await tx.programCourse.create({
+          data: { programId, courseId: entry.courseId, ...data },
+        });
+      }
     }
 
     return tx.program.findUnique({

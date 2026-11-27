@@ -760,6 +760,7 @@ async function assignInstructors({ courseId, programId, instructorIds, actor }) 
     },
     select: {
       id: true,
+      programId: true,
       semester: true,
       instructors: { select: { id: true } },
       course: { select: { courseCode: true, title: true } },

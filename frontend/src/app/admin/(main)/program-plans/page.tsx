@@ -5,8 +5,8 @@ import AdminProgramPlansPage, {
 } from "@/modules/courses/components/admin-program-plans-page";
 
 export const metadata: Metadata = {
-  title: "ProgramPlans | Admin",
-  description: "Manage programPlans",
+  title: "Program Plans | Admin",
+  description: "Manage program plans",
 };
 
 export default function AdminProgramPlansRoute({

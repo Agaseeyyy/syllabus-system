@@ -346,7 +346,9 @@ function planClassComponents({ subjectRows, courses, overwriteManualCourses = fa
  * instructor rosters are never written here.
  */
 function planPlacements({ subjectRows, courses, programs, semester }) {
-  const programIds = new Set(programs.map((program) => String(program.id).toUpperCase()));
+  const programById = new Map(
+    programs.map((program) => [String(program.id).toUpperCase(), program]),
+  );
   const groups = new Map();
   const skipped = [];
 
@@ -361,7 +363,8 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
       });
       continue;
     }
-    if (!programIds.has(section.programCode)) {
+    const program = programById.get(section.programCode);
+    if (!program) {
       skipped.push({
         code: row.subject,
         section: row.section ?? null,
@@ -371,7 +374,7 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
     }
     const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
     if (!match.course) continue;
-    const programId = section.programCode;
+    const programId = program.id;
     const key = `${programId}|${match.course.id}`;
     const entry = groups.get(key) ?? {
       programId,

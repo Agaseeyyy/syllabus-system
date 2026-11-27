@@ -5,8 +5,8 @@ import AdminProgramPlansPage, {
 } from "@/modules/courses/components/admin-program-plans-page";
 
 export const metadata: Metadata = {
-  title: "ProgramPlans | Program Chair",
-  description: "Manage programPlans",
+  title: "Program Plans | Program Chair",
+  description: "Manage program plans",
 };
 
 export default function ProgramChairProgramPlansPage({
