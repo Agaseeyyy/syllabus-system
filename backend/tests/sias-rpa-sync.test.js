@@ -615,6 +615,30 @@ test("a scoped run fetches one instructor and leaves other assignments alone", a
   assert.equal(calls.classComponentCreates.length, 0);
 });
 
+test("a scoped run ignores same-named accounts when matching", async () => {
+  const twin = { id: "u-twin", name: "Ana Azzler", siasInstructorCode: null };
+  const { report, calls } = run({
+    users: [USERS[0], twin],
+    db: {
+      courses: [
+        { id: "c-it101", courseCode: "IT 101", title: "Introduction to Computing", manualOverride: false },
+        { id: "c-cs101", courseCode: "CS 101", title: "Discrete Mathematics", manualOverride: false },
+      ],
+    },
+    options: {
+      instructorCode: "AZZLER",
+      instructorUserId: USERS[0].id,
+      writeStatus: false,
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.assignments, 1);
+  assert.equal(result.stats.unmatchedInstructors, 1);
+  assert.equal(calls.assignmentCreates.length, 1);
+  assert.equal(calls.assignmentCreates[0].instructorId, USERS[0].id);
+});
+
 function facultyStub(rows) {
   return {
     siasFaculty: {

@@ -76,6 +76,7 @@ async function runInstructorSync({
 
   const report = await runRpaSync({
     instructorCode: faculty.code,
+    instructorUserId: user.id,
     client,
     prismaClient,
     writeStatus: false,

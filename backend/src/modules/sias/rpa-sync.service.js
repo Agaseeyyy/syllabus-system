@@ -207,6 +207,7 @@ async function runRpaSync({
   prismaClient = prisma,
   retryDelayMs = 250,
   instructorCode = null,
+  instructorUserId = null,
   writeStatus = true,
   refreshFaculty = true,
 } = {}) {
@@ -232,12 +233,18 @@ async function runRpaSync({
     // All CCS faculty plus department-missing faculty that a signed-in user
     // can be matched to, either by saved SIAS code or by a unique name. The
     // roster cache stores no link; this is evaluated fresh every run.
+    // A scoped run is requested by one user: matching only against that user
+    // keeps a same-named account from making the instructor ambiguous.
+    const matchableUsers =
+      scoped && instructorUserId
+        ? users.filter((user) => user.id === instructorUserId)
+        : users;
     const userCodes = new Set(
-      users.map((user) => normalizeCode(user.siasInstructorCode)).filter(Boolean),
+      matchableUsers.map((user) => normalizeCode(user.siasInstructorCode)).filter(Boolean),
     );
     const usersByName = new Map();
     const usersByFirstLast = new Map();
-    for (const user of users) {
+    for (const user of matchableUsers) {
       const key = nameKey(user.name);
       if (key) {
         const bucket = usersByName.get(key) ?? [];
@@ -500,7 +507,7 @@ async function runRpaSync({
         term,
         subjectRows,
         courses,
-        users,
+        users: matchableUsers,
         programs,
         syncedAt,
       });
