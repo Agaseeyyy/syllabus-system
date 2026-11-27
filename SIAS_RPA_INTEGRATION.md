@@ -1,4 +1,4 @@
-# SIAS RPA Integration — Course Assignment per Semester
+# SIAS RPA Integration — Course Roster Sync
 
 Status: implemented through the Courses-page sync card and the scoped first
 sign-in flow. Live SIAS parsing is validated against the fixed RPA API
@@ -6,24 +6,17 @@ sign-in flow. Live SIAS parsing is validated against the fixed RPA API
 Branch: `feature/sias-course-assignment-rpa` (worktree `syllabus-system-rpa`).
 Base: `532f563d` (same commit as production).
 
-> Phase 1 update (2026-11-27): the Program Chair dialog described below was
-> replaced by the all-CCS Courses-page sync card. The authoritative design is
-> `SIAS_RPA_ARCHITECTURE_PLAN.md`. The CLI, capture, and legacy upload paths
-> remain available.
->
-> Course-roster update (2026-11-27): SIAS writes `CurriculumCourse.instructors`
-> directly. The `TeachingAssignment` term/section table and its resolver are
-> gone; a migration backfills the standing rosters before dropping the table.
-> There is no replacement term table, and old syllabi remain self-contained in
-> `Syllabus.contents`.
+The authoritative design is `SIAS_RPA_ARCHITECTURE_PLAN.md`.
 
 Decisions accepted:
 
 - Pull SIAS subject loads into the app. No schedule writes.
+- SIAS writes `CurriculumCourse.instructors` directly. The roster is the union
+  of manual and SIAS assignments: SIAS adds instructors and never removes them.
+- There is no term/section assignment table and no fallback resolver. Old
+  syllabi remain self-contained in `Syllabus.contents`.
 - Live sync reads the SIAS faculty list, keeps department `CCS`, and queries one
-  load per faculty code. The legacy UI capture remains a fallback.
-- First surface is a CLI run on the production host; Program Chairs run the same
-  sync from the **Courses** page, not a separate SIAS page.
+  load per faculty code.
 - SIAS instructor identity prefers `User.siasInstructorCode`; when it is empty,
   a department-missing faculty row is matched by unique full name, then by
   unique first+last name for Google accounts without a middle name.
@@ -41,9 +34,8 @@ the current term by the curriculum's recommended semester and by manual roster
 edits.
 
 The implementation adds matched SIAS instructors to the standing course roster.
-The roster is the union of manual and SIAS assignments: SIAS adds instructors
-and never removes them. Old syllabi keep their own instructor snapshot in
-`Syllabus.contents`, so viewing historical syllabi does not change.
+Placements and LEC/LAB components are also synced; requisites, descriptions,
+curriculum CRUD, and syllabus rendering are not.
 
 ### Implemented in this branch
 
@@ -51,43 +43,50 @@ and never removes them. Old syllabi keep their own instructor snapshot in
 | --- | --- |
 | SIAS client, token cache, 401 retry | `backend/src/modules/sias/client.js` |
 | Period/faculty/subject readers | `backend/src/modules/sias/normalize.js` |
-| Pure mapping planner | `backend/src/modules/sias/planner.js` |
-| Dry-run/apply sync service | `backend/src/modules/sias/sync.service.js` |
-| Add-only roster planner | `backend/src/modules/sias/rpa-sync.planner.js` |
-| CLI | `backend/scripts/sias-sync.js` |
-| PC sync dialog on Courses | `frontend/src/modules/courses/components/sias-sync-dialog.tsx` |
+| Bounded concurrency | `backend/src/modules/sias/concurrency.js` |
+| Course/placement/component/roster planners | `backend/src/modules/sias/rpa-sync.planner.js` |
+| Full and scoped sync services | `backend/src/modules/sias/rpa-sync.service.js`, `instructor-sync.service.js` |
+| Faculty cache and scope discovery | `backend/src/modules/sias/faculty-cache.service.js`, `scope.service.js` |
+| Routes and scheduled job | `backend/src/modules/sias/sias.routes.js`, `rpa-sync.job.js` |
+| Courses-page sync card | `frontend/src/modules/courses/components/rpa-sync-card.tsx` |
 | Local mock API | `backend/scripts/mock-sias.js` |
 | Shape capture | `backend/scripts/capture-sias-fixtures.js`, `SIAS_API_SHAPES.md` |
-| Schema + migration | `User.siasInstructorCode`, `Courses.siasCourseCode`; `TeachingAssignment` dropped after roster backfill |
+| Schema + migration | `User.siasInstructorCode`, `Courses.siasCourseCode`; the old term table was dropped after the roster backfill |
 | Admin identity field (optional) | `PATCH /api/v1/users/:id/sias-code`, Users table |
 
-Run it from `backend/`:
+## 2. Running the sync
 
-```bash
-# First step on the production host: capture the contract without touching the database
-node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture --capture-only
+The active sync is the **Courses-page card** (`POST /v1/sias/sync-now`), which
+calls `runRpaSync`. Program Chairs and admins can run it; only admins can use
+the per-run "overwrite manual course edits" checkbox.
 
-# Contract capture and a one-instructor dry-run
-node scripts/sias-sync.js --period 25-1 --instructor AZZLER --capture ./sias-capture
+`runRpaSync` does the following:
 
-# Batch dry-run for a known list of instructors (one request each)
-node scripts/sias-sync.js --period 26-1 --codes AZZLER,PRIANES
+1. Reads the active period from `/academic-year` and requires the app's
+   `SystemSettings` term to agree.
+2. Refreshes `SiasFaculty` from `/faculties/` and builds the query set from the
+   discovered scope (when fresh) or the department filter, plus empty-department
+   faculty matched to app accounts.
+3. Fetches one normalized subject load per instructor code with concurrency 3
+   and retries; failed fetches are reported, never silently treated as empty.
+4. Builds the subject catalog, upserts courses, seats offered courses in the
+   program's primary curriculum, and writes consistent LEC/LAB `ClassComponent`
+   rows.
+5. Matches each load row to a user by code, unique full name, then unique
+   first+last name, and connects that user to the matching placement's roster.
+   Connections are add-only: a manual instructor is never removed, and courses
+   outside this run keep their rosters.
+6. Records `rosterLinks`, `rosterLinksAdded`, `rosterLinksUnchanged`,
+   `rostersUpdated`, `rostersUnchanged`, `unmatchedInstructors`,
+   `unmatchedSubjects`, and `unrecognizedRows`, plus an audit entry and status.
 
-# A CCS dry-run: filter the faculty list by department, one call per CCS code
-node scripts/sias-sync.js --period 26-1 --program BSIT
-
-# Re-run the parser on the captured files without SIAS credentials
-node scripts/sias-sync.js --period 25-1 --instructor AZZLER --replay ./sias-capture
-
-# Apply only after the dry-run report is clean
-node scripts/sias-sync.js --period 25-1 --all --apply
-```
+A second identical run reports zero added links.
 
 ### Scope discovery
 
-The full sync normally queries one instructor code at a time. SIAS has no bulk
-subject-load endpoint, so discovering who teaches an app program requires one
-pass over the whole roster. That pass is separate and on demand:
+SIAS has no bulk subject-load endpoint, so discovering who teaches an app
+program requires one pass over the whole roster. That pass is separate and on
+demand:
 
 ```bash
 # Dry run: query every faculty code and print the scoped set
@@ -104,118 +103,28 @@ node scripts/sias-scope.js --period 26-1 --apply
   and 271 CCS-section rows.
 - Placeholder codes that do not exist fail and are listed; they are not stored.
 
-### Getting the instructor code
+### Instructor identity
 
 The code is the instructor's **SIAS username** (for example `AZZLER`), not a
 number this app invents. It is the same value the SIAS subject-load request
-takes as `instructor`.
+takes as `instructor`. Set **Admin → Users → SIAS code** only for a name that a
+run reports as unmatched or ambiguous.
 
-```bash
-# Show the signed-in SIAS account, the faculty list, and the account's classes
-node scripts/sias-sync.js --discover --period 25-1
-```
+Faculty whose SIAS department is empty (the service account is one) are queried
+only when a saved `siasInstructorCode` says so, or when the name matches exactly
+one such faculty row. This avoids importing unrelated staff. Ambiguous names are
+reported, never guessed.
 
-- If `/faculties/` returns data, the account can see the whole roster. A
-  program-scoped sync matches program instructors to this list by name, so you
-  normally do not copy codes. Set **Admin → Users → SIAS code** only for a name
-  that the preview reports as unmatched or ambiguous.
-- If `/faculties/` returns `403`, the account is instructor-level. It cannot
-  read other instructors' subject loads.
-- `/api/user-account/` still returns the signed-in account's own username, so
-  `--discover` shows at least that code.
+### First sign-in
 
-### If you only have a Program Chair / instructor SIAS account
+On a new Better Auth user, `runInstructorSync` resolves the faculty row by saved
+code, unique full name, then unique first+last name, and fetches only that
+instructor's load. It connects the user to the rosters of courses that are
+already placed. It writes no placements, class components, other instructors'
+links, or full-sync status. A course that is not placed yet is skipped; the next
+full sync seats it.
 
-A Program Chair's SIAS login is usually an instructor account (`type: "inst"`),
-not the admin account the collection's `Admin | Subject Load` endpoint expects.
-That account can sync **its own** class list without any admin access:
-
-```bash
-SIAS_API_TYPE=inst node scripts/sias-sync.js --period 25-1 --self --capture ./sias-capture
-```
-
-`--self` uses `/api/class-list`, never calls `/api/faculties/`, and stamps the
-account's username and name onto each row. It is an instructor-scoped run, so it
-never deletes another instructor's rows.
-
-A program-wide sync still needs an admin or service SIAS account, because
-`/subject-load/` is the admin endpoint. If the Program Chair account can open
-the Subject Load screen in SIAS, its credentials are admin-level; test with
-`--discover` and look for a populated faculty list. If it cannot, either obtain
-an admin/service account for the sync, or let each instructor run `--self`.
-
-The sync also matches an unambiguous instructor **name** from the subject-load
-row when no code is mapped. Ambiguous names are reported, never guessed.
-
-The active full sync refuses a failed instructor fetch, but roster links are
-add-only: a partial run never clears another run's or a manual edit's links.
-`--force` in the legacy CLI only overrides the partial-parse guard after the
-capture is reviewed. The legacy CLI's `--apply` path targeted the removed
-`TeachingAssignment` table and now fails with an explicit message; use the
-Courses-page "Sync now" flow (or `runRpaSync`) instead. `--capture` files can
-contain staff names; sanitize them before sharing.
-
-### Fallback: legacy UI capture
-
-The fixed REST API now returns real per-instructor loads. It has **no
-department-wide list**: `/api/subject-load/` requires `instructor` and returns
-`400 Instructor parameter is required.` without it. Batch runs therefore send
-one request per mapped code. If a deployment still returns an empty REST list,
-the SIAS web UI's legacy `/cspc/sias/instload` response remains a replayable
-fallback:
-
-```bash
-# subject-load.json = the /instload response body (required)
-# faculties.json    = optional; derived from instDict when absent
-node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1
-
-# Seed missing courses from the same payload's subjectDict
-node scripts/sias-sync.js --replay ./sias-legacy-capture --period 26-1 --create-courses --apply
-```
-
-`--replay` auto-detects the legacy shape and expands its positional rows with
-the three dictionaries. Rows without an instructor are unassigned placeholders
-and are skipped; an assigned row that cannot resolve is reported as
-unrecognized and blocks `--apply` unless forced. `faculties.json` is optional
-because `instDict` already lists every instructor in the department.
-
-`--create-courses` creates only subjects missing from the app catalog. A course
-matches when its `courseCode` or `siasCourseCode` has the same normalized code.
-The subject metadata comes from the load payload: `subjectDict` supplies the
-code and title, and the row supplies units. SIAS has no `/subjects/` endpoint;
-`/courses/` returns degree programs, so this is the only course source. It
-covers subjects that appear in the fetched loads; unassigned subjects that no
-instructor teaches this term are not visible. The dry-run reports the counts;
-`--apply` performs the inserts. Existing courses are left untouched.
-
-### Program Chair UI
-
-There is no separate SIAS page. Program Chairs open **Program Chair → Courses**
-and click **Sync from SIAS**. **Live from SIAS** is the default: the backend
-signs in with its service account, reads the SIAS faculty list, keeps department
-`CCS`, and queries each CCS faculty load once. Rows are then scoped to the PC's
-program before planning. No SIAS credentials or files leave the browser.
-**Upload a capture** stays available for the legacy fallback.
-
-Faculty rows whose SIAS department is empty (the service account is one) are
-added only when a saved `siasInstructorCode` says so, or when the name matches
-exactly one such faculty row. This avoids importing unrelated staff.
-
-The import is PC-owned: administrators cannot run it, and only rows whose
-section matches the PC's assigned program are planned. Preview lists failed
-fetches, unmatched instructor codes, unmatched subjects, and placement gaps,
-with links to Faculty and Curricula. Apply is blocked while any instructor fetch
-fails or any row is unrecognized. A program-scoped apply never deletes rows
-outside its snapshot. The dialog calls the same `runSiasSync` service as the CLI
-and records the PC on the audit entry.
-
-The CLI equivalent for a program-scoped live run is:
-
-```bash
-node scripts/sias-sync.js --period 26-1 --program BSIT --create-courses
-```
-
-### Local SIAS mock
+## 3. Local SIAS mock
 
 Do not hammer the real API while developing. Capture the response shapes once,
 then run the mock:
@@ -244,100 +153,20 @@ covers login, account, faculties, raw and normalized subject-load, courses,
 sections, departments, academic year, and student curriculum. See
 `SIAS_API_SHAPES.md` for the field shapes.
 
-The scheduled/manual RPA path (`rpa-sync.service.js`) fetches the **normalized**
-`/api/subject-load/` response. Its rows carry `subjectCode`, `subjectName`,
-`subjectUnits`, `sectionCode`, `classCode`, `classSize`, `lectureHours`,
-`laboratoryHours`, `classDuration`, `lectureUnits`, `laboratoryUnits`,
-`loadUnits`, and `classSchedules[]`. The course catalog comes from those rows,
-and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
-agree. The sync also seats each offered course in its program's primary
-`CurriculumCourse`, using the section's year and the settings semester. It
-never writes prerequisites, co-requisites, or descriptions. Matched instructors
-are then connected to those placements' rosters with add-only links.
-On first sign-in, a Better Auth `user.create` hook runs the same flow for
-that instructor only: one load fetch and one roster link per already-placed
-course, no placements, class components, or full-sync status.
-Normalized rows omit instructor identity, so the sync stamps the queried
-faculty code and roster name before matching. The raw endpoint with
-`subjectDict` remains the legacy CLI/replay/capture path only; the old
-`runSiasSync` service and `--replay` flow are unchanged.
+The RPA path fetches the **normalized** `/api/subject-load/` response. Its rows
+carry `subjectCode`, `subjectName`, `subjectUnits`, `sectionCode`, `classCode`,
+`classSize`, `lectureHours`, `laboratoryHours`, `classDuration`, `lectureUnits`,
+`laboratoryUnits`, `loadUnits`, and `classSchedules[]`. Course units come from
+the subject, never the load; LEC/LAB contact hours (not units) fill
+`ClassComponent` when all sections agree. Normalized rows omit instructor
+identity, so the sync stamps the queried faculty code and roster name before
+matching.
 
 This worktree's `backend/.env` points at `http://127.0.0.1:5099` with the dummy
-user/password `mock`. That means the app and CLI make no real SIAS calls. To
-capture fresh shapes once, temporarily point `SIAS_API_BASE_URL` and the
-`SIAS_API_*` credentials at the real service, run `capture:sias`, then switch
-`.env` back to the mock.
-
-### Curriculum data in SIAS
-
-There is no curriculum catalog endpoint. I checked these against the real API:
-
-```text
-/curriculum/            /curriculums/          /curricula/
-/curriculum-list/       /program-curriculum/   /curriculum-programs/
-/curriculum-courses/    /curriculum-subjects/  /course-curriculum/
-/courses-curriculum/    /academic-curriculum/  /catalog/
-/course-catalog/        /subject-catalog/      /subjects/
-/classes/               /programs/             /curriculum/1/
-```
-
-All return `404`. The Postman collection also has no curriculum catalog call,
-and `/api/courses/` returns the 50 degree programs, not a curriculum.
-
-The only curriculum response is:
-
-```http
-GET /api/student-curriculum/?student=25102697
-```
-
-It returns one student's record:
-
-```json
-{
-  "studentId": "25102697",
-  "studentName": "Paguio, Noel",
-  "studentCurriculum": "MIT 2023",
-  "studentCourseName": "Master In Information Technology",
-  "curriculumSegments": [
-    {
-      "curriculumLevel": "First Year",
-      "curriculumSemester": "First Semester",
-      "curriculumSubjects": [
-        {
-          "subjectCode": "MITCP7212",
-          "subjectName": "Capstone 2",
-          "subjectUnits": "3.00",
-          "subjectPrerequisite": "MITCP7111",
-          "studentRemark": "",
-          "studentGrades": []
-        }
-      ]
-    }
-  ]
-}
-```
-
-`subjectPrerequisite` is free text and may list several codes
-(`EN 315, EN 111 A, EN 122 A`). It is omitted when empty. No
-`subjectCorequisite` field has been found in this response, subject loads, class
-schedules, or enrolled subjects.
-
-It has no curriculum ID and includes the student's grades. It is a student
-record, not a catalog, so the sync does not import it. The raw form,
-`/api/student-curriculum/raw?student=<id>`, returns the full curriculum for
-that student (BSIT 2019 returned 57 rows across years 1–4), including
-`PreReqs`. There is no bulk curriculum endpoint. The data can be incomplete:
-that BSIT record had `PreReqs` on only 1 of 57 subjects, and no co-requisite
-field is exposed. Prerequisites and co-requisites therefore remain manual
-curriculum data; the sync does not import them. The UI must say so.
-
-### Why not the official SIAS PDF?
-
-The SIAS **PDF** export is portrait and clips the table at the Schedule column.
-The `Inst Code` and `Instructor Name` columns are not in the PDF, so it cannot
-create instructor assignments. It can seed courses and sections, but the live
-subject-load API (or the legacy `/instload` replay) remains the assignment
-source.
+user/password `mock`. That means the app makes no real SIAS calls. To capture
+fresh shapes once, temporarily point `SIAS_API_BASE_URL` and the `SIAS_API_*`
+credentials at the real service, run `capture:sias`, then switch `.env` back to
+the mock.
 
 Environment (backend only, never `NEXT_PUBLIC_*`):
 
@@ -351,7 +180,7 @@ SIAS_LEVEL="college"
 SIAS_API_TIMEOUT_MS=20000
 ```
 
-## 2. What the codebase actually has
+## 4. What the codebase actually has
 
 | Concern | Current state |
 | --- | --- |
@@ -362,9 +191,9 @@ SIAS_API_TIMEOUT_MS=20000
 | Instructor course list | `findCoursesAsLookup` filters only by `CurriculumCourse.instructors` |
 | Syllabus authorization | `isAssignedToSyllabus` reads the live placement roster, then the syllabus snapshot |
 | Import authorization | `syllabus-import.service` checks the placement roster for instructors |
-| SIAS identity | No SIAS instructor code, subject code alias, credentials, or client anywhere in the repo or the current prod `.env` |
+| SIAS identity | `User.siasInstructorCode`, `Courses.siasCourseCode`, backend-only credentials |
 
-## 3. What the collection exposes
+## 5. What the API exposes
 
 Base URL in the collection: `https://sias.erza-scarlet.com`.
 Reachability from this machine: `GET /api/test` returns `401 {"error":"No access token provided."}`.
@@ -378,139 +207,68 @@ Relevant calls:
 | --- | --- |
 | `POST /api/login/` `{ type: "admin", username, password }` | Returns `accessToken`; 30-minute sliding expiry |
 | `GET /api/faculties/` | Resolve SIAS instructor codes to names/emails |
-| `GET /api/subject-load/?period=25-1&level=college&department=CCS&instructor=AZZLER` | The per-period teaching load; this is the assignment source |
+| `GET /api/academic-year/` | Active period code (`26-1`) |
+| `GET /api/subject-load/?period=25-1&level=college&instructor=AZZLER` | The per-period teaching load; this is the roster source |
 | `GET /api/class-schedules/?period=25-1&class=D0447` | Section/time/room detail, optional for display |
-| `GET /api/courses/`, `GET /api/sections/` | Subject and section catalogs |
-| `POST /api/plot-schedule/`, `DELETE /api/delete-schedule/` | Write schedule operations; out of scope for a pull-only first phase |
+| `GET /api/courses/`, `GET /api/sections/` | Program and section catalogs |
+| `POST /api/plot-schedule/`, `DELETE /api/delete-schedule/` | Write schedule operations; out of scope |
 
 The collection has **no response examples**. Request shapes are known; response
-field names are not. A parser cannot be written honestly from this file alone.
+field names are not. A parser cannot be written honestly from this file alone;
+`capture-sias-fixtures.js` and `SIAS_API_SHAPES.md` record the observed shapes.
 
-## 4. Implemented design — pull subject loads into course rosters
+### Curriculum data in SIAS
 
-### 4.1 Data model
+There is no curriculum catalog endpoint. The only curriculum response is:
 
-No term/section assignment table exists. The standing roster is
-`CurriculumCourse.instructors`, the same many-to-many the manual assign dialog
-edits. `Curriculum` and `CurriculumCourse` remain the program plan. Mapping
-fields are admin-maintained:
+```http
+GET /api/student-curriculum/?student=25102697
+```
 
-- `User.siasInstructorCode String? @unique`
-- `Courses.siasCourseCode String?` (only when the SIAS subject code differs)
+It returns one student's record with grades, not a catalog. The raw form,
+`/api/student-curriculum/raw?student=<id>`, returns one student's curriculum
+with `PreReqs`, which are incomplete (BSIT 2019 had `PreReqs` on only 1 of 57
+subjects) and expose no co-requisite field. Prerequisites and co-requisites
+therefore remain manual curriculum data; the sync does not import them.
 
-The migration from the superseded `TeachingAssignment` table inserts each old
-course/instructor pair into the roster join table before dropping the table.
-Old syllabi are untouched: `Syllabus.contents` stays the self-contained
-historical snapshot used by view and export paths.
+The SIAS **PDF** export is portrait and clips the table at the Schedule column,
+and it omits `Inst Code` and `Instructor Name`, so it cannot identify instructors.
 
-### 4.2 Sync flow
-
-1. Authenticate with `POST /api/login/`, cache the token with its 30-minute
-   sliding expiry, and retry once on `401`.
-2. Cache `GET /api/faculties/` in `SiasFaculty`. Resolve codes to app users by
-   saved `User.siasInstructorCode`, then unique normalized full name, then
-   unique first+last name; report ambiguous or missing matches, never guess.
-3. Fetch one normalized subject load per selected instructor code with a
-   concurrency cap of three. The app term must match the SIAS period.
-4. Resolve subject codes to courses by SIAS alias, then code, then code+title.
-   Seat each offered course in the primary curriculum of the section's program.
-5. In one transaction, write placements and LEC/LAB `ClassComponent` rows, then
-   `connect` each matched user to the matching placement's roster. Links are
-   add-only: a manual instructor is never removed, and a course outside this
-   run keeps its roster. A scoped sign-in skips courses that are not placed.
-6. Report `rosterLinks`, `rosterLinksAdded`, `rosterLinksUnchanged`,
-   `rostersUpdated`, `rostersUnchanged`, `unmatchedInstructors`,
-   `unmatchedSubjects`, and `unrecognizedRows`; write an audit entry and the
-   full-run status.
-
-A second identical run reports zero added links. The legacy CLI preview is
-still readable for capture triage, but its `--apply` path is retired because it
-wrote to the dropped table.
-
-### 4.3 Precedence in the app
-
-There is no term-first authority. The live placement roster is the single
-source for the instructor's course list, syllabus editing permission, and
-import permission; where a legacy syllabus has no placement, its own
-`instructors` snapshot is the fallback. Program Chairs keep the existing
-curriculum roster editor, and SIAS only adds to it.
-
-
-### 4.4 Access strategy for a prod-only API
-
-The API is reachable from this machine, but credentials and any IP allowlist are
-unknown. The lowest-risk access path is:
-
-1. Credentials live only in the backend environment of the deployment that is
-   allowed to call SIAS (`SIAS_API_BASE_URL`, `SIAS_API_USERNAME`,
-   `SIAS_API_PASSWORD`, `SIAS_API_TYPE=admin`, `SIAS_DEPARTMENT`, `SIAS_LEVEL`).
-   No credentials in the frontend, the database, or `NEXT_PUBLIC_*`.
-2. The first runnable surface is a CLI script executed on the production host:
-   `node backend/scripts/sias-sync.js --period 25-1 --dry-run` then `--apply`.
-   This matches the "only available in production" constraint, avoids public
-   endpoints and proxy timeouts, and gives a reviewable first run.
-3. After the parser and mapping are proven, add an ADMIN-only endpoint and a
-   Settings panel that starts a background job and shows progress. Do not run a
-   multi-minute sync inside an HTTP request.
-4. A sync run outside the allowed environment fails closed with a clear
-   configuration error.
-
-If the RPA service is actually an inbound webhook (the bot pushes into the app),
-the same roster writes apply; only the transport changes. That is the
-alternative in section 5.
-
-## 5. Alternatives considered
-
-| Option | Verdict |
-| --- | --- |
-| Add SIAS instructors to `CurriculumCourse.instructors` | Chosen. Read-only against SIAS, no schedule writes, add-only roster links |
-| Inbound webhook from the RPA bot | Viable if the bot already runs; needs an auth scheme and payload contract; no Postman evidence for the inbound shape |
-| Push app assignments into SIAS via `plot-schedule` | Not viable yet: the app has no section, day, time, or room data, and the collection only plots whole schedules |
-| Keep a separate term/section assignment table | Rejected: the app is course-level; the table duplicated the roster and needed a resolver |
-
-## 6. Validation plan
+## 6. Validation
 
 - Done: unit tests for the client, normalizer, course/placement/component
   planner, roster matching (code, name, first+last, ambiguity), add-only full
   sync, unmatched reporting, scoped sign-in, and manual roster set.
-- Done: a mock full sync against the clone with `writeStatus: false`, plus a
-  scoped sign-in run; no live SIAS calls were made.
+- Done: a mock full sync against the clone with `writeStatus: false` (87
+  instructors queried, zero failures) plus a scoped sign-in run; no live SIAS
+  calls were made.
 - Pending: authorization regression for import and syllabus editing with the
   new roster links on the clone.
 - Prod smoke: run the Courses-page sync for the active period, verify the
   instructor's course list and one syllabus draft, then rerun for idempotency.
 - Rollback: disable the env flag. SIAS never removes a link, so reverting only
   stops new links; manually clear a roster through the existing assign dialog
-  if needed. The migration is additive for rosters.
+  if needed.
 
 ## 7. Remaining inputs
-
-Resolved: pull direction, CLI as the first surface, and per-user
-`siasInstructorCode`.
-
-Still required before the first live `--apply`:
 
 1. **Credentials**: `SIAS_API_USERNAME` and `SIAS_API_PASSWORD` in the
    production backend environment. The Postman collection has an empty
    password.
-2. **Response samples**: run the CLI with `--capture` for one instructor. The
-   Postman file has no response bodies, so the readers in `normalize.js` are
-   based on the request contract and common key spellings. Compare the captured
-   `faculties.json` and `subject-load.<CODE>.json` with the report before
-   applying.
-3. **Production route**: `https://sias.erza-scarlet.com` is reachable from this
-   machine and returns the expected `401` without a token. Confirm it is the
-   endpoint the production deployment should call. No SIAS route was found on
-   `cspc-sam.agatech.dev`; that domain currently serves only this app.
+2. **Response samples**: use `capture:sias` for one instructor. The Postman file
+   has no response bodies, so the readers in `normalize.js` are based on the
+   request contract and common key spellings. Compare the captured
+   `faculties.json` and `subject-load.<CODE>.json` with the report.
+3. **Production route**: `https://sias.erza-scarlet.com` returns the expected
+   `401` without a token. Confirm it is the endpoint the production deployment
+   should call.
 
 ## 8. Delivery state
 
 1. Done: schema, mapping fields, add-only roster links, and the placement roster
    fallback.
-2. Done: SIAS client, normalizer, planner, sync card, and the admin identity field.
+2. Done: SIAS client, normalizer, planners, sync card, scope discovery, mock,
+   shape capture, and the admin identity field.
 3. Done: the placement roster is the sole authority for the instructor picker,
    syllabus authorization, and import authorization.
-4. Pending: captured live responses, a production dry-run, a one-instructor
-   apply, then a full-period apply.
-5. Pending: ADMIN Settings panel and a background job, only after the CLI is
-   stable.
+4. Pending: captured live responses and a production Courses-page sync.

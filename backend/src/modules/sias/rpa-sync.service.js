@@ -13,7 +13,7 @@ const {
   text,
 } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
-const { mapLimit } = require("./sync.service");
+const { mapLimit } = require("./concurrency");
 const {
   buildSubjectCatalog,
   planCourses,

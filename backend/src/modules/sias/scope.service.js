@@ -2,7 +2,7 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
-const { mapLimit } = require("./sync.service");
+const { mapLimit } = require("./concurrency");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const {
   unwrapRows,

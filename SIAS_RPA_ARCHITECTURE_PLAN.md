@@ -5,9 +5,10 @@ document records the architecture, the review findings, the decisions taken on
 2026-11-26/27, the design, and the rollout phases. Not pushed or merged.
 
 > Course-roster update (2026-11-27): SIAS now writes `CurriculumCourse.instructors`
-> directly. The `TeachingAssignment` term/section table and its resolver were
-> dropped; the migration backfills the standing rosters first. There is no
-> replacement term table. Old syllabi remain self-contained in `Syllabus.contents`.
+> directly. The superseded term/section table and its resolver, plus the whole
+> legacy CLI/preview path, were dropped; the migration backfills the standing
+> rosters first. There is no replacement term table. Old syllabi remain
+> self-contained in `Syllabus.contents`.
 
 ## 1. Original architectural idea
 
