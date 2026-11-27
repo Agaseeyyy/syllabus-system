@@ -23,13 +23,7 @@ const USERS = [
   { id: "u-2", name: "John Lorca", siasInstructorCode: "LORCA" },
   { id: "u-3", name: "Service Account", siasInstructorCode: "SERVICE" },
 ];
-const PROGRAMS = [
-  {
-    id: "BSIT",
-    name: "Information Technology",
-    curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
-  },
-];
+const PROGRAMS = [{ id: "BSIT", name: "Information Technology" }];
 
 const FACULTIES = [
   {
@@ -192,7 +186,7 @@ function fakeDb({
         return course;
       },
     },
-    curriculumCourse: {
+    programCourse: {
       findMany: async ({ where }) => {
         const ids = where?.courseId?.in;
         return placements
@@ -406,7 +400,7 @@ test("a legacy raw load links the instructor to the placement roster", () => {
     users: [USERS[0]],
     programs: PROGRAMS,
     placements: [
-      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+      { id: "p-101", courseId: "c-101", programId: "BSIT", instructors: [] },
     ],
   });
 
@@ -436,7 +430,7 @@ test("roster links match by unique normalized name when no SIAS code is saved", 
     users: [noel],
     programs: PROGRAMS,
     placements: [
-      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+      { id: "p-101", courseId: "c-101", programId: "BSIT", instructors: [] },
     ],
   };
 
@@ -489,7 +483,7 @@ test("roster links fall back to first+last when Google has a full middle name", 
     users: [noel],
     programs: PROGRAMS,
     placements: [
-      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+      { id: "p-101", courseId: "c-101", programId: "BSIT", instructors: [] },
     ],
   };
 
@@ -604,7 +598,7 @@ test("a scoped run fetches one instructor and leaves other rosters alone", async
         {
           id: "p-other",
           courseId: "c-other",
-          curriculumId: "curr-bsit",
+          programId: "BSIT",
           instructors: [{ id: "u-2" }],
           yearLevel: [1],
           semester: "1st Semester",
@@ -640,8 +634,8 @@ test("a scoped run ignores same-named accounts when matching", async () => {
         { id: "c-cs101", courseCode: "CS 101", title: "Discrete Mathematics", manualOverride: false },
       ],
       placements: [
-        { id: "p-it101", courseId: "c-it101", curriculumId: "curr-bsit", instructors: [], yearLevel: [1], semester: "1st Semester" },
-        { id: "p-cs101", courseId: "c-cs101", curriculumId: "curr-bsit", instructors: [], yearLevel: [1], semester: "1st Semester" },
+        { id: "p-it101", courseId: "c-it101", programId: "BSIT", instructors: [], yearLevel: [1], semester: "1st Semester" },
+        { id: "p-cs101", courseId: "c-cs101", programId: "BSIT", instructors: [], yearLevel: [1], semester: "1st Semester" },
       ],
     },
     options: {
@@ -877,7 +871,7 @@ test("a failed instructor fetch keeps manual roster links", async () => {
         {
           id: "p-101",
           courseId: "c-101",
-          curriculumId: "curr-bsit",
+          programId: "BSIT",
           instructors: [{ id: "u-2" }],
           yearLevel: [1],
           semester: "1st Semester",
@@ -977,13 +971,7 @@ test("placement rows never carry prerequisites, co-requisites, or rosters", asyn
           manualOverride: false,
         },
       ],
-      programs: [
-        {
-          id: "BSIT",
-          name: "Information Technology",
-          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
-        },
-      ],
+      programs: [{ id: "BSIT", name: "Information Technology" }],
     },
     loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
   });
@@ -1127,7 +1115,7 @@ test("mock normalized load exposes contact hours and full schedule fields", () =
   assert.equal(rows[0].classSchedules[0].room, "AB4-R005");
 });
 
-test("a section places the course in the program's primary curriculum", () => {
+test("a section places the course in its program plan", () => {
   const plan = planPlacements({
     subjectRows: [
       {
@@ -1138,29 +1126,20 @@ test("a section places the course in the program's primary curriculum", () => {
       },
     ],
     courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
-    programs: [
-      {
-        id: "BSIT",
-        name: "Information Technology",
-        curricula: [
-          { id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } },
-          { id: "curr-qa", name: "QA Pending", _count: { courses: 0 } },
-        ],
-      },
-    ],
+    programs: PROGRAMS,
     semester: "1st Semester",
   });
 
   assert.deepEqual(plan.placements, [
     {
-      curriculumId: "curr-bsit",
+      programId: "BSIT",
       courseId: "c-4113",
       yearLevel: [4],
       semester: "1st Semester",
     },
   ]);
   assert.equal(plan.skipped.length, 0);
-  assert.equal(plan.ambiguousCurricula.length, 0);
+  assert.deepEqual(Object.keys(plan).sort(), ["placements", "skipped"]);
 });
 
 test("placement year levels union every section of the course", () => {
@@ -1180,49 +1159,32 @@ test("placement year levels union every section of the course", () => {
       },
     ],
     courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
-    programs: [
-      {
-        id: "BSIT",
-        name: "Information Technology",
-        curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
-      },
-    ],
+    programs: PROGRAMS,
     semester: "1st Semester",
   });
 
   assert.deepEqual(plan.placements[0].yearLevel, [2, 3]);
 });
 
-test("a tied curriculum count is reported, not guessed", () => {
+test("a shared course gets one placement per program without guessing", () => {
   const plan = planPlacements({
     subjectRows: [
-      {
-        subject: "IT 4113",
-        subjectTitle: "Capstone Project 2",
-        section: "BSIT 4B",
-        classCode: "D0016",
-      },
+      { subject: "CS 101", subjectTitle: "Intro", section: "BSIT 1A", classCode: "D0001" },
+      { subject: "CS 101", subjectTitle: "Intro", section: "BLIS 2A", classCode: "D0002" },
     ],
-    courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
-    programs: [
-      {
-        id: "BSIT",
-        name: "Information Technology",
-        curricula: [
-          { id: "curr-a", name: "A", _count: { courses: 5 } },
-          { id: "curr-b", name: "B", _count: { courses: 5 } },
-        ],
-      },
-    ],
+    courses: [{ id: "c-101", courseCode: "CS 101", title: "Intro" }],
+    programs: [PROGRAMS[0], { id: "BLIS", name: "Library Science" }],
     semester: "1st Semester",
   });
 
-  assert.equal(plan.placements.length, 0);
-  assert.equal(plan.ambiguousCurricula.length, 1);
-  assert.deepEqual(plan.ambiguousCurricula[0].candidates, ["curr-a", "curr-b"]);
+  assert.deepEqual(plan.placements, [
+    { programId: "BSIT", courseId: "c-101", yearLevel: [1], semester: "1st Semester" },
+    { programId: "BLIS", courseId: "c-101", yearLevel: [2], semester: "1st Semester" },
+  ]);
+  assert.equal(plan.skipped.length, 0);
 });
 
-test("a program without a curriculum is reported, not placed", () => {
+test("an unknown program is reported, not placed", () => {
   const plan = planPlacements({
     subjectRows: [
       {
@@ -1233,12 +1195,12 @@ test("a program without a curriculum is reported, not placed", () => {
       },
     ],
     courses: [{ id: "c-4113", courseCode: "IT 4113", title: "Capstone Project 2" }],
-    programs: [{ id: "BSIT", name: "Information Technology", curricula: [] }],
+    programs: [],
     semester: "1st Semester",
   });
 
   assert.equal(plan.placements.length, 0);
-  assert.equal(plan.skipped[0].reason, "no_curriculum");
+  assert.equal(plan.skipped[0].reason, "unknown_program");
 });
 
 test("the sync creates a placement for an offered course", async () => {
@@ -1260,13 +1222,7 @@ test("the sync creates a placement for an offered course", async () => {
           manualOverride: false,
         },
       ],
-      programs: [
-        {
-          id: "BSIT",
-          name: "Information Technology",
-          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
-        },
-      ],
+      programs: [{ id: "BSIT", name: "Information Technology" }],
     },
     loads: { AZZLER: [row], LORCA: [], SERVICE: [] },
   });
@@ -1274,7 +1230,7 @@ test("the sync creates a placement for an offered course", async () => {
 
   assert.equal(result.stats.placementsCreated, 1);
   assert.deepEqual(calls.placementCreates[0], {
-    curriculumId: "curr-bsit",
+    programId: "BSIT",
     courseId: "c-4113",
     yearLevel: [4],
     semester: "1st Semester",
@@ -1300,17 +1256,11 @@ test("the sync overwrites an existing placement's year and semester", async () =
           manualOverride: false,
         },
       ],
-      programs: [
-        {
-          id: "BSIT",
-          name: "Information Technology",
-          curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
-        },
-      ],
+      programs: [{ id: "BSIT", name: "Information Technology" }],
       placements: [
         {
           id: "p-4113",
-          curriculumId: "curr-bsit",
+          programId: "BSIT",
           courseId: "c-4113",
           yearLevel: [3],
           semester: "2nd Semester",
@@ -1356,7 +1306,7 @@ test("a full sync adds SIAS instructors without removing manual roster links", a
       placements: [
         {
           id: "p-101",
-          curriculumId: "curr-bsit",
+          programId: "BSIT",
           courseId: "c-101",
           yearLevel: [1],
           semester: "1st Semester",
@@ -1422,7 +1372,7 @@ test("first sign-in adds only that instructor to their course rosters", async ()
     placements: [
       {
         id: "p-it101",
-        curriculumId: "curr-bsit",
+        programId: "BSIT",
         courseId: "c-it101",
         yearLevel: [1],
         semester: "1st Semester",

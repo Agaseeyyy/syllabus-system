@@ -1,8 +1,8 @@
 "use strict";
 
 // Pure planning for the RPA path. Course and placement planners prepare the
-// standing curriculum rows; the roster planner seats SIAS instructors on those
-// placements. Neither planner keeps a term-scoped assignment.
+// standing program-plan rows; the roster planner seats SIAS instructors on
+// those placements. Neither planner keeps a term-scoped assignment.
 
 const {
   normalizeCode,
@@ -218,17 +218,9 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
   const programById = new Map(
     programs.map((program) => [String(program.id).toUpperCase(), program]),
   );
-  const programIdByCurriculum = new Map();
-  for (const program of programs) {
-    for (const curriculum of program.curricula ?? []) {
-      programIdByCurriculum.set(curriculum.id, program.id);
-    }
-  }
   const placementByProgramCourse = new Map();
   for (const placement of placements) {
-    const programId = programIdByCurriculum.get(placement.curriculumId);
-    if (!programId) continue;
-    const key = `${programId}|${placement.courseId}`;
+    const key = `${placement.programId}|${placement.courseId}`;
     if (!placementByProgramCourse.has(key)) placementByProgramCourse.set(key, placement);
   }
 
@@ -347,27 +339,16 @@ function planClassComponents({ subjectRows, courses, overwriteManualCourses = fa
 }
 
 /**
- * Seat each offered course in its program's primary curriculum. The program
- * and year come from the section code; the semester is the active term.
- * Primary means the curriculum with the most courses; a tie is reported, not
- * guessed. Existing placements are updated by the caller. Prerequisites,
- * co-requisites, descriptions, and instructor rosters are never written here.
+ * Seat each offered course in its program plan. The program and year come from
+ * the section code; the semester is the active term. One program has exactly
+ * one plan, so there is nothing to guess between. Existing placements are
+ * updated by the caller. Prerequisites, co-requisites, descriptions, and
+ * instructor rosters are never written here.
  */
 function planPlacements({ subjectRows, courses, programs, semester }) {
-  const programById = new Map(
-    programs.map((program) => [String(program.id).toUpperCase(), program]),
-  );
-  const curriculaByProgram = new Map();
-  for (const program of programs) {
-    const curricula = [...(program.curricula ?? [])].sort(
-      (a, b) => (b._count?.courses ?? 0) - (a._count?.courses ?? 0),
-    );
-    curriculaByProgram.set(String(program.id).toUpperCase(), curricula);
-  }
-
+  const programIds = new Set(programs.map((program) => String(program.id).toUpperCase()));
   const groups = new Map();
   const skipped = [];
-  const ambiguous = new Map();
 
   for (const row of subjectRows) {
     if (!row?.subject) continue;
@@ -380,8 +361,7 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
       });
       continue;
     }
-    const program = programById.get(section.programCode);
-    if (!program) {
+    if (!programIds.has(section.programCode)) {
       skipped.push({
         code: row.subject,
         section: row.section ?? null,
@@ -389,31 +369,12 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
       });
       continue;
     }
-    const curricula = curriculaByProgram.get(section.programCode) ?? [];
-    if (curricula.length === 0) {
-      skipped.push({
-        code: row.subject,
-        section: row.section ?? null,
-        reason: "no_curriculum",
-      });
-      continue;
-    }
-    if (
-      curricula.length > 1 &&
-      (curricula[0]._count?.courses ?? 0) === (curricula[1]._count?.courses ?? 0)
-    ) {
-      ambiguous.set(program.id, {
-        programId: program.id,
-        candidates: curricula.map((curriculum) => curriculum.id),
-      });
-      continue;
-    }
     const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
     if (!match.course) continue;
-    const curriculum = curricula[0];
-    const key = `${curriculum.id}|${match.course.id}`;
+    const programId = section.programCode;
+    const key = `${programId}|${match.course.id}`;
     const entry = groups.get(key) ?? {
-      curriculumId: curriculum.id,
+      programId,
       courseId: match.course.id,
       yearLevel: new Set(),
     };
@@ -423,13 +384,12 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
 
   return {
     placements: [...groups.values()].map((entry) => ({
-      curriculumId: entry.curriculumId,
+      programId: entry.programId,
       courseId: entry.courseId,
       yearLevel: [...entry.yearLevel].sort((a, b) => a - b),
       semester,
     })),
     skipped,
-    ambiguousCurricula: [...ambiguous.values()],
   };
 }
 

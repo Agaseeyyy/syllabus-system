@@ -349,17 +349,7 @@ async function runRpaSync({
         },
       }),
       prismaClient.program.findMany({
-        select: {
-          id: true,
-          name: true,
-          curricula: {
-            select: {
-              id: true,
-              name: true,
-              _count: { select: { courses: true } },
-            },
-          },
-        },
+        select: { id: true, name: true },
       }),
       prismaClient.systemSettings.findUnique({
         where: { id: "default" },
@@ -405,7 +395,6 @@ async function runRpaSync({
       placementsUpdated: 0,
       placementsUnchanged: 0,
       placementsSkipped: 0,
-      ambiguousCurricula: 0,
       classComponentsUpdated: 0,
       classComponentConflicts: 0,
       classComponentsSkippedManual: 0,
@@ -445,7 +434,7 @@ async function runRpaSync({
       stats.coursesUpdated = coursePlan.courseUpdates.length;
 
       const placementPlan = scoped
-        ? { placements: [], skipped: [], ambiguousCurricula: [] }
+        ? { placements: [], skipped: [] }
         : planPlacements({
             subjectRows,
             courses,
@@ -453,16 +442,15 @@ async function runRpaSync({
             semester: settings?.semester || term.semester,
           });
       stats.placementsSkipped = placementPlan.skipped.length;
-      stats.ambiguousCurricula = placementPlan.ambiguousCurricula.length;
 
       if (placementPlan.placements.length > 0) {
-        const existingPlacements = await tx.curriculumCourse.findMany({
+        const existingPlacements = await tx.programCourse.findMany({
           where: {
             courseId: { in: placementPlan.placements.map((placement) => placement.courseId) },
           },
           select: {
             id: true,
-            curriculumId: true,
+            programId: true,
             courseId: true,
             yearLevel: true,
             semester: true,
@@ -470,15 +458,15 @@ async function runRpaSync({
         });
         const existingPlacementByKey = new Map(
           existingPlacements.map((placement) => [
-            `${placement.curriculumId}|${placement.courseId}`,
+            `${placement.programId}|${placement.courseId}`,
             placement,
           ]),
         );
         for (const placement of placementPlan.placements) {
-          const key = `${placement.curriculumId}|${placement.courseId}`;
+          const key = `${placement.programId}|${placement.courseId}`;
           const current = existingPlacementByKey.get(key);
           if (!current) {
-            await tx.curriculumCourse.create({ data: placement });
+            await tx.programCourse.create({ data: placement });
             stats.placementsCreated += 1;
             continue;
           }
@@ -490,7 +478,7 @@ async function runRpaSync({
             stats.placementsUnchanged += 1;
             continue;
           }
-          await tx.curriculumCourse.update({
+          await tx.programCourse.update({
             where: { id: current.id },
             data: {
               yearLevel: placement.yearLevel,
@@ -524,24 +512,24 @@ async function runRpaSync({
       // SIAS adds instructors to the standing course roster. A full run uses
       // the placements it just seated; a scoped run uses existing placements
       // only and skips courses that have not been placed yet.
-      const allPlacements = await tx.curriculumCourse.findMany({
+      const allPlacements = await tx.programCourse.findMany({
         where: { courseId: { in: courses.map((course) => course.id) } },
         select: {
           id: true,
           courseId: true,
-          curriculumId: true,
+          programId: true,
           instructors: { select: { id: true } },
         },
       });
       const plannedPlacementKeys = new Set(
         placementPlan.placements.map(
-          (placement) => `${placement.curriculumId}|${placement.courseId}`,
+          (placement) => `${placement.programId}|${placement.courseId}`,
         ),
       );
       const rosterPlacements = scoped
         ? allPlacements
         : allPlacements.filter((placement) =>
-            plannedPlacementKeys.has(`${placement.curriculumId}|${placement.courseId}`),
+            plannedPlacementKeys.has(`${placement.programId}|${placement.courseId}`),
           );
       const rosterPlan = planRosterLinks({
         subjectRows,
@@ -578,7 +566,7 @@ async function runRpaSync({
           stats.rostersUnchanged += 1;
           continue;
         }
-        await tx.curriculumCourse.update({
+        await tx.programCourse.update({
           where: { id: placementId },
           data: { instructors: { connect: additions.map((id) => ({ id })) } },
         });
@@ -602,7 +590,6 @@ async function runRpaSync({
             failedInstructorCodes: failures.map((failure) => failure.code),
             ambiguousCourses: coursePlan.ambiguousCourses,
             placementSkipped: placementPlan.skipped,
-            ambiguousCurricula: placementPlan.ambiguousCurricula,
             classComponentConflicts: classComponentPlan.conflicts,
             unmatchedInstructors: rosterPlan.unmatchedInstructors,
           },
@@ -624,7 +611,6 @@ async function runRpaSync({
         failedInstructors: failures,
         ambiguousCourses: coursePlan.ambiguousCourses,
         placementSkipped: placementPlan.skipped,
-        ambiguousCurricula: placementPlan.ambiguousCurricula,
         classComponentConflicts: classComponentPlan.conflicts,
         unmatchedInstructors: rosterPlan.unmatchedInstructors,
         unmatchedSubjects: rosterPlan.unmatchedSubjects,
