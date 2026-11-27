@@ -212,8 +212,10 @@ The scheduled/manual RPA path (`rpa-sync.service.js`) fetches the **normalized**
 `laboratoryHours`, `classDuration`, `lectureUnits`, `laboratoryUnits`,
 `loadUnits`, and `classSchedules[]`. The course catalog comes from those rows,
 and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
-agree. Normalized rows omit instructor identity, so the sync stamps the queried
-faculty code and roster name before matching. The raw endpoint with
+agree. A split that would erase an existing LECTURE or LAB component is
+reported as a conflict and left untouched. Normalized rows omit instructor
+identity, so the sync stamps the queried faculty code and roster name before
+matching. The raw endpoint with
 `subjectDict` remains the legacy CLI/replay/capture path only; the old
 `runSiasSync` service and `--replay` flow are unchanged.
 
