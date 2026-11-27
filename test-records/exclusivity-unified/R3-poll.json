@@ -1,0 +1,107 @@
+{
+  "id": "5b312afe6c070617b3cd6601",
+  "status": "failed",
+  "standardsRevision": "e3acd6d8f3fe974984cc3a0a9fedd520318a27def7458e5fe6675dc163bf85c3",
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [],
+    "current": "section",
+    "total": 1
+  },
+  "phases": [
+    {
+      "name": "plan",
+      "startedAt": "2026-11-27T12:40:01.765Z",
+      "endedAt": "2026-11-27T12:40:04.315Z",
+      "ms": 2550,
+      "route": "segment"
+    },
+    {
+      "name": "sections",
+      "startedAt": "2026-11-27T12:40:04.316Z",
+      "endedAt": "2026-11-27T12:40:26.293Z",
+      "ms": 21977,
+      "route": "segment"
+    },
+    {
+      "name": "citations",
+      "startedAt": "2026-11-27T12:40:26.303Z",
+      "endedAt": "2026-11-27T12:40:53.937Z",
+      "ms": 27634,
+      "route": "segment"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-27T12:40:01.767Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-27T12:40:03.470Z",
+      "type": "citation_selection",
+      "message": "Exclusive books OFF: effective exclusiveBooks=false; selectedBookIds=[cmtt1clbe00o94k8kmizzjohh, cmu7buf1s02cc7q8k8pdo6472, cmuvx29is090ypy8kdjd11e3u, cmv475i8a03k21h8kq8xtl6cm]."
+    },
+    {
+      "at": "2026-11-27T12:40:04.315Z",
+      "type": "phase_timing",
+      "message": "phase=plan route=segment ms=2550"
+    },
+    {
+      "at": "2026-11-27T12:40:26.293Z",
+      "type": "phase_timing",
+      "message": "phase=sections route=segment ms=21977"
+    },
+    {
+      "at": "2026-11-27T12:40:26.303Z",
+      "type": "citation_selection",
+      "message": "4 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+    },
+    {
+      "at": "2026-11-27T12:40:38.299Z",
+      "type": "citation_selection",
+      "message": "Instructor-selected books were prioritized: 8 supported candidate(s), 24 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+    },
+    {
+      "at": "2026-11-27T12:40:53.927Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-27T12:40:53.927Z",
+      "type": "citation_reuse",
+      "message": "Tried 10 retained and 4 post-block shared candidate/component pair(s); 5 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-27T12:40:53.927Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 2389ms wall time; assessment model calls: 24694ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 5 summing 6957ms path time (title 1835ms, vector 4217ms, description "
+    },
+    {
+      "at": "2026-11-27T12:40:53.927Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 4 campus, 1 backup; 43 evidence pair(s). Assessment calls: 10/32; elapsed 28s/240s."
+    },
+    {
+      "at": "2026-11-27T12:40:53.937Z",
+      "type": "phase_timing",
+      "message": "phase=citations route=segment ms=27634"
+    },
+    {
+      "at": "2026-11-27T12:40:55.875Z",
+      "type": "failed",
+      "message": "Generated Learning Plan row 9 has an empty required cell \"desired_learning_outcomes\" (empty required cells cannot be saved); nothing changed. Retry generation."
+    }
+  ],
+  "error": "Generated Learning Plan row 9 has an empty required cell \"desired_learning_outcomes\" (empty required cells cannot be saved); nothing changed. Retry generation.",
+  "reasonCode": "EMPTY_GENERATED_CELL",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "clarificationKind": null,
+  "clarificationAction": null,
+  "retryable": false,
+  "resetAt": null
+}
