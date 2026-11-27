@@ -125,7 +125,12 @@ function fakeClient({
   };
 }
 
-function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
+function fakeDb({
+  courses = [],
+  users = USERS,
+  assignments = [],
+  systemSettings = { academicYear: "2026-2027", semester: "1st Semester" },
+} = {}) {
   const calls = {
     courseCreates: [],
     courseUpdates: [],
@@ -148,6 +153,7 @@ function fakeDb({ courses = [], users = USERS, assignments = [] } = {}) {
       },
     },
     program: { findMany: async () => PROGRAMS.map((program) => ({ ...program })) },
+    systemSettings: { findUnique: async () => systemSettings },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
       create: async ({ data }) => {
@@ -619,7 +625,7 @@ test("default period comes from SIAS, and an explicit period wins", async () => 
   const fromSias = run({ options: { period: null, client: siasClient } });
   const result = await fromSias.report;
 
-  // The fake db has no systemSettings model, so using the app term would throw.
+  // The app term must match the SIAS period.
   assert.equal(result.term.periodCode, "26-1");
   assert.equal(result.term.academicYear, "2026-2027");
   assert.equal(result.term.semester, "1st Semester");
@@ -627,11 +633,22 @@ test("default period comes from SIAS, and an explicit period wins", async () => 
   assert.ok(siasClient.loadCalls.every((call) => call.period === "26-1"));
 
   const explicitClient = fakeClient({ academicYear: { periodCode: "26-1" } });
-  const explicit = run({ options: { period: "25-2", client: explicitClient } });
+  const explicit = run({
+    options: { period: "25-2", client: explicitClient },
+    db: { systemSettings: { academicYear: "2025-2026", semester: "2nd Semester" } },
+  });
   const explicitResult = await explicit.report;
   assert.equal(explicitResult.term.periodCode, "25-2");
   assert.equal(explicitResult.term.semester, "2nd Semester");
   assert.ok(explicitClient.loadCalls.every((call) => call.period === "25-2"));
+});
+
+test("a settings term that differs from the SIAS period refuses the run", async () => {
+  const { report } = run({
+    db: { systemSettings: { academicYear: "2026-2027", semester: "2nd Semester" } },
+  });
+
+  await assert.rejects(report, /does not match SIAS period/);
 });
 
 test("an unavailable or invalid SIAS academic year fails loudly", async () => {

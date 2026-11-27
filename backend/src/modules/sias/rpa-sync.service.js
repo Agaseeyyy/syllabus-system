@@ -306,7 +306,7 @@ async function runRpaSync({
       });
     const catalog = buildSubjectCatalog(subjectRows);
 
-    const [courses, programs] = await Promise.all([
+    const [courses, programs, settings] = await Promise.all([
       prismaClient.courses.findMany({
         select: {
           id: true,
@@ -319,7 +319,25 @@ async function runRpaSync({
         },
       }),
       prismaClient.program.findMany({ select: { id: true, name: true } }),
+      prismaClient.systemSettings.findUnique({
+        where: { id: "default" },
+        select: { academicYear: true, semester: true },
+      }),
     ]);
+
+    // The assignment term comes from the SIAS period. The app's active term
+    // must agree, otherwise assignments would be stored under a different
+    // semester than the loads they came from.
+    if (settings?.academicYear && settings?.semester) {
+      if (
+        settings.academicYear !== term.academicYear ||
+        settings.semester !== term.semester
+      ) {
+        throw new Error(
+          `SystemSettings term "${settings.academicYear} ${settings.semester}" does not match SIAS period "${term.periodCode}" (${term.academicYear} ${term.semester}). Update Settings or the SIAS period before syncing.`,
+        );
+      }
+    }
 
     const syncedAt = new Date();
     const coursePlan = planCourses({

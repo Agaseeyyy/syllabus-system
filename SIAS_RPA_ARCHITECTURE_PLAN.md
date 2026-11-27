@@ -422,9 +422,10 @@ Validated against the local mock:
   failures, 0 unmatched, term `26-1`.
 - Clone state after the run: 100 managed courses, 1,521 cached faculty, 8 SIAS
   assignments. There are no stored faculty-to-user links.
-- The sync reads its period from SIAS (`/academic-year`, e.g. `26-1`), never
-  from the app's SystemSettings. The app term must still match that SIAS period
-  for term-scoped screens to use the synced rows.
+- The sync reads its period from SIAS (`/academic-year`, e.g. `26-1`), then
+  checks `SystemSettings.academicYear` and `SystemSettings.semester`. A
+  mismatch fails the run before any write, so assignments are never stored
+  under a different term than the loads they came from.
 
 Remaining operational notes:
 
