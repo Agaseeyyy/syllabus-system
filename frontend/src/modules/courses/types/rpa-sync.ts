@@ -34,6 +34,9 @@ export type RpaSyncStatus = {
     department: string;
     level: string;
     lastFacultySyncAt: string | null;
+    scopeCodes?: number;
+    scopePeriod?: string | null;
+    scopeDiscoveredAt?: string | null;
   };
   lastRunAt: string | null;
   lastStatus: string | null;
@@ -45,6 +48,11 @@ export type RpaSyncStatus = {
 
 export type RpaSyncReport = {
   mode: "apply";
+  scope?: "instructor" | "department";
+  scopeSource?: "instructor" | "discovered" | "department";
+  scopePeriod?: string | null;
+  scopeCodes?: number | null;
+  instructorCode?: string | null;
   term: { periodCode: string; academicYear: string; semester: string };
   department: string;
   level: string;
