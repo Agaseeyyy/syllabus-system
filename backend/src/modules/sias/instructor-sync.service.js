@@ -57,8 +57,8 @@ async function findSiasFacultyForUser({ user, prismaClient = prisma }) {
 
 /**
  * Fetch and apply only this instructor's current load. The weekly/manual full
- * sync remains the reconciler; this scoped run never deletes other assignments
- * or rewrites global placements and class components.
+ * sync places courses; this scoped run writes only this instructor's roster
+ * links and leaves placements, class components, and sync status alone.
  */
 async function runInstructorSync({
   userId,
@@ -88,7 +88,8 @@ async function runInstructorSync({
     code: faculty.code,
     name: faculty.name,
     matchedBy: faculty.matchedBy,
-    assignments: report.stats.assignments,
+    rosterLinks: report.stats.rosterLinks,
+    rosterLinksAdded: report.stats.rosterLinksAdded,
     report,
   };
 }

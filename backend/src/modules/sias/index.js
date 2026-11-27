@@ -1,8 +1,7 @@
 "use strict";
 
 // Public interface of the SIAS integration. The sync CLI and tests import from
-// here; callers that only need the authorization fallback may import the
-// resolver directly to keep the module graph small.
+// here.
 
 const { SiasClient, SiasApiError, readConfig, assertConfigured } = require("./client");
 const { runSiasSync } = require("./sync.service");
@@ -12,11 +11,6 @@ const { discoverInstructorScope } = require("./scope.service");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const { startRpaSyncJob } = require("./rpa-sync.job");
 const { captureClient, captureFaculties } = require("./capture");
-const {
-  resolveTermAssignment,
-  findTermAssignmentsForInstructor,
-  hasTermAssignments,
-} = require("./assignment-resolver");
 const {
   parsePeriod,
   unwrapRows,
@@ -40,9 +34,6 @@ module.exports = {
   startRpaSyncJob,
   captureClient,
   captureFaculties,
-  resolveTermAssignment,
-  findTermAssignmentsForInstructor,
-  hasTermAssignments,
   parsePeriod,
   unwrapRows,
   readFacultyRow,

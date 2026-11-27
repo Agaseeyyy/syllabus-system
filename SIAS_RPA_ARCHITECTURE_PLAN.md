@@ -4,6 +4,11 @@ Status: Phase 1 implemented on `feature/sias-course-assignment-rpa`. This
 document records the architecture, the review findings, the decisions taken on
 2026-11-26/27, the design, and the rollout phases. Not pushed or merged.
 
+> Course-roster update (2026-11-27): SIAS now writes `CurriculumCourse.instructors`
+> directly. The `TeachingAssignment` term/section table and its resolver were
+> dropped; the migration backfills the standing rosters first. There is no
+> replacement term table. Old syllabi remain self-contained in `Syllabus.contents`.
+
 ## 1. Original architectural idea
 
 1. Subject loads are the source for course creation.
@@ -42,7 +47,8 @@ document records the architecture, the review findings, the decisions taken on
    global setting.
 4. Prerequisites and co-requisites are required data. They stay.
    They are **not imported by the RPA sync**. The sync creates courses and
-   teaching assignments only; PCs/admins maintain requisites in Curriculum.
+   adds instructors to course rosters only; PCs/admins maintain requisites in
+   Curriculum.
    The UI must say so explicitly.
 5. Historical curricula and historical syllabi are always kept.
 6. Production has duplicate course codes. Do **not** add a unique constraint
@@ -78,8 +84,8 @@ document records the architecture, the review findings, the decisions taken on
   - `Courses`: code, title, units
   - `ClassComponent`: LECTURE/LAB contact hours from `lectureHours` and
     `laboratoryHours` (not units), when all sections agree
-  - `TeachingAssignment`: course, instructor, term, program, year, section,
-    class code, schedule detail from `classSchedules`
+  - `CurriculumCourse.instructors`: the standing program roster; SIAS adds
+    matched instructors to it without removing manual assignments
 - Fields the app cannot fill from a load:
   - curriculum/placements
   - prerequisites/corequisites
@@ -138,7 +144,7 @@ document records the architecture, the review findings, the decisions taken on
 - Worktree DB was cloned for this work:
   - source: `sias_migration_test`
   - new: `sias_rpa_arch_20261126`
-  - counts: 11 users, 100 courses, 5 assignments, 6 curricula
+  - counts: 11 users, 100 courses, 10 term rows (now roster links), 6 curricula
 - Worktree `.env` points at the new clone.
 - SIAS calls use the local mock at `http://127.0.0.1:5099`.
 
@@ -249,8 +255,8 @@ This handles the production duplicate-code case without a unique constraint.
 
 #### Source-of-truth priority
 
-- SIAS is the primary source for course code, title, units, and teaching
-  assignments.
+- SIAS is the primary source for course code, title, units, and the instructors
+  added to course rosters.
 - Manual course creation and edits are **fallback/backfill**:
   - subjects missing from the current SIAS load,
   - corrections when SIAS data is wrong,
@@ -265,31 +271,34 @@ This handles the production duplicate-code case without a unique constraint.
 - A manual edit is an exception, not the primary workflow. The sync skips and
   reports it.
 
-### 4.3 Teaching assignment sync without curriculum
+### 4.3 Course roster sync
 
-- Keep `TeachingAssignment` as the term-scoped source of truth.
-- `curriculumId` stays `null`.
-- Program and year come from the section string (`BSIT 4B`).
+- There is no term/section assignment table. The app is course-level: SIAS
+  instructors are added to `CurriculumCourse.instructors`, the same roster the
+  manual assign dialog edits.
+- Program and year still come from the section string (`BSIT 4B`), but only to
+  find the course's placement in that program. The roster has no term column.
 - Instructor mapping order (at run time, nothing stored):
   1. exactly one `User.siasInstructorCode` match
   2. exactly one normalized full `User.name` match
   3. exactly one first+last match, for Google accounts without a middle name
   4. otherwise report `unmatched` (`ambiguous_name` for duplicate names)
-- Only instructors matching a signed-in app user can receive a
-  `TeachingAssignment`. Faculty without a matching account still contribute
-  courses from their loads and are reported as unmatched. No placeholder users
-  are created.
-- `schedule` keeps the legacy keys `{ raw, room, component }` for
-  compatibility and also stores `classSchedules`, `classDuration`, `classSize`,
-  `lectureHours`, `laboratoryHours`, `lectureUnits`, `laboratoryUnits` and
-  `loadUnits` from the normalized row.
+- Only instructors matching an app user are linked. Faculty without a matching
+  account still contribute courses from their loads and are reported as
+  unmatched. No placeholder users are created.
+- Links are add-only (`connect`). SIAS never removes a manual instructor and
+  never clears rosters for courses absent from this run.
+- If a course has no placement yet, the full sync creates it first; a scoped
+  sign-in skips that course and the full sync places it later.
 - LEC/LAB contact hours populate `ClassComponent` when every section of a
   managed course agrees; disagreeing hours are reported as
   `classComponentConflict` and are not written.
 - The sync writes only the placement's `yearLevel` and `semester`. It does not
-  write prerequisites, co-requisites, descriptions, or instructor rosters.
+  write prerequisites, co-requisites, or descriptions.
 - Prerequisites and co-requisites are maintained manually in Curriculum. The
   load sync never invents them.
+- Old syllabi are not rewritten. `Syllabus.contents` remains the historical
+  snapshot that view/export paths read.
 
 ### 4.4 Sync job and rate limiting
 
@@ -329,13 +338,12 @@ model SiasSyncConfig {
   5. Upsert courses with the matching and override rules above.
   6. Upsert curriculum placements: program and year from the section code,
      semester from `SystemSettings`. Only `yearLevel` and `semester` are
-     written; prerequisites, co-requisites, descriptions, and rosters are
+     written on the placement row; prerequisites, co-requisites, and descriptions are
      untouched.
   7. Upsert consistent LEC/LAB `ClassComponent` rows for managed courses.
-  8. Upsert teaching assignments for users matched by code, then unique name.
+  8. Add matched instructors to the placement rosters with add-only `connect`.
   9. Store stats, `lastRunAt`, `lastStatus`, and an audit entry.
-- If any instructor fetch fails, do not delete stale assignments. The current
-  apply guard can keep refusing partial snapshots.
+- A partial run never removes roster links; it only reports failed fetches.
 - No change detection exists in SIAS. A scheduled full scan is the only
   option. The faculty cache avoids repeat `/faculties/` calls, not the
   100 per-instructor load calls.
@@ -346,17 +354,17 @@ Do not drop curriculum in this work. There are 267 references across syllabus,
 AI, dashboard, repository, notifications, and courses.
 
 - The sync writes only `CurriculumCourse.yearLevel` and `.semester` for
-  placements. It never writes prerequisites, co-requisites, descriptions, or
-  instructor rosters.
+  placements. It never writes prerequisites, co-requisites, or descriptions.
+  Instructor rosters are changed by add-only `connect`, never by `set`.
 - Placement program and year come from the section code; semester comes from
   `SystemSettings` and must match the SIAS period.
 - The primary curriculum is the program's curriculum with the most courses. A
   tie is reported, not guessed.
-- `curriculumId` stays null on SIAS assignments; the term instructor is the
-  `TeachingAssignment` row, not the placement roster.
+- There are no SIAS assignment rows; the instructor is a link on the placement
+  roster (`CurriculumCourse.instructors`).
 - Existing curricula, placements, prerequisites, co-requisites, and syllabi
-  remain intact.
-- Course creation and assignment sync work without a curriculum.
+  remain intact. `Syllabus.contents` is never rewritten.
+- Course creation and roster sync work without a curriculum import.
 - Prerequisites and co-requisites remain manual. The RPA sync does not import
   them.
 - No student-curriculum import, no source-student lookup, and no prospectus
@@ -364,14 +372,14 @@ AI, dashboard, repository, notifications, and courses.
 - Deprecation is deferred until prerequisites and co-requisites have another
   home and all references are audited.
 
-### 4.6 First sign-in assignment
+### 4.6 First sign-in roster sync
 
 - A Better Auth `user.create` hook runs a scoped SIAS sync for the new user.
 - The scoped run resolves `SiasFaculty` by saved code, unique full name, then
   unique first+last name.
-- It fetches only that instructor's load and upserts their assignments. It does
-  not write placements, class components, stale-assignment deletions, or the
-  full-sync status.
+- It fetches only that instructor's load and connects that user to the rosters
+  of courses that are already placed. It does not write placements, class
+  components, other instructors' links, or the full-sync status.
 - The weekly/manual full sync remains the reconciler for everything else.
 - No claim table and no placeholder user are needed.
 
@@ -419,11 +427,11 @@ AI, dashboard, repository, notifications, and courses.
   panel.
   - last run time and status
   - summary counts: faculty cached, instructors queried, courses created,
-    assignments synced, unmatched instructors, ambiguous courses
+    roster links added, unmatched instructors, ambiguous courses
   - "Sync now" button
   - "Overwrite manual course edits for this run" checkbox
   - next scheduled run (read-only for now)
-  - notice: "Courses and teaching assignments only. Prerequisites and
+  - notice: "Courses and course instructor rosters only. Prerequisites and
     co-requisites are not synced."
 - The schedule editor is deferred.
 - Course form:
@@ -452,7 +460,7 @@ Phase 1 is implemented on `feature/sias-course-assignment-rpa`.
 | `SiasSyncConfig` + weekly job | Done, disabled by default |
 | `Courses.manualOverride/siasSyncedAt` | Done; all 100 clone courses managed |
 | All-CCS course sync with duplicate matching | Done |
-| Teaching assignment sync without curriculum | Done |
+| Add-only course roster sync without a term table | Done |
 | `GET /v1/sias/status`, `POST /v1/sias/sync-now` | Done |
 | Courses-page sync card | Done |
 | Requisite import | Removed from implementation |
@@ -463,14 +471,15 @@ Validated against the local mock:
 - SIAS suite: 81/81 pass.
 - Full backend suite: 48 pre-existing failures unrelated to SIAS; no SIAS
   failures.
-- Clone sync: 101 instructors queried, 8 subject rows, 8 assignments, 0
-  failures, 0 unmatched, term `26-1`.
-- Clone state after the run: 100 managed courses, 1,521 cached faculty, 8 SIAS
-  assignments. There are no stored faculty-to-user links.
+- Clone sync: 87 instructors queried against the mock, with roster stats
+  (`rosterLinks`, `rosterLinksAdded`, `rostersUpdated`) in the final report.
+- Clone state after the migration: 100 managed courses, 1,521 cached faculty;
+  the old term rows became add-only roster links. There are no stored
+  faculty-to-user links.
 - The sync reads its period from SIAS (`/academic-year`, e.g. `26-1`), then
   checks `SystemSettings.academicYear` and `SystemSettings.semester`. A
-  mismatch fails the run before any write, so assignments are never stored
-  under a different term than the loads they came from.
+  mismatch fails the run before any write, so roster links are never added
+  from a load for a different term than the app's active one.
 
 Remaining operational notes:
 
@@ -494,7 +503,7 @@ the fallback; do not build new manual bulk/import UI.
 3. Set every existing course to `manualOverride = false` (managed) on the
    clone DB. Manual create/edit sets `manualOverride = true`.
 4. Implement course upsert with duplicate-aware matching and per-run override.
-5. Implement assignment sync without curriculum.
+5. Implement add-only roster sync without a term table.
 6. Add the scheduled job and a manual run.
 7. Remove the old dialog; add the simple Courses-page card.
 8. Test against the local mock, including duplicate-code and ambiguous-course
@@ -540,7 +549,7 @@ the fallback; do not build new manual bulk/import UI.
   without them.
 - Curriculum has 267 references; dropping it early will break syllabus flows.
 - Faculty cache contains staff names; access control and retention matter.
-- Faculty without a matching app account cannot receive teaching assignments.
+- Faculty without a matching app account cannot be added to a course roster.
   Their courses are still created.
 
 ## 8. Open questions

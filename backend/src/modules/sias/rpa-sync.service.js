@@ -7,7 +7,6 @@ const {
   unwrapRows,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
-  assignmentKey,
   normalizeCode,
   nameKey,
   firstLastKey,
@@ -18,7 +17,7 @@ const { mapLimit } = require("./sync.service");
 const {
   buildSubjectCatalog,
   planCourses,
-  planAssignments,
+  planRosterLinks,
   planClassComponents,
   planPlacements,
 } = require("./rpa-sync.planner");
@@ -89,21 +88,6 @@ async function withRetry(fn, { attempts = MAX_ATTEMPTS, delayMs = 250 } = {}) {
     }
   }
   throw lastError;
-}
-
-function sameJson(left, right) {
-  return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
-}
-
-function isAssignmentUnchanged(current, next) {
-  return (
-    current.programId === next.programId &&
-    current.yearLevel === next.yearLevel &&
-    current.section === next.section &&
-    current.classCode === next.classCode &&
-    current.periodCode === next.periodCode &&
-    sameJson(current.schedule, next.schedule)
-  );
 }
 
 function asNumber(value) {
@@ -197,8 +181,8 @@ async function getRpaSyncStatus({ prismaClient = prisma } = {}) {
 
 /**
  * Refresh the faculty cache, sync all CCS courses from instructor loads, and
- * upsert term assignments without touching curriculum or requisites. Always
- * records a status row; a failed run never deletes stale assignments.
+ * add SIAS instructors to their course rosters. Requisites and existing roster
+ * links are never removed. Always records a status row for a full run.
  */
 async function runRpaSync({
   period = null,
@@ -425,18 +409,18 @@ async function runRpaSync({
       classComponentsUpdated: 0,
       classComponentConflicts: 0,
       classComponentsSkippedManual: 0,
-      assignments: 0,
-      assignmentsCreated: 0,
-      assignmentsUpdated: 0,
-      assignmentsUnchanged: 0,
-      assignmentsDeleted: 0,
+      rosterLinks: 0,
+      rosterLinksAdded: 0,
+      rosterLinksUnchanged: 0,
+      rostersUpdated: 0,
+      rostersUnchanged: 0,
       unmatchedInstructors: 0,
       unmatchedSubjects: 0,
       unrecognizedRows: 0,
     };
 
-    // A full snapshot owns the term only when every load succeeded and every
-    // row was understood. Partial or empty reads never clear stale rows.
+    // Descriptive only: a complete department run. Roster links are add-only,
+    // so no run can clear another run's (or a manual edit's) assignments.
     const fullSnapshot =
       !scoped &&
       failures.length === 0 &&
@@ -447,7 +431,7 @@ async function runRpaSync({
       for (const course of coursePlan.coursesToCreate) {
         const created = await tx.courses.create({ data: course });
         createdIds.push(created.id);
-        // Keep the local catalog in sync so assignments map to the new ids.
+        // Keep the local catalog in sync so roster rows map to the new ids.
         courses.push({ ...course, id: created.id });
       }
       stats.coursesCreated = createdIds.length;
@@ -527,94 +511,6 @@ async function runRpaSync({
       stats.classComponentConflicts = classComponentPlan.conflicts.length;
       stats.classComponentsSkippedManual = classComponentPlan.skippedManual;
 
-      const assignmentPlan = planAssignments({
-        term,
-        subjectRows,
-        courses,
-        users: matchableUsers,
-        programs,
-        syncedAt,
-      });
-      stats.assignments = assignmentPlan.assignments.length;
-      stats.unmatchedInstructors = assignmentPlan.unmatchedInstructors.length;
-      stats.unmatchedSubjects = assignmentPlan.unmatchedSubjects.length;
-      stats.unrecognizedRows = assignmentPlan.unrecognizedRows;
-
-      const canOwnTerm =
-        fullSnapshot &&
-        assignmentPlan.unrecognizedRows === 0 &&
-        assignmentPlan.assignments.length > 0;
-
-      const existing = await tx.teachingAssignment.findMany({
-        where: {
-          academicYear: term.academicYear,
-          semester: term.semester,
-          source: "SIAS",
-        },
-        select: {
-          id: true,
-          courseId: true,
-          instructorId: true,
-          programId: true,
-          yearLevel: true,
-          section: true,
-          classCode: true,
-          sectionKey: true,
-          periodCode: true,
-          schedule: true,
-        },
-      });
-      const existingByKey = new Map(
-        existing.map((row) => [
-          assignmentKey({
-            courseId: row.courseId,
-            instructorId: row.instructorId,
-            term,
-            sectionKey: row.sectionKey,
-          }),
-          row,
-        ]),
-      );
-
-      for (const assignment of assignmentPlan.assignments) {
-        const key = assignmentKey({
-          courseId: assignment.courseId,
-          instructorId: assignment.instructorId,
-          term,
-          sectionKey: assignment.sectionKey,
-        });
-        const current = existingByKey.get(key);
-        const data = {
-          curriculumId: null,
-          programId: assignment.programId,
-          yearLevel: assignment.yearLevel,
-          periodCode: assignment.periodCode,
-          section: assignment.section,
-          classCode: assignment.classCode,
-          schedule: assignment.schedule,
-          syncedAt,
-        };
-        if (!current) {
-          await tx.teachingAssignment.create({
-            data: {
-              courseId: assignment.courseId,
-              instructorId: assignment.instructorId,
-              academicYear: assignment.academicYear,
-              semester: assignment.semester,
-              sectionKey: assignment.sectionKey,
-              source: "SIAS",
-              ...data,
-            },
-          });
-          stats.assignmentsCreated += 1;
-        } else if (isAssignmentUnchanged(current, data)) {
-          stats.assignmentsUnchanged += 1;
-        } else {
-          await tx.teachingAssignment.update({ where: { id: current.id }, data });
-          stats.assignmentsUpdated += 1;
-        }
-      }
-
       // Only courses with consistent LEC/LAB hours and write permission are
       // rewritten. Conflicting or manually curated courses keep their rows.
       for (const write of classComponentPlan.writes) {
@@ -625,34 +521,69 @@ async function runRpaSync({
         stats.classComponentsUpdated += write.components.length;
       }
 
-      if (canOwnTerm) {
-        const keep = new Set(
-          assignmentPlan.assignments.map((assignment) =>
-            assignmentKey({
-              courseId: assignment.courseId,
-              instructorId: assignment.instructorId,
-              term,
-              sectionKey: assignment.sectionKey,
-            }),
-          ),
-        );
-        const stale = existing.filter(
-          (row) =>
-            !keep.has(
-              assignmentKey({
-                courseId: row.courseId,
-                instructorId: row.instructorId,
-                term,
-                sectionKey: row.sectionKey,
-              }),
+      // SIAS adds instructors to the standing course roster. A full run uses
+      // the placements it just seated; a scoped run uses existing placements
+      // only and skips courses that have not been placed yet.
+      const allPlacements = await tx.curriculumCourse.findMany({
+        where: { courseId: { in: courses.map((course) => course.id) } },
+        select: {
+          id: true,
+          courseId: true,
+          curriculumId: true,
+          instructors: { select: { id: true } },
+        },
+      });
+      const plannedPlacementKeys = new Set(
+        placementPlan.placements.map(
+          (placement) => `${placement.curriculumId}|${placement.courseId}`,
+        ),
+      );
+      const rosterPlacements = scoped
+        ? allPlacements
+        : allPlacements.filter((placement) =>
+            plannedPlacementKeys.has(`${placement.curriculumId}|${placement.courseId}`),
+          );
+      const rosterPlan = planRosterLinks({
+        subjectRows,
+        courses,
+        users: matchableUsers,
+        programs,
+        placements: rosterPlacements,
+      });
+      stats.rosterLinks = rosterPlan.links.length;
+      stats.unmatchedInstructors = rosterPlan.unmatchedInstructors.length;
+      stats.unmatchedSubjects = rosterPlan.unmatchedSubjects.length;
+      stats.unrecognizedRows = rosterPlan.unrecognizedRows;
+
+      const rosterById = new Map(
+        rosterPlacements.map((placement) => [placement.id, placement]),
+      );
+      const rosterByPlacement = new Map();
+      for (const link of rosterPlan.links) {
+        const entry = rosterByPlacement.get(link.placementId) ?? {
+          existing: new Set(
+            (rosterById.get(link.placementId)?.instructors ?? []).map(
+              (instructor) => instructor.id,
             ),
-        );
-        if (stale.length > 0) {
-          await tx.teachingAssignment.deleteMany({
-            where: { id: { in: stale.map((row) => row.id) } },
-          });
-          stats.assignmentsDeleted = stale.length;
+          ),
+          wanted: new Set(),
+        };
+        entry.wanted.add(link.userId);
+        rosterByPlacement.set(link.placementId, entry);
+      }
+      for (const [placementId, entry] of rosterByPlacement) {
+        const additions = [...entry.wanted].filter((userId) => !entry.existing.has(userId));
+        stats.rosterLinksUnchanged += entry.wanted.size - additions.length;
+        if (additions.length === 0) {
+          stats.rostersUnchanged += 1;
+          continue;
         }
+        await tx.curriculumCourse.update({
+          where: { id: placementId },
+          data: { instructors: { connect: additions.map((id) => ({ id })) } },
+        });
+        stats.rosterLinksAdded += additions.length;
+        stats.rostersUpdated += 1;
       }
 
       await tx.auditLog.create({
@@ -665,7 +596,7 @@ async function runRpaSync({
             mode: "apply",
             scope: scoped ? "instructor" : "department",
             instructorCode: scoped ? codes[0] : null,
-            fullSnapshot: canOwnTerm,
+            fullSnapshot,
             overwriteManualCourses: Boolean(overwriteManualCourses),
             ...stats,
             failedInstructorCodes: failures.map((failure) => failure.code),
@@ -673,7 +604,7 @@ async function runRpaSync({
             placementSkipped: placementPlan.skipped,
             ambiguousCurricula: placementPlan.ambiguousCurricula,
             classComponentConflicts: classComponentPlan.conflicts,
-            unmatchedInstructors: assignmentPlan.unmatchedInstructors,
+            unmatchedInstructors: rosterPlan.unmatchedInstructors,
           },
         },
       });
@@ -688,15 +619,15 @@ async function runRpaSync({
         term,
         department,
         level,
-        fullSnapshot: canOwnTerm,
+        fullSnapshot,
         stats,
         failedInstructors: failures,
         ambiguousCourses: coursePlan.ambiguousCourses,
         placementSkipped: placementPlan.skipped,
         ambiguousCurricula: placementPlan.ambiguousCurricula,
         classComponentConflicts: classComponentPlan.conflicts,
-        unmatchedInstructors: assignmentPlan.unmatchedInstructors,
-        unmatchedSubjects: assignmentPlan.unmatchedSubjects,
+        unmatchedInstructors: rosterPlan.unmatchedInstructors,
+        unmatchedSubjects: rosterPlan.unmatchedSubjects,
         faculty: facultyResult,
       };
     });

@@ -1,15 +1,14 @@
 "use strict";
 
-// Pure planning for the RPA path. The assignment planner deliberately has no
-// curriculum dependency; the placement planner only reads the program's
-// curriculum list to seat an offered course for the active term.
+// Pure planning for the RPA path. Course and placement planners prepare the
+// standing curriculum rows; the roster planner seats SIAS instructors on those
+// placements. Neither planner keeps a term-scoped assignment.
 
 const {
   normalizeCode,
   nameKey,
   firstLastKey,
   parseSection,
-  assignmentKey,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
   text,
@@ -87,36 +86,6 @@ function toNumber(value) {
 function contactHours(value) {
   const number = toNumber(value);
   return number !== null && number > 0 ? Math.round(number) : 0;
-}
-
-/**
- * The assignment schedule keeps the legacy `raw`/`room`/`component` keys while
- * carrying the section-specific detail the normalized load provides.
- */
-function scheduleForRow(row) {
-  const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
-  const readable = schedules
-    .map((entry) => {
-      const time = [entry?.start, entry?.end].filter(Boolean).join("-");
-      return [entry?.day, time].filter(Boolean).join(" ");
-    })
-    .filter(Boolean)
-    .join("; ");
-  const componentText = [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))];
-  const rooms = [...new Set(schedules.map((entry) => text(entry?.room)).filter(Boolean))];
-  return {
-    raw: row.schedule ? String(row.schedule) : readable || null,
-    room: text(row.room) || rooms.join(", ") || null,
-    component: text(row.component) || componentText.join(", ") || null,
-    classSchedules: schedules,
-    lectureHours: toNumber(row.lectureHours),
-    laboratoryHours: toNumber(row.laboratoryHours),
-    lectureUnits: toNumber(row.lectureUnits),
-    laboratoryUnits: toNumber(row.laboratoryUnits),
-    loadUnits: toNumber(row.loadUnits),
-    classDuration: row.classDuration ?? null,
-    classSize: toNumber(row.classSize),
-  };
 }
 
 /**
@@ -217,17 +186,12 @@ function resolveInstructor(row, { usersByCode, usersByName, usersByFirstLast }) 
 }
 
 /**
- * Term assignments from the raw load. Program and year come from the section
- * string; curriculumId stays null and no placement is consulted.
+ * Add-only roster links from the raw load. A row is linked only when it names a
+ * known user, a known course, and a placement in the program of its section.
+ * The caller owns the write: every link is a `connect`, so manual instructors
+ * on the same placement survive.
  */
-function planAssignments({
-  term,
-  subjectRows,
-  courses,
-  users,
-  programs,
-  syncedAt = new Date(),
-}) {
+function planRosterLinks({ subjectRows, courses, users, programs, placements }) {
   const usersByCode = new Map();
   const usersByName = new Map();
   const usersByFirstLast = new Map();
@@ -251,13 +215,27 @@ function planAssignments({
       usersByFirstLast.set(loose, bucket);
     }
   }
-  const programById = new Map(programs.map((program) => [program.id.toUpperCase(), program]));
+  const programById = new Map(
+    programs.map((program) => [String(program.id).toUpperCase(), program]),
+  );
+  const programIdByCurriculum = new Map();
+  for (const program of programs) {
+    for (const curriculum of program.curricula ?? []) {
+      programIdByCurriculum.set(curriculum.id, program.id);
+    }
+  }
+  const placementByProgramCourse = new Map();
+  for (const placement of placements) {
+    const programId = programIdByCurriculum.get(placement.curriculumId);
+    if (!programId) continue;
+    const key = `${programId}|${placement.courseId}`;
+    if (!placementByProgramCourse.has(key)) placementByProgramCourse.set(key, placement);
+  }
 
-  const assignments = new Map();
+  const links = new Map();
   const unmatchedInstructors = new Map();
   const unmatchedSubjects = new Map();
   let unrecognizedRows = 0;
-  let duplicateRows = 0;
 
   for (const rawRow of subjectRows) {
     // The legacy row reader names this field `instructor`; accept both shapes
@@ -295,52 +273,34 @@ function planAssignments({
     }
 
     const section = parseSection(row.section);
-    const program = section.programCode ? programById.get(section.programCode) ?? null : null;
-    // The legacy raw reader calls list[row][0] `class`; other shapes already
-    // supply `classCode`. Both must produce the same identity and stored value.
-    const classCode = row.classCode ?? row.class ?? null;
-    const sectionKey = normalizeCode(classCode || row.section) || "default";
-    const key = assignmentKey({
-      courseId: match.course.id,
-      instructorId: instructor.userId,
-      term,
-      sectionKey,
-    });
-    const schedule = scheduleForRow(row);
-    const existing = assignments.get(key);
-    if (existing) {
-      duplicateRows += 1;
-      existing.schedule = Array.isArray(existing.schedule)
-        ? [...existing.schedule, schedule]
-        : [existing.schedule, schedule];
+    const programId = section.programCode
+      ? programById.get(section.programCode)?.id ?? null
+      : null;
+    // An unplaced course is left for the full sync to seat first.
+    const placement = programId
+      ? placementByProgramCourse.get(`${programId}|${match.course.id}`)
+      : null;
+    if (!placement) {
+      const key = normalizeCode(row.subject);
+      unmatchedSubjects.set(key, {
+        code: row.subject,
+        section: row.section ?? null,
+        reason: "no_placement",
+      });
       continue;
     }
 
-    assignments.set(key, {
-      courseId: match.course.id,
-      instructorId: instructor.userId,
-      curriculumId: null,
-      programId: program?.id ?? null,
-      yearLevel: section.yearLevel ?? null,
-      academicYear: term.academicYear,
-      semester: term.semester,
-      periodCode: term.periodCode,
-      source: "SIAS",
-      section: row.section ?? null,
-      classCode,
-      sectionKey,
-      schedule,
-      syncedAt,
-      matchedBy: { instructor: instructor.matchedBy, course: match.matchedBy },
-    });
+    const key = `${placement.id}|${instructor.userId}`;
+    if (!links.has(key)) {
+      links.set(key, { placementId: placement.id, userId: instructor.userId });
+    }
   }
 
   return {
-    assignments: [...assignments.values()],
+    links: [...links.values()],
     unmatchedInstructors: [...unmatchedInstructors.values()],
     unmatchedSubjects: [...unmatchedSubjects.values()],
     unrecognizedRows,
-    duplicateRows,
   };
 }
 
@@ -479,7 +439,7 @@ module.exports = {
   buildSubjectCatalog,
   planCourses,
   resolveInstructor,
-  planAssignments,
+  planRosterLinks,
   planClassComponents,
   planPlacements,
 };

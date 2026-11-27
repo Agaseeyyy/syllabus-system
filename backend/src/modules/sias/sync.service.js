@@ -405,6 +405,13 @@ async function runSiasSync({
       `Invalid SIAS period "${period}". Expected YY-S, for example 25-1 or 25-2.`,
     );
   }
+  // The term table is gone. Previews stay readable for capture triage, but
+  // applying this legacy plan would write to a model that no longer exists.
+  if (apply && !prismaClient.teachingAssignment) {
+    throw new Error(
+      "The legacy term-assignment apply path was removed with TeachingAssignment. Use the Courses-page SIAS sync instead.",
+    );
+  }
   if (instructorCode && allInstructors) {
     throw new Error("Choose either one instructor or allInstructors, not both.");
   }

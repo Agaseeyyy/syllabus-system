@@ -15,11 +15,11 @@ export type RpaSyncStats = {
   placementsUnchanged?: number;
   placementsSkipped?: number;
   ambiguousCurricula?: number;
-  assignments?: number;
-  assignmentsCreated?: number;
-  assignmentsUpdated?: number;
-  assignmentsUnchanged?: number;
-  assignmentsDeleted?: number;
+  rosterLinks?: number;
+  rosterLinksAdded?: number;
+  rosterLinksUnchanged?: number;
+  rostersUpdated?: number;
+  rostersUnchanged?: number;
   unmatchedInstructors?: number;
   unmatchedSubjects?: number;
   unrecognizedRows?: number;

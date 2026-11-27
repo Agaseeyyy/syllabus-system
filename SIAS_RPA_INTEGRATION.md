@@ -1,7 +1,8 @@
 # SIAS RPA Integration — Course Assignment per Semester
 
-Status: implemented through the CLI + fallback resolver. Live SIAS parsing is
-validated against the fixed RPA API (`26-1`, instructor-scoped).
+Status: implemented through the Courses-page sync card and the scoped first
+sign-in flow. Live SIAS parsing is validated against the fixed RPA API
+(`26-1`, instructor-scoped).
 Branch: `feature/sias-course-assignment-rpa` (worktree `syllabus-system-rpa`).
 Base: `532f563d` (same commit as production).
 
@@ -9,6 +10,12 @@ Base: `532f563d` (same commit as production).
 > replaced by the all-CCS Courses-page sync card. The authoritative design is
 > `SIAS_RPA_ARCHITECTURE_PLAN.md`. The CLI, capture, and legacy upload paths
 > remain available.
+>
+> Course-roster update (2026-11-27): SIAS writes `CurriculumCourse.instructors`
+> directly. The `TeachingAssignment` term/section table and its resolver are
+> gone; a migration backfills the standing rosters before dropping the table.
+> There is no replacement term table, and old syllabi remain self-contained in
+> `Syllabus.contents`.
 
 Decisions accepted:
 
@@ -29,13 +36,14 @@ Decisions accepted:
 
 The app stores one instructor roster per curriculum placement
 (`curriculum_course.instructors`). That roster has no term dimension. Teaching
-load in SIAS is per academic period (`25-1`, `25-2`), so the app currently
-approximates the current term by the curriculum's recommended semester and by
-manual roster edits.
+load in SIAS is per academic period (`25-1`, `25-2`), so the app approximates
+the current term by the curriculum's recommended semester and by manual roster
+edits.
 
-The goal is a term-scoped teaching assignment sourced from SIAS subject loads,
-without destroying the curriculum roster and without making the app depend on a
-synchronous call to SIAS while a user is waiting.
+The implementation adds matched SIAS instructors to the standing course roster.
+The roster is the union of manual and SIAS assignments: SIAS adds instructors
+and never removes them. Old syllabi keep their own instructor snapshot in
+`Syllabus.contents`, so viewing historical syllabi does not change.
 
 ### Implemented in this branch
 
@@ -45,12 +53,12 @@ synchronous call to SIAS while a user is waiting.
 | Period/faculty/subject readers | `backend/src/modules/sias/normalize.js` |
 | Pure mapping planner | `backend/src/modules/sias/planner.js` |
 | Dry-run/apply sync service | `backend/src/modules/sias/sync.service.js` |
-| Term-authority fallback resolver | `backend/src/modules/sias/assignment-resolver.js` |
+| Add-only roster planner | `backend/src/modules/sias/rpa-sync.planner.js` |
 | CLI | `backend/scripts/sias-sync.js` |
 | PC sync dialog on Courses | `frontend/src/modules/courses/components/sias-sync-dialog.tsx` |
 | Local mock API | `backend/scripts/mock-sias.js` |
 | Shape capture | `backend/scripts/capture-sias-fixtures.js`, `SIAS_API_SHAPES.md` |
-| Schema + migration | `TeachingAssignment`, `User.siasInstructorCode`, `Courses.siasCourseCode` |
+| Schema + migration | `User.siasInstructorCode`, `Courses.siasCourseCode`; `TeachingAssignment` dropped after roster backfill |
 | Admin identity field (optional) | `PATCH /api/v1/users/:id/sias-code`, Users table |
 
 Run it from `backend/`:
@@ -139,13 +147,13 @@ an admin/service account for the sync, or let each instructor run `--self`.
 The sync also matches an unambiguous instructor **name** from the subject-load
 row when no code is mapped. Ambiguous names are reported, never guessed.
 
-`--apply` refuses an empty snapshot, a snapshot with zero matched assignments,
-or a partial parse with unrecognized rows, so a read failure cannot clear the
-term. `--force` overrides the partial-parse guard after the capture is reviewed.
-A full run deletes only stale `source = SIAS` rows for the same period;
-`MANUAL` rows and other periods are untouched. An instructor-scoped run never
-deletes. `--capture` files can contain staff names; sanitize them before
-sharing.
+The active full sync refuses a failed instructor fetch, but roster links are
+add-only: a partial run never clears another run's or a manual edit's links.
+`--force` in the legacy CLI only overrides the partial-parse guard after the
+capture is reviewed. The legacy CLI's `--apply` path targeted the removed
+`TeachingAssignment` table and now fails with an explicit message; use the
+Courses-page "Sync now" flow (or `runRpaSync`) instead. `--capture` files can
+contain staff names; sanitize them before sharing.
 
 ### Fallback: legacy UI capture
 
@@ -244,10 +252,11 @@ The scheduled/manual RPA path (`rpa-sync.service.js`) fetches the **normalized**
 and LEC/LAB contact hours (not units) fill `ClassComponent` when all sections
 agree. The sync also seats each offered course in its program's primary
 `CurriculumCourse`, using the section's year and the settings semester. It
-never writes prerequisites, co-requisites, descriptions, or rosters.
-On first sign-in, a Better Auth `user.create` hook runs the same planner for
-that instructor only: one load fetch and their assignments, no placements or
-class-component writes and no full-sync status.
+never writes prerequisites, co-requisites, or descriptions. Matched instructors
+are then connected to those placements' rosters with add-only links.
+On first sign-in, a Better Auth `user.create` hook runs the same flow for
+that instructor only: one load fetch and one roster link per already-placed
+course, no placements, class components, or full-sync status.
 Normalized rows omit instructor identity, so the sync stamps the queried
 faculty code and roster name before matching. The raw endpoint with
 `subjectDict` remains the legacy CLI/replay/capture path only; the old
@@ -377,103 +386,55 @@ Relevant calls:
 The collection has **no response examples**. Request shapes are known; response
 field names are not. A parser cannot be written honestly from this file alone.
 
-## 4. Recommended design — pull subject loads into a term-scoped assignment
+## 4. Implemented design — pull subject loads into course rosters
 
-### 4.1 Data model (additive)
+### 4.1 Data model
 
-```prisma
-enum TeachingAssignmentSource {
-  SIAS
-  MANUAL
-}
-
-model TeachingAssignment {
-  id           String                   @id @default(cuid())
-  courseId     String
-  instructorId String
-  academicYear String                   // "2025-2026"
-  semester     String                   // "1st Semester"
-  periodCode   String?                  // SIAS "25-1", kept for traceability
-  source       TeachingAssignmentSource @default(SIAS)
-  sections     Json                     @default("[]") // [{ classCode, section, schedule }]
-  syncedAt     DateTime?
-  createdAt    DateTime                 @default(now())
-  updatedAt    DateTime                 @updatedAt
-
-  course       Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  instructor   User    @relation(fields: [instructorId], references: [id], onDelete: Cascade)
-
-  @@unique([courseId, instructorId, academicYear, semester])
-  @@index([instructorId, academicYear, semester])
-  @@index([academicYear, semester])
-  @@map("teaching_assignment")
-}
-```
-
-Mapping fields (both nullable, admin-maintained):
+No term/section assignment table exists. The standing roster is
+`CurriculumCourse.instructors`, the same many-to-many the manual assign dialog
+edits. `Curriculum` and `CurriculumCourse` remain the program plan. Mapping
+fields are admin-maintained:
 
 - `User.siasInstructorCode String? @unique`
-- `Courses.siasCourseCode String?` (only needed when SIAS subject codes differ
-  from app course codes; the sync reports unmatched rows either way)
+- `Courses.siasCourseCode String?` (only when the SIAS subject code differs)
 
-Rationale:
-
-- One row per course, instructor, and term is enough for "can this teacher see
-  and author this course this term". Sections and schedules are evidence, not
-  identity.
-- `periodCode` preserves the exact SIAS period even if the term mapping changes.
-- The term-scoped table is additive. Existing curriculum rosters keep working.
+The migration from the superseded `TeachingAssignment` table inserts each old
+course/instructor pair into the roster join table before dropping the table.
+Old syllabi are untouched: `Syllabus.contents` stays the self-contained
+historical snapshot used by view and export paths.
 
 ### 4.2 Sync flow
 
-1. Authenticate with `POST /api/login/`, cache the token in memory with the
-   30-minute sliding expiry, retry once on `401`.
-2. Fetch `GET /api/faculties/` and resolve SIAS codes to app users:
-   - exact `User.siasInstructorCode`, then
-   - unambiguous normalized full-name match, then
-   - unambiguous first+last match for Google accounts without a middle name,
-     then
-   - report as unmatched. Never guess between duplicates.
-   For a program-scoped run, the same faculty list fills in missing user codes
-   by unique name before any subject-load request. These are run-time matches;
-   nothing is written to `User` or to the `SiasFaculty` roster cache (which
-   stores no user link).
-3. Fetch subject loads for the target period. SIAS has no department-wide
-   subject-load query; send one request per resolved instructor code with a
-   concurrency cap of three.
-4. Normalize each row to `{ instructorCode, subjectCode, section, classCode, schedule }`.
-5. Resolve `subjectCode` to `Courses` by exact code, then `siasCourseCode`,
-   then normalized code (`ELECT 2B` vs `ELECT-2B`). Report unmatched subjects.
-6. Derive the app term from the period (`25-1` -> `2025-2026` + `1st Semester`;
-   `25-2` -> `2nd Semester`). Keep `periodCode` as the source of truth.
-7. In a transaction, upsert `source = SIAS` rows for the period. Rows that
-   disappeared from SIAS for that period are deleted only when they are
-   `source = SIAS`; `MANUAL` rows are never touched.
-8. Write an audit entry with counts: created, updated, unchanged, deleted,
-   unmatched instructors, unmatched subjects.
-9. Dry-run mode performs steps 1–6 and returns the same counts without writing.
+1. Authenticate with `POST /api/login/`, cache the token with its 30-minute
+   sliding expiry, and retry once on `401`.
+2. Cache `GET /api/faculties/` in `SiasFaculty`. Resolve codes to app users by
+   saved `User.siasInstructorCode`, then unique normalized full name, then
+   unique first+last name; report ambiguous or missing matches, never guess.
+3. Fetch one normalized subject load per selected instructor code with a
+   concurrency cap of three. The app term must match the SIAS period.
+4. Resolve subject codes to courses by SIAS alias, then code, then code+title.
+   Seat each offered course in the primary curriculum of the section's program.
+5. In one transaction, write placements and LEC/LAB `ClassComponent` rows, then
+   `connect` each matched user to the matching placement's roster. Links are
+   add-only: a manual instructor is never removed, and a course outside this
+   run keeps its roster. A scoped sign-in skips courses that are not placed.
+6. Report `rosterLinks`, `rosterLinksAdded`, `rosterLinksUnchanged`,
+   `rostersUpdated`, `rostersUnchanged`, `unmatchedInstructors`,
+   `unmatchedSubjects`, and `unrecognizedRows`; write an audit entry and the
+   full-run status.
 
-Idempotency is required: a second identical run must report zero creates and
-zero updates.
+A second identical run reports zero added links. The legacy CLI preview is
+still readable for capture triage, but its `--apply` path is retired because it
+wrote to the dropped table.
 
 ### 4.3 Precedence in the app
 
-Term assignments are authoritative **only when the course has any rows for
-that term**:
+There is no term-first authority. The live placement roster is the single
+source for the instructor's course list, syllabus editing permission, and
+import permission; where a legacy syllabus has no placement, its own
+`instructors` snapshot is the fallback. Program Chairs keep the existing
+curriculum roster editor, and SIAS only adds to it.
 
-- `findCoursesAsLookup` (the instructor's course picker) uses term assignments
-  for the active term; if the term has none, it falls back to the current
-  `CurriculumCourse.instructors` behavior.
-- `isAssignedToSyllabus` checks `(courseId, instructorId, syllabus.academicYear,
-  syllabus.semester)` in `TeachingAssignment` first, then falls back to the
-  placement roster.
-- The syllabus import check uses the same resolver.
-- Program Chairs keep the existing curriculum roster editor. A later slice can
-  add a term view and a "seed from SIAS" action; the sync itself does not
-  rewrite curriculum rosters.
-
-This makes rollout safe per term and avoids silently locking out instructors in
-programs that have not been synced yet.
 
 ### 4.4 Access strategy for a prod-only API
 
@@ -495,35 +456,32 @@ unknown. The lowest-risk access path is:
    configuration error.
 
 If the RPA service is actually an inbound webhook (the bot pushes into the app),
-the same table and resolver apply; only the transport changes. That is the
+the same roster writes apply; only the transport changes. That is the
 alternative in section 5.
 
 ## 5. Alternatives considered
 
 | Option | Verdict |
 | --- | --- |
-| Pull SIAS subject loads into `TeachingAssignment` | Recommended. Read-only, no schedule writes, fits the data the app needs |
+| Add SIAS instructors to `CurriculumCourse.instructors` | Chosen. Read-only against SIAS, no schedule writes, add-only roster links |
 | Inbound webhook from the RPA bot | Viable if the bot already runs; needs an auth scheme and payload contract; no Postman evidence for the inbound shape |
 | Push app assignments into SIAS via `plot-schedule` | Not viable yet: the app has no section, day, time, or room data, and the collection only plots whole schedules |
-| Reuse `CurriculumCourse.instructors` for the active term | Rejected: overwrites history and makes term rollover destructive |
+| Keep a separate term/section assignment table | Rejected: the app is course-level; the table duplicated the roster and needed a resolver |
 
 ## 6. Validation plan
 
-- Done: unit tests for the client (login body, token reuse, `401` re-login,
-  timeout, error propagation; mocked `fetch`), the normalizer (periods,
-  wrappers, sections, subject normalization), the planner (exact/alias/name
-  matching, ambiguity, duplicate sections), and the sync service (dry-run,
-  create, idempotent second apply, stale deletion, empty-snapshot refusal).
-- Done: a full apply against a scratch copy of the production clone, including
-  `findCoursesAsLookup` and `resolveTermAssignment` behavior.
-- Pending: authorization regression for import and syllabus editing on the
-  same scratch copy, once live rows exist for the target term.
-- Prod smoke: one instructor dry-run, compare with the SIAS UI, then apply for
-  the period; verify the instructor's course list and one syllabus draft; run
-  again for idempotency.
-- Rollback: disable the env flag, delete `source = SIAS` rows for the affected
-  period, and the app returns to the placement roster. The migration is
-  additive.
+- Done: unit tests for the client, normalizer, course/placement/component
+  planner, roster matching (code, name, first+last, ambiguity), add-only full
+  sync, unmatched reporting, scoped sign-in, and manual roster set.
+- Done: a mock full sync against the clone with `writeStatus: false`, plus a
+  scoped sign-in run; no live SIAS calls were made.
+- Pending: authorization regression for import and syllabus editing with the
+  new roster links on the clone.
+- Prod smoke: run the Courses-page sync for the active period, verify the
+  instructor's course list and one syllabus draft, then rerun for idempotency.
+- Rollback: disable the env flag. SIAS never removes a link, so reverting only
+  stops new links; manually clear a roster through the existing assign dialog
+  if needed. The migration is additive for rosters.
 
 ## 7. Remaining inputs
 
@@ -547,10 +505,11 @@ Still required before the first live `--apply`:
 
 ## 8. Delivery state
 
-1. Done: schema, mapping fields, resolver helpers, and the placement fallback.
-2. Done: SIAS client, normalizer, planner, CLI, and the admin identity field.
-3. Done: resolver wired into the instructor picker, syllabus authorization, and
-   import authorization, with a course-scoped fallback.
+1. Done: schema, mapping fields, add-only roster links, and the placement roster
+   fallback.
+2. Done: SIAS client, normalizer, planner, sync card, and the admin identity field.
+3. Done: the placement roster is the sole authority for the instructor picker,
+   syllabus authorization, and import authorization.
 4. Pending: captured live responses, a production dry-run, a one-instructor
    apply, then a full-period apply.
 5. Pending: ADMIN Settings panel and a background job, only after the CLI is

@@ -6,12 +6,15 @@ const {
   matchCourse,
   buildSubjectCatalog,
   planCourses,
-  planAssignments,
+  planRosterLinks,
   planPlacements,
 } = require("../src/modules/sias/rpa-sync.planner");
-const { parsePeriod, readLegacySubjectLoad } = require("../src/modules/sias/normalize");
+const { readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
-const { findSiasFacultyForUser } = require("../src/modules/sias/instructor-sync.service");
+const {
+  findSiasFacultyForUser,
+  runInstructorSync,
+} = require("../src/modules/sias/instructor-sync.service");
 const { discoverInstructorScope } = require("../src/modules/sias/scope.service");
 const { normalizeLoad } = require("../scripts/mock-sias");
 
@@ -20,7 +23,13 @@ const USERS = [
   { id: "u-2", name: "John Lorca", siasInstructorCode: "LORCA" },
   { id: "u-3", name: "Service Account", siasInstructorCode: "SERVICE" },
 ];
-const PROGRAMS = [{ id: "BSIT", name: "Information Technology" }];
+const PROGRAMS = [
+  {
+    id: "BSIT",
+    name: "Information Technology",
+    curricula: [{ id: "curr-bsit", name: "BSIT 2023", _count: { courses: 8 } }],
+  },
+];
 
 const FACULTIES = [
   {
@@ -131,7 +140,6 @@ function fakeClient({
 function fakeDb({
   courses = [],
   users = USERS,
-  assignments = [],
   placements = [],
   programs = PROGRAMS,
   systemSettings = { academicYear: "2026-2027", semester: "1st Semester" },
@@ -148,9 +156,7 @@ function fakeDb({
   const calls = {
     courseCreates: [],
     courseUpdates: [],
-    assignmentCreates: [],
-    assignmentUpdates: [],
-    assignmentDeletes: [],
+    rosterUpdates: [],
     classComponentDeletes: [],
     classComponentCreates: [],
     placementCreates: [],
@@ -167,6 +173,7 @@ function fakeDb({
         calls.userQueries += 1;
         return users.map((user) => ({ ...user }));
       },
+      findUnique: async ({ where }) => users.find((user) => user.id === where.id) ?? null,
     },
     program: { findMany: async () => programs.map((program) => ({ ...program })) },
     systemSettings: { findUnique: async () => systemSettings },
@@ -190,15 +197,29 @@ function fakeDb({
         const ids = where?.courseId?.in;
         return placements
           .filter((placement) => !ids || ids.includes(placement.courseId))
-          .map((placement) => ({ ...placement }));
+          .map((placement) => ({
+            ...placement,
+            instructors: (placement.instructors ?? []).map((user) => ({ id: user.id })),
+          }));
       },
       create: async ({ data }) => {
         calls.placementCreates.push(data);
-        const created = { id: `placement-${nextId++}`, ...data };
+        const created = { id: `placement-${nextId++}`, ...data, instructors: [] };
         placements.push(created);
         return created;
       },
       update: async ({ where, data }) => {
+        if (data.instructors?.connect) {
+          calls.rosterUpdates.push({ where, data });
+          const placement = placements.find((row) => row.id === where.id);
+          if (placement) {
+            placement.instructors = [
+              ...(placement.instructors ?? []),
+              ...data.instructors.connect.map((user) => ({ id: user.id })),
+            ];
+          }
+          return placement ?? { id: where.id, instructors: [] };
+        }
         calls.placementUpdates.push({ where, data });
         const placement = placements.find((row) => row.id === where.id);
         if (placement) Object.assign(placement, data);
@@ -206,6 +227,10 @@ function fakeDb({
       },
     },
     siasFaculty: {
+      findFirst: async ({ where }) => {
+        const faculty = FACULTIES.find((row) => row.facultyCode === where.code);
+        return faculty ? { code: faculty.facultyCode, name: faculty.facultyName } : null;
+      },
       upsert: async ({ where, create, update }) => {
         const existing = facultyRows.find(
           (row) => row.siasFacultyId === where.siasFacultyId,
@@ -225,21 +250,6 @@ function fakeDb({
       },
       findUnique: async () => ({ ...config }),
     },
-    teachingAssignment: {
-      findMany: async () => assignments.map((row) => ({ ...row })),
-      create: async ({ data }) => {
-        calls.assignmentCreates.push(data);
-        return data;
-      },
-      update: async ({ where, data }) => {
-        calls.assignmentUpdates.push({ where, data });
-        return data;
-      },
-      deleteMany: async ({ where }) => {
-        calls.assignmentDeletes.push(where);
-        return { count: where.id.in.length };
-      },
-    },
     classComponent: {
       deleteMany: async ({ where }) => {
         calls.classComponentDeletes.push(where);
@@ -258,7 +268,7 @@ function fakeDb({
     },
     $transaction: async (callback) => callback(db),
   };
-  return { db, calls, facultyRows, courses };
+  return { db, calls, facultyRows, courses, placements };
 }
 
 const COMMON_LOAD = {
@@ -294,7 +304,7 @@ const COMMON_LOAD = {
 function run(overrides = {}) {
   const dbOverrides = { ...(overrides.db ?? {}) };
   if (overrides.users) dbOverrides.users = overrides.users;
-  const { db, calls, facultyRows, courses } = fakeDb(dbOverrides);
+  const { db, calls, facultyRows, courses, placements } = fakeDb(dbOverrides);
   const client = fakeClient({
     faculties: overrides.faculties ?? FACULTIES,
     loads: overrides.loads ?? COMMON_LOAD,
@@ -304,6 +314,7 @@ function run(overrides = {}) {
     calls,
     facultyRows,
     courses,
+    placements,
     client,
     report: runRpaSync({
       period: "26-1",
@@ -374,17 +385,14 @@ test("catalog units come from the load rows, not a /subjects/ endpoint", () => {
   assert.equal(catalog[0].units, 5);
 });
 
-test("legacy raw class code is stored and used as the section key", () => {
-  // list[0][0] is the SIAS class code. readLegacySubjectLoad exposes it as
-  // `class`, so the planner must accept that shape as well as `classCode`.
+test("a legacy raw load links the instructor to the placement roster", () => {
   const payload = rawLoad({
     rows: [loadRow({ code: "D0001" })],
     sections: { 1: "BSIT 1A" },
     subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
     instructors: { 1: { Code: "AZZLER", Name: "Azzler, Ana" } },
   });
-  const plan = planAssignments({
-    term: parsePeriod("26-1"),
+  const plan = planRosterLinks({
     subjectRows: readLegacySubjectLoad(payload),
     courses: [
       {
@@ -397,14 +405,16 @@ test("legacy raw class code is stored and used as the section key", () => {
     ],
     users: [USERS[0]],
     programs: PROGRAMS,
+    placements: [
+      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+    ],
   });
 
-  assert.equal(plan.assignments.length, 1);
-  assert.equal(plan.assignments[0].classCode, "D0001");
-  assert.equal(plan.assignments[0].sectionKey, "D0001");
+  assert.deepEqual(plan.links, [{ placementId: "p-101", userId: "u-1" }]);
+  assert.equal(plan.unrecognizedRows, 0);
 });
 
-test("assignments match by unique normalized name when no SIAS code is saved", () => {
+test("roster links match by unique normalized name when no SIAS code is saved", () => {
   const payload = rawLoad({
     rows: [loadRow({ code: "D0003" })],
     sections: { 1: "BSIT 2A" },
@@ -413,7 +423,6 @@ test("assignments match by unique normalized name when no SIAS code is saved", (
   });
   const noel = { id: "u-noel", name: "Noel V. Paguio", siasInstructorCode: null };
   const input = {
-    term: parsePeriod("26-1"),
     subjectRows: readLegacySubjectLoad(payload),
     courses: [
       {
@@ -426,19 +435,20 @@ test("assignments match by unique normalized name when no SIAS code is saved", (
     ],
     users: [noel],
     programs: PROGRAMS,
+    placements: [
+      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+    ],
   };
 
-  const plan = planAssignments(input);
-  assert.equal(plan.assignments.length, 1);
-  assert.equal(plan.assignments[0].instructorId, "u-noel");
-  assert.equal(plan.assignments[0].matchedBy.instructor, "name");
+  const plan = planRosterLinks(input);
+  assert.deepEqual(plan.links, [{ placementId: "p-101", userId: "u-noel" }]);
 
   // Two accounts with the same normalized name must be reported, not guessed.
-  const ambiguous = planAssignments({
+  const ambiguous = planRosterLinks({
     ...input,
     users: [noel, { id: "u-noel-2", name: "Noel Paguio", siasInstructorCode: null }],
   });
-  assert.equal(ambiguous.assignments.length, 0);
+  assert.equal(ambiguous.links.length, 0);
   assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
 });
 
@@ -453,15 +463,19 @@ test("course units never fall back to SIAS load units", () => {
   assert.equal(noUnit.units, null);
 });
 
-test("assignments fall back to first+last when Google has a full middle name", () => {
+test("roster links fall back to first+last when Google has a full middle name", () => {
   const payload = rawLoad({
     rows: [loadRow({ code: "D0003" })],
     sections: { 1: "BSIT 2A" },
     subjects: { 101: { Code: "IT 101", Name: "Introduction to Computing" } },
     instructors: { 1: { Code: "", Name: "Paguio, Noel V." } },
   });
+  const noel = {
+    id: "u-noel",
+    name: "Noel Victor Paguio",
+    siasInstructorCode: null,
+  };
   const input = {
-    term: parsePeriod("26-1"),
     subjectRows: readLegacySubjectLoad(payload),
     courses: [
       {
@@ -472,24 +486,21 @@ test("assignments fall back to first+last when Google has a full middle name", (
         siasCourseCode: null,
       },
     ],
+    users: [noel],
     programs: PROGRAMS,
-  };
-  const noel = {
-    id: "u-noel",
-    name: "Noel Victor Paguio",
-    siasInstructorCode: null,
+    placements: [
+      { id: "p-101", courseId: "c-101", curriculumId: "curr-bsit", instructors: [] },
+    ],
   };
 
-  const plan = planAssignments({ ...input, users: [noel] });
-  assert.equal(plan.assignments.length, 1);
-  assert.equal(plan.assignments[0].instructorId, "u-noel");
-  assert.equal(plan.assignments[0].matchedBy.instructor, "firstNameLastName");
+  const plan = planRosterLinks(input);
+  assert.deepEqual(plan.links, [{ placementId: "p-101", userId: "u-noel" }]);
 
-  const ambiguous = planAssignments({
+  const ambiguous = planRosterLinks({
     ...input,
     users: [noel, { id: "u-noel-2", name: "Noel Vincent Paguio", siasInstructorCode: null }],
   });
-  assert.equal(ambiguous.assignments.length, 0);
+  assert.equal(ambiguous.links.length, 0);
   assert.equal(ambiguous.unmatchedInstructors[0].reason, "ambiguous_name");
 });
 
@@ -520,7 +531,7 @@ test("empty-department faculty is queried when a signed-in user's name matches u
     }),
   };
 
-  const { report, calls, courses } = run({
+  const { report, calls, courses, placements } = run({
     faculties: [...FACULTIES, prianes],
     users: [...USERS, prianesUser],
     loads,
@@ -531,16 +542,14 @@ test("empty-department faculty is queried when a signed-in user's name matches u
   assert.equal(result.stats.instructorsQueried, 4); // 2 CCS + SERVICE code + PRIANES name
   assert.equal(result.stats.unmatchedInstructors, 0);
   const it102 = courses.find((course) => course.courseCode === "IT 102");
-  const assignment = calls.assignmentCreates.find(
-    (row) => row.instructorId === "u-prianes",
-  );
+  const placement = placements.find((row) => row.courseId === it102?.id);
+  const link = calls.rosterUpdates.find((row) => row.where.id === placement?.id);
   assert.ok(it102);
-  assert.ok(assignment);
-  assert.equal(assignment.courseId, it102.id);
-  assert.equal(assignment.classCode, "D0004");
+  assert.ok(placement);
+  assert.deepEqual(link?.data.instructors.connect, [{ id: "u-prianes" }]);
 });
 
-test("all-CCS run creates courses, assigns without curriculum, and audits", async () => {
+test("all-CCS run creates courses, links course rosters, and audits", async () => {
   const { report, calls, courses } = run({
     db: {
       courses: [
@@ -572,19 +581,15 @@ test("all-CCS run creates courses, assigns without curriculum, and audits", asyn
   assert.equal(calls.courseUpdates[0].data.title, "Introduction to Computing");
   assert.equal(calls.courseUpdates[0].data.manualOverride, false);
 
-  assert.equal(calls.assignmentCreates.length, 2);
-  for (const assignment of calls.assignmentCreates) {
-    assert.equal(assignment.curriculumId, null);
-    assert.equal(assignment.source, "SIAS");
-    assert.equal(assignment.programId, "BSIT");
-    assert.equal(assignment.yearLevel, 1);
-    assert.equal(assignment.classCode, assignment.sectionKey);
-    assert.ok(assignment.sectionKey === "D0001" || assignment.sectionKey === "D0002");
-    assert.equal(assignment.schedule.component, "Lecture");
-    assert.equal(assignment.schedule.room, "AB4-R005");
-    assert.equal("prerequisites" in assignment, false);
-    assert.equal("corequisites" in assignment, false);
-  }
+  assert.equal(result.stats.rosterLinks, 2);
+  assert.equal(result.stats.rosterLinksAdded, 2);
+  assert.equal(result.stats.rostersUpdated, 2);
+  assert.equal(calls.rosterUpdates.length, 2);
+  assert.deepEqual(
+    calls.rosterUpdates.map((row) => row.data.instructors.connect[0].id).sort(),
+    ["u-1", "u-2"],
+  );
+  assert.equal("instructors" in calls.placementCreates[0], false);
   assert.equal(result.fullSnapshot, true);
   assert.equal(calls.audits.length, 1);
   assert.equal(calls.audits[0].action, "SIAS_RPA_SYNC");
@@ -592,21 +597,20 @@ test("all-CCS run creates courses, assigns without curriculum, and audits", asyn
   assert.equal(courses.length, 2);
 });
 
-test("a scoped run fetches one instructor and leaves other assignments alone", async () => {
-  const other = {
-    id: "a-other",
-    courseId: "c-other",
-    instructorId: "u-2",
-    programId: "BSIT",
-    yearLevel: 1,
-    section: "BSIT 1A",
-    classCode: "D9999",
-    sectionKey: "d9999",
-    periodCode: "26-1",
-    schedule: {},
-  };
-  const { report, calls, client } = run({
-    db: { assignments: [other] },
+test("a scoped run fetches one instructor and leaves other rosters alone", async () => {
+  const { report, calls, client, placements } = run({
+    db: {
+      placements: [
+        {
+          id: "p-other",
+          courseId: "c-other",
+          curriculumId: "curr-bsit",
+          instructors: [{ id: "u-2" }],
+          yearLevel: [1],
+          semester: "1st Semester",
+        },
+      ],
+    },
     options: { instructorCode: "AZZLER", writeStatus: false },
   });
   const result = await report;
@@ -620,7 +624,8 @@ test("a scoped run fetches one instructor and leaves other assignments alone", a
     calls.statuses.some((entry) => "lastStatus" in entry || "lastStats" in entry),
     false,
   );
-  assert.equal(calls.assignmentDeletes.length, 0);
+  assert.equal(calls.rosterUpdates.length, 0);
+  assert.deepEqual(placements[0].instructors, [{ id: "u-2" }]);
   assert.equal(calls.placementCreates.length, 0);
   assert.equal(calls.classComponentCreates.length, 0);
 });
@@ -634,6 +639,10 @@ test("a scoped run ignores same-named accounts when matching", async () => {
         { id: "c-it101", courseCode: "IT 101", title: "Introduction to Computing", manualOverride: false },
         { id: "c-cs101", courseCode: "CS 101", title: "Discrete Mathematics", manualOverride: false },
       ],
+      placements: [
+        { id: "p-it101", courseId: "c-it101", curriculumId: "curr-bsit", instructors: [], yearLevel: [1], semester: "1st Semester" },
+        { id: "p-cs101", courseId: "c-cs101", curriculumId: "curr-bsit", instructors: [], yearLevel: [1], semester: "1st Semester" },
+      ],
     },
     options: {
       instructorCode: "AZZLER",
@@ -643,10 +652,12 @@ test("a scoped run ignores same-named accounts when matching", async () => {
   });
   const result = await report;
 
-  assert.equal(result.stats.assignments, 1);
+  assert.equal(result.stats.rosterLinks, 1);
+  assert.equal(result.stats.rosterLinksAdded, 1);
   assert.equal(result.stats.unmatchedInstructors, 1);
-  assert.equal(calls.assignmentCreates.length, 1);
-  assert.equal(calls.assignmentCreates[0].instructorId, USERS[0].id);
+  assert.equal(calls.rosterUpdates.length, 1);
+  assert.equal(calls.rosterUpdates[0].where.id, "p-it101");
+  assert.deepEqual(calls.rosterUpdates[0].data.instructors.connect, [{ id: USERS[0].id }]);
 });
 
 test("a discovered scope replaces the department-wide query", async () => {
@@ -850,17 +861,8 @@ test("manual courses are skipped unless the run forces an overwrite", async () =
   assert.equal(forced.calls.courseUpdates[0].data.courseCode, undefined);
 });
 
-test("a failed instructor fetch never deletes stale SIAS assignments", async () => {
-  const stale = {
-    id: "ta-old",
-    courseId: "c-101",
-    instructorId: "u-1",
-    academicYear: "2026-2027",
-    semester: "1st Semester",
-    sectionKey: "OLD1",
-    source: "SIAS",
-  };
-  const { report, calls } = run({
+test("a failed instructor fetch keeps manual roster links", async () => {
+  const { report, calls, placements } = run({
     db: {
       courses: [
         {
@@ -871,7 +873,16 @@ test("a failed instructor fetch never deletes stale SIAS assignments", async () 
           manualOverride: false,
         },
       ],
-      assignments: [stale, { ...stale, id: "ta-manual", source: "MANUAL" }],
+      placements: [
+        {
+          id: "p-101",
+          courseId: "c-101",
+          curriculumId: "curr-bsit",
+          instructors: [{ id: "u-2" }],
+          yearLevel: [1],
+          semester: "1st Semester",
+        },
+      ],
     },
     loads: {
       ...COMMON_LOAD,
@@ -882,7 +893,8 @@ test("a failed instructor fetch never deletes stale SIAS assignments", async () 
 
   assert.equal(result.stats.failedInstructors, 1);
   assert.equal(result.fullSnapshot, false);
-  assert.equal(calls.assignmentDeletes.length, 0);
+  assert.deepEqual(calls.rosterUpdates[0].data.instructors.connect, [{ id: "u-1" }]);
+  assert.deepEqual(placements[0].instructors.map((user) => user.id).sort(), ["u-1", "u-2"]);
   assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
 });
 
@@ -946,7 +958,7 @@ test("per-instructor loads are not scoped by department", async () => {
   }
 });
 
-test("placement sync never writes prerequisites, co-requisites, or rosters", async () => {
+test("placement rows never carry prerequisites, co-requisites, or rosters", async () => {
   const row = normalizedRow({
     code: "IT 4113",
     title: "Capstone Project 2",
@@ -984,8 +996,8 @@ test("placement sync never writes prerequisites, co-requisites, or rosters", asy
   assert.equal("instructors" in data, false);
 });
 
-test("normalized load builds the catalog and assignment with LEC/LAB detail", async () => {
-  const { report, calls, courses } = run({
+test("normalized load builds the catalog and links the placement roster", async () => {
+  const { report, calls, courses, placements } = run({
     loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
   });
   const result = await report;
@@ -993,21 +1005,16 @@ test("normalized load builds the catalog and assignment with LEC/LAB detail", as
   assert.equal(result.stats.catalogSubjects, 1);
   assert.equal(result.stats.coursesCreated, 1);
   assert.equal(courses[0].units, 3);
-  assert.equal(calls.assignmentCreates.length, 1);
+  assert.equal(result.stats.rosterLinksAdded, 1);
+  assert.equal(calls.rosterUpdates.length, 1);
 
-  const assignment = calls.assignmentCreates[0];
-  assert.equal(assignment.courseId, courses[0].id);
-  assert.equal(assignment.instructorId, "u-1");
-  assert.equal(assignment.classCode, "D0001");
-  assert.equal(assignment.schedule.raw, "Friday 1:00 PM-3:00 PM");
-  assert.equal(assignment.schedule.room, "AB4-R005");
-  assert.equal(assignment.schedule.component, "Lecture");
-  assert.equal(assignment.schedule.lectureHours, 2);
-  assert.equal(assignment.schedule.laboratoryHours, 0);
-  assert.equal(assignment.schedule.loadUnits, 6);
-  assert.equal(assignment.schedule.classDuration, 2);
-  assert.equal(assignment.schedule.classSize, 33);
-  assert.equal(assignment.schedule.classSchedules[0].day, "Friday");
+  const placement = placements.find((row) => row.courseId === courses[0].id);
+  assert.equal(calls.rosterUpdates[0].where.id, placement?.id);
+  assert.equal(calls.rosterUpdates[0].data.instructors.connect[0].id, "u-1");
+  assert.equal(result.stats.classComponentsUpdated, 1);
+  assert.deepEqual(calls.classComponentCreates, [
+    { courseId: courses[0].id, type: "LECTURE", hours: 2 },
+  ]);
 });
 
 test("lab contact hours write LECTURE and LAB class components", async () => {
@@ -1332,4 +1339,107 @@ test("planCourses reports ambiguity and creates nothing for ambiguous codes", ()
   assert.equal(plan.coursesToCreate.length, 0);
   assert.equal(plan.ambiguousCourses.length, 1);
   assert.deepEqual(plan.ambiguousCourses[0].candidates, ["a", "b"]);
+});
+
+test("a full sync adds SIAS instructors without removing manual roster links", async () => {
+  const { report, client, db, calls, placements } = run({
+    db: {
+      courses: [
+        {
+          id: "c-101",
+          courseCode: "IT 101",
+          title: "Introduction to Computing",
+          units: 3,
+          manualOverride: false,
+        },
+      ],
+      placements: [
+        {
+          id: "p-101",
+          curriculumId: "curr-bsit",
+          courseId: "c-101",
+          yearLevel: [1],
+          semester: "1st Semester",
+          instructors: [{ id: "u-2" }],
+        },
+      ],
+    },
+    loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.rosterLinks, 1);
+  assert.equal(result.stats.rosterLinksAdded, 1);
+  assert.equal(result.stats.rostersUpdated, 1);
+  assert.deepEqual(calls.rosterUpdates[0].data.instructors.connect, [{ id: "u-1" }]);
+  assert.deepEqual(placements[0].instructors.map((user) => user.id).sort(), ["u-1", "u-2"]);
+
+  const again = await runRpaSync({
+    period: "26-1",
+    department: "CCS",
+    client,
+    prismaClient: db,
+    retryDelayMs: 0,
+  });
+  assert.equal(again.stats.rosterLinksAdded, 0);
+  assert.equal(again.stats.rosterLinksUnchanged, 1);
+  assert.equal(again.stats.rostersUnchanged, 1);
+  assert.deepEqual(placements[0].instructors.map((user) => user.id).sort(), ["u-1", "u-2"]);
+});
+
+test("an unmatched SIAS instructor writes no roster link and is reported", async () => {
+  const { report, calls } = run({
+    users: [USERS[1], USERS[2]],
+    loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.rosterLinks, 0);
+  assert.equal(result.stats.unmatchedInstructors, 1);
+  assert.equal(result.unmatchedInstructors[0].code, "AZZLER");
+  assert.equal(result.unmatchedInstructors[0].reason, "not_mapped");
+  assert.equal(calls.rosterUpdates.length, 0);
+});
+
+test("first sign-in adds only that instructor to their course rosters", async () => {
+  const { db, calls, placements } = fakeDb({
+    courses: [
+      {
+        id: "c-it101",
+        courseCode: "IT 101",
+        title: "Introduction to Computing",
+        units: 3,
+        manualOverride: false,
+      },
+      {
+        id: "c-cs101",
+        courseCode: "CS 101",
+        title: "Discrete Mathematics",
+        units: 3,
+        manualOverride: false,
+      },
+    ],
+    placements: [
+      {
+        id: "p-it101",
+        curriculumId: "curr-bsit",
+        courseId: "c-it101",
+        yearLevel: [1],
+        semester: "1st Semester",
+        instructors: [{ id: "u-2" }],
+      },
+    ],
+  });
+  const client = fakeClient({ loads: { AZZLER: [normalizedRow()] } });
+  const result = await runInstructorSync({ userId: "u-1", client, prismaClient: db });
+
+  assert.equal(result.matched, true);
+  assert.equal(result.code, "AZZLER");
+  assert.equal(result.rosterLinksAdded, 1);
+  assert.deepEqual(client.loadCalls.map((call) => call.instructor), ["AZZLER"]);
+  assert.deepEqual(calls.rosterUpdates[0].data.instructors.connect, [{ id: "u-1" }]);
+  assert.deepEqual(placements[0].instructors.map((user) => user.id).sort(), ["u-1", "u-2"]);
+  assert.equal(calls.placementCreates.length, 0);
+  assert.equal(calls.classComponentCreates.length, 0);
+  assert.equal(calls.statuses.length, 0);
 });

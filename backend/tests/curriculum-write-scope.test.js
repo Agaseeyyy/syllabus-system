@@ -931,6 +931,29 @@ test("a chair may roster a placement inside their own program", async () => {
   });
 });
 
+test("a manual roster set replaces the placement roster and syncs syllabi", async () => {
+  const stub = makeStub({
+    placements: [
+      { ...sharedCoursePlacements()[0], instructors: [{ id: OUTSIDER.id }] },
+    ],
+  });
+
+  await withStub(stub, async () => {
+    await rosterCall(stub, {
+      actor: CHAIR,
+      curriculumId: "curr-bsit",
+      instructorIds: [TEACHER.id],
+    });
+
+    assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
+    });
+    assert.deepEqual(stub.calls.syllabusUpdates[0].data.instructors, {
+      set: [{ id: TEACHER.id }],
+    });
+  });
+});
+
 test("a chair may not roster another program's placement", async () => {
   const stub = makeStub();
 

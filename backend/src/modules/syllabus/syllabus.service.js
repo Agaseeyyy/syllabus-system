@@ -24,7 +24,6 @@ const { Syllabus, COURSE_DESCRIPTION_EVIDENCE } = require("@syllabus-system/shar
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require("./utils/program-outcomes");
 const programScopeService = require("../../shared/lib/program-scope");
-const { resolveTermAssignment } = require("../sias");
 const { hasManagedFields } = settingsService;
 const { resolveSyllabusStandards } = require("./services/standards.service");
 const {
@@ -563,18 +562,6 @@ async function updateDraftField(id, { fieldKey, value, standardsRevision }, opti
  * roster only when a legacy syllabus no longer has a placement row.
  */
 async function isAssignedToSyllabus(syllabus, userId, client = prisma) {
-  // A published SIAS term load wins over the standing curriculum roster for
-  // the term it covers. A term with no rows keeps the old behavior.
-  const termDecision = await resolveTermAssignment({
-    courseId: syllabus.courseId,
-    instructorId: userId,
-    curriculumId: syllabus.curriculumId,
-    academicYear: syllabus.academicYear,
-    semester: syllabus.semester,
-    client,
-  });
-  if (termDecision !== null) return termDecision;
-
   if (syllabus.courseId && syllabus.curriculumId) {
     const placement = await client.curriculumCourse.findFirst({
       where: { courseId: syllabus.courseId, curriculumId: syllabus.curriculumId },

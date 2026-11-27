@@ -6,7 +6,6 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const { ROLES } = require("../../../shared/constants/roles");
 const { getPlacementTermBlockMessage } = require("../../../shared/utils/academic-term");
-const { resolveTermAssignment } = require("../../sias");
 const { Syllabus } = require("@syllabus-system/shared");
 const { templateService } = require("../../templates");
 const {
@@ -120,24 +119,12 @@ async function analyzeImportedFile({ file, body, user }) {
     curriculumId = detected.curriculumId;
 
     if (courseId && curriculumId && user.role === ROLES.INSTRUCTOR) {
-      const termDecision = await resolveTermAssignment({
-        courseId,
-        instructorId: user.id,
-        curriculumId,
-        academicYear: sharedSettings.academicYear,
-        semester: sharedSettings.semester,
+      const assignedPlacement = await prisma.curriculumCourse.findFirst({
+        where: { courseId, curriculumId, instructors: { some: { id: user.id } } },
+        select: { courseId: true },
       });
-      if (termDecision === false) {
+      if (!assignedPlacement) {
         throw new AppError("You are not assigned to this course in the selected curriculum. Ask your Program Chair to update your teaching assignment before importing.", 403);
-      }
-      if (termDecision === null) {
-        const assignedPlacement = await prisma.curriculumCourse.findFirst({
-          where: { courseId, curriculumId, instructors: { some: { id: user.id } } },
-          select: { courseId: true },
-        });
-        if (!assignedPlacement) {
-          throw new AppError("You are not assigned to this course in the selected curriculum. Ask your Program Chair to update your teaching assignment before importing.", 403);
-        }
       }
     }
 

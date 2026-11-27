@@ -24,14 +24,8 @@ async function getCourseOptions(req, res, next) {
 
 async function getCoursesByInstructor(req, res, next) {
   try {
-    const instructorId = req.user.id;
-    // Lazy require keeps the courses -> settings -> syllabus -> settings load
-    // order acyclic.
-    const settings = await require("../settings").getSettings();
     const result = await courseService.findCoursesAsLookup({
-      instructorId,
-      academicYear: settings.academicYear,
-      semester: settings.semester,
+      instructorId: req.user.id,
     });
     res.json(result);
   } catch (err) {

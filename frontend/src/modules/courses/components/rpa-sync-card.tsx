@@ -60,7 +60,7 @@ export function RpaSyncCard({ status, error }: Props) {
       });
       setMessage(
         result.ok
-          ? `Sync complete: ${result.report.stats.coursesCreated ?? 0} courses created, ${result.report.stats.assignments ?? 0} assignments synced.`
+          ? `Sync complete: ${result.report.stats.coursesCreated ?? 0} courses created, ${result.report.stats.rosterLinksAdded ?? 0} instructors added to course rosters.`
           : result.error,
       );
       if (result.ok) router.refresh();
@@ -72,7 +72,7 @@ export function RpaSyncCard({ status, error }: Props) {
       <CardHeader>
         <CardTitle>SIAS sync</CardTitle>
         <CardDescription>
-          Courses, curriculum placements, and teaching assignments. Prerequisites
+          Courses, curriculum placements, and course instructor rosters. Prerequisites
           and co-requisites are not synced.
         </CardDescription>
       </CardHeader>
@@ -115,7 +115,7 @@ export function RpaSyncCard({ status, error }: Props) {
                   <Stat label="Ambiguous codes" value={stats.ambiguousCourses} />
                   <Stat label="Placements created" value={stats.placementsCreated} />
                   <Stat label="Placements updated" value={stats.placementsUpdated} />
-                  <Stat label="Assignments synced" value={stats.assignments} />
+                  <Stat label="Roster links added" value={stats.rosterLinksAdded} />
                   <Stat label="Unmatched instructors" value={stats.unmatchedInstructors} />
                   <Stat label="Instructors queried" value={stats.instructorsQueried} />
                   <Stat label="Failed fetches" value={stats.failedInstructors} />
