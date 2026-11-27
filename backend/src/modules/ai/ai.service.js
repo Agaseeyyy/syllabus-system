@@ -22,6 +22,7 @@ const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS } = require("./generation/fresh-generation-proposal");
+const { repairBlankGeneratedCells } = require("./generation/blank-cell-repair");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop, buildZodSchema, buildJsonShapeGuide } = require("../templates");
@@ -257,6 +258,37 @@ async function generateSingleCallWithQualityRetry({
   const remainingSdgErrors = sdgErrorsFor(result);
   if (remainingSdgErrors.length) throw new AppError(remainingSdgErrors.join(" "), 422);
   return result;
+}
+
+// §150 — one bounded repair re-ask before the persistence guard. Uses the same
+// queue + generateOnce + zod validation as the main generation; the guard still
+// owns the final field-specific 422 when a cell stays blank.
+async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
+  const repaired = await repairBlankGeneratedCells({
+    suggestion: persistArgs.suggestion,
+    structure: persistArgs.structure,
+    currentContents: persistArgs.currentContents,
+    instruction: persistArgs.instruction,
+    course: persistArgs.course,
+    onEvent: persistArgs.onEvent,
+    callModel: async ({ syllabusPrompt, zodSchema }) => aiQueue.enqueue({
+      signal: persistArgs.signal,
+      fn: () => generateOnce({
+        signal: persistArgs.signal,
+        llmModel: modelArgs.llmModel,
+        systemPrompt: modelArgs.systemPrompt,
+        syllabusPrompt,
+        zodSchema,
+        structure: persistArgs.structure,
+        schemaOptions: modelArgs.schemaOptions,
+        tools: {},
+        maxTokens: Math.min(4000, modelArgs.maxTokens ?? 16000),
+        temperature: 0,
+        useThinking: false,
+      }),
+    }),
+  });
+  return persistFreshGenerationProposal({ ...persistArgs, suggestion: repaired.suggestion });
 }
 
 // §138 Phase 2 — split the monolithic fill/segment generation into one pass
@@ -1831,11 +1863,12 @@ async function runSyllabusSuggestion(params) {
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
     const reviewStartedAt = Date.now();
-    const persisted = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
+    const persistArgs = { priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent,
-    }) : null;
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent };
+    const persisted = syllabusId ? await persistWithBlankCellRepair({ persistArgs,
+      modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions } }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
@@ -2193,9 +2226,10 @@ async function runSyllabusSuggestion(params) {
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
+    const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent });
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent },
+      modelArgs: { llmModel, systemPrompt, schemaOptions } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
@@ -2357,9 +2391,10 @@ async function runSyllabusSuggestion(params) {
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    const persisted = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
+    const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent });
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent },
+      modelArgs: { llmModel, systemPrompt, schemaOptions } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };

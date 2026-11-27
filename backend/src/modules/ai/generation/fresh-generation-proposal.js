@@ -168,8 +168,14 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
         console.warn(`[ai/generation] preserved ${section}[${index}].${field.name} from baseline after a blank regeneration value (§78/M8).`);
       } else if (!baseline || typeof baseline !== "object") {
         // No saved row behind this generated row: a blank core cell cannot be
-        // repaired from a trusted source. Fail loud rather than blank it.
-        throw new AppError(`A generated row for ${section} came back with empty required cells; nothing changed. Retry generation.`, 422);
+        // repaired from a trusted source. Name the exact cell and log it always
+        // so a transient model omission is diagnosable from the server log.
+        const message = `Generated ${section} row ${index + 1} has an empty required cell "${field.name}" (empty required cells cannot be saved); nothing changed. Retry generation.`;
+        console.warn(`[ai/generation] empty generated cell: ${message}`);
+        const error = new AppError(message, 422);
+        error.reasonCode = "EMPTY_GENERATED_CELL";
+        error.data = { section, rowIndex: index, field: field.name };
+        throw error;
       }
       // Both baseline and generated cell blank: legitimate (e.g. care week).
     }
