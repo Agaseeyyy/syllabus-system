@@ -11,7 +11,7 @@ The authoritative design is `SIAS_RPA_ARCHITECTURE_PLAN.md`.
 Decisions accepted:
 
 - Pull SIAS subject loads into the app. No schedule writes.
-- SIAS writes `CurriculumCourse.instructors` directly. The roster is the union
+- SIAS writes `ProgramCourse.instructors` directly. The roster is the union
   of manual and SIAS assignments: SIAS adds instructors and never removes them.
 - There is no term/section assignment table and no fallback resolver. Old
   syllabi remain self-contained in `Syllabus.contents`.
@@ -20,22 +20,22 @@ Decisions accepted:
 - SIAS instructor identity prefers `User.siasInstructorCode`; when it is empty,
   a department-missing faculty row is matched by unique full name, then by
   unique first+last name for Google accounts without a middle name.
-- SIAS exposes no curriculum catalog. `GET /api/student-curriculum/?student=`
+- SIAS exposes no program plan catalog. `GET /api/student-curriculum/?student=`
   is per student and includes grades, so it is not a safe catalog import.
 - A local mock API (`backend/scripts/mock-sias.js`) replays captured shapes so
   development does not hammer SIAS.
 
 ## 1. Problem
 
-The app stores one instructor roster per curriculum placement
-(`curriculum_course.instructors`). That roster has no term dimension. Teaching
+The app stores one instructor roster per program plan placement
+(`program_course.instructors`). That roster has no term dimension. Teaching
 load in SIAS is per academic period (`25-1`, `25-2`), so the app approximates
-the current term by the curriculum's recommended semester and by manual roster
+the current term by the program plan's recommended semester and by manual roster
 edits.
 
 The implementation adds matched SIAS instructors to the standing course roster.
 Placements and LEC/LAB components are also synced; requisites, descriptions,
-curriculum CRUD, and syllabus rendering are not.
+program-plan CRUD, and syllabus rendering are not.
 
 ### Implemented in this branch
 
@@ -70,8 +70,8 @@ the per-run "overwrite manual course edits" checkbox.
 3. Fetches one normalized subject load per instructor code with concurrency 3
    and retries; failed fetches are reported, never silently treated as empty.
 4. Builds the subject catalog, upserts courses, seats offered courses in the
-   program's primary curriculum, and writes consistent LEC/LAB `ClassComponent`
-   rows.
+   program plan by `(programId, courseId)`, and writes consistent LEC/LAB
+   `ClassComponent` rows.
 5. Matches each load row to a user by code, unique full name, then unique
    first+last name, and connects that user to the matching placement's roster.
    Connections are add-only: a manual instructor is never removed, and courses
@@ -184,11 +184,11 @@ SIAS_API_TIMEOUT_MS=20000
 
 | Concern | Current state |
 | --- | --- |
-| Course placement | `CurriculumCourse` (`curriculumId`, `courseId`, `yearLevel[]`, `semester`), unique on `(curriculumId, courseId)` |
-| Instructor roster | `CurriculumCourse.instructors` many-to-many; no academic year or semester |
+| Course placement | `ProgramCourse` (`programId`, `courseId`, `yearLevel[]`, `semester`), unique on `(programId, courseId)` |
+| Instructor roster | `ProgramCourse.instructors` many-to-many; no academic year or semester |
 | Active term | `SystemSettings.academicYear` (`YYYY-YYYY`) and `SystemSettings.semester` (`1st Semester`, `2nd Semester`, `Summer`) |
 | Syllabus term | `Syllabus.academicYear` + `Syllabus.semester` |
-| Instructor course list | `findCoursesAsLookup` filters only by `CurriculumCourse.instructors` |
+| Instructor course list | `findCoursesAsLookup` filters only by `ProgramCourse.instructors` |
 | Syllabus authorization | `isAssignedToSyllabus` reads the live placement roster, then the syllabus snapshot |
 | Import authorization | `syllabus-import.service` checks the placement roster for instructors |
 | SIAS identity | `User.siasInstructorCode`, `Courses.siasCourseCode`, backend-only credentials |
@@ -217,9 +217,10 @@ The collection has **no response examples**. Request shapes are known; response
 field names are not. A parser cannot be written honestly from this file alone;
 `capture-sias-fixtures.js` and `SIAS_API_SHAPES.md` record the observed shapes.
 
-### Curriculum data in SIAS
+### Student curriculum data in SIAS
 
-There is no curriculum catalog endpoint. The only curriculum response is:
+SIAS exposes no program-plan catalog endpoint. The only student curriculum
+response is:
 
 ```http
 GET /api/student-curriculum/?student=25102697
@@ -229,7 +230,7 @@ It returns one student's record with grades, not a catalog. The raw form,
 `/api/student-curriculum/raw?student=<id>`, returns one student's curriculum
 with `PreReqs`, which are incomplete (BSIT 2019 had `PreReqs` on only 1 of 57
 subjects) and expose no co-requisite field. Prerequisites and co-requisites
-therefore remain manual curriculum data; the sync does not import them.
+therefore remain manual placement data on `ProgramCourse`; the sync does not import them.
 
 The SIAS **PDF** export is portrait and clips the table at the Schedule column,
 and it omits `Inst Code` and `Instructor Name`, so it cannot identify instructors.

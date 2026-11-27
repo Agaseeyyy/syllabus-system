@@ -215,4 +215,4 @@ GET /api/student-curriculum/raw?student=C20100889
 `?program=` parameter; the endpoint requires a student. SIAS prerequisite data
 can be incomplete: that BSIT record had `PreReqs` on only 1 of 57 subjects.
 The sync does not import this endpoint; prerequisites and co-requisites remain
-manual curriculum data.
+manual placement data.

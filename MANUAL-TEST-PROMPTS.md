@@ -103,7 +103,7 @@ These were the last runs against the current code. Each is a blank prompt.
 **On the course description.** These three runs died with `Course description is
 required for AI generation.` That is **not** a feature bug and is **out of scope**.
 The instructor supplies the course description as part of setting up a syllabus —
-it is test setup, like picking the template. The clone's curriculum placements do
+it is test setup, like picking the template. The clone's program plan placements do
 have descriptions (IT 101, IT 1211, ITA 315 all resolve one), so a run that reports
 this is pointed at a syllabus whose course genuinely has none. Do not investigate
 it, do not file it, and do not treat it as evidence about source selection.

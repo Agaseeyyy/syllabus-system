@@ -1,10 +1,10 @@
 # SIAS RPA Architecture Plan
 
-Status: Phase 1 implemented on `feature/sias-course-assignment-rpa`. This
+Status: implemented on `feature/sias-course-assignment-rpa` (schema, SIAS sync, API, frontend, docs). This
 document records the architecture, the review findings, the decisions taken on
 2026-11-26/27, the design, and the rollout phases. Not pushed or merged.
 
-> Course-roster update (2026-11-27): SIAS now writes `CurriculumCourse.instructors`
+> Course-roster update (2026-11-27): SIAS now writes `ProgramCourse.instructors`
 > directly. The superseded term/section table and its resolver, plus the whole
 > legacy CLI/preview path, were dropped; the migration backfills the standing
 > rosters first. There is no replacement term table. Old syllabi remain
@@ -16,11 +16,11 @@ document records the architecture, the review findings, the decisions taken on
    - Every subject in a load has a code, title, and units.
    - These overlap with the fields entered manually in the app.
    - Automate course creation when a course is missing.
-2. Remove curriculum reliance from SIAS.
-   - Course codes differ between curricula/programs, so distinct courses are
-     acceptable even when the title is similar.
-   - Curriculum should be deprecated eventually, but not before prerequisites
-     and historical data have a home.
+2. Place courses directly in each program plan.
+   - `ProgramCourse` is the single placement row (`programId`, `courseId`);
+     the versioned `Curriculum` entity has been removed.
+   - Course codes differ between programs, so distinct courses are acceptable
+     even when the title is similar.
 3. Manual edits win.
    - If a PC/admin edits a course manually, later SIAS syncs skip it.
    - A per-run switch can force SIAS to overwrite manual edits.
@@ -48,10 +48,9 @@ document records the architecture, the review findings, the decisions taken on
    global setting.
 4. Prerequisites and co-requisites are required data. They stay.
    They are **not imported by the RPA sync**. The sync creates courses and
-   adds instructors to course rosters only; PCs/admins maintain requisites in
-   Curriculum.
-   The UI must say so explicitly.
-5. Historical curricula and historical syllabi are always kept.
+   adds instructors to course rosters only; PCs/admins maintain requisites on
+   the program-plan placement. The UI says so explicitly.
+5. Historical syllabi are always kept byte-for-byte in `Syllabus.contents`.
 6. Production has duplicate course codes. Do **not** add a unique constraint
    on `courseCode` or a normalized code key. `Courses.id` remains the unique
    identity; matching must handle duplicates and report ambiguity.
@@ -85,10 +84,10 @@ document records the architecture, the review findings, the decisions taken on
   - `Courses`: code, title, units
   - `ClassComponent`: LECTURE/LAB contact hours from `lectureHours` and
     `laboratoryHours` (not units), when all sections agree
-  - `CurriculumCourse.instructors`: the standing program roster; SIAS adds
+  - `ProgramCourse.instructors`: the standing program roster; SIAS adds
     matched instructors to it without removing manual assignments
 - Fields the app cannot fill from a load:
-  - curriculum/placements
+  - program plan/placements
   - prerequisites/corequisites
   - syllabus content/template/status
   - class size, room, component as separate columns
@@ -106,28 +105,28 @@ document records the architecture, the review findings, the decisions taken on
     subjects.
   - No co-requisite field exists in any tested endpoint.
 - Decision: **remove requisite import from the implementation.**
-  - `CurriculumCourse.prerequisites` and `CurriculumCourse.corequisites`
+  - `ProgramCourse.prerequisites` and `ProgramCourse.corequisites`
     remain the source of truth and stay manually maintained.
   - SIAS-created courses start with none. The PC can fill or edit them.
   - The sync report and UI must state that requisites are not included.
-  - Curriculum cannot be dropped until requisites have another home.
+  - Requisites live on `ProgramCourse`, so no versioned curriculum is needed.
 
-### 3.3 Curriculum
+### 3.3 Program plans
 
-- No curriculum catalog endpoint exists.
+- SIAS exposes no program-plan catalog. The app serves its plans at `/v1/program-plans`.
 - `/api/student-curriculum/?student=` is a student record with grades, not a
   prospectus catalog.
 - The 2019/2022/2023 prospectuses show:
   - the same title can have different codes by program
     (`CCIT 101` / `CCIS 101` / `CCCS 101`)
-  - courses can be re-coded between curriculum versions
+  - courses can be re-coded between programs
     (`IT 224` → `IT 115`, `ITEC 221` → `ITEC 3121`)
   - codes do not reliably encode year level
     (`CCIT 101`, `CCIT 104`, `CCIT 106` span different years)
 - Course codes are not unique in production. The same code can appear on more
   than one course row. That is acceptable because `Courses.id` is the identity.
-- SIAS sync must not read or write curriculum. Curriculum stays for
-  prerequisites, placements, and historical syllabus records.
+- SIAS sync reads course/roster data only. Program-plan placements stay the
+  source of truth for requisites, placements and rosters.
 
 ### 3.4 SIAS faculty data
 
@@ -145,7 +144,8 @@ document records the architecture, the review findings, the decisions taken on
 - Worktree DB was cloned for this work:
   - source: `sias_migration_test`
   - new: `sias_rpa_arch_20261126`
-  - counts: 11 users, 100 courses, 10 term rows (now roster links), 6 curricula
+  - counts: 11 users, 100 courses, 43 program-course placements, 24 roster links,
+    185 syllabi (all with `programId`), 4 programs
 - Worktree `.env` points at the new clone.
 - SIAS calls use the local mock at `http://127.0.0.1:5099`.
 
@@ -250,9 +250,9 @@ This handles the production duplicate-code case without a unique constraint.
 - Never update `courseCode` automatically. A different SIAS code is a different
   course, even when the title is similar.
 - Never delete a course because it is absent from a load.
-- Report `created`, `updated`, `skippedManual`, `unchanged`, and `ambiguous`.
+- Report `created`, `updated`, `skippedManual`, `unchanged`, `ambiguousCourses`, and placement counts.
 - A forced overwrite only touches `title` and `units`. It does not touch
-  prerequisites, placements, class components, syllabi, or curriculum links.
+  prerequisites, placements, class components, syllabi, or program-plan links.
 
 #### Source-of-truth priority
 
@@ -275,7 +275,7 @@ This handles the production duplicate-code case without a unique constraint.
 ### 4.3 Course roster sync
 
 - There is no term/section assignment table. The app is course-level: SIAS
-  instructors are added to `CurriculumCourse.instructors`, the same roster the
+  instructors are added to `ProgramCourse.instructors`, the same roster the
   manual assign dialog edits.
 - Program and year still come from the section string (`BSIT 4B`), but only to
   find the course's placement in that program. The roster has no term column.
@@ -296,7 +296,7 @@ This handles the production duplicate-code case without a unique constraint.
   `classComponentConflict` and are not written.
 - The sync writes only the placement's `yearLevel` and `semester`. It does not
   write prerequisites, co-requisites, or descriptions.
-- Prerequisites and co-requisites are maintained manually in Curriculum. The
+- Prerequisites and co-requisites are maintained manually on `ProgramCourse`. The
   load sync never invents them.
 - Old syllabi are not rewritten. `Syllabus.contents` remains the historical
   snapshot that view/export paths read.
@@ -337,7 +337,7 @@ model SiasSyncConfig {
   4. Build the subject catalog from normalized rows (`subjectCode`,
      `subjectName`, `subjectUnits`); raw `subjectDict` is legacy-only.
   5. Upsert courses with the matching and override rules above.
-  6. Upsert curriculum placements: program and year from the section code,
+  6. Upsert `ProgramCourse` placements: program and year from the section code,
      semester from `SystemSettings`. Only `yearLevel` and `semester` are
      written on the placement row; prerequisites, co-requisites, and descriptions are
      untouched.
@@ -349,29 +349,28 @@ model SiasSyncConfig {
   option. The faculty cache avoids repeat `/faculties/` calls, not the
   100 per-instructor load calls.
 
-### 4.5 Curriculum retention
+### 4.5 Program-plan placement retention
 
-Do not drop curriculum in this work. There are 267 references across syllabus,
-AI, dashboard, repository, notifications, and courses.
+The versioned `Curriculum` entity has been removed. `ProgramCourse` is the only
+placement row; all 267 former curriculum references were migrated across
+syllabus, AI, dashboard, repository, notifications and courses.
 
-- The sync writes only `CurriculumCourse.yearLevel` and `.semester` for
+- The sync writes only `ProgramCourse.yearLevel` and `.semester` for
   placements. It never writes prerequisites, co-requisites, or descriptions.
   Instructor rosters are changed by add-only `connect`, never by `set`.
 - Placement program and year come from the section code; semester comes from
   `SystemSettings` and must match the SIAS period.
-- The primary curriculum is the program's curriculum with the most courses. A
-  tie is reported, not guessed.
+- Placements are keyed by `programId|courseId`. A course can be placed in several
+  programs; no primary version is selected or guessed.
 - There are no SIAS assignment rows; the instructor is a link on the placement
-  roster (`CurriculumCourse.instructors`).
-- Existing curricula, placements, prerequisites, co-requisites, and syllabi
+  roster (`ProgramCourse.instructors`).
+- Existing programs, placements, prerequisites, co-requisites and syllabi
   remain intact. `Syllabus.contents` is never rewritten.
-- Course creation and roster sync work without a curriculum import.
+- Course creation and roster sync work without a prospectus import.
 - Prerequisites and co-requisites remain manual. The RPA sync does not import
   them.
 - No student-curriculum import, no source-student lookup, and no prospectus
-  parsing. The PC fills or edits requisites directly in Curriculum.
-- Deprecation is deferred until prerequisites and co-requisites have another
-  home and all references are audited.
+  parsing. The PC fills or edits requisites directly on the program-plan placement.
 
 ### 4.6 First sign-in roster sync
 
@@ -439,9 +438,9 @@ AI, dashboard, repository, notifications, and courses.
   - show a small `Manual` / `SIAS` badge derived from
     `manualOverride` and `siasSyncedAt`
   - no per-course switch in this phase
-  - notice: "Prerequisites and co-requisites are managed in Curriculum.
+  - notice: "Prerequisites and co-requisites are managed on the program plan.
     SIAS sync does not fill them."
-- Curriculum page:
+- Program plan page:
   - no source-student lookup
   - show a small notice: "Prerequisites and co-requisites are not synced.
     Maintain them here."
@@ -510,23 +509,21 @@ the fallback; do not build new manual bulk/import UI.
 8. Test against the local mock, including duplicate-code and ambiguous-course
    cases.
 
-### Phase 2 — Curriculum decoupling
+### Phase 2 — Program-plan placement
 
-1. Audit all curriculum references.
-2. Remove curriculum filters from Courses and syllabus creation where they are
-   not needed.
-3. Keep curriculum reads for prerequisites, placements, and history.
-4. Stop any SIAS curriculum writes.
-5. Keep prerequisites and co-requisites manual. Add the "not synced" notice.
-6. Revisit automatic import only if SIAS adds a proper curriculum endpoint
-   with complete `PreReqs` and `CoReqs`.
+1. Placements are keyed by `programId|courseId` with no version choice.
+2. Courses and syllabus creation filter by `programId`.
+3. Program-plan placements hold prerequisites, placements and rosters.
+4. SIAS writes only course fields, placement semester/year and add-only rosters.
+5. Prerequisites and co-requisites stay manual with a "not synced" notice.
+6. Automatic import stays out of scope until SIAS exposes complete requisites.
 
-### Phase 3 — Curriculum deprecation (deferred)
+### Phase 3 — Curriculum versioning removal (completed)
 
-1. Decide where prerequisites and co-requisites live.
-2. Backup.
-3. Drop deprecated tables/columns only after confirming zero reads.
-4. Keep historical syllabus data intact.
+1. Requisites, rosters and placements now live on `ProgramCourse`.
+2. The `Curriculum` / `CurriculumCourse` tables and all references were removed.
+3. `Syllabus.programId` replaced `Syllabus.curriculumId`.
+4. Historical `Syllabus.contents` is unchanged.
 
 ### Phase 4 — Onboarding/signatories
 
@@ -543,18 +540,16 @@ the fallback; do not build new manual bulk/import UI.
   code is saved on a `User` must be included in the load loop.
 - Production has duplicate course codes. Ambiguous matches must be reported,
   never guessed.
-- Course codes can change between curricula; a new code creates a new course
-  by design.
+- Course codes can change between programs; a new code creates a new course by design.
 - Subject loads do not carry prerequisites or co-requisites. They are not
   imported by the sync and must be maintained manually. New SIAS courses start
   without them.
-- Curriculum has 267 references; dropping it early will break syllabus flows.
+- The removed `Curriculum` model had 267 references; all were migrated to `ProgramCourse`.
 - Faculty cache contains staff names; access control and retention matter.
 - Faculty without a matching app account cannot be added to a course roster.
   Their courses are still created.
 
 ## 8. Open questions
 
-1. If curriculum is eventually dropped, where should prerequisites and
-   co-requisites live? Options: `Courses` columns, a `CoursePrerequisite`
-   table, or a minimal placement table. Not needed for Phase 1.
+1. No blocking question remains: prerequisites and co-requisites live on the
+   program-plan placement.

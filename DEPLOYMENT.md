@@ -183,7 +183,7 @@ generated migration before applying it:
    (`gin (col gin_trgm_ops)`) indexes behind the book/author
    `contains, mode: insensitive` lookups in
    `book-lookup.service.js`. `@@index` can only emit btree.
-3. `syllabus_courseId_curriculumId_academicYear_active_key` — a partial
+3. `syllabus_courseId_programId_academicYear_active_key` — a partial
    unique index (`WHERE "archived" IS DISTINCT FROM true`); Prisma has no
    syntax for a `WHERE` on a unique constraint.
 

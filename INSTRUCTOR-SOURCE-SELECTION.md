@@ -261,7 +261,7 @@ await require(".../ai/ai.service.js").generateSyllabusSuggestion({
 
 ## 12. Seed fixtures currently in the clone
 
-Three DRAFT syllabi, template `CCS official test mappings` (has valid `week_range`/`learning_content` outline roles), 1 PO each, empty learning_plan and Section VI, course descriptions resolved from `curriculumCourse`:
+Three DRAFT syllabi, template `CCS official test mappings` (has valid `week_range`/`learning_content` outline roles), 1 PO each, empty learning_plan and Section VI, course descriptions resolved from `program planCourse`:
 
 | Course | Draft ID |
 |---|---|
@@ -269,7 +269,7 @@ Three DRAFT syllabi, template `CCS official test mappings` (has valid `week_rang
 | IT 1211 Networking 2 | `cmwekwdah0001bjse3b8y7mh7` |
 | ITA 315 Methods of Research | `cmwekwdb60002bjseo6r45wui` |
 
-**Important:** `course_description` is a managed field that resolves from `curriculum_course.courseDescription` (`src/modules/templates/structure/course-metadata.js:55`, `course_description: ({ curriculum }) => curriculum?.courseDescription`). Instructors supply it in the **curriculum placement** UI, not the syllabus editor.
+**Important:** `course_description` is a managed field that resolves from `program_course.courseDescription` (`src/modules/templates/structure/course-metadata.js:55`, `course_description: ({ program plan }) => program plan?.courseDescription`). Instructors supply it in the **program plan placement** UI, not the syllabus editor.
 
 **It is out of scope for this feature.** A course description is test setup the
 instructor provides, like choosing the template. A run that fails with
