@@ -366,6 +366,7 @@ async function runAuthorizedUpdatePath({
   priorityBooks = [],
   exclusiveBooks = false,
   overrideEvidenceForBookIds = null,
+  overrideTarget = null,
   // Governs whether selected books may be injected into the update engine.
   // Inert selection stays out of the prompt while the finalize guard below
   // still receives the full requested set.
@@ -522,7 +523,8 @@ async function runAuthorizedUpdatePath({
   // Partial fulfillment (handoff §29): the finalizer reports the supported
   // subset as a normal edit and any unsupported remainder as a structured
   // question, which is carried on the proposal below.
-  const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
+  const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds,
+    overrideWeek: overrideTarget?.week ?? null, overrideTarget };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
   // §81 — the gate's question is authoritative when it exists: its bookIds
   // name the judge-refused books AND carry the bounded path's omitted books
@@ -782,6 +784,9 @@ async function runSyllabusSuggestion(params) {
     // clarification; the assessor is untouched and the gate treats ONLY these
     // books as satisfied by override.
     overrideEvidenceForBookIds = null,
+    // §151 — the exact flagged (row, book set) a per-week override lifts the
+    // gate for. The row binds citation planning so only that week can change.
+    overrideTarget = null,
     onProgress = null,
     onEvent = null,
     onPartial = null,
@@ -1554,6 +1559,7 @@ async function runSyllabusSuggestion(params) {
       priorityBooks,
       exclusiveBooks,
       overrideEvidenceForBookIds,
+      overrideTarget,
       selectionContext,
       signal,
       intent: {
@@ -1610,6 +1616,7 @@ async function runSyllabusSuggestion(params) {
       priorityBooks,
       exclusiveBooks,
       overrideEvidenceForBookIds,
+      overrideTarget,
       selectionContext,
       signal,
       intent,
@@ -1866,7 +1873,9 @@ async function runSyllabusSuggestion(params) {
     const persistArgs = { priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent };
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      // A targeted override follow-up must not re-ask the weeks it just answered.
+      attachSelectedBookOverride: Boolean(wholeFullGeneration && exclusiveBooks && !overrideTarget), onEvent };
     const persisted = syllabusId ? await persistWithBlankCellRepair({ persistArgs,
       modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions } }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
@@ -2134,6 +2143,11 @@ async function runSyllabusSuggestion(params) {
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
     exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
     scopedRowIndices: requestStrategy?.scopedRowIndices ?? null,
+    // §151 — bind the planner to the answered week by its label, resolved
+    // against THIS run's generated rows (empty drafts have no saved weeks).
+    overrideWeek: overrideTarget?.week ?? null,
+    overrideTarget,
+    overrideEvidenceForBookIds,
     // §102 / GLM M2 / §114: a scoped (non-full) regeneration with no instruction
     // derives its own empty-row week scope inside the postprocessor. §114 adds
     // the §108 card's fill-missing prose facet: same derived scope, same shared
@@ -2342,7 +2356,8 @@ async function runSyllabusSuggestion(params) {
     // a formatting-classified request regenerate citations on this very path
     // with no exclusive validation at all. Injection stays gated above; this
     // only validates what the engines actually produced.
-    const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks), overrideEvidenceForBookIds };
+    const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks), overrideEvidenceForBookIds,
+      overrideWeek: overrideTarget?.week ?? null, overrideTarget };
     if (requestedBookIds.length && reviewable.length) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
     }

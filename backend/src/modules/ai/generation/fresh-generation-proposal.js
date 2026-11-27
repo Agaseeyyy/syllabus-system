@@ -276,7 +276,7 @@ async function assertExclusiveFreshGenerationOutput({ structure, suggestion, gro
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, exclusiveBooks = false, priorityBooks = [], onEvent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Week-1 orientation is enforced at the single choke point shared by the
   // chunked/full, single-section and multi-section paths, before the proposal
@@ -450,6 +450,15 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   }
   await assertExclusiveFreshGenerationOutput({ structure, suggestion, groups: merged, currentContents,
     permittedBooks: priorityBooks, citationRequest, referenceEvidenceByKey, exclusiveBooks, onEvent });
+  // §151 — only the full/auto exclusive path opts in. The persisted group
+  // metadata carries the one consolidated question, so it survives reload;
+  // per-target answers are written back to the same group by the PATCH route.
+  if (attachSelectedBookOverride && exclusiveBooks) {
+    const { buildSelectedBookOverrideQuestion } = require("./reference-postprocess");
+    const question = buildSelectedBookOverrideQuestion({ groups: merged, selectedBooks: priorityBooks, exclusiveBooks });
+    const owner = merged.find(group => Array.isArray(group?.metadata?.referenceReview) && !group.metadata?.clarification);
+    if (question && owner) owner.metadata = { ...owner.metadata, clarification: question };
+  }
   const finalized = merged.map((group, index) => ({ ...group, id: `group_${index + 1}` }));
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,

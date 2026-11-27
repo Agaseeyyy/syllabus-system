@@ -8,6 +8,7 @@
 // are identical.
 
 const { repairReferencesFromCatalog, parseCatalogEntries, joinReferenceLines } = require("../references");
+const { weekSpanFrom } = require("./delta-validator");
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
@@ -376,6 +377,89 @@ function normalizeGateDiagnostics(value) {
     if (entries.length >= 12) break;
   }
   return entries;
+}
+
+// §151 — consolidated per-week override question for a full/auto exclusive run.
+// The general exclusive flow has no explicit per-week request, so the ordinary
+// `unsupported_selection` card never appears: unsupported weeks are simply
+// empty. This question is derived ONLY from the evidence review already stored
+// on the proposal's reference rows: a selected book must have been judged on
+// that row (`suitableReadings`) and found not suitable. Catalog candidates the
+// instructor never selected can never become a target, and a supported row is
+// never offered for an override.
+const OVERRIDE_TARGETS_MAX = 12;
+
+function weekLabelFromTimeFrame(value) {
+  const text = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const match = text.match(/\bweeks?\s*\d+(?:\s*[-–]\s*\d+)?\b/i);
+  if (match) return match[0].replace(/\s*[-–]\s*/g, "-");
+  return text.slice(0, 48);
+}
+
+// §151 — resolve the answered target's week label against the ROWS AS
+// GENERATED in this run. Row indices are not stable when the model regenerates
+// an empty draft; the week label is the identity the instructor answered.
+function scopedRowsFromOverrideWeek({ week = "", rows = [], weekField = "" } = {}) {
+  const match = String(week).replace(/<[^>]*>/g, " ").match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?\b/i);
+  if (!match || !weekField) return [];
+  const start = Number(match[1]);
+  const end = Number(match[2] ?? match[1]);
+  return rows.flatMap((row, index) => {
+    const span = weekSpanFrom(row?.[weekField]);
+    return span && span.start <= end && start <= span.end ? [index] : [];
+  });
+}
+
+function buildSelectedBookOverrideQuestion({ groups = [], selectedBooks = [], exclusiveBooks = false } = {}) {
+  if (!exclusiveBooks || !Array.isArray(selectedBooks) || !selectedBooks.length) return null;
+  const selected = new Map();
+  for (const book of selectedBooks) {
+    if (!book?.id || selected.has(book.id)) continue;
+    selected.set(book.id, book.title ? decodeMessageEntities(String(book.title).trim()) : null);
+  }
+  if (!selected.size) return null;
+  const targets = [];
+  const supported = new Set();
+  for (const group of groups) {
+    const review = group?.metadata?.referenceReview;
+    if (!Array.isArray(review)) continue;
+    const mappings = Array.isArray(group?.metadata?.referenceMapping) ? group.metadata.referenceMapping : [];
+    const changes = Array.isArray(group?.changes) ? group.changes : [];
+    for (const row of review) {
+      const rowIndex = Number(row?.rowIndex);
+      if (!Number.isInteger(rowIndex) || rowIndex < 0) continue;
+      const mapping = mappings.find(item => Number(item?.rowIndex) === rowIndex);
+      for (const source of mapping?.sources ?? []) {
+        if (source?.bookId && selected.has(source.bookId)) supported.add(source.bookId);
+      }
+      const flagged = new Map();
+      for (const reading of Array.isArray(row.suitableReadings) ? row.suitableReadings : []) {
+        const id = reading?.sourceId;
+        if (!selected.has(id) || flagged.has(id)) continue;
+        if (!["not_suitable", "unavailable"].includes(reading.verdict)) continue;
+        flagged.set(id, reading.title ? decodeMessageEntities(String(reading.title).trim()) : selected.get(id) || id);
+      }
+      if (!flagged.size || targets.some(target => target.rowIndex === rowIndex)) continue;
+      const timeFrame = changes[rowIndex]?.time_frame ?? mapping?.time_frame ?? "";
+      const week = weekLabelFromTimeFrame(timeFrame) || `Row ${rowIndex + 1}`;
+      targets.push({ rowIndex, week, bookIds: [...flagged.keys()], titles: Object.fromEntries(flagged) });
+      if (targets.length >= OVERRIDE_TARGETS_MAX) break;
+    }
+    if (targets.length >= OVERRIDE_TARGETS_MAX) break;
+  }
+  if (!targets.length) return null;
+  const bookIds = [...new Set(targets.flatMap(target => target.bookIds))];
+  return {
+    kind: "unsupported_selection",
+    bookIds,
+    supportedBookIds: [...supported],
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles: Object.fromEntries(targets.flatMap(target => Object.entries(target.titles))),
+    lines: [],
+    selectionSource: "instructor",
+    targets,
+  };
 }
 
 function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [], gateDiagnostics = [], selectionSource = "instructor" } = {}) {
@@ -975,7 +1059,7 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -1088,7 +1172,10 @@ async function planSectionReferenceCitations(result, structure, { course = null,
     // bound whether its instruction is literally empty (§103) or a fill-empty
     // prose facet (§108 card). Scope only decides WHICH weeks; the rescue chain
     // itself is shared. Guard is learning-plan-only.
-    const explicitScopedRows = scopedRowIndices?.[loop.name];
+    const overrideScopedRows = overrideWeek
+      ? scopedRowsFromOverrideWeek({ week: overrideWeek, rows: working[loop.name], weekField: columns.weekField })
+      : [];
+    const explicitScopedRows = overrideScopedRows.length ? overrideScopedRows : scopedRowIndices?.[loop.name];
     const effectiveScopedRows = Array.isArray(explicitScopedRows) && explicitScopedRows.length
       ? explicitScopedRows
       : (emptyInstructionSegment || fillMissingSegment) && loop.semantic?.role === "learning_plan" &&
@@ -1386,6 +1473,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const { citationLinesFromReferenceText } = require("../references/citation-matching");
   const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint } = require("../references/topic-citation-bindings");
   const { AppError } = require("../../../shared/utils/AppError");
+  const overrideTargetIds = new Set(Array.isArray(options.overrideTarget?.bookIds) ? options.overrideTarget.bookIds : []);
+  const overrideRequestIds = new Set(Array.isArray(options.overrideEvidenceForBookIds) ? options.overrideEvidenceForBookIds : []);
   let candidate = structuredClone(currentContents ?? {});
   for (const group of groups) candidate = applyGroupToContents({ contents: candidate, group, structure }).updatedContents;
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
@@ -1441,6 +1530,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
     if (entry?.semantic?.role !== "learning_plan") continue;
     const columns = learningPlanColumnRoles(entry);
     if (!columns.referencesField || !columns.topicField || !Array.isArray(candidate[entry.name])) continue;
+    // §151 — the answered week's row is re-gated even when the planner cached
+    // its mapping: it is the row the instructor explicitly overrode.
+    const overrideScopedRows = options.overrideWeek
+      ? scopedRowsFromOverrideWeek({ week: options.overrideWeek, rows: candidate[entry.name] ?? [], weekField: columns.weekField })
+      : [];
     // Formatting-only groups never cite, so there is nothing to plan. An EMPTY
     // operation list is not formatting-only: `every` on [] is vacuously true,
     // and a group whose operations were already removed would skip the partial
@@ -1472,12 +1566,21 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       }
       const plan = requirementsByPlan.get(entry.name);
       const assignmentKey = fingerprint([rowIndex, policy]);
-      if (plan.mappings.has(assignmentKey)) {
+      if (plan.mappings.has(assignmentKey) && !overrideScopedRows.includes(rowIndex)) {
         const mapping = plan.mappings.get(assignmentKey);
         if (mapping) mappings.push(mapping);
         continue;
       }
       let citations = citationLinesFromReferenceText(cell);
+      if (overrideScopedRows.includes(rowIndex) && overrideTargetIds.size) {
+        const { composeCatalogCitation } = require("../references/catalog-format");
+        for (const book of options.priorityBooks ?? []) {
+          if (!overrideTargetIds.has(book.id) || !overrideRequestIds.has(book.id)) continue;
+          const line = composeCatalogCitation(book);
+          if (line && !citations.some(citation => citation === line ||
+            citationLinesFromReferenceText(citation).includes(line))) citations.push(line);
+        }
+      }
       const previousBinding = validateRowMapping(previous?._referenceMapping);
       const previousSources = previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
         previousBinding.mapping.topicField === columns.topicField && citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash
@@ -2137,6 +2240,8 @@ module.exports = {
   describeRefusalRow,
   selectedTitleFor,
   buildUnsupportedSelectionQuestion,
+  buildSelectedBookOverrideQuestion,
+  scopedRowsFromOverrideWeek,
   zeroMatchQuestionBooks,
   clarificationEventText,
   mergeUnsupportedSelectionQuestions,

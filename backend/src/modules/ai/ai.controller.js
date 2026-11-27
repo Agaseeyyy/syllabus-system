@@ -11,7 +11,7 @@ const { withGroundingReasons } = require("./generation/failure-reasons");
  * proposal of this very draft and instructor. Anything else is a structured
  * 4xx and starts no job (handoff §49, anti-smuggling property).
  */
-async function validateOverrideEvidenceForBooks({ syllabusId, actorId, requested }) {
+async function validateOverrideEvidenceForBooks({ syllabusId, actorId, requested, target = null }) {
   if (requested === undefined || requested === null) return [];
   const refuse = (message, data) => {
     const error = new AppError(message, 400);
@@ -22,10 +22,61 @@ async function validateOverrideEvidenceForBooks({ syllabusId, actorId, requested
     refuse("overrideEvidenceForBookIds must be an array of book ids.");
   }
   const ids = [...new Set(requested.map(id => id.trim()).filter(Boolean))];
+  let requestedTarget = null;
+  if (target !== undefined && target !== null) {
+    if (!target || typeof target !== "object" || !Number.isInteger(target.rowIndex) || target.rowIndex < 0 ||
+        !Array.isArray(target.bookIds) || !target.bookIds.length ||
+        !target.bookIds.every(id => typeof id === "string" && id.trim())) {
+      refuse("overrideTarget must name a row and the selected book ids on it.");
+    }
+    requestedTarget = { rowIndex: target.rowIndex, bookIds: [...new Set(target.bookIds.map(id => id.trim()))],
+      ...(typeof target.week === "string" ? { week: target.week.slice(0, 80) } : {}) };
+  }
   const clarification = await require("./generation/proposal-service")
     .getPendingClarificationForSyllabus({ syllabusId, actorId });
-  if (!clarification || clarification.resolved !== true || clarification.resolvedOption !== "include_anyway" ||
-      !clarification.options.includes("include_anyway")) {
+  const targets = Array.isArray(clarification?.targets) ? clarification.targets : [];
+  if (!clarification || !clarification.options.includes("include_anyway")) {
+    refuse("This draft has no pending clarification answered with include_anyway; the evidence override cannot be used.", {
+      syllabusId,
+    });
+  }
+  if (targets.length) {
+    // §151 — a consolidated per-week question has NO global override. The
+    // request must name one exact answered target: same row, same book set.
+    if (!requestedTarget) {
+      refuse("This override must name one flagged week and its books; a whole-book or all-week override is not allowed.", {
+        syllabusId, proposalId: clarification.proposalId,
+      });
+    }
+    const flagged = targets.find(item => item.rowIndex === requestedTarget.rowIndex);
+    if (!flagged || flagged.bookIds.length !== requestedTarget.bookIds.length ||
+        !requestedTarget.bookIds.every(id => flagged.bookIds.includes(id))) {
+      refuse(`Week row ${requestedTarget.rowIndex + 1} was not flagged by the answered clarification.`, {
+        syllabusId, proposalId: clarification.proposalId, rowIndex: requestedTarget.rowIndex,
+      });
+    }
+    // The consolidated card records a per-target answer and deliberately
+    // leaves the question pending for the other weeks: that answer, not a
+    // global `resolved` flag, authorizes this one target's override.
+    const answer = (clarification.answers ?? []).find(item => item.rowIndex === flagged.rowIndex &&
+      item.option === "include_anyway" && item.bookIds.length === flagged.bookIds.length &&
+      item.bookIds.every(id => flagged.bookIds.includes(id)));
+    if (!answer) {
+      refuse("The named week was not answered with include_anyway on this draft's pending proposal.", {
+        syllabusId, proposalId: clarification.proposalId, rowIndex: flagged.rowIndex,
+      });
+    }
+    const allowed = new Set(flagged.bookIds);
+    const outside = ids.filter(id => !allowed.has(id));
+    if (outside.length || !ids.length || ids.length !== flagged.bookIds.length) {
+      refuse(`The override must name exactly the ${flagged.bookIds.length} book(s) flagged for week row ${flagged.rowIndex + 1}.`, {
+        syllabusId, proposalId: clarification.proposalId, outsideBookIds: outside, flaggedBookIds: flagged.bookIds,
+      });
+    }
+    return ids;
+  }
+  // Legacy (non-targeted) card: the original §49 subset rule stays byte-identical.
+  if (clarification.resolved !== true || clarification.resolvedOption !== "include_anyway") {
     refuse("This draft has no pending clarification answered with include_anyway; the evidence override cannot be used.", {
       syllabusId,
     });
@@ -180,6 +231,7 @@ async function generateSyllabusSuggestion(req, res, next) {
       syllabusId: params.syllabusId,
       actorId: params.actorId,
       requested: params.overrideEvidenceForBookIds,
+      target: params.overrideTarget,
     });
 
     if (!params.syllabusId && !params.courseId) {
