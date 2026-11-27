@@ -47,6 +47,24 @@ export type LinkedUpdateRequest = {
 
 export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;
 
+/**
+ * §151 — one row of the consolidated per-week override question. The backend
+ * derives it from the proposal's own evidence review, never from the request.
+ */
+export type SelectedBookOverrideTarget = {
+  rowIndex: number;
+  week: string;
+  bookIds: string[];
+  titles: Record<string, string>;
+};
+
+export type SelectedBookOverrideAnswer = {
+  rowIndex: number;
+  bookIds: string[];
+  option: ClarificationOption;
+  resolvedAt?: string | null;
+};
+
 export type CopilotGenerateOptions = {
   structuredRequest?: CopilotStructuredRequest;
   ignoreSelection?: boolean;
@@ -54,6 +72,8 @@ export type CopilotGenerateOptions = {
   includeKeys?: string[];
   /** Override the catalog selection for one follow-up request (handoff §29). */
   selectedBookIds?: string[];
+  /** §151: the exact answered target an include_anyway request may override. */
+  overrideTarget?: Pick<SelectedBookOverrideTarget, "rowIndex" | "bookIds" | "week">;
 };
 
 // ---------------------------------------------------------------------------
@@ -117,7 +137,11 @@ export type TerminalClarificationChoice =
 // Structured follow-up carried on a proposal whose weekly citation request was
 // only partly fulfilled. Its shape and closed option enum come from the shared
 // schema (handoff §39); never re-declare the values here.
-export type AiClarification = Clarification;
+export type AiClarification = Clarification & {
+  /** §151 — present only on a consolidated per-week override question. */
+  targets?: SelectedBookOverrideTarget[];
+  answers?: SelectedBookOverrideAnswer[];
+};
 
 export type CopilotWarning = {
   id: "schedule" | "empty_fields" | "topic_sdgs" | "references";
@@ -238,6 +262,10 @@ export type AICopilotPanelProps = {
   resolvedClarificationKeys?: string[];
   /** Resolve the question locally (exclude) or send a new targeted request. */
   onAnswerClarification?: (option: ClarificationOption, bookIds: string[]) => void;
+  /** §151 — a consolidated per-week question replaces the single card. */
+  selectedBookOverride?: AiClarification;
+  resolvedOverrideKeys?: string[];
+  onAnswerSelectedBookOverride?: (option: ClarificationOption, target: SelectedBookOverrideTarget) => void;
   failureMessage?: string | null;
   reasonCode?: string | null;
   onDismissClarification?: () => void;

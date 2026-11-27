@@ -51,6 +51,12 @@ export type StartSyllabusGenerationParams = {
    * is unchanged and the override is annotated in metadata/events.
    */
   overrideEvidenceForBookIds?: string[];
+  /**
+   * §151: when the pending question has per-week targets, the exact answered
+   * (row, book set) this override applies to. The server rejects the request
+   * without one, and rejects any other week or book set.
+   */
+  overrideTarget?: { rowIndex: number; bookIds: string[]; week?: string };
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the
   // source by id when oldSyllabusContents is omitted).
@@ -75,6 +81,7 @@ export async function startSyllabusGeneration({
   selectedBookIds,
   exclusiveBooks,
   overrideEvidenceForBookIds,
+  overrideTarget,
   isRevision,
   revisionSourceId,
   standardsRevision,
@@ -100,6 +107,7 @@ export async function startSyllabusGeneration({
         selectedBookIds,
         exclusiveBooks,
         overrideEvidenceForBookIds,
+        overrideTarget,
         isRevision,
         revisionSourceId,
         standardsRevision,

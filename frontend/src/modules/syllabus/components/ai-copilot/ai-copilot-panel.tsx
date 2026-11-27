@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui
 
 import { GenerationStatus } from "./generation-status";
 import { ClarificationCard } from "./clarification-card";
+import { SelectedBookOverrideCard } from "./selected-book-override-card";
 import { CopilotReadyBanner } from "./copilot-ready-banner";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
@@ -66,6 +67,9 @@ export function AICopilotPanel({
   clarification,
   resolvedClarificationKeys,
   onAnswerClarification,
+  selectedBookOverride,
+  resolvedOverrideKeys,
+  onAnswerSelectedBookOverride,
   terminalClarification,
   onResolveTerminalClarification,
   failureMessage,
@@ -348,7 +352,13 @@ export function AICopilotPanel({
             </ScrollArea>
 
             <div className="flex shrink-0 flex-col gap-2 border-t pt-2.5">
-              {clarification && onAnswerClarification ? (
+              {selectedBookOverride && onAnswerSelectedBookOverride ? (
+                <SelectedBookOverrideCard
+                  question={selectedBookOverride}
+                  resolvedKeys={resolvedOverrideKeys}
+                  onAnswer={onAnswerSelectedBookOverride}
+                />
+              ) : clarification && onAnswerClarification ? (
                 <ClarificationCard
                   question={clarification}
                   resolvedKeys={resolvedClarificationKeys}
