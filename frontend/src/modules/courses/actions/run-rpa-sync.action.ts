@@ -2,6 +2,7 @@
 
 import { API_BASE_URL } from "@/shared/lib/api";
 import { mutateResult } from "@/shared/lib/mutate-result";
+import { revalidateProgramPlans } from "@/modules/courses/lib/revalidate-program-plans";
 import type { RpaSyncReport } from "@/modules/courses/types/rpa-sync";
 
 export type RpaSyncResult =
@@ -28,5 +29,8 @@ export async function runRpaSyncAction(input: {
   if (!result.json.report) {
     return { ok: false, error: "The server did not return a sync report." };
   }
+  // The sync rewrites courses, placements and rosters. Bust the cached course
+  // and program-plan reads so the page reflects the new plan immediately.
+  revalidateProgramPlans();
   return { ok: true, report: result.json.report };
 }
