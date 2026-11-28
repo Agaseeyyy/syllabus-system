@@ -52,9 +52,11 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium text-foreground">Unsupported selected books</p>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {safePage + 1} / {targets.length}
-            </span>
+            {targets.length > 1 ? (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {safePage + 1} / {targets.length}
+              </span>
+            ) : null}
           </div>
 
           <div className="mt-2 rounded-md border border-primary/20 bg-background/60 p-2">
