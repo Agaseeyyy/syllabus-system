@@ -12,6 +12,8 @@ export async function saveCourse(args: {
   mode: "create" | "edit";
   courseId?: string;
   payload: unknown;
+  /** Create only: add to the catalog without a placement. Defaults to true. */
+  catalogOnly?: boolean;
 }) {
   // Course create/edit is Program Chair (and admin); the backend route enforces
   // the same. Instructors reach the catalog read-only.
@@ -33,9 +35,9 @@ export async function saveCourse(args: {
     isEdit ? `/v1/courses/${args.courseId}` : "/v1/courses",
     {
       ...serializeCoursePayload(parsed.data),
-      // A new course joins the program catalog, not the current load. It stays
-      // visible as "Not placed" until a placement or SIAS mapping adds it.
-      ...(isEdit ? {} : { catalogOnly: true }),
+      // A new course joins the program catalog. Unless the chair asked for a
+      // placement too, it stays visible as "Not placed" until one is added.
+      ...(isEdit ? {} : { catalogOnly: args.catalogOnly ?? true }),
     },
     "Failed to save course",
   );

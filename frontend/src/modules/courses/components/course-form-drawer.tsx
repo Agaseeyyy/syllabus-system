@@ -33,6 +33,7 @@ import {
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
 import { Input } from "@/shared/components/ui/input";
+import { Switch } from "@/shared/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -83,6 +84,7 @@ export function CourseFormDrawer({
     },
   });
   const [error, setError] = useState<string | null>(null);
+  const [placeInLoad, setPlaceInLoad] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const { control, reset, handleSubmit, watch, setValue } = form;
@@ -138,6 +140,7 @@ export function CourseFormDrawer({
         labHours: 0,
         programEntries: defaultEntries,
       });
+      setPlaceInLoad(false);
     }
   }, [open, mode, course, programPlans, reset]);
 
@@ -149,6 +152,7 @@ export function CourseFormDrawer({
           mode,
           courseId: course?.id,
           payload: values,
+          catalogOnly: mode === "create" ? !placeInLoad : undefined,
         });
         if (result.success) {
           const notices = "notices" in result ? (result.notices ?? []) : [];
@@ -186,7 +190,7 @@ export function CourseFormDrawer({
         <Form {...form}>
           <form
             onSubmit={onSubmit}
-            className="pt-4 flex-1 flex flex-col min-h-0 overflow-hidden"
+            className="flex-1 flex flex-col min-h-0 overflow-hidden"
           >
             {error && (
               <div className="px-6 pt-4 shrink-0">
@@ -202,13 +206,8 @@ export function CourseFormDrawer({
                 select text here would move the sheet. Mark the body no-drag. */}
             <div
               data-vaul-no-drag
-              className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 min-h-0"
+              className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-6 min-h-0"
             >
-              <p className="text-xs text-muted-foreground">
-                Prerequisites and co-requisites are managed in the course load.
-                SIAS sync does not fill them.
-              </p>
-
               <section className="flex flex-col gap-4">
                 <h3 className="text-sm font-semibold text-foreground">
                   Course Information
@@ -346,6 +345,44 @@ export function CourseFormDrawer({
                 />
               </section>
 
+              {mode === "create" ? (
+                <section className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Current Load
+                    </h3>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        Add placement
+                      </span>
+                      <Switch
+                        checked={placeInLoad}
+                        onCheckedChange={setPlaceInLoad}
+                        disabled={isPending}
+                        aria-label="Add to current load"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    {placeInLoad
+                      ? "Prerequisites and co-requisites are set on the placement. SIAS sync does not fill them."
+                      : "Optional. The course is added to the catalog only unless you place it now."}
+                  </p>
+
+                  {placeInLoad ? (
+                    <PlacementEntryCard
+                      programName={watchedEntries[0]?.programId}
+                      control={control}
+                      namePrefix="programEntries.0"
+                      instructors={instructors}
+                      courseOptions={courses}
+                      canWrite
+                    />
+                  ) : null}
+                </section>
+              ) : null}
+
               {mode === "edit" ? (
                 <section className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
@@ -380,6 +417,11 @@ export function CourseFormDrawer({
                       }}
                     />
                   </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    Prerequisites and co-requisites are set per placement. SIAS
+                    sync does not fill them.
+                  </p>
 
                   {fields.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">

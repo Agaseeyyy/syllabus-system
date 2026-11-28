@@ -7,7 +7,6 @@ import type { InstructorOption } from "@/modules/courses/types/program-plan";
 import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import type { CourseFormValues } from "@/modules/courses/lib/schemas";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Tooltip,
@@ -28,7 +27,8 @@ type PlacementEntryCardProps = {
   excludeCourseId?: string;
   /** Whether the viewer may change this row at all. */
   canWrite?: boolean;
-  onRemove: () => void;
+  /** Omit to hide the remove button (single, preselected placement). */
+  onRemove?: () => void;
 };
 
 export function PlacementEntryCard({
@@ -56,23 +56,25 @@ export function PlacementEntryCard({
         </div>
         {/* A disabled button swallows hover, so the trigger wraps it and the
             button stops taking pointer events while locked. */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="inline-flex">
-              <Button
-                size="bare"
-                type="button"
-                variant="quiet-destructive"
-                onClick={onRemove}
-                disabled={!canWrite}
-                className={cn("size-7", !canWrite && "pointer-events-none")}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </span>
-          </TooltipTrigger>
-          {!canWrite && <TooltipContent side="top">{LOCKED_REASON}</TooltipContent>}
-        </Tooltip>
+        {onRemove ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  size="bare"
+                  type="button"
+                  variant="quiet-destructive"
+                  onClick={onRemove}
+                  disabled={!canWrite}
+                  className={cn("size-7", !canWrite && "pointer-events-none")}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canWrite && <TooltipContent side="top">{LOCKED_REASON}</TooltipContent>}
+          </Tooltip>
+        ) : null}
       </div>
 
       <PlacementDetailsFields

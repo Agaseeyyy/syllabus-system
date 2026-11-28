@@ -304,10 +304,10 @@ A placement is the current term's offering; catalog membership is longer lived.
 - The sync upserts a membership row for every placement it writes. Deleting a
   stale placement does not remove it.
 - Program-plan writes and **New Course** add membership too, so a manual add
-  survives the next sync. **New Course** creates catalog membership only: a
-  chair's program is preselected, an admin picks one, and no placement is
-  written. The course appears as `Not placed`; place it with Edit Course Load or a
-  mapping when it is offered.
+  survives the next sync. **New Course** creates catalog membership: a chair's
+  program is preselected, an admin picks one, and the course appears as
+  `Not placed`. Turn on **Add placement** to write a placement in the same step;
+  otherwise place it later with Edit Course Load or a mapping when it is offered.
 - Saving an elective mapping upserts the mapped course, so it appears in the
   catalog before the next sync.
 - The PC Courses page and its add/mapping pickers scope to membership, so a
