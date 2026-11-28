@@ -122,6 +122,18 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   const revision = getRevisionPrompt({ ...promptArgs(), requestedConcepts: extractRequestedConcepts(RAI) });
   assert.match(revision, /AUTHORIZED CROSS-CUTTING THEMES/);
   assert.match(revision, /responsible ai use/i);
+
+  const scopedInstruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const scoped = getSyllabusPrompt({ ...promptArgs(), instruction: scopedInstruction,
+    requestedConcepts: extractRequestedConcepts(scopedInstruction) });
+  assert.match(scoped, /SCOPED THEME WEEK: the instructor named Week 1/);
+  assert.match(scoped, /do NOT add them to any other week/);
+  const broad = getSyllabusPrompt({ ...promptArgs(), instruction: "Integrate GAD policy across the course.",
+    requestedConcepts: extractRequestedConcepts("Integrate GAD policy across the course.") });
+  assert.doesNotMatch(broad, /SCOPED THEME WEEK/);
+  const scopedRevision = getRevisionPrompt({ ...promptArgs(), instruction: scopedInstruction,
+    requestedConcepts: extractRequestedConcepts(scopedInstruction) });
+  assert.match(scopedRevision, /SCOPED THEME WEEK: the instructor named Week 1/);
 });
 
 // ---------------------------------------------------------------------------
