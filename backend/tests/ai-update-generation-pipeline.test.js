@@ -42,6 +42,22 @@ function scriptOutputs(values, options = {}) {
   provider.strategy = options.strategy ?? null;
 }
 
+// CitationRequestSchema is strict: every constraint is required and unknown
+// keys are rejected. Scripted provider output for citation extraction must be a
+// complete request, not a generation payload.
+function citationRequestOutput(overrides = {}) {
+  return JSON.stringify({
+    allowedSourceTags: ["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"],
+    excludedBookIds: [],
+    excludedTitles: [],
+    yearFloor: null,
+    requestedCount: null,
+    countMode: null,
+    generalReadingTitles: [],
+    ...overrides,
+  });
+}
+
 // Deliberately rejected payloads log their head through console.warn; the
 // diagnostics are noise in a run that expects rejection.
 let diagnosticsSilenced = false;
@@ -456,11 +472,18 @@ function appendInstruction(quantity, topics) {
 
 test("Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence", async () => {
   const names = ["desired_learning_outcomes", "content_area", "resources_materials", "teaching_and_learning_activities", "assessment_tasks", "references", "time_frame_and_contact_hours"];
-  const row = (week, topic) => ({ ...Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : "Python practice"])), _sdgIds: "[]" });
+  // learning_outcome is a rich-text role: saved values are HTML. The unchanged-
+  // regeneration guard compares normalized content, so a plain-text fixture
+  // would look like a rewrite on round-trip.
+  const row = (week, topic) => ({ ...Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : name === "desired_learning_outcomes" ? "<p>Python practice</p>" : "Python practice"])), _sdgIds: "[]" });
   const original = [row(1, "Orientation"), row(2, "Algorithms"), row(9, "CARE"), row(10, "Functions"), row(19, "Legacy material")];
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
-  draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "references", "week_range"][index], confirmed: true } })) };
+  // The synthetic rows put "Python practice" in every text column. A
+  // references-role column would require grounded catalog citations for every
+  // added row; citation grounding has its own coverage in RF01/RF02, so this
+  // fixture keeps the column as free text rather than declaring non-citations.
+  draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "generic", "week_range"][index], confirmed: true } })) };
   delete draft.contents.table_instruction;
   draft.contents.learning_plan = require("../src/modules/sdg").resolveTopicSdgs({ learning_plan: original }, draft.template.structure, [], draft.id).contents.learning_plan;
   original.splice(0, original.length, ...structuredClone(draft.contents.learning_plan));
@@ -671,9 +694,22 @@ test("imported rubric: semantic target resolution and delta apply preserve repea
   } finally { db.restore(); }
 });
 
-test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async () => {
+test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async (context) => {
   const original = '<p>Tools</p><ul><li>Python</li></ul><p>References</p><ul><li>Existing reference</li></ul><p>Keep footer</p>';
   const citations = ["Author. 2025. Graph Algorithms. Publisher.", "Author. 2025. Dynamic Programming. Publisher.", "Author. 2025. Data Structures. Publisher."];
+  // The apply-time policy check resolves each new bibliography line back to a
+  // catalog record. Stand in for the database read with the same records the
+  // fake lookup tool returned, so this fixture never reaches a live catalog.
+  const catalogBooks = citations.map((citation, index) => ({
+    id: `ref${index + 1}`,
+    title: ["Graph Algorithms", "Dynamic Programming", "Data Structures"][index],
+    publishYear: 2025,
+    publisher: "Publisher",
+    authors: [{ name: "Author" }],
+    sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: [],
+  }));
+  context.mock.method(require("../src/modules/book-lookup"), "resolveCatalogCandidates", async () => catalogBooks);
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
   draft.template.structure.variables.push({ name: "references", semantic: { id: "11d12d32-45e1-5c44-a822-42607f4889ce", role: "references", confirmed: true }, binding: "references", type: "richtext" });
@@ -681,10 +717,13 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
   useDraft(draft);
   const db = withDb(draft);
   try {
-    scriptOutputs([JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] }, toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
+    // Citation extraction runs before the reference generation call. Its answer
+    // is a complete, current-schema request; the refIds payload belongs to the
+    // generation call, which follows it.
+    scriptOutputs([citationRequestOutput(), JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] }, toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
     const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "references", instruction: "Add at least 3 more references. Do not rewrite existing content." }));
     assert.deepEqual(provider.calls[0].tools, {});
-    assert.match(provider.calls[2].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
+    assert.match(provider.calls[3].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
     assert.equal(provider.lookupQueries.length, 1, "stop searching once the requested number of unique references is available");
     assert.ok(draft.contents.table_instruction.some((row) => row.topic === provider.lookupQueries[0]), "search one existing course topic, not a compound title and description");
     const group = generated.proposal.groups[0];
@@ -692,9 +731,9 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
     const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
     assert.equal(applied.contents.references, original.replace("<li>Existing reference</li>", `<li>Existing reference</li>${citations.map((citation) => `<li>${citation}</li>`).join("")}`));
     useDraft(db.state);
-    scriptOutputs([JSON.stringify({ citations })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] } });
+    scriptOutputs([citationRequestOutput()], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /fewer than 3 new verified references/);
-    assert.equal(provider.calls.length, 2);
+    assert.equal(provider.calls.length, 3, "scope resolution, verification and citation-request extraction before the empty catalog rejects");
     assert.ok(provider.lookupQueries.length <= 5, "catalog shortage searches remain bounded");
   } finally { db.restore(); }
 });

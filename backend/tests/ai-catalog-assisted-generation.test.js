@@ -37,7 +37,6 @@ const { citationCourseSubjectFrom } = require("../src/modules/ai/generation/refe
 const { getSyllabusPrompt } = require("../src/modules/ai/llm/prompts");
 const { buildScheduledBlocks } = require("../src/modules/ai/generation/scheduled-blocks");
 const { CATALOG_SOURCE_TAGS } = require("../src/modules/ai/references/constants");
-const { learningPlanColumnRoles } = require("../src/modules/templates");
 const bookLookup = require("../src/modules/book-lookup");
 
 const COLUMNS = { weekField: "week", topicField: "topic", referencesField: "refs" };
@@ -69,10 +68,6 @@ function planStructure() {
   const field = (name, role) => ({ name, valueSource: "user", semantic: { role, confirmed: true } });
   return { variables: [], loops: [{ name: "plan", valueSource: "user", minRows: 1, semantic: { role: "learning_plan", confirmed: true },
     fields: [field("week", "week_range"), field("topic", "learning_content"), field("refs", "references")] }] };
-}
-
-function componentsOf(requirements) {
-  return requirements.flatMap(requirement => requirement.topics.flatMap(topic => topic.components.map(component => component.phrase)));
 }
 
 /**
@@ -157,6 +152,10 @@ async function withAssistedPlanner({ rows, requirements, bindings, declared, ann
       citationPolicy: POLICY, courseSubject: course,
       catalogEvidence: store, assessmentRun, decisionCache: assessmentRun.decisionCache,
       callModel, catalogAssisted: true, proposedBindings: bindings,
+      // The oracle is an external boundary; fixtures must not inherit a live
+      // .env toggle and reach the network from a rescue pass. An empty oracle
+      // supplies no evidence and keeps the fixture offline.
+      evidenceOracle: { collect: async () => ({ records: [], sources: [], attempts: [], fetches: 0 }) },
       declaredBindings: declared ?? new Set(), annotationTransport,
       ...(citationScope ? { citationScope } : {}),
     });
@@ -1024,13 +1023,15 @@ test("a partial relation alone never recommends a source; both treatment checks 
   }
 });
 
-test("missing reviewer checks and an unmade judgment stay distinct from irrelevance", async t => {
+test("missing reviewer checks and an unmade judgment stay distinct from irrelevance", async () => {
   // The reviewer reported a partial relation but omitted the two checks the
   // component-mode contract requires. That is a malformed judgment, not a
   // recommendation and not a refusal.
   const malformed = await suitableVerdictFor({ verdict: "unsupported", coverageRelation: "partial_component" });
   assert.equal(malformed.suitableReadings[0].verdict, "unavailable");
-  assert.match(malformed.suitableReadings[0].reason, /invalid decision|could not be completed/);
+  // The reviewer now reports the schema violation directly. Match the stable
+  // part of that honest diagnostic, not a specific field list.
+  assert.match(malformed.suitableReadings[0].reason, /outside the schema/);
   assert.equal(malformed.status, "unavailable", "an unmade judgment proves nothing about the catalog");
   assert.equal(malformed.assignments.length, 0);
 

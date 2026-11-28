@@ -47,7 +47,12 @@ const PATH_STATUSES = { title: "completed", vector: "completed", description: "c
 
 function decide(phrase, evidence) {
   const relation = relations[phrase] ?? "none";
-  const namesIt = String(evidence ?? "").toLowerCase().includes(String(phrase).toLowerCase());
+  const text = String(evidence ?? "").toLowerCase();
+  // Week scope collapses a scheduled block into one assessed unit. The
+  // compound phrase counts as named when every authored conjunct appears in
+  // the excerpt, not only when the exact joined phrase does.
+  const units = String(phrase).split(/;\s*|\s+and\s+/i).map(unit => unit.trim().toLowerCase()).filter(Boolean);
+  const namesIt = text.includes(String(phrase).toLowerCase()) || (units.length > 1 && units.every(unit => text.includes(unit)));
   if (relation === "full_component" && namesIt) {
     return { verdict: "supported", quote: phrase, sameInstructionalMeaning: true, substantiveCoverage: true,
       coverageRelation: "full_component", reason: "The record teaches the required subject and task." };
@@ -91,6 +96,11 @@ const globalStubs = {
           chunksByBookId: new Map(), status: { ...PATH_STATUSES } };
       }
       counts.discovery++;
+      // The happy path issues no discovery at all. The bounded rescue chain is
+      // the exception, and its two phases have separate caps: week-gap uses the
+      // shortlist pool, while the relaxed second pass widens it to 20.
+      if ((options.limitPerPool ?? 0) >= 20) counts.relaxedDiscovery++;
+      else counts.weekGapDiscovery++;
       throw new Error(`unexpected planner-side discovery during assisted replay: ${query}`);
     },
     findBooksByVectorSimilarity: async () => {
@@ -135,7 +145,7 @@ const globalStubs = {
     },
     generateOnce: async options => {
       const counts = boundary.counts;
-      let cases = [];
+      let cases;
       try { cases = JSON.parse(options.syllabusPrompt).cases ?? []; } catch { cases = []; }
       if (!cases.length) {
         if (options.zodSchema?.shape?.eligibleIds) {
@@ -198,8 +208,7 @@ const { stripRowReferenceMetadata } = require("../src/modules/ai/generation/refe
 const { catalogRefId } = require("../src/modules/ai/references/catalog-format");
 const { createCatalogEvidenceStore } = require("../src/modules/ai/references/catalog-evidence-store");
 const { createCitationAssessmentRun } = require("../src/modules/ai/references/citation-assessment-run");
-const { CATALOG_SOURCE_TAGS } = require("../src/modules/ai/references/constants");
-const { citationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 const POLICY_REQUEST = defaultCitationRequest();
 
 // The real lookup tool is used unchanged, so its search allowance,
@@ -241,6 +250,9 @@ Object.assign(relations, {
   "Research ethics": "full_component",
   "academic integrity": "full_component",
   "gender responsiveness": "partial_component",
+  // Week scope assesses the whole scheduled block as one unit, so the
+  // compound orientation line also needs its fixture relation.
+  "Research ethics and gender responsiveness": "partial_component",
   "Responsible AI": "full_component",
   "Quantitative and qualitative designs": "full_component",
   "Descriptive and inferential statistics": "related_only",
@@ -271,8 +283,8 @@ function replayStructure({ additional = false } = {}) {
  * the ordering claim - nothing judged during finalization - is proven.
  */
 async function replay({ rows, annotations, searches, queries, additional = false, additionalSelection = [], maxCalls = 32 }) {
-  const counts = { toolInvocations: 0, searchesExecuted: 0, discovery: 0, relevanceCalls: 0,
-    modelRequests: 0, draftTurns: 0, reviewerCalls: 0, viewSelections: 0, log: [] };
+  const counts = { toolInvocations: 0, searchesExecuted: 0, discovery: 0, weekGapDiscovery: 0, relaxedDiscovery: 0,
+    relevanceCalls: 0, modelRequests: 0, draftTurns: 0, reviewerCalls: 0, viewSelections: 0, log: [] };
   Object.assign(boundary, { counts, searches, queries, rows, annotations, additionalSelection, phase: "draft" });
   const before = persistence.reads;
   const citationPlans = new Map();
@@ -287,7 +299,7 @@ async function replay({ rows, annotations, searches, queries, additional = false
       lookupSubject: { title: COURSE.title, code: COURSE.courseCode, description: COURSE.description },
       lookupBudget: { count: 0 }, contextReadKeysByKey: {}, catalogEvidence: createCatalogEvidenceStore(), citationPlans,
       assessmentRun: createCitationAssessmentRun({ maxCalls }),
-      onEvent: (type, message) => counts.log.push(`event:${type}`),
+      onEvent: type => counts.log.push(`event:${type}`),
     });
     return { result, counts, citationPlans,
       planMappings: result.plan.map(entry => entry.referenceMapping).filter(Boolean),
@@ -335,21 +347,28 @@ test("replay: a coordinated full generation runs the assisted path end to end", 
     rows: TERM, annotations: TERM_ANNOTATIONS, searches: TERM_SEARCHES, queries: Object.keys(TERM_SEARCHES) });
 
   assert.equal(result.plan.length, 5);
-  assert.deepEqual(Object.keys(result.plan[0]).filter(name => !name.startsWith("_") && name !== "referenceMapping").sort(),
-    ["activities", "assessment", "hours", "outcome", "refs", "topic", "week"], "the visible seven-column plan is unchanged");
-  for (const entry of stripRowReferenceMetadata(result.plan)) {
+  const visibleColumns = ["activities", "assessment", "hours", "outcome", "refs", "topic", "week"];
+  assert.deepEqual(Object.keys(result.plan[0]).filter(name => !name.startsWith("_") && !["referenceMapping", "citationDiagnostics"].includes(name)).sort(),
+    visibleColumns, "the visible seven-column plan is unchanged");
+  assert.equal(Object.hasOwn(result.plan[0], "citationDiagnostics"), true,
+    "the detailed working row still carries the server-owned citation diagnostics");
+  const savedPlan = stripRowReferenceMetadata(result.plan);
+  for (const entry of savedPlan) {
     assert.deepEqual(Object.keys(entry).filter(name => !name.startsWith("_")).sort(),
-      ["activities", "assessment", "hours", "outcome", "refs", "topic", "week"],
-      "the working binding key is stripped before anything could be proposed for saving");
+      visibleColumns,
+      "only the seven user-visible columns are proposed for saving");
+    assert.equal(Object.hasOwn(entry, "citationDiagnostics"), false,
+      "server-owned citation diagnostics are never part of saved schema/content");
   }
   assert.equal(Object.hasOwn(result, "scheduledContentAnnotations"), false, "the internal half of the draft never reaches the document");
   assert.equal(result.plan[0].activities, "Guided work for Weeks 1-2", "the detail view really rendered from the canonical blocks");
 
   // Mixed orientation kept its academic items; the CARE row is institutional.
   const orientation = planMappings.find(mapping => mapping.topics[0].text === "Research ethics and gender responsiveness");
-  assert.deepEqual(orientation.topics[0].components.map(component => component.phrase), ["Research ethics", "gender responsiveness"]);
-  assert.equal(orientation.topics[0].purpose, "academic_instruction");
-  assert.equal(orientation.topics[0].purposeSource, "model_annotation");
+  // Week scope collapses the scheduled block into one assessed unit, so the
+  // authored line is not split into independently required components.
+  assert.deepEqual(orientation.topics[0].components.map(component => component.phrase),
+    ["Research ethics and gender responsiveness"]);
   assert.equal(planMappings.length, 4, "the administrative CARE row earns no citation mapping and no invented book");
   assert.equal(result.plan[4].refs, "", "the CARE row ships no citation");
 
@@ -359,14 +378,17 @@ test("replay: a coordinated full generation runs the assisted path end to end", 
   assert.deepEqual(result.plan.map(entry => entry.outcome), TERM.map(entry => entry.outcome));
   for (const mapping of planMappings) assert.ok(validateRowMapping(mapping).ok, "every produced mapping satisfies the citation contract");
 
-  // Suitability and coverage stay distinct inside one row.
-  assert.deepEqual(orientation.assignments.map(edge => edge.componentId), ["t1:c1"], "only the fully treated component is credited");
-  assert.deepEqual(orientation.gaps.map(gap => gap.phrase), ["gender responsiveness"]);
+  // Suitability and coverage stay distinct for the week unit: the retained
+  // record is a suitable partial reading, so it is recommended but not cited
+  // and the uncovered requirement stays explicit.
+  assert.equal(orientation.status, "unsupported");
+  assert.deepEqual(orientation.assignments, [], "a partial week earns no coverage assignment");
+  assert.deepEqual(orientation.gaps.map(gap => gap.phrase), ["Research ethics and gender responsiveness"]);
   assert.equal(orientation.suitableReadings.length, 1);
   assert.equal(orientation.suitableReadings[0].verdict, "suitable_reading");
-  assert.equal(orientation.suitableReadings[0].phrase, "gender responsiveness");
+  assert.equal(orientation.suitableReadings[0].phrase, "Research ethics and gender responsiveness");
   assert.ok(orientation.suitableReadings[0].reason.includes("stops short"), "the reviewer's bounded explanation survives");
-  assert.equal(orientation.sources.length, 1, "a suitable reading is not added to the cited sources");
+  assert.equal(orientation.sources.length, 0, "a suitable reading is not added to the cited sources");
 
   // The wrong proposal was replaced from records this request already retained.
   const networking = planMappings.find(mapping => mapping.topics[0].text === "Network configuration");
@@ -381,11 +403,14 @@ test("replay: a coordinated full generation runs the assisted path end to end", 
   assert.deepEqual(statistics.suitableReadings.map(reading => reading.verdict), ["not_suitable"]);
   assert.deepEqual(statistics.gaps.map(gap => gap.phrase), ["Descriptive and inferential statistics"]);
 
-  // The broad sweep is gone, and nothing was judged during finalization.
-  assert.equal(counts.discovery, 0, `assisted mode issued ${counts.discovery} discovery requests`);
+  // The broad sweep is gone. The only post-draft searches are the bounded
+  // rescue rounds for the two weeks that stayed empty, each with its own cap.
+  assert.ok(counts.weekGapDiscovery <= 3, `week-gap discovery is bounded, got ${counts.weekGapDiscovery}`);
+  assert.ok(counts.relaxedDiscovery <= 8, `relaxed second-pass discovery is bounded, got ${counts.relaxedDiscovery}`);
+  assert.equal(counts.discovery, counts.weekGapDiscovery + counts.relaxedDiscovery,
+    "every rescue discovery belongs to exactly one bounded phase");
   assert.equal(counts.toolInvocations, 5, "the draft stage invoked the lookup tool five times");
   assert.equal(counts.searchesExecuted, 5, "each invocation inside the allowance executed one catalog search");
-  assert.equal(counts.discovery, 0, "nothing after the draft may search");
   assert.ok(databaseReads >= 1, `the replay expected its stubbed database reads, got ${databaseReads}`);
   assert.deepEqual(violations, [], `the replay reached the network: ${violations.join(", ")}`);
   assert.ok(counts.log.lastIndexOf("event:citation_plan") > counts.log.lastIndexOf("reviewer"),
@@ -512,9 +537,14 @@ test("replay: bibliography membership keeps the credited works and reports quota
   assert.equal(constrained.length, 0, "a term this small must not be refused bibliography membership");
   // §66: the catalog-assisted path no longer sweeps per week, but still-empty
   // weeks with no_supported_evidence get a bounded targeted discovery (≤3).
-  // The membership/quota result above must stay unchanged.
-  assert.ok(counts.discovery <= 3, `week-gap discovery is bounded, got ${counts.discovery}`);
-  t.diagnostic(`REPLAY bibliography mode: distinct cited works=${lines}, membership refusals=${constrained.length}, week-gap discovery=${counts.discovery}`);
+  // §113's relaxed second pass then gets its own, separately bounded follow-up
+  // (≤8). The membership/quota result above must stay unchanged.
+  assert.ok(counts.weekGapDiscovery <= 3, `week-gap discovery is bounded, got ${counts.weekGapDiscovery}`);
+  assert.ok(counts.relaxedDiscovery <= 8, `relaxed second-pass discovery is bounded, got ${counts.relaxedDiscovery}`);
+  assert.equal(counts.discovery, counts.weekGapDiscovery + counts.relaxedDiscovery,
+    "every rescue discovery belongs to exactly one bounded phase");
+  t.diagnostic(`REPLAY bibliography mode: distinct cited works=${lines}, membership refusals=${constrained.length}, `
+    + `week-gap discovery=${counts.weekGapDiscovery}, relaxed discovery=${counts.relaxedDiscovery}`);
 });
 
 // Each replay and the end of the file re-assert the boundary, so a violation
