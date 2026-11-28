@@ -160,9 +160,8 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
           <DialogHeader>
             <DialogTitle>Map electives</DialogTitle>
             <DialogDescription>
-              SIAS names only the slot, not the course. Pick what this program
-              offers for {termLabel}. The course must already be in the plan
-              (add it with Edit Course Load). The next sync places it.
+              SIAS names only the slot, not the course. Pick the course this
+              program offers for {termLabel}. The next sync places it.
             </DialogDescription>
           </DialogHeader>
 

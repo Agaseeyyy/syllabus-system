@@ -291,8 +291,9 @@ cannot derive the real course. The chair supplies it.
 - The PC Courses page exposes this as **Map Electives** next to
   **Edit Course Load**; the dialog lists generic electives in the plan plus any
   existing mapping, so a mapped slot can still be changed or cleared after the
-  sync removed the generic placement. A new course must be added to the plan
-  with **Edit Course Load** first; the picker is scoped to the program.
+  sync removed the generic placement. The course picker reads the whole
+  catalog, so a course that lost its plan placement (or was never placed) is
+  still selectable; the mapping, not the manual placement, makes it survive.
 
 ## 6. Validation
 

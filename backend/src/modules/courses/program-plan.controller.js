@@ -54,6 +54,18 @@ async function getElectiveMappings(req, res, next) {
   }
 }
 
+async function getElectiveCourseOptions(req, res, next) {
+  try {
+    const courses = await electiveMappingService.listElectiveCourseOptions(
+      req.params.id,
+      req.user,
+    );
+    res.json({ courses });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function putElectiveMapping(req, res, next) {
   try {
     const resource = await electiveMappingService.saveElectiveMapping(
@@ -76,5 +88,6 @@ module.exports = {
   getProgramPlan,
   updateProgramPlan,
   getElectiveMappings,
+  getElectiveCourseOptions,
   putElectiveMapping,
 };

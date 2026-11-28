@@ -5,6 +5,7 @@ const {
   getProgramPlan,
   updateProgramPlan,
   getElectiveMappings,
+  getElectiveCourseOptions,
   putElectiveMapping,
 } = require("./program-plan.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
@@ -24,6 +25,10 @@ router
 router
   .route("/programs")
   .get(requireRole(ROLES.STAFF, ROLES.PC), listPrograms);
+
+router
+  .route("/:id/elective-courses")
+  .get(requireRole(ROLES.PC), getElectiveCourseOptions);
 
 router
   .route("/:id/electives")
