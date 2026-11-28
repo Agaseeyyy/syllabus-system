@@ -88,6 +88,7 @@ async function ProgramPlansCatalog({ searchParams, basePath }: {
         programFilter={programFilter}
         sort={sortValue}
         basePath={basePath}
+        historyHref="/admin/course-load/history"
       />
     </div>
   );

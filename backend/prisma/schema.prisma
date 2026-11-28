@@ -238,6 +238,44 @@ model ProgramCourse {
   @@map("program_course")
 }
 
+// One row per course placement captured at the end of a SIAS sync. The names
+// are frozen here on purpose: history must survive a rename, and deleting a
+// program or course must not erase the term it was offered. No FK relations.
+model CourseLoadSnapshot {
+  id           String   @id @default(cuid())
+  periodCode   String
+  academicYear String
+  semester     String
+  programId    String
+  programName  String
+  courseId     String
+  courseCode   String
+  courseTitle  String
+  yearLevel    Int[]
+  capturedAt   DateTime @default(now())
+
+  instructors CourseLoadSnapshotInstructor[]
+
+  @@unique([periodCode, programId, courseId])
+  @@index([academicYear, semester])
+  @@index([programId])
+  @@index([courseId])
+  @@map("course_load_snapshot")
+}
+
+model CourseLoadSnapshotInstructor {
+  id         String             @id @default(cuid())
+  snapshotId String
+  snapshot   CourseLoadSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  userId     String?
+  name       String
+  siasCode   String?
+
+  @@index([snapshotId])
+  @@index([name])
+  @@map("course_load_snapshot_instructor")
+}
+
 model ClassComponent {
   id       String    @id @default(cuid())
   courseId String

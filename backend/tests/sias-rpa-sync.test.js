@@ -156,11 +156,14 @@ function fakeDb({
     placementCreates: [],
     placementUpdates: [],
     placementDeletes: [],
+    snapshotDeletes: [],
+    snapshotCreates: [],
     audits: [],
     statuses: [],
     userQueries: 0,
   };
   const facultyRows = [];
+  const snapshotRows = [];
   let nextId = 1;
   const db = {
     user: {
@@ -197,10 +200,26 @@ function fakeDb({
               (!courseIds || courseIds.includes(placement.courseId)) &&
               (!programIds || programIds.includes(placement.programId)),
           )
-          .map((placement) => ({
-            ...placement,
-            instructors: (placement.instructors ?? []).map((user) => ({ id: user.id })),
-          }));
+          .map((placement) => {
+            const course = courses.find((row) => row.id === placement.courseId);
+            const program = programs.find((row) => row.id === placement.programId);
+            return {
+              ...placement,
+              course: course
+                ? { courseCode: course.courseCode, title: course.title }
+                : undefined,
+              program: program ? { name: program.name } : undefined,
+              instructors: (placement.instructors ?? []).map((user) => {
+                const known = users.find((row) => row.id === user.id);
+                return {
+                  id: user.id,
+                  name: known?.name ?? user.name ?? null,
+                  siasInstructorCode:
+                    known?.siasInstructorCode ?? user.siasInstructorCode ?? null,
+                };
+              }),
+            };
+          });
       },
       deleteMany: async ({ where }) => {
         calls.placementDeletes.push({ where });
@@ -269,6 +288,43 @@ function fakeDb({
         return { count: data.length };
       },
     },
+    courseLoadSnapshot: {
+      deleteMany: async ({ where }) => {
+        calls.snapshotDeletes.push(where);
+        const periodCode = where?.periodCode;
+        const programIds = where?.programId?.in;
+        const keys = where?.OR?.map(
+          (entry) => `${entry.programId}|${entry.courseId}`,
+        );
+        const before = snapshotRows.length;
+        for (let index = snapshotRows.length - 1; index >= 0; index -= 1) {
+          const row = snapshotRows[index];
+          const matchesPeriod = !periodCode || row.periodCode === periodCode;
+          const matchesPrograms =
+            !programIds || programIds.includes(row.programId);
+          const matchesKeys =
+            !keys || keys.includes(`${row.programId}|${row.courseId}`);
+          if (matchesPeriod && matchesPrograms && matchesKeys) {
+            snapshotRows.splice(index, 1);
+          }
+        }
+        return { count: before - snapshotRows.length };
+      },
+      create: async ({ data }) => {
+        calls.snapshotCreates.push(data);
+        const { instructors, ...row } = data;
+        const created = {
+          id: `snapshot-${nextId++}`,
+          ...row,
+          instructors: (instructors?.create ?? []).map((instructor) => ({
+            id: `snapshot-instructor-${nextId++}`,
+            ...instructor,
+          })),
+        };
+        snapshotRows.push(created);
+        return created;
+      },
+    },
     auditLog: {
       create: async ({ data }) => {
         calls.audits.push(data);
@@ -277,7 +333,7 @@ function fakeDb({
     },
     $transaction: async (callback) => callback(db),
   };
-  return { db, calls, facultyRows, courses, placements };
+  return { db, calls, facultyRows, courses, placements, snapshotRows };
 }
 
 const COMMON_LOAD = {
@@ -313,7 +369,7 @@ const COMMON_LOAD = {
 function run(overrides = {}) {
   const dbOverrides = { ...(overrides.db ?? {}) };
   if (overrides.users) dbOverrides.users = overrides.users;
-  const { db, calls, facultyRows, courses, placements } = fakeDb(dbOverrides);
+  const { db, calls, facultyRows, courses, placements, snapshotRows } = fakeDb(dbOverrides);
   const client = fakeClient({
     faculties: overrides.faculties ?? FACULTIES,
     loads: overrides.loads ?? COMMON_LOAD,
@@ -324,6 +380,7 @@ function run(overrides = {}) {
     facultyRows,
     courses,
     placements,
+    snapshotRows,
     client,
     report: runRpaSync({
       period: "26-1",
@@ -1389,6 +1446,74 @@ test("the sync removes placements no longer offered in a covered program", async
   );
 });
 
+test("a full sync replaces the term snapshot with the final placements", async () => {
+  const first = run();
+  const firstResult = await first.report;
+
+  assert.equal(firstResult.stats.snapshotsCaptured, 2);
+  assert.equal(first.snapshotRows.length, 2);
+  assert.deepEqual(
+    first.snapshotRows.map((row) => row.courseCode).sort(),
+    ["CS 101", "IT 101"],
+  );
+  assert.ok(
+    first.snapshotRows.every(
+      (row) => row.programName === "Information Technology",
+    ),
+  );
+  const intro = first.snapshotRows.find((row) => row.courseCode === "IT 101");
+  assert.deepEqual(
+    intro.instructors.map((instructor) => instructor.name),
+    ["Ana Azzler"],
+  );
+
+  const secondClient = fakeClient({
+    loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
+  });
+  const secondResult = await runRpaSync({
+    period: "26-1",
+    department: "CCS",
+    level: "college",
+    client: secondClient,
+    prismaClient: first.db,
+    retryDelayMs: 0,
+  });
+
+  assert.equal(secondResult.stats.snapshotsCaptured, 1);
+  assert.equal(first.snapshotRows.length, 1);
+  assert.equal(first.snapshotRows[0].courseCode, "IT 101");
+});
+
+test("a partial sync keeps snapshot rows it could not fetch", async () => {
+  const first = run();
+  await first.report;
+  assert.equal(first.snapshotRows.length, 2);
+
+  const secondClient = fakeClient({
+    loads: {
+      AZZLER: new Error("SIAS instructor fetch failed"),
+      LORCA: [normalizedRow({ code: "IT 101", title: "Introduction to Computing" })],
+      SERVICE: [],
+    },
+  });
+  const secondResult = await runRpaSync({
+    period: "26-1",
+    department: "CCS",
+    level: "college",
+    client: secondClient,
+    prismaClient: first.db,
+    retryDelayMs: 0,
+  });
+
+  assert.equal(secondResult.fullSnapshot, false);
+  assert.equal(secondResult.stats.failedInstructors, 1);
+  assert.equal(secondResult.stats.snapshotsCaptured, 2);
+  assert.deepEqual(
+    first.snapshotRows.map((row) => row.courseCode).sort(),
+    ["CS 101", "IT 101"],
+  );
+});
+
 test("planCourses reports ambiguity and creates nothing for ambiguous codes", () => {
   const plan = planCourses({
     catalog: [{ code: "IT 101", title: "Unknown", units: 3 }],
@@ -1449,7 +1574,7 @@ test("a full sync adds SIAS instructors without removing manual roster links", a
 });
 
 test("an unmatched SIAS instructor writes no roster link and is reported", async () => {
-  const { report, calls } = run({
+  const { report, calls, snapshotRows } = run({
     users: [USERS[1], USERS[2]],
     loads: { AZZLER: [normalizedRow()], LORCA: [], SERVICE: [] },
   });
@@ -1460,6 +1585,17 @@ test("an unmatched SIAS instructor writes no roster link and is reported", async
   assert.equal(result.unmatchedInstructors[0].code, "AZZLER");
   assert.equal(result.unmatchedInstructors[0].reason, "not_mapped");
   assert.equal(calls.rosterUpdates.length, 0);
+
+  // History keeps the SIAS name even without an app account to link.
+  assert.equal(snapshotRows.length, 1);
+  assert.deepEqual(
+    snapshotRows[0].instructors.map((instructor) => [
+      instructor.name,
+      instructor.siasCode,
+      instructor.userId,
+    ]),
+    [["Azzler, Ana", "AZZLER", null]],
+  );
 });
 
 test("first sign-in adds only that instructor to their course rosters", async () => {

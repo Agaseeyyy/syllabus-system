@@ -225,6 +225,9 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
   }
 
   const links = new Map();
+  // Every SIAS name on a placement, including instructors with no app
+  // account. History captions use this; the live roster still links only users.
+  const instructorsByPlacement = new Map();
   const unmatchedInstructors = new Map();
   const unmatchedSubjects = new Map();
   let unrecognizedRows = 0;
@@ -243,14 +246,14 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
       usersByName,
       usersByFirstLast,
     });
-    if (!instructor.userId) {
+    const isUnmatchedInstructor = !instructor.userId;
+    if (isUnmatchedInstructor) {
       const key = normalizeCode(row.instructorCode) || nameKey(row.instructorName) || "unknown";
       unmatchedInstructors.set(key, {
         code: row.instructorCode ?? null,
         name: row.instructorName ?? null,
         reason: instructor.candidates?.length > 1 ? "ambiguous_name" : "not_mapped",
       });
-      continue;
     }
 
     const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
@@ -282,6 +285,23 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
       continue;
     }
 
+    const assignmentKey =
+      normalizeCode(row.instructorCode) ||
+      nameKey(row.instructorName) ||
+      "unknown";
+    const assignments =
+      instructorsByPlacement.get(placement.id) ?? new Map();
+    if (!assignments.has(assignmentKey)) {
+      assignments.set(assignmentKey, {
+        userId: instructor.userId ?? null,
+        name: row.instructorName ?? null,
+        siasCode: row.instructorCode ?? null,
+      });
+    }
+    instructorsByPlacement.set(placement.id, assignments);
+
+    if (isUnmatchedInstructor) continue;
+
     const key = `${placement.id}|${instructor.userId}`;
     if (!links.has(key)) {
       links.set(key, { placementId: placement.id, userId: instructor.userId });
@@ -290,6 +310,12 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
 
   return {
     links: [...links.values()],
+    instructorsByPlacement: [...instructorsByPlacement.entries()].map(
+      ([placementId, entries]) => ({
+        placementId,
+        instructors: [...entries.values()],
+      }),
+    ),
     unmatchedInstructors: [...unmatchedInstructors.values()],
     unmatchedSubjects: [...unmatchedSubjects.values()],
     unrecognizedRows,

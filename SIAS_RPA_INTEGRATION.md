@@ -248,6 +248,23 @@ are removed with the placement.
 The SIAS **PDF** export is portrait and clips the table at the Schedule column,
 and it omits `Inst Code` and `Instructor Name`, so it cannot identify instructors.
 
+### Course-load history
+
+Every sync writes the final load to `course_load_snapshot`:
+
+- One row per `(periodCode, programId, courseId)`; program and course names are
+  frozen so a later rename or catalog deletion cannot rewrite a past term.
+- Instructors include linked app users **and** SIAS names that have no app
+  account. The live roster still links users only.
+- A full run replaces the term's rows for the programs it covers. A partial run
+  only replaces the rows it saw, so a failed instructor fetch cannot erase the
+  rest of the term.
+- `GET /api/v1/course-load-history` reads it (PC scoped to their program; admin
+  and dean staff see all). The admin page is `/admin/course-load/history`.
+
+History starts with the deploy that adds the table. Earlier terms were never
+stored by this app, so they need a separate backfill from SIAS.
+
 ## 6. Validation
 
 - Done: unit tests for the client, normalizer, course/placement/component

@@ -10,4 +10,5 @@ export function revalidateProgramPlans() {
   revalidatePath("/program-chair/courses");
   revalidatePath("/admin/courses");
   revalidatePath("/admin/course-load");
+  revalidatePath("/admin/course-load/history");
 }

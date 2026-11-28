@@ -20,6 +20,7 @@ export type RpaSyncStats = {
   rosterLinksUnchanged?: number;
   rostersUpdated?: number;
   rostersUnchanged?: number;
+  snapshotsCaptured?: number;
   unmatchedInstructors?: number;
   unmatchedSubjects?: number;
   unrecognizedRows?: number;

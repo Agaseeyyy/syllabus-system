@@ -14,6 +14,7 @@ const {
 } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const { mapLimit } = require("./concurrency");
+const { captureCourseLoadSnapshots } = require("./course-load-snapshot.service");
 const {
   buildSubjectCatalog,
   planCourses,
@@ -404,6 +405,7 @@ async function runRpaSync({
       rosterLinksUnchanged: 0,
       rostersUpdated: 0,
       rostersUnchanged: 0,
+      snapshotsCaptured: 0,
       unmatchedInstructors: 0,
       unmatchedSubjects: 0,
       unrecognizedRows: 0,
@@ -598,6 +600,23 @@ async function runRpaSync({
         });
         stats.rosterLinksAdded += additions.length;
         stats.rostersUpdated += 1;
+      }
+
+      // Capture after the roster writes so history sees the final instructor
+      // list, not the pre-sync one. SIAS names are included even when the
+      // instructor has no app account; the live roster still links users only.
+      if (!scoped && placementPlan.placements.length > 0) {
+        stats.snapshotsCaptured = await captureCourseLoadSnapshots(tx, {
+          term,
+          placements: placementPlan.placements,
+          fullSnapshot,
+          siasInstructorsByPlacement: new Map(
+            rosterPlan.instructorsByPlacement.map(
+              ({ placementId, instructors }) => [placementId, instructors],
+            ),
+          ),
+          capturedAt: syncedAt,
+        });
       }
 
       await tx.auditLog.create({
