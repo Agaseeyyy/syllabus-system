@@ -34,7 +34,6 @@ const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator
 const { applyGroupToContents } = require("./generation/delta-merger");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
-const { enforceWeek1Orientation } = require("./generation/week1-orientation-guard");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting, buildSelectedBookOverrideQuestion } = require("./generation/reference-postprocess");
 const { createPhaseTimer } = require("./generation/phase-timing");
@@ -346,20 +345,9 @@ async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
       }),
     }),
   });
-  // Week-1 orientation is enforced before this call on the targeted segment
-  // path, and `persistArgs.week1` still points at the PRE-repair suggestion.
-  // persistFreshGenerationProposal prefers `week1.suggestion` over its
-  // `suggestion` argument, which would overwrite the repaired cell with the
-  // stale blank one. Rebind only the suggestion: the repair ran on
-  // week1.suggestion, so the report (and its one-time events) stays valid and
-  // orientation is not re-run.
-  const repairedWeek1 = persistArgs.week1
-    ? { ...persistArgs.week1, suggestion: repaired.suggestion }
-    : null;
   return persistFreshGenerationProposal({
     ...persistArgs,
     suggestion: repaired.suggestion,
-    ...(repairedWeek1 ? { week1: repairedWeek1 } : {}),
   });
 }
 
@@ -1886,10 +1874,6 @@ async function runSyllabusSuggestion(params) {
       currentContents: generationContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
-      // §121 — the chunked engine must finalize the Week-1/standards topic
-      // rewrite before it plans citations, so mappings bind the rows the
-      // proposal will actually ship.
-      enforceWeek1BeforePlanning: true,
       citationRequest,
       isRevision: !!revisionBaseContents,
       semesterContext,
@@ -1944,7 +1928,7 @@ async function runSyllabusSuggestion(params) {
     const reviewStartedAt = Date.now();
     const persistArgs = { priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
-      baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
+      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       // §152 P0 — coordinated chunked runs use the same fresh path as full/auto.
       attachSelectedBookOverride: freshSelectedBookOverride({ wholeFullGeneration, coordinatedGeneration, exclusiveBooks, overrideTarget }), onEvent };
@@ -2143,15 +2127,6 @@ async function runSyllabusSuggestion(params) {
   result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
   result = Object.fromEntries(Object.entries(result).filter(([key]) => authorizedOutputKeys.has(key)));
   result = ensureTableSeparationInContents(result, structure);
-  // §121 — decide the authoritative final row topics BEFORE citation
-  // planning. Fill-missing kept topics were already restored by
-  // mergeMissingGeneratedContent above; the Week-1/standards rewrite used to
-  // run only inside the proposal builder, after the planner had judged the
-  // pre-rewrite topic, leaving mappings bound to text the shipped rows never
-  // carried. Re-running it here makes the planner's requirements describe the
-  // rows the proposal actually writes.
-  const week1 = enforceWeek1Orientation({ suggestion: result, structure, courseDescription: effectiveCourseDescription, instruction });
-  result = week1.suggestion;
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.
   const jointSchedule = ["learning_plan", "course_outline"].every(role => (structure.loops ?? []).some(loop =>
@@ -2313,7 +2288,7 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal,
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
       modelArgs: { llmModel, systemPrompt, schemaOptions } });
@@ -2491,7 +2466,7 @@ async function runSyllabusSuggestion(params) {
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
       modelArgs: { llmModel, systemPrompt, schemaOptions } });

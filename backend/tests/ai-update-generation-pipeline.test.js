@@ -1980,7 +1980,7 @@ test("AUTO-08: Auto + week binding keeps its deterministic bounded route (no new
 // with inline env only and verifies authorization, additivity and group shape.
 test("§140: split fill issues one authorized pass per section and keeps the proposal group shape", async () => {
   const draft = createDraft();
-  draft.contents.table_instruction = draft.contents.table_instruction.map(row => ({ ...row, task: "" }));
+  draft.contents.table_instruction[0] = { ...draft.contents.table_instruction[0], topic: "" };
   draft.contents.notes = "";
   useDraft(draft);
   const db = withDb(draft);
@@ -1993,7 +1993,8 @@ test("§140: split fill issues one authorized pass per section and keeps the pro
     regenerateKeys: [], referenceActions: [],
   });
   scriptOutputs([
-    { table_instruction: draft.contents.table_instruction.map(row => ({ ...row, task: "New lab task" })) },
+    { table_instruction: draft.contents.table_instruction.map((row, index) => index === 0
+      ? { ...row, topic: "Orientation and laboratory safety" } : row) },
     { notes: "<p>Added consultation note.</p>" },
   ], { asObject: true, scope: false,
     strategy: { coverage: "selection", targets: [{ phrase: "empty cells", keys }], action: "edit",
@@ -2010,8 +2011,8 @@ test("§140: split fill issues one authorized pass per section and keeps the pro
       "each pass is restricted to its own section");
     assert.deepEqual(sectionCalls.map(call => call.schemaOptions.includeKeys[0]), keys, "input order preserved");
     assert.deepEqual(result.proposal.groups.map(group => group.targetSection).sort(), [...keys].sort(), "proposal group set unchanged");
-    // Week-1 topic is rewritten by the standing §121 rule; every other
-    // populated cell must survive verbatim (additivity).
+    // The blank Week-1 topic is filled by the generator; every other populated
+    // cell must survive verbatim (additivity).
     assert.deepEqual(result.suggestion.table_instruction.slice(1).map(row => row.topic),
       draft.contents.table_instruction.slice(1).map(row => row.topic), "additivity: populated cells preserved");
     assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");

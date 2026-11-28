@@ -15,7 +15,6 @@ const { citationCellHash, catalogSourceFingerprint } = require("../src/modules/a
 const { extractCatalogLinkId, citationLinesFromReferenceText } = require("../src/modules/ai/references/citation-matching");
 const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
 const { mergeMissingGeneratedContent } = require("../src/modules/ai/generation/request-strategy");
-const { enforceWeek1Orientation } = require("../src/modules/ai/generation/week1-orientation-guard");
 const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
 
 const STRUCTURE = {
@@ -83,20 +82,28 @@ test("fill-missing kept topics are assembled before requirements are built", () 
     "planner never binds the discarded LLM re-draft");
 });
 
-// 2. Standards/Week-1 rewrite: apply it before planning so the binding matches
-//    the rewritten text that ships.
-test("Week-1 orientation rewrite precedes planning; binding matches shipped row", () => {
-  const before = { learning_plan: [
-    { _rowId: "w1", week: "Week 1", topic: "<p><strong>Introduction to Web Development</strong></p><ul><li>Web development fundamentals</li></ul>", refs: "" },
-    { _rowId: "w2", week: "Week 2", topic: "<p><strong>Web Development</strong></p><ul><li>Web development fundamentals</li></ul>", refs: "" },
+// 2. Explicit Week-1 topics are final content: they survive the fill merge
+//    byte-for-byte, and the planned binding describes that shipped row.
+test("explicit Week-1 topics survive fill-missing and the binding matches the shipped row", () => {
+  const week1 = "<p><strong>Course Orientation; GAD Policy; Responsible Use of AI</strong></p>" +
+    "<ul><li>Gender and Development (GAD) policy</li><li>Responsible use of AI</li></ul>";
+  const currentContents = { learning_plan: [
+    { _rowId: "w1", week: "Week 1", topic: "", refs: "" },
+    { _rowId: "w2", week: "Week 2", topic: "Research ethics", refs: "" },
   ] };
-  const rewritten = enforceWeek1Orientation({ suggestion: before, structure: STRUCTURE,
-    courseDescription: "A generic course in computing.", instruction: "" }).suggestion;
-  assert.notEqual(rewritten.learning_plan[0].topic, before.learning_plan[0].topic, "Week 1 was rewritten");
-  const requirements = buildTopicRequirements(rewritten.learning_plan, { topicField: "topic" });
-  assert.equal(requirements[0].topicHash, topicSnapshotHash(rewritten.learning_plan[0].topic),
-    "planned topic hash describes the rewritten row that ships");
-  assert.notEqual(requirements[0].topicHash, topicSnapshotHash(before.learning_plan[0].topic));
+  const generated = { learning_plan: [
+    { _rowId: "w1", week: "Week 1", topic: week1, refs: "" },
+    { _rowId: "w2", week: "Week 2", topic: "Research ethics", refs: "" },
+  ] };
+  const merged = mergeMissingGeneratedContent({ generated, currentContents, structure: STRUCTURE,
+    strategy: { fillMissingKeys: ["learning_plan"] } });
+  assert.equal(merged.learning_plan[0].topic, week1, "the explicit Week-1 topics are not relocated or repaired");
+  assert.match(merged.learning_plan[0].topic, /Responsible Use of AI/);
+  const requirements = buildTopicRequirements(merged.learning_plan, { topicField: "topic" });
+  assert.equal(requirements[0].topicHash, topicSnapshotHash(week1),
+    "planned topic hash describes the explicit Week-1 row that ships");
+  assert.equal(requirements[1].topicHash, topicSnapshotHash("Research ethics"),
+    "later-week rows are not rewritten or spread into Week 1");
 });
 
 // 3. Apply safety net: the proposal's own row disagrees with its mapping.

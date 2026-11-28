@@ -7,7 +7,6 @@ const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { citationLinesFromReferenceText, joinReferenceLines } = require("../references/citation-matching");
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
-const { enforceWeek1Orientation } = require("./week1-orientation-guard");
 const { NO_CHANGE_MESSAGE } = require("./no-op");
 
 // Named, machine-readable reasons for every group this builder drops. The
@@ -276,21 +275,12 @@ async function assertExclusiveFreshGenerationOutput({ structure, suggestion, gro
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
   signal?.throwIfAborted();
-  // Week-1 orientation is enforced at the single choke point shared by the
-  // chunked/full, single-section and multi-section paths, before the proposal
-  // is persisted. §121 — callers that plan citations run this BEFORE the
-  // planner (so mappings bind the text the shipped rows carry) and pass the
-  // result here; a caller that has not done so still gets the historic
-  // behavior. Only Week-1 learning-plan rows (and the two-column outline
-  // projection) may change.
-  const week1Result = week1 ?? enforceWeek1Orientation({ suggestion, structure, courseDescription, instruction });
-  suggestion = week1Result.suggestion;
-  const week1Report = week1Result.report;
-  if (week1Report.repaired.length || week1Report.issues.length) {
-    console.warn(`[ai/generation] Week-1 orientation guard: ${JSON.stringify(week1Report)}`);
-  }
+  // Week 1 is proposal content, never a deterministic rewrite target. The old
+  // Week-1 guard also re-projected two-column outlines after repairing the
+  // plan; that automatic Week-1 outline sync went with the guard. Outline
+  // changes now come from generation or the linked-update path.
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
@@ -381,10 +371,6 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
-        // Week-1 repair is recorded on the section that was repaired so the
-        // instructor and the live job trace can see exactly which rule fired.
-        ...(week1Report.repaired.find(item => item.plan === entry.name)
-          ? { week1Orientation: week1Report.repaired.find(item => item.plan === entry.name) } : {}),
         // §66 per-run discovery diagnostics; absent on the kill-switch path.
         ...(Array.isArray(generated) ? generated.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {} : {}),
       },

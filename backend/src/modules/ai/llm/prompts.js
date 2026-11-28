@@ -981,13 +981,15 @@ function buildTopicOutcomeFormatRule(structure) {
   );
 }
 
-// Week-1 orientation contract. The invariant is that Week 1 ALWAYS contains
-// course orientation; a discipline/profession introduction may accompany it
-// ONLY when the course description explicitly names one. This is role-driven:
-// the learning-plan loop is discovered from its confirmed semantic role, so
-// renaming a loop or column label cannot change the rule. One shared builder
-// feeds the system, generation, revision and scheduled-block prompts so the
-// paths cannot drift back to the old unconditional "introductory topic" text.
+// Week-1 policy. The invariant is that Week 1 ALWAYS contains course
+// orientation. Explicit instructor-requested Week 1 topics and outcomes are
+// authoritative: they must be included even when the Course Description is
+// silent, and must never be omitted, relocated or "repaired". A
+// Course-Description-named introduction is optional, not mandatory. The rule is
+// role-driven: the learning-plan loop is discovered from its confirmed semantic
+// role, so renaming a loop or column label cannot change the policy. One shared
+// builder feeds the system, generation, revision, scheduled-block and edit
+// prompts so the paths cannot drift.
 function buildWeek1OrientationRule(structure, { mode = "generate" } = {}) {
   const planLoops = (structure?.loops ?? []).filter(
     (loop) => loop?.semantic?.confirmed && loop.semantic.role === "learning_plan"
@@ -995,19 +997,26 @@ function buildWeek1OrientationRule(structure, { mode = "generate" } = {}) {
   const discovered = planLoops.length
     ? ` The learning-plan loop(s) are discovered by template role (here: ${planLoops.map((loop) => `"${loop.name}"`).join(", ")}); a renamed label does not change this rule.`
     : "";
+  const confinement =
+    `- NAMED-WEEK CONFINEMENT: a topic the instructor ties to a named week (for example "Week 5: ...") stays in that week; ` +
+    `do not spread it to later weeks unless the instructor explicitly asks for that.\n`;
   if (mode === "preserve") {
     return (
       `\nWEEK 1 ORIENTATION PRESERVATION (role-driven):\n` +
-      `- Keep an existing Week 1 orientation row byte-for-byte unless the instructor explicitly targets that row.${discovered}\n` +
-      `- Never add a substantive introductory topic to Week 1 and never move or copy any Week 2 or later topic into Week 1 while applying an edit.\n`
+      `- Week 1 MUST continue to contain course orientation. Keep an existing Week 1 orientation row byte-for-byte unless the instructor explicitly targets that row.${discovered}\n` +
+      `- If the instructor explicitly requests Week 1 topics or outcomes, include them in Week 1 even when the Course Description is silent; never omit, relocate, or repair them.\n` +
+      `- A Course-Description-named introductory topic is optional, not mandatory; do not add one the instructor did not request.\n` +
+      `- Never move or copy any Week 2 or later topic into Week 1 while applying an edit.\n` +
+      confinement
     );
   }
   return (
     `\nWEEK 1 ORIENTATION CONTRACT (role-driven):\n` +
     `- The row whose week range includes Week 1 MUST contain course orientation, using whatever the template and course context support: institutional vision/mission/goals/objectives (VMG/VMGO), course overview, course requirements, grading system and classroom policies.${discovered}\n` +
-    `- Add an introductory discipline/profession topic to Week 1 ONLY IF the Course Description explicitly names an introductory topic for this course. Use only that description's own vocabulary; do not invent a topic.\n` +
-    `- If the Course Description is silent or ambiguous about an introductory topic, Week 1 is orientation only and academic content begins at Week 2.\n` +
-    `- Do NOT move or copy any Week 2 or later topic into Week 1 to fill the row, and do not invent manual topics to pad Week 1.\n`
+    `- If the instructor explicitly requests Week 1 topics or outcomes, they MUST be included in Week 1 even when the Course Description is silent. Treat them as authoritative content: never omit, relocate, or repair them.\n` +
+    `- A Course-Description-named introductory topic is optional, not mandatory; include it only when it fits the instructor's request, and use the description's own vocabulary.\n` +
+    `- Do NOT move or copy any Week 2 or later topic into Week 1 to fill the row, and do not invent topics to pad Week 1.\n` +
+    confinement
   );
 }
 
@@ -1104,7 +1113,7 @@ function buildContextSectionsText(contextSections) {
 function buildAuthorizedThemeRule(requestedConcepts) {
   if (!Array.isArray(requestedConcepts) || requestedConcepts.length === 0) return "";
   const list = requestedConcepts.slice(0, 8).map(concept => `- ${concept}`).join("\n");
-  return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. Before returning, verify the named theme wording actually appears in both cell types for the affected weeks — if it does not, add it. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
+  return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week, respecting any named-week confinement below; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. NAMED-WEEK CONFINEMENT: when the instructor ties one of these themes to a named week (for example "For Week 1, include ..."), include it in that week only; do not repeat or spread it into later weeks unless the instructor explicitly asks for that. Before returning, verify the named theme wording actually appears in both cell types for the affected week(s) — if it does not, add it. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
 }
 
 function getSyllabusPrompt({

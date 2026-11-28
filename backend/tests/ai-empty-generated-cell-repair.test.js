@@ -234,7 +234,7 @@ test("§150: applyRepairValues ignores off-target and extra repairs", () => {
   assert.equal(result.suggestion.learning_plan[1].refs, "");
 });
 
-test("§151: the repaired cell survives the stale pre-repair Week-1 object", async () => {
+test("§151: the repaired cell survives into the persisted proposal suggestion", async () => {
   const baselineRows = [
     { week: "Week 1", topic: "Orientation", desired_learning_outcomes: "Saved outcome.", assessment_tasks: "Saved quiz", refs: "" },
     { week: "Week 2", topic: "Data", desired_learning_outcomes: "Saved outcome.", assessment_tasks: "Saved quiz", refs: "" },
@@ -248,7 +248,6 @@ test("§151: the repaired cell survives the stale pre-repair Week-1 object", asy
   };
   const repairedSuggestion = structuredClone(staleSuggestion);
   repairedSuggestion.learning_plan[3].desired_learning_outcomes = "Apply normalization to remove redundancy.";
-  const staleWeek1 = { suggestion: staleSuggestion, report: { repaired: [], issues: [] } };
 
   const freshModule = require("../src/modules/ai/generation/fresh-generation-proposal");
   const repairModule = require("../src/modules/ai/generation/blank-cell-repair");
@@ -257,10 +256,8 @@ test("§151: the repaired cell survives the stale pre-repair Week-1 object", asy
   const servicePath = require.resolve("../src/modules/ai/ai.service");
   let captured = null;
   let repairInput = null;
-  // Mirror persistFreshGenerationProposal: a supplied week1 wins over the
-  // suggestion argument. On the pre-fix code this resolves to the stale blank.
   const fakePersist = async args => {
-    captured = { args, effectiveSuggestion: args.week1?.suggestion ?? args.suggestion };
+    captured = { args };
     return { groups: [] };
   };
   const fakeRepair = async args => {
@@ -282,27 +279,21 @@ test("§151: the repaired cell survives the stale pre-repair Week-1 object", asy
         suggestion: staleSuggestion, structure: DLO_STRUCTURE,
         currentContents: { learning_plan: baselineRows },
         instruction: "create the learning plan for this course",
-        course: { title: "Databases" }, week1: staleWeek1,
+        course: { title: "Databases" },
       },
       modelArgs: {},
     });
     assert.equal(repairInput.suggestion, staleSuggestion, "the repair starts from the pre-repair suggestion");
     assert.equal(captured.args.suggestion.learning_plan[3].desired_learning_outcomes,
       "Apply normalization to remove redundancy.");
-    assert.equal(
-      captured.args.week1.suggestion.learning_plan[3].desired_learning_outcomes,
-      "Apply normalization to remove redundancy.",
-      "the Week-1 object carries the repaired suggestion",
-    );
-    assert.equal(captured.args.week1.report, staleWeek1.report, "the Week-1 report is preserved, not re-run");
     const guarded = verifyCoreCellOccupancy({
-      changes: captured.effectiveSuggestion.learning_plan, baselineRows,
+      changes: captured.args.suggestion.learning_plan, baselineRows,
       fields: DLO_STRUCTURE.loops[0].fields, referencesField: "refs", section: "Learning Plan",
     });
     assert.equal(guarded[3].desired_learning_outcomes, "Apply normalization to remove redundancy.");
     assert.throws(
       () => verifyCoreCellOccupancy({
-        changes: staleWeek1.suggestion.learning_plan, baselineRows,
+        changes: staleSuggestion.learning_plan, baselineRows,
         fields: DLO_STRUCTURE.loops[0].fields, referencesField: "refs", section: "Learning Plan",
       }),
       /Learning Plan row 4 has an empty required cell "desired_learning_outcomes"/,
