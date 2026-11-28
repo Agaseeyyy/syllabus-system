@@ -40,14 +40,32 @@ function findBlankGeneratedCells({ suggestion, structure, currentContents, instr
   return missing;
 }
 
-const REPAIR_SCHEMA = z.object({
-  repairs: z.array(z.object({
-    section: z.string(),
-    rowIndex: z.number().int().min(0),
-    field: z.string().min(1),
-    value: z.string().min(1),
-  })),
+const REPAIR_ENTRY_SCHEMA = z.object({
+  section: z.string().min(1),
+  rowIndex: z.number().int().min(0),
+  field: z.string().min(1),
+  value: z.string().min(1),
 });
+
+// Tolerant repair contract: the expected shape is { repairs: [entry...] }, but
+// providers have returned a bare array of entries or a single entry object.
+// Both carry the same information, so the schema accepts all three and the
+// caller normalizes before applying. A top-level union keeps the schema
+// representable for z.toJSONSchema (no ZodEffects/preprocess wrapper).
+const REPAIR_SCHEMA = z.union([
+  z.object({ repairs: z.array(REPAIR_ENTRY_SCHEMA) }),
+  z.array(REPAIR_ENTRY_SCHEMA),
+  REPAIR_ENTRY_SCHEMA,
+]);
+
+/** Normalize a validated model response to the repair-entry array. */
+function normalizeRepairEntries(response) {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.repairs)) return response.repairs;
+  if (response && typeof response === "object" &&
+    typeof response.section === "string" && typeof response.field === "string") return [response];
+  return [];
+}
 
 function buildRepairRequest({ missing, suggestion, instruction = "", course = null }) {
   const cells = missing.map(item => {
@@ -57,8 +75,14 @@ function buildRepairRequest({ missing, suggestion, instruction = "", course = nu
       .map(([key, value]) => [key, String(value).slice(0, 300)]));
     return { section: item.section, rowIndex: item.rowIndex, field: item.field, filledCells: context };
   });
+  const example = missing[0] ?? { section: "learning_plan", rowIndex: 0, field: "desired_learning_outcomes" };
+  const outputShape = JSON.stringify({ repairs: [{
+    section: example.section, rowIndex: example.rowIndex, field: example.field, value: "<non-empty text>",
+  }] });
   const prompt = [
     "FILL MISSING CELLS. Return only JSON matching the schema, with exactly one entry per requested cell.",
+    `Output shape: ${outputShape}`,
+    "The top-level object MUST use the \"repairs\" key. A bare array of entry objects is also accepted only if the provider returns it, and a single entry object is accepted when exactly one cell is requested.",
     `Course: ${String(course?.title ?? course?.description ?? "").slice(0, 300)}`,
     `Request: ${String(instruction ?? "").slice(0, 600)}`,
     "Each object names the section, zero-based rowIndex and field to fill, and a NON-EMPTY value.",
@@ -103,7 +127,7 @@ async function repairBlankGeneratedCells({ suggestion, structure, currentContent
     try {
       const { prompt, zodSchema } = buildRepairRequest({ missing, suggestion, instruction, course });
       const response = await callModel({ syllabusPrompt: prompt, zodSchema });
-      result = applyRepairValues({ suggestion, missing, repairs: response?.repairs ?? [] });
+      result = applyRepairValues({ suggestion, missing, repairs: normalizeRepairEntries(response) });
     } catch (error) {
       console.warn(`[ai/generation] empty-row repair call failed: ${String(error?.message ?? error).slice(0, 300)}`);
     }
@@ -118,5 +142,6 @@ async function repairBlankGeneratedCells({ suggestion, structure, currentContent
 }
 
 module.exports = {
-  findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells, REPAIR_SCHEMA,
+  findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
+  normalizeRepairEntries, REPAIR_ENTRY_SCHEMA, REPAIR_SCHEMA,
 };

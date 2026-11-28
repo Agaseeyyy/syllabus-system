@@ -6,10 +6,13 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { z } = require("zod");
 
 const { verifyCoreCellOccupancy } = require("../src/modules/ai/generation/fresh-generation-proposal");
+const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
 const {
   findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
+  normalizeRepairEntries, REPAIR_SCHEMA,
 } = require("../src/modules/ai/generation/blank-cell-repair");
 
 const STRUCTURE = {
@@ -24,6 +27,33 @@ const STRUCTURE = {
 };
 const BASELINE = [{ week: "", topic: "", assessment_tasks: "", refs: "" }];
 const FIELDS = STRUCTURE.loops[0].fields;
+
+// Mirrors the live targeted Learning Plan shape: row 3 (index 2) is generated
+// past a two-row saved baseline and the model omitted desired_learning_outcomes.
+const DLO_STRUCTURE = {
+  variables: [],
+  loops: [{ name: "learning_plan", valueSource: "user", semantic: { role: "learning_plan", confirmed: true },
+    fields: [
+      { name: "week", valueSource: "user", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", valueSource: "user", semantic: { role: "learning_content", confirmed: true } },
+      { name: "desired_learning_outcomes", valueSource: "user" },
+      { name: "assessment_tasks", valueSource: "user", semantic: { role: "assessment_tasks", confirmed: true } },
+      { name: "refs", valueSource: "user", semantic: { role: "references", confirmed: true } },
+    ] }],
+};
+const DLO_BASELINE = [
+  { week: "Week 1", topic: "Orientation", desired_learning_outcomes: "Saved outcome.", assessment_tasks: "Saved quiz", refs: "" },
+  { week: "Week 2", topic: "Databases", desired_learning_outcomes: "Saved outcome.", assessment_tasks: "Saved quiz", refs: "" },
+];
+
+function generatedWithBlankOutcomes() {
+  return {
+    learning_plan: [
+      ...DLO_BASELINE.map(row => ({ ...row })),
+      { week: "Week 3", topic: "Normalization", desired_learning_outcomes: "", assessment_tasks: "Quiz", refs: "" },
+    ],
+  };
+}
 
 function generatedWithBlankAssessment() {
   return {
@@ -46,8 +76,77 @@ test("§150: a blank core cell on a generated row (index >= baseline) is the rep
   const { prompt, zodSchema } = buildRepairRequest({ missing: [{ section: "learning_plan", rowIndex: 1, field: "assessment_tasks" }], suggestion });
   assert.match(prompt, /assessment_tasks/);
   assert.match(prompt, /rowIndex/);
+  assert.ok(prompt.includes('{"repairs":'), "the wrapped output shape is explicit");
   assert.ok(zodSchema.safeParse({ repairs: [{ section: "learning_plan", rowIndex: 1, field: "assessment_tasks", value: "Quiz" }] }).success);
   assert.equal(zodSchema.safeParse({ repairs: [{ section: "learning_plan", rowIndex: 1, field: "assessment_tasks", value: "" }] }).success, false);
+});
+
+test("§150: the repair prompt shows the exact wrapper shape", () => {
+  const { prompt } = buildRepairRequest({
+    missing: [{ section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes" }],
+    suggestion: generatedWithBlankOutcomes(),
+  });
+  assert.ok(prompt.includes(
+    '{"repairs":[{"section":"learning_plan","rowIndex":2,"field":"desired_learning_outcomes","value":"<non-empty text>"}]}',
+  ));
+  assert.match(prompt, /bare array/i);
+});
+
+test("§150: REPAIR_SCHEMA accepts wrapped, bare-array, and single-entry repairs; rejects blank values", () => {
+  const entry = { section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization." };
+  assert.deepEqual(REPAIR_SCHEMA.parse({ repairs: [entry] }), { repairs: [entry] });
+  assert.deepEqual(REPAIR_SCHEMA.parse([entry]), [entry]);
+  assert.deepEqual(REPAIR_SCHEMA.parse(entry), entry);
+  assert.equal(REPAIR_SCHEMA.safeParse({ repairs: [{ ...entry, value: "" }] }).success, false);
+  assert.equal(REPAIR_SCHEMA.safeParse([{ ...entry, value: "" }]).success, false);
+  assert.equal(REPAIR_SCHEMA.safeParse({ ...entry, value: "" }).success, false);
+  assert.equal(REPAIR_SCHEMA.safeParse([{ ...entry, rowIndex: -1 }]).success, false);
+  const jsonSchema = z.toJSONSchema(REPAIR_SCHEMA, { unrepresentable: "any" });
+  assert.equal(jsonSchema.anyOf?.length, 3, "the JSON schema stays representable as a union");
+});
+
+test("§150: normalizeRepairEntries accepts wrapped, bare-array, and single-entry responses", () => {
+  const entry = { section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization." };
+  assert.deepEqual(normalizeRepairEntries({ repairs: [entry] }), [entry]);
+  assert.deepEqual(normalizeRepairEntries([entry]), [entry]);
+  assert.deepEqual(normalizeRepairEntries(entry), [entry]);
+  assert.deepEqual(normalizeRepairEntries({ repairs: undefined }), []);
+  assert.deepEqual(normalizeRepairEntries(null), []);
+});
+
+test("§150: a bare-array re-ask fills the missing desired_learning_outcomes cell", async () => {
+  const suggestion = generatedWithBlankOutcomes();
+  const prompts = [];
+  let calls = 0;
+  const result = await repairBlankGeneratedCells({
+    suggestion, structure: DLO_STRUCTURE, currentContents: { learning_plan: DLO_BASELINE },
+    callModel: async ({ syllabusPrompt }) => {
+      calls++;
+      prompts.push(syllabusPrompt);
+      return [{ section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization to remove redundancy." }];
+    },
+  });
+  assert.equal(calls, 1, "exactly one re-ask");
+  assert.deepEqual(result.missing, [{ section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes" }]);
+  assert.deepEqual(result.unresolved, []);
+  assert.deepEqual(result.applied, ["learning_plan\u00002\u0000desired_learning_outcomes"]);
+  assert.equal(result.suggestion.learning_plan[2].desired_learning_outcomes, "Apply normalization to remove redundancy.");
+  assert.ok(prompts[0].includes('{"repairs":'), "the re-ask shows the wrapper shape");
+  const repaired = verifyCoreCellOccupancy({
+    changes: result.suggestion.learning_plan, baselineRows: DLO_BASELINE,
+    fields: DLO_STRUCTURE.loops[0].fields, referencesField: "refs", section: "Learning Plan",
+  });
+  assert.equal(repaired[2].desired_learning_outcomes, "Apply normalization to remove redundancy.");
+  assert.equal(repaired[0].desired_learning_outcomes, "Saved outcome.", "baseline rows stay untouched");
+});
+
+test("§150: bare-array repair JSON survives noCoercion parse+validation", () => {
+  const entries = [
+    { section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization." },
+    { section: "learning_plan", rowIndex: 3, field: "desired_learning_outcomes", value: "Model a relational schema." },
+  ];
+  const parsed = parseAndValidate(JSON.stringify(entries), REPAIR_SCHEMA, DLO_STRUCTURE, { noCoercion: true });
+  assert.deepEqual(parsed, entries);
 });
 
 test("§150: one bounded re-ask fills only the missing cell; re-validation passes", async () => {

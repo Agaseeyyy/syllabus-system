@@ -280,7 +280,11 @@ async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
         syllabusPrompt,
         zodSchema,
         structure: persistArgs.structure,
-        schemaOptions: modelArgs.schemaOptions,
+        // The repair contract is not a template payload: skip template
+        // coercion (a bare array would be dropped) and have generateOnce append
+        // the repair JSON schema to the prompt. The main generation schema
+        // options are unchanged.
+        schemaOptions: { ...modelArgs.schemaOptions, noCoercion: true },
         tools: {},
         maxTokens: Math.min(4000, modelArgs.maxTokens ?? 16000),
         temperature: 0,

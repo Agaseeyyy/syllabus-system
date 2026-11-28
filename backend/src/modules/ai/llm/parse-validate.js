@@ -77,6 +77,14 @@ function extractJsonText(rawText) {
     } catch (_) {}
   }
 
+  // A bare top-level array is valid JSON for array-shaped contracts (e.g. the
+  // blank-cell repair fallback). Slicing at the first `{` would collapse it to
+  // `{...},{...}` and lose it, so preserve an array-shaped payload.
+  if (cleanText.startsWith("[")) {
+    const lastBracket = cleanText.lastIndexOf("]");
+    return lastBracket === -1 ? cleanText : cleanText.substring(0, lastBracket + 1);
+  }
+
   const firstBrace = cleanText.indexOf("{");
   const lastBrace = cleanText.lastIndexOf("}");
   if (firstBrace !== -1 && lastBrace !== -1) {
