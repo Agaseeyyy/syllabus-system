@@ -126,7 +126,7 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   const scopedInstruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
   const scoped = getSyllabusPrompt({ ...promptArgs(), instruction: scopedInstruction,
     requestedConcepts: extractRequestedConcepts(scopedInstruction) });
-  assert.match(scoped, /SCOPED THEME WEEK: the instructor named Week 1/);
+  assert.match(scoped, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
   assert.match(scoped, /do NOT add them to any other week/i);
   assert.match(scoped, /a later week may keep theme wording that already existed/);
   assert.match(scoped, /must not gain the new theme wording from this request/);
@@ -136,7 +136,7 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   assert.doesNotMatch(broad, /SCOPED THEME WEEK/);
   const scopedRevision = getRevisionPrompt({ ...promptArgs(), instruction: scopedInstruction,
     requestedConcepts: extractRequestedConcepts(scopedInstruction) });
-  assert.match(scopedRevision, /SCOPED THEME WEEK: the instructor named Week 1/);
+  assert.match(scopedRevision, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
 });
 
 // ---------------------------------------------------------------------------

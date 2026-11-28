@@ -118,7 +118,7 @@ test("authorized cross-cutting themes honor named-week confinement", () => {
     instruction: "For Week 1, include GAD and Responsible Use of AI.",
   }));
   assert.match(prompt, /AUTHORIZED CROSS-CUTTING THEMES/);
-  assert.match(prompt, /SCOPED THEME WEEK: the instructor named Week 1/);
+  assert.match(prompt, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
   assert.match(prompt, /Do NOT add them to any other week/);
   assert.doesNotMatch(prompt, /cell of each affected week/,
     "the scoped branch replaces the generic each-affected-week instruction");
