@@ -290,9 +290,11 @@ function composeIntentProposalGroups({ priorGroups = [], reviewable = [], groups
 // §152 P1 — attach the per-week question to a review-bearing group in the
 // objects that will be persisted. The owner does not depend on an existing
 // set-level question: a target question always wins, and the explicit
-// proposal-level clarification keeps the live response in step.
-function attachSelectedBookOverrideQuestion({ groups = [], selectedBooks = [], exclusiveBooks = false, enabled = false } = {}) {
-  if (!enabled) return null;
+// proposal-level clarification keeps the live response in step. The helper
+// gates itself on the same override rule so a caller cannot forget a second
+// enable flag (the live P1 defect).
+function attachSelectedBookOverrideQuestion({ groups = [], selectedBooks = [], exclusiveBooks = false, overrideTarget = null } = {}) {
+  if (!targetedSelectedBookOverride({ exclusiveBooks, overrideTarget })) return null;
   const question = buildSelectedBookOverrideQuestion({ groups, selectedBooks, exclusiveBooks });
   if (!question) return null;
   const owner = groups.find(group => Array.isArray(group?.metadata?.referenceReview))
@@ -2438,9 +2440,9 @@ async function runSyllabusSuggestion(params) {
     const proposalGroups = composeIntentProposalGroups({ priorGroups, reviewable, groups, semanticPlan });
     const reviewBearingGroups = proposalGroups.filter(group =>
       Array.isArray(group?.metadata?.referenceReview) || Array.isArray(group?.metadata?.referenceMapping));
-    const selectedBookOverrideQuestion = targetedSelectedBookOverride({ exclusiveBooks, overrideTarget })
-      ? attachSelectedBookOverrideQuestion({ groups: reviewBearingGroups, selectedBooks: priorityBooks, exclusiveBooks })
-      : null;
+    const selectedBookOverrideQuestion = attachSelectedBookOverrideQuestion({
+      groups: reviewBearingGroups, selectedBooks: priorityBooks, exclusiveBooks, overrideTarget,
+    });
 
     proposal = proposalService.createProposal({
       syllabusId,

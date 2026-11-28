@@ -324,7 +324,7 @@ test("P1: intent composition rebuilds finalized groups and attaches the per-week
   assert.deepEqual(composed[1].metadata.contextReadKeys, ["course_outline"],
     "the rebuilt group carries the post-finalize metadata");
   const question = attachSelectedBookOverrideQuestion({
-    groups: composed, selectedBooks: books, exclusiveBooks: true, enabled: true,
+    groups: composed, selectedBooks: books, exclusiveBooks: true,
   });
   assert.ok(question?.targets?.length > 0);
   assert.deepEqual(composed[1].metadata.clarification, question,
@@ -332,10 +332,10 @@ test("P1: intent composition rebuilds finalized groups and attaches the per-week
   assert.deepEqual(clarificationFromGroups(composed).targets, question.targets,
     "the attached target question hydrates from the persisted groups");
   assert.equal(attachSelectedBookOverrideQuestion({
-    groups: composed, selectedBooks: books, exclusiveBooks: true, enabled: false,
+    groups: composed, selectedBooks: books, exclusiveBooks: true, overrideTarget: { rowIndex: 0, bookIds: ["html"] },
   }), null, "a targeted override follow-up attaches nothing");
   assert.equal(attachSelectedBookOverrideQuestion({
-    groups: composed, selectedBooks: books, exclusiveBooks: false, enabled: true,
+    groups: composed, selectedBooks: books, exclusiveBooks: false,
   }), null, "non-exclusive runs attach nothing");
 });
 
@@ -346,7 +346,7 @@ test("P1: a target question replaces an existing set-level question on the revie
     clarification: { ...targetQuestion(), targets: undefined },
   };
   const question = attachSelectedBookOverrideQuestion({
-    groups: [owner], selectedBooks: books, exclusiveBooks: true, enabled: true,
+    groups: [owner], selectedBooks: books, exclusiveBooks: true,
   });
   assert.ok(question?.targets?.length > 0);
   assert.deepEqual(owner.metadata.clarification, question);
