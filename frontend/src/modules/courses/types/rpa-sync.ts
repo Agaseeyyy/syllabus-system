@@ -15,6 +15,7 @@ export type RpaSyncStats = {
   placementsUnchanged?: number;
   placementsRemoved?: number;
   placementsSkipped?: number;
+  electiveMappingsApplied?: number;
   rosterLinks?: number;
   rosterLinksAdded?: number;
   rosterLinksUnchanged?: number;
