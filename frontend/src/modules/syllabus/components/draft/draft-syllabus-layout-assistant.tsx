@@ -28,6 +28,7 @@ export function buildDraftCopilotProps({
   syllabi,
   contents,
   termWeeks,
+  onViewSelectedBookTarget,
 }: {
   ai: DraftAiApi;
   sections: DraftNavigation["sections"];
@@ -35,6 +36,7 @@ export function buildDraftCopilotProps({
   syllabi: SyllabusDraft;
   contents: SyllabusDraft["contents"];
   termWeeks?: number;
+  onViewSelectedBookTarget?: (target: SelectedBookOverrideTarget) => void;
 }) {
   const eligibleSections = sections.filter(isAiCopilotEligibleSection);
   // Label the scope options with the same document-section title the sidebar
@@ -90,6 +92,7 @@ export function buildDraftCopilotProps({
     onAnswerSelectedBookOverride: (option: ClarificationOption, target: SelectedBookOverrideTarget) => {
       ai.answerSelectedBookOverride(option, target, ai.currentProposal?.clarification);
     },
+    onViewSelectedBookTarget,
     failureMessage: ai.failureMessage,
     reasonCode: ai.generationReasonCode,
     latestRequest: ai.latestRequest,

@@ -70,6 +70,7 @@ export function AICopilotPanel({
   selectedBookOverride,
   resolvedOverrideKeys,
   onAnswerSelectedBookOverride,
+  onViewSelectedBookTarget,
   terminalClarification,
   onResolveTerminalClarification,
   failureMessage,
@@ -357,6 +358,7 @@ export function AICopilotPanel({
                   question={selectedBookOverride}
                   resolvedKeys={resolvedOverrideKeys}
                   onAnswer={onAnswerSelectedBookOverride}
+                  onViewTarget={onViewSelectedBookTarget}
                 />
               ) : clarification && onAnswerClarification ? (
                 <ClarificationCard

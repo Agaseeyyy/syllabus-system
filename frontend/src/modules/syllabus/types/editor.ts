@@ -30,3 +30,14 @@ export type EditableLoopSection = {
 export type EditableSyllabusSection =
   | EditableVariableSection
   | EditableLoopSection;
+
+/**
+ * One-shot request to page a loop editor to a row. `nonce` changes on every
+ * request so clicking the same target again re-applies the focus.
+ */
+export type LoopRowFocusRequest = {
+  sectionId: string;
+  week: string | null;
+  rowIndex: number;
+  nonce: number;
+};

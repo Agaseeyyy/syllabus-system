@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
+import { findLoopRowIndexForWeek } from "@/modules/syllabus/utils/loop-row-focus";
 import {
   fixedLoopEntryLabel,
   getRowCompletedCount,
@@ -10,6 +11,7 @@ import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
 import { LoopRowFields } from "./loop-row-fields";
 import { PaginatedLoopGrid } from "./paginated-loop-grid";
+import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
 import {
   CARE_WEEK_FIELDS,
@@ -24,6 +26,7 @@ type PaginatedLoopFieldsProps = LoopRowsProps & {
   onViewModeChange?: (mode: "stepper" | "grid") => void;
   visibleFieldNames?: string[];
   extraControls?: ReactNode;
+  focusRequest?: LoopRowFocusRequest;
 };
 
 export function PaginatedLoopFields({
@@ -39,6 +42,7 @@ export function PaginatedLoopFields({
   extraControls,
   choiceCatalogs,
   choiceDisabled,
+  focusRequest,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [internalShowAll, setInternalShowAll] = useState(false);
@@ -52,12 +56,29 @@ export function PaginatedLoopFields({
   };
   const panelRef = useRef<HTMLDivElement>(null);
   const skipScrollRef = useRef(true);
+  const [appliedFocusNonce, setAppliedFocusNonce] = useState<number | null>(null);
 
   const [prevRowCount, setPrevRowCount] = useState(rows.length);
   if (prevRowCount !== rows.length) {
     setPrevRowCount(rows.length);
     setPageIndex((current) =>
       rows.length === 0 ? 0 : Math.min(current, rows.length - 1),
+    );
+  }
+
+  if (
+    focusRequest &&
+    focusRequest.sectionId === section.id &&
+    focusRequest.nonce !== appliedFocusNonce
+  ) {
+    setAppliedFocusNonce(focusRequest.nonce);
+    setPageIndex(
+      findLoopRowIndexForWeek({
+        rows,
+        fields: section.fields,
+        week: focusRequest.week,
+        fallbackIndex: focusRequest.rowIndex,
+      }),
     );
   }
 

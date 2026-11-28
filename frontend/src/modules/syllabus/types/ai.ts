@@ -266,6 +266,8 @@ export type AICopilotPanelProps = {
   selectedBookOverride?: AiClarification;
   resolvedOverrideKeys?: string[];
   onAnswerSelectedBookOverride?: (option: ClarificationOption, target: SelectedBookOverrideTarget) => void;
+  /** Navigation only: reveal the target row in the draft; never resolves the question. */
+  onViewSelectedBookTarget?: (target: SelectedBookOverrideTarget) => void;
   failureMessage?: string | null;
   reasonCode?: string | null;
   onDismissClarification?: () => void;

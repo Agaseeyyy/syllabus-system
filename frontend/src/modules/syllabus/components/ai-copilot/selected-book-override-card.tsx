@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { buildPageIndices } from "@/shared/utils/section-pagination";
@@ -11,6 +11,8 @@ type SelectedBookOverrideCardProps = {
   question: AiClarification;
   resolvedKeys?: string[];
   onAnswer: (option: "exclude" | "move_to_additional" | "include_anyway", target: SelectedBookOverrideTarget) => void;
+  /** Navigation only: focus the target row in the draft; never resolves the question. */
+  onViewTarget?: (target: SelectedBookOverrideTarget) => void;
 };
 
 function targetKey(target: SelectedBookOverrideTarget): string {
@@ -31,7 +33,12 @@ function targetLabel(target: SelectedBookOverrideTarget): string {
  * One target is shown at a time. The pager is windowed (first/last plus the
  * current neighbourhood) so even a 12-target run keeps the card on one row.
  */
-export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer }: SelectedBookOverrideCardProps) {
+export function SelectedBookOverrideCard({
+  question,
+  resolvedKeys = [],
+  onAnswer,
+  onViewTarget,
+}: SelectedBookOverrideCardProps) {
   const [pageIndex, setPageIndex] = useState(0);
   if (question.kind !== "unsupported_selection" || !Array.isArray(question.targets)) return null;
   const answered = new Set((question.answers ?? []).map(answer => targetKey({ ...answer, week: "", titles: {} })));
@@ -62,7 +69,22 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
           </div>
 
           <div className="mt-2 rounded-md border border-primary/20 bg-background/60 p-2">
-            <p className="text-xs font-medium text-foreground">{targetLabel(target)}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-xs font-medium text-foreground">{targetLabel(target)}</p>
+              {onViewTarget ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="xs"
+                  className="-mr-1.5 shrink-0"
+                  aria-label={`View ${targetLabel(target)} in the draft`}
+                  onClick={() => onViewTarget(target)}
+                >
+                  View week
+                  <ArrowUpRight data-icon="inline-end" aria-hidden />
+                </Button>
+              ) : null}
+            </div>
             <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={titles.join(", ")}>
               {titles.join(", ")}
             </p>

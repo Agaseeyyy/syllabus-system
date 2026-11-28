@@ -33,13 +33,42 @@ it("shows one compact target at a time without explanatory copy", () => {
   expect(screen.getByText("HTML (2023)")).toBeTruthy();
   expect(screen.queryByText("Week 17")).toBeNull();
   expect(screen.getAllByRole("button", { name: /Add as reference/i }).length).toBe(1);
+  expect(screen.queryByRole("button", { name: /in the draft/i })).toBeNull();
   expect(screen.queryByText(/Reviewed for these weeks/)).toBeNull();
   expect(screen.queryByText(/explicit instructor override/)).toBeNull();
 });
 
+it("navigates to the current target without answering the clarification", () => {
+  const onAnswer = vi.fn();
+  const onViewTarget = vi.fn();
+  render(
+    <SelectedBookOverrideCard
+      question={question}
+      onAnswer={onAnswer}
+      onViewTarget={onViewTarget}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "View Weeks 13-14 in the draft" }));
+  expect(onViewTarget).toHaveBeenCalledWith(targets[0]);
+  expect(onAnswer).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Next target" }));
+  fireEvent.click(screen.getByRole("button", { name: "View Week 17 in the draft" }));
+  expect(onViewTarget).toHaveBeenLastCalledWith(targets[1]);
+  expect(onAnswer).not.toHaveBeenCalled();
+});
+
 it("pages with arrows and numbered buttons and sends the target on the current page", () => {
   const onAnswer = vi.fn();
-  render(<SelectedBookOverrideCard question={question} onAnswer={onAnswer} />);
+  const onViewTarget = vi.fn();
+  render(
+    <SelectedBookOverrideCard
+      question={question}
+      onAnswer={onAnswer}
+      onViewTarget={onViewTarget}
+    />,
+  );
 
   fireEvent.click(screen.getByRole("button", { name: "Next target" }));
   expect(screen.getByText("2 / 2")).toBeTruthy();
@@ -56,6 +85,7 @@ it("pages with arrows and numbered buttons and sends the target on the current p
   expect(screen.getByText("1 / 2")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /Don't include/i }));
   expect(onAnswer).toHaveBeenLastCalledWith("exclude", targets[0]);
+  expect(onViewTarget).not.toHaveBeenCalled();
 });
 
 it("windows the numbered pager for long lists", () => {
@@ -120,8 +150,10 @@ it("uses the compact block instead of the global card in the copilot panel", () 
       selectedBookOverride={question}
       resolvedOverrideKeys={[]}
       onAnswerSelectedBookOverride={vi.fn()}
+      onViewSelectedBookTarget={vi.fn()}
     />,
   );
   expect(screen.getByText("Unsupported selected books")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "View Weeks 13-14 in the draft" })).toBeTruthy();
   expect(screen.queryByText("Not all selected books could be included")).toBeNull();
 });
