@@ -301,3 +301,46 @@ Verification after deletion:
 - No proposal was applied to `dae_p2_e2`, `cmwyup06w0002x9senft5wi4n`, or any other user draft. Both applies were on clone A (the baseline apply, then the add apply).
 
 Full receipt: `cleanup-receipt.json`. Source snapshots: `source-snapshot-before.json`, `source-snapshot-after.json`.
+
+---
+
+## 9. Follow-up implementation and live verification (2026-11-29)
+
+The audit above is the pre-fix record. The follow-up branch changes the
+behaviour it flagged:
+
+- **Week 1 guard removed** (`75ff84f4`): `week1-orientation-guard.js` and its
+  calls are gone. The prompt now requires orientation, preserves explicit
+  instructor Week 1 topics/outcomes even when the Course Description is silent,
+  and confines a named-week theme. Live runs N1/E1/E2 kept orientation + GAD +
+  RAI in Week 1 with no `week1_repaired`; the ITA 315 baseline still contained
+  orientation. Details: `test-records/week1-policy-fix/REPORT.md`.
+- **Section choice** (`039cbba7`): the live card now says
+  `Week 1 appears in the Learning Plan and the Course Outline. Which should I
+  update?` and offers `Learning Plan only (outline can sync)` as Recommended,
+  then `Course Outline only`.
+- **Koha URL** (`039cbba7`, `8ebf56ec`): citations prefer the public
+  `https://library.cspc.edu.ph/...` OPAC URL and reject localhost/private hosts.
+  The actual API record for `biblionumber=33863` returns 200 with
+  `Accept: application/marc-in-json`; the OPAC confirms *Gender and development*.
+- **Citation coverage** (`69036e56`): explicitly requested concepts are carried
+  into week planning as bounded `requiredUnits`. Each is re-judged under
+  component scope against the week's already-supported evidence; an uncited unit
+  produces a named `requested_topic_uncited` gap and forces `partial`, while the
+  citations and topic text stay byte-identical. The mapping schema gains
+  optional `requiredUnits`/`unitId` fields without a version bump; every
+  gap-rebuild repair path keeps unit gaps. Details:
+  `test-records/ai-prompt-flexibility/CITATION-GAP.md` and
+  `test-records/citation-v6-live/REPORT.md`.
+
+The post-deploy live check confirmed the section-choice wording/options and a
+fresh Week 1 with GAD + RAI (no guard repair). That run produced **no Week 1
+citations**, so it makes no coverage claim at all. The exact B-shaped
+false-`complete` case is covered by the contract test with the real planner and
+a fake judge: it now returns `status: "partial"` with two named unit gaps and
+the same citation set.
+
+Confinement remains prompt-level: E1 repeated GAD/RAI in Weeks 2–3 (and GAD in
+Week 9), E2 repeated GAD only, and N1 used the themes in later weeks where the
+neutral course already had related content. Week 1 itself held in all three
+explicit runs. This is model variance, not a deterministic rewrite.
