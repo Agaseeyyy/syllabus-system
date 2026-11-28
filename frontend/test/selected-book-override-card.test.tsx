@@ -25,24 +25,57 @@ const question: AiClarification = {
   targets,
 };
 
-it("renders one compact row per target from proposal metadata", () => {
+it("shows one compact target at a time without explanatory copy", () => {
   render(<SelectedBookOverrideCard question={question} onAnswer={vi.fn()} />);
   expect(screen.getByText("Unsupported selected books")).toBeTruthy();
-  expect(screen.getByText(/Weeks 13-14/)).toBeTruthy();
-  expect(screen.getByText(/HTML \(2023\) · not supported/)).toBeTruthy();
-  expect(screen.getByText(/Week 17/)).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: /Add as reference/i }).length).toBe(2);
+  expect(screen.getByText("1 / 2")).toBeTruthy();
+  expect(screen.getByText("Weeks 13-14")).toBeTruthy();
+  expect(screen.getByText("HTML (2023)")).toBeTruthy();
+  expect(screen.queryByText("Week 17")).toBeNull();
+  expect(screen.getAllByRole("button", { name: /Add as reference/i }).length).toBe(1);
+  expect(screen.queryByText(/Reviewed for these weeks/)).toBeNull();
+  expect(screen.queryByText(/explicit instructor override/)).toBeNull();
 });
 
-it("sends the exact target for each of the three actions", () => {
+it("pages with arrows and numbered buttons and sends the target on the current page", () => {
   const onAnswer = vi.fn();
   render(<SelectedBookOverrideCard question={question} onAnswer={onAnswer} />);
-  fireEvent.click(screen.getAllByRole("button", { name: /Add as reference/i })[0]);
-  expect(onAnswer).toHaveBeenLastCalledWith("include_anyway", targets[0]);
-  fireEvent.click(screen.getAllByRole("button", { name: /Move to additional/i })[1]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Next target" }));
+  expect(screen.getByText("2 / 2")).toBeTruthy();
+  expect(screen.getByText("Week 17")).toBeTruthy();
+  expect(screen.queryByText("Weeks 13-14")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /Add as reference/i }));
+  expect(onAnswer).toHaveBeenLastCalledWith("include_anyway", targets[1]);
+
+  fireEvent.click(screen.getByRole("button", { name: /Move to additional/i }));
   expect(onAnswer).toHaveBeenLastCalledWith("move_to_additional", targets[1]);
-  fireEvent.click(screen.getAllByRole("button", { name: /Don't include/i })[0]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Show Weeks 13-14" }));
+  expect(screen.getByText("1 / 2")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Don't include/i }));
   expect(onAnswer).toHaveBeenLastCalledWith("exclude", targets[0]);
+});
+
+it("renders a clickable number for every target when the list is long", () => {
+  const many = Array.from({ length: 10 }, (_, index) => ({
+    rowIndex: index,
+    week: `Week ${index + 1}`,
+    bookIds: [`book-${index + 1}`],
+    titles: { [`book-${index + 1}`]: `Book ${index + 1}` },
+  })) satisfies SelectedBookOverrideTarget[];
+  const longQuestion: AiClarification = {
+    ...question,
+    bookIds: many.flatMap(target => target.bookIds),
+    targets: many,
+  };
+  render(<SelectedBookOverrideCard question={longQuestion} onAnswer={vi.fn()} />);
+  expect(screen.getByText("1 / 10")).toBeTruthy();
+  const pageTen = screen.getByRole("button", { name: "Show Week 10" });
+  fireEvent.click(pageTen);
+  expect(screen.getByText("10 / 10")).toBeTruthy();
+  expect(screen.getByText("Book 10")).toBeTruthy();
 });
 
 it("hides locally answered and persisted targets without hiding the others", () => {

@@ -115,3 +115,9 @@ Fix: `proposal-service.js` now derives `clarificationFromGroups(proposalGroups)`
 The existing proposal stays `PROPOSED`; no card action was clicked in the user draft, and the draft `updatedAt` remains `2026-11-27T10:40:49.976Z`. A reload is enough to review the 8 targets for this run; subsequent runs get the card without reloading.
 
 Selected books in Suggested Additional References are expected: the bibliography is allowed to list instructor-selected books, while weekly citations remain evidence-gated. The sparse 3/12 citation count is the strict gate, not leakage; 0 non-selected books were cited.
+
+## 10. UI follow-up: one target per page, numbered pager, no explanatory copy
+
+The card now shows exactly one target at a time instead of a scrollable stack. Header keeps only `Unsupported selected books` and `current / total`; each page shows the week, the flagged book titles, and the same three actions. The two explanatory paragraphs were removed. When more than one target remains, a pager under the card provides left/right arrows and a clickable number for every target, so a long list stays compact without a scroll region.
+
+Files: `frontend/src/modules/syllabus/components/ai-copilot/selected-book-override-card.tsx`, `frontend/test/selected-book-override-card.test.tsx`. The test now pins one-target-per-page, arrow navigation, number navigation on a 10-target question, exact target payloads per action, and the absence of the old explanatory copy. Focused card suite **6/6 pass**; full frontend suite **326/327** (the same pre-existing `topic-sdgs` failure reproduced at base); type-check and lint clean.
