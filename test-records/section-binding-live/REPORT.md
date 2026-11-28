@@ -163,7 +163,7 @@ below ran on parent HEAD `96c306f2`, after restarting the watch child
 | `scope-1` | `7f21a616ea45128525f7b552` | `prop_ccd1559449a27bb358dc83e3` | 5 | 2 | `partial(3)` / `complete(1)` / `partial(2)` |
 | `scope-2` | `65afcd3d3cf08b3eb7593e41` | `prop_51de32baf32d1d1c24fd0be7` | 6 | 2 | `partial(3)` / `complete(3)` / `complete(2)` |
 | `excl-1` | `aa15af496f4cfb803e8ca287` | `prop_71751d2cdc01b4872f0a28f5` | 3 | 2 | `partial(3)` / `complete(1)` / `complete(3)` |
-| `excl-2` | `8670ed027e87795ead2005ff` | `prop_c1a6ce75ae4f7ab2e7884898` | 0 | 1 | no topic cell / no metadata |
+| `excl-2` | `8670ed027e87795ead2005ff` | `prop_c1a6ce75ae4f7ab2e7884898` | 0 | 1 | blank topic / no metadata |
 
 `status(sources)` is the row's `referenceMapping`; every repaired row now has
 mapping/review metadata instead of disappearing from the group metadata. The
@@ -180,8 +180,8 @@ after the re-plan. Week 1 stays `partial` in all six runs with the same two
 gaps (`u1`, `u2`, `requested_topic_uncited`); no citation was invented, and
 rows with sources carry the catalog URLs. `excl-2` is the instructed path
 (`targetSection` + `linkedUpdates`): it left blank topic cells unrepaired, so
-no re-plan could run. That is a separate pre-existing gap in that persistence
-branch, not the repaired-topic re-plan.
+no re-plan could run. That is a separate gap in that persistence branch, not the
+repaired-topic re-plan.
 
 ### Theme confinement samples after `ce7be477`
 
