@@ -123,3 +123,13 @@ The card now shows exactly one target at a time instead of a scrollable stack. H
 The pager uses left/right arrows plus a windowed numbered set: first, last, and the current page's neighbours, with a non-interactive ellipsis for gaps. Every visible number is clickable, but a 10-target run stays on one row (`‹ 1 2 … 10 ›`) instead of wrapping the next arrow. The shared `buildPageIndices` helper was corrected to stop emitting a leading ellipsis before page 1.
 
 Files: `frontend/src/modules/syllabus/components/ai-copilot/selected-book-override-card.tsx`, `frontend/src/shared/utils/section-pagination.ts`, `frontend/test/selected-book-override-card.test.tsx`. Tests pin one-target-per-page, arrow navigation, windowed number navigation on a 10-target question (3 visible numbers + 1 ellipsis), exact target payloads per action, and the absence of the old explanatory copy. Focused card suite **6/6 pass**; full frontend suite **326/327** (the same pre-existing `topic-sdgs` failure reproduced at base); type-check and lint clean.
+
+## 11. View week: jump from the card to the exact draft row
+
+The unsupported-books card now has a quiet `View week` action beside the target week. It is navigation-only: it never resolves the clarification, never PATCHes the proposal, and never writes to the draft. It navigates to the editable Learning Plan section and its document section, then pages the loop editor to the target row.
+
+Row resolution is deterministic and frontend-only: normalize the proposal `week` (`Week 1`, `Weeks 4-5`) against the draft's `week_range` / `time_frame` / week-named column after stripping HTML, whitespace, case and suffix copy; unknown labels fall back to the target `rowIndex` clamped to the current rows. First entry from another section scrolls the loop panel into view even when the target is row 0; repeat clicks use a nonce to scroll again. The focus request is consumed after the scroll, so leaving and re-entering the Learning Plan does not jump back. On desktop the SAM panel stays open; on mobile both assistant sheets close so the editor is visible.
+
+Tests: 16 focused passes across `selected-book-override-card`, `loop-row-focus`, and `paginated-loop-fields-focus`; full frontend **336/337** with the same pre-existing `topic-sdgs` failure. `pnpm type-check` and eslint clean.
+
+Commits: `b7b29a1b` (card + navigation plumbing), `12e55dbe` (first-entry scroll, consumption, regression test). Caveat: if the Learning Plan is already mounted in grid view when the card is clicked, the row is selected/highlighted but the scroll targets the stepper panel; first entry defaults to stepper.
