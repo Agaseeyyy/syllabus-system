@@ -1,4 +1,5 @@
 const programPlanService = require("./program-plan.service");
+const electiveMappingService = require("./elective-mapping.service");
 
 async function getProgramPlan(req, res, next) {
   try {
@@ -40,9 +41,40 @@ async function updateProgramPlan(req, res, next) {
   }
 }
 
+async function getElectiveMappings(req, res, next) {
+  try {
+    res.json(
+      await electiveMappingService.listElectiveMappings(
+        req.params.id,
+        req.user,
+      ),
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function putElectiveMapping(req, res, next) {
+  try {
+    const resource = await electiveMappingService.saveElectiveMapping(
+      {
+        programId: req.params.id,
+        siasCode: req.body?.siasCode,
+        courseId: req.body?.courseId,
+      },
+      req.user,
+    );
+    res.json({ message: "Elective mapping saved", resource });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listProgramPlans,
   listPrograms,
   getProgramPlan,
   updateProgramPlan,
+  getElectiveMappings,
+  putElectiveMapping,
 };

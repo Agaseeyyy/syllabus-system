@@ -17,6 +17,7 @@ async function captureCourseLoadSnapshots(
     term,
     placements,
     fullSnapshot,
+    replacedPlacements = [],
     siasInstructorsByPlacement = new Map(),
     capturedAt = new Date(),
   },
@@ -51,13 +52,22 @@ async function captureCourseLoadSnapshots(
       },
     });
   } else {
+    // A partial run keeps rows it could not see, except the generic slot a
+    // mapping replaced: that row is stale by explicit user input.
+    const replacedKeys = replacedPlacements.map((placement) => ({
+      programId: placement.programId,
+      courseId: placement.courseId,
+    }));
     await tx.courseLoadSnapshot.deleteMany({
       where: {
         periodCode: term.periodCode,
-        OR: snapshotRows.map((row) => ({
-          programId: row.programId,
-          courseId: row.courseId,
-        })),
+        OR: [
+          ...snapshotRows.map((row) => ({
+            programId: row.programId,
+            courseId: row.courseId,
+          })),
+          ...replacedKeys,
+        ],
       },
     });
   }

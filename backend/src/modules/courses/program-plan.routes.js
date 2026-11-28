@@ -4,6 +4,8 @@ const {
   listPrograms,
   getProgramPlan,
   updateProgramPlan,
+  getElectiveMappings,
+  putElectiveMapping,
 } = require("./program-plan.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
@@ -22,6 +24,11 @@ router
 router
   .route("/programs")
   .get(requireRole(ROLES.STAFF, ROLES.PC), listPrograms);
+
+router
+  .route("/:id/electives")
+  .get(requireRole(ROLES.PC), getElectiveMappings)
+  .put(requireRole(ROLES.PC), putElectiveMapping);
 
 router
   .route("/:id")

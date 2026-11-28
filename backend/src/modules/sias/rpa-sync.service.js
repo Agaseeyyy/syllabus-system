@@ -18,6 +18,7 @@ const { captureCourseLoadSnapshots } = require("./course-load-snapshot.service")
 const {
   buildSubjectCatalog,
   planCourses,
+  applyElectiveMappings,
   planRosterLinks,
   planClassComponents,
   planPlacements,
@@ -337,7 +338,7 @@ async function runRpaSync({
       });
     const catalog = buildSubjectCatalog(subjectRows);
 
-    const [courses, programs, settings] = await Promise.all([
+    const [courses, programs, settings, electiveMappings] = await Promise.all([
       prismaClient.courses.findMany({
         select: {
           id: true,
@@ -356,6 +357,10 @@ async function runRpaSync({
         where: { id: "default" },
         select: { academicYear: true, semester: true },
       }),
+      prismaClient.electiveMapping.findMany({
+        where: { periodCode: term.periodCode },
+        select: { programId: true, siasCode: true, courseId: true },
+      }),
     ]);
 
     // The assignment term comes from the SIAS period. The app's active term
@@ -373,6 +378,15 @@ async function runRpaSync({
     }
 
     const syncedAt = new Date();
+    // The slot still feeds the catalog and class components; only placement and
+    // roster planning see the chair's mapped course.
+    const electivePlan = applyElectiveMappings({
+      subjectRows,
+      mappings: electiveMappings,
+      courses,
+      programs,
+    });
+    const placementRows = electivePlan.rows;
     const coursePlan = planCourses({
       catalog,
       courses,
@@ -397,6 +411,7 @@ async function runRpaSync({
       placementsUnchanged: 0,
       placementsRemoved: 0,
       placementsSkipped: 0,
+      electiveMappingsApplied: electivePlan.applied,
       classComponentsUpdated: 0,
       classComponentConflicts: 0,
       classComponentsSkippedManual: 0,
@@ -439,7 +454,7 @@ async function runRpaSync({
       const placementPlan = scoped
         ? { placements: [], skipped: [] }
         : planPlacements({
-            subjectRows,
+            subjectRows: placementRows,
             courses,
             programs,
             semester: settings?.semester || term.semester,
@@ -497,21 +512,27 @@ async function runRpaSync({
         // A complete run replaces the plan for every program it covers, so
         // courses that are no longer offered do not linger. A partial run
         // (failed fetch or ambiguous code) keeps stale rows: deleting them
-        // would remove courses the run could not see. Programs with no rows
-        // in this run are left alone, and rosters on retained rows keep the
-        // add-only behavior below.
+        // would remove courses the run could not see. The exception is a
+        // mapped elective slot: the chair's mapping is explicit input, so the
+        // generic course is stale even when another fetch failed.
         const plannedKeys = new Set(
           placementPlan.placements.map(
             (placement) => `${placement.programId}|${placement.courseId}`,
           ),
         );
+        const replacedKeys = new Set(
+          electivePlan.replacedPlacements.map(
+            (placement) => `${placement.programId}|${placement.courseId}`,
+          ),
+        );
         const staleIds = existingPlacements
-          .filter(
-            (placement) =>
-              !plannedKeys.has(`${placement.programId}|${placement.courseId}`),
-          )
+          .filter((placement) => {
+            const key = `${placement.programId}|${placement.courseId}`;
+            if (plannedKeys.has(key)) return false;
+            return fullSnapshot || replacedKeys.has(key);
+          })
           .map((placement) => placement.id);
-        if (staleIds.length > 0 && fullSnapshot) {
+        if (staleIds.length > 0) {
           await tx.programCourse.deleteMany({ where: { id: { in: staleIds } } });
           stats.placementsRemoved = staleIds.length;
         }
@@ -560,7 +581,7 @@ async function runRpaSync({
             plannedPlacementKeys.has(`${placement.programId}|${placement.courseId}`),
           );
       const rosterPlan = planRosterLinks({
-        subjectRows,
+        subjectRows: placementRows,
         courses,
         users: matchableUsers,
         programs,
@@ -610,6 +631,7 @@ async function runRpaSync({
           term,
           placements: placementPlan.placements,
           fullSnapshot,
+          replacedPlacements: electivePlan.replacedPlacements,
           siasInstructorsByPlacement: new Map(
             rosterPlan.instructorsByPlacement.map(
               ({ placementId, instructors }) => [placementId, instructors],

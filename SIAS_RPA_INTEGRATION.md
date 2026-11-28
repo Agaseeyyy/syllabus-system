@@ -267,11 +267,42 @@ Every sync writes the final load to `course_load_snapshot`:
 History starts with the deploy that adds the table. Earlier terms were never
 stored by this app, so they need a separate backfill from SIAS.
 
+### Elective slots
+
+SIAS names only the slot (`ELECT 1B` → `Elective 1`); no endpoint exposes the
+specific professional elective. The student-curriculum endpoint is per student
+and the BSIT 2019 curriculum does not contain those slots at all, so the sync
+cannot derive the real course. The chair supplies it.
+
+- `GET /api/v1/program-plans/:id/electives` returns the active term's mappings;
+  `PUT` upserts `{ siasCode, courseId }` (a null `courseId` clears it).
+- A mapping is one row per `(programId, periodCode, siasCode)` in
+  `elective_mapping`, so changing the elective next term does not rewrite this
+  term.
+- The sync rewrites the row to the mapped course before placement and roster
+  planning. The catalog and class components keep the slot's own values, so the
+  mapped course never inherits SIAS slot units or hours.
+- Snapshots store the mapped course code and title because capture reads the
+  final placement. Manual descriptions and requisites live on the mapped
+  course's placement; the generic slot's placeholder values are not copied.
+- Unmapped slots stay `Elective 1` / `Elective 2`. A mapping applies on the next
+  sync: a complete run removes the generic placement, and a partial run removes
+  only the generic slot the mapping replaced (other stale rows stay, as before).
+- The PC Courses page exposes this as **Map Electives** next to
+  **Edit Course Load**; the dialog lists generic electives in the plan plus any
+  existing mapping, so a mapped slot can still be changed or cleared after the
+  sync removed the generic placement. A new course must be added to the plan
+  with **Edit Course Load** first; the picker is scoped to the program.
+
 ## 6. Validation
 
 - Done: unit tests for the client, normalizer, course/placement/component
   planner, roster matching (code, name, first+last, ambiguity), add-only full
-  sync, unmatched reporting, scoped sign-in, and manual roster set.
+  sync, unmatched reporting, scoped sign-in, manual roster set, and elective
+  slot mapping (program scope, term code, mapped-course placement/snapshot).
+- Done on the clone: the PC dialog lists `ELECT 1B`/`ELECT 2B`, saves and
+  clears a mapping, and the API returns the same term code the sync writes.
+  A full sync was not rerun after the mapping test.
 - Done: a mock full sync against the clone with `writeStatus: false` (87
   instructors queried, zero failures) plus a scoped sign-in run; no live SIAS
   calls were made.

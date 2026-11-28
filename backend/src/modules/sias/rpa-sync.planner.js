@@ -24,7 +24,14 @@ function normalizeTitle(value) {
  * SIAS alias first, then by code, then by code + title when the code repeats.
  * Never guess between candidates: report them as ambiguous instead.
  */
-function matchCourse({ code, title }, courses) {
+function matchCourse({ code, title, id }, courses) {
+  // An explicit course id comes from an elective mapping: the chair already
+  // chose the course, so never re-guess by code.
+  if (id) {
+    const exact = courses.find((course) => course.id === id);
+    if (exact) return { course: exact, matchedBy: "electiveMapping" };
+  }
+
   const key = normalizeCode(code);
   if (!key) return { reason: "invalid", candidates: [] };
 
@@ -256,7 +263,10 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
       });
     }
 
-    const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
+    const match = matchCourse(
+      { code: row.subject, title: row.subjectTitle, id: row.mappedCourseId },
+      courses,
+    );
     if (!match.course) {
       const key = normalizeCode(row.subject);
       unmatchedSubjects.set(key, {
@@ -365,6 +375,77 @@ function planClassComponents({ subjectRows, courses, overwriteManualCourses = fa
 }
 
 /**
+ * Rewrite SIAS elective slots to the course the chair picked for the term.
+ * The load names only the slot ("ELECT 1B"), so a mapping is the only way to
+ * place the real course. Rows without a mapping are returned untouched.
+ *
+ * The rewrite covers placement and roster planning. The course catalog and
+ * class components still see the original rows: the mapped course keeps its
+ * own title, units, and hours instead of inheriting the slot's values.
+ */
+function applyElectiveMappings({ subjectRows, mappings, courses, programs }) {
+  if (!Array.isArray(mappings) || mappings.length === 0) {
+    return { rows: subjectRows, applied: 0, replacedPlacements: [] };
+  }
+
+  const programById = new Map(
+    programs.map((program) => [String(program.id).toUpperCase(), program]),
+  );
+  const courseById = new Map(courses.map((course) => [course.id, course]));
+  const mappingByKey = new Map();
+  for (const mapping of mappings) {
+    const course = courseById.get(mapping.courseId);
+    if (!course) continue;
+    mappingByKey.set(
+      `${mapping.programId}|${normalizeCode(mapping.siasCode)}`,
+      course,
+    );
+  }
+
+  let applied = 0;
+  const replaced = new Map();
+  const rows = subjectRows.map((row) => {
+    if (!row?.subject) return row;
+    const section = parseSection(row.section);
+    const program = programById.get(section.programCode ?? "");
+    if (!program) return row;
+
+    const course = mappingByKey.get(
+      `${program.id}|${normalizeCode(row.subject)}`,
+    );
+    if (!course) return row;
+
+    applied += 1;
+    // A partial run keeps stale placements, but a mapped slot is explicit app
+    // input: the generic course is stale even when another fetch failed.
+    const slot = matchCourse(
+      { code: row.subject, title: row.subjectTitle },
+      courses,
+    ).course;
+    if (slot) {
+      replaced.set(`${program.id}|${slot.id}`, {
+        programId: program.id,
+        courseId: slot.id,
+      });
+    }
+
+    return {
+      ...row,
+      subject: course.courseCode,
+      subjectTitle: course.title,
+      units: course.units,
+      mappedCourseId: course.id,
+    };
+  });
+
+  return {
+    rows,
+    applied,
+    replacedPlacements: [...replaced.values()],
+  };
+}
+
+/**
  * Seat each offered course in its program plan. The program and year come from
  * the section code; the semester is the active term. One program has exactly
  * one plan, so there is nothing to guess between. Existing placements are
@@ -398,7 +479,10 @@ function planPlacements({ subjectRows, courses, programs, semester }) {
       });
       continue;
     }
-    const match = matchCourse({ code: row.subject, title: row.subjectTitle }, courses);
+    const match = matchCourse(
+      { code: row.subject, title: row.subjectTitle, id: row.mappedCourseId },
+      courses,
+    );
     if (!match.course) {
       skipped.push({
         code: row.subject,
@@ -434,6 +518,7 @@ module.exports = {
   matchCourse,
   buildSubjectCatalog,
   planCourses,
+  applyElectiveMappings,
   resolveInstructor,
   planRosterLinks,
   planClassComponents,

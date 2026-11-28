@@ -6,6 +6,7 @@ const {
   matchCourse,
   buildSubjectCatalog,
   planCourses,
+  applyElectiveMappings,
   planRosterLinks,
   planPlacements,
 } = require("../src/modules/sias/rpa-sync.planner");
@@ -136,6 +137,7 @@ function fakeDb({
   users = USERS,
   placements = [],
   programs = PROGRAMS,
+  mappings = [],
   systemSettings = { academicYear: "2026-2027", semester: "1st Semester" },
   siasConfig = {},
 } = {}) {
@@ -174,6 +176,15 @@ function fakeDb({
       findUnique: async ({ where }) => users.find((user) => user.id === where.id) ?? null,
     },
     program: { findMany: async () => programs.map((program) => ({ ...program })) },
+    electiveMapping: {
+      findMany: async ({ where } = {}) =>
+        mappings
+          .filter(
+            (mapping) =>
+              !where?.periodCode || mapping.periodCode === where.periodCode,
+          )
+          .map((mapping) => ({ ...mapping })),
+    },
     systemSettings: { findUnique: async () => systemSettings },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
@@ -440,6 +451,70 @@ test("duplicate aliases are ambiguous instead of guessing", () => {
   assert.equal(result.course, undefined);
 });
 
+test("elective mappings rewrite only the mapped program's slot", () => {
+  const rows = [
+    {
+      subject: "ELECT 1B",
+      subjectTitle: "Elective 1",
+      section: "BSIT 3A",
+      instructorCode: "ARBAJA",
+    },
+    {
+      subject: "ELECT 1B",
+      subjectTitle: "Elective 1",
+      section: "BSIS 3A",
+      instructorCode: "VENCENT",
+    },
+    { subject: "IT 211", subjectTitle: "HCI", section: "BSIT 3A" },
+  ];
+  const courses = [
+    { id: "c-elect", courseCode: "ELECT 1B", title: "Elective 1", units: 3 },
+    { id: "c-web", courseCode: "IT 3999", title: "Web Systems", units: 3 },
+  ];
+  const programs = [
+    { id: "BSIT", name: "IT" },
+    { id: "BSIS", name: "IS" },
+  ];
+
+  const result = applyElectiveMappings({
+    subjectRows: rows,
+    mappings: [
+      {
+        programId: "BSIT",
+        periodCode: "26-1",
+        siasCode: "ELECT 1B",
+        courseId: "c-web",
+      },
+    ],
+    courses,
+    programs,
+  });
+
+  assert.equal(result.applied, 1);
+  assert.deepEqual(result.replacedPlacements, [
+    { programId: "BSIT", courseId: "c-elect" },
+  ]);
+  assert.equal(result.rows[0].subject, "IT 3999");
+  assert.equal(result.rows[0].subjectTitle, "Web Systems");
+  assert.equal(result.rows[0].mappedCourseId, "c-web");
+  assert.equal(result.rows[0].instructorCode, "ARBAJA");
+  assert.equal(result.rows[1].subject, "ELECT 1B");
+  assert.equal(result.rows[2].subject, "IT 211");
+});
+
+test("a mapped course id wins over duplicate course codes", () => {
+  const courses = [
+    { id: "a", courseCode: "IT 3999", title: "Other" },
+    { id: "b", courseCode: "IT 3999", title: "Web Systems" },
+  ];
+  const result = matchCourse(
+    { code: "IT 3999", title: "Web Systems", id: "b" },
+    courses,
+  );
+  assert.equal(result.course.id, "b");
+  assert.equal(result.matchedBy, "electiveMapping");
+});
+
 test("catalog units come from the load rows, not a /subjects/ endpoint", () => {
   const catalog = buildSubjectCatalog([
     rawLoad({
@@ -661,6 +736,53 @@ test("all-CCS run creates courses, links course rosters, and audits", async () =
   assert.equal(calls.audits[0].action, "SIAS_RPA_SYNC");
   assert.equal(calls.statuses.at(-1).lastStatus, "SUCCESS");
   assert.equal(courses.length, 2);
+});
+
+test("a mapped elective places the chosen course and snapshots its title", async () => {
+  const { report, calls, snapshotRows } = run({
+    loads: {
+      AZZLER: [
+        normalizedRow({
+          code: "ELECT 1B",
+          title: "Elective 1",
+          section: "BSIT 3A",
+          units: "3.00",
+        }),
+      ],
+    },
+    db: {
+      courses: [
+        {
+          id: "c-web",
+          courseCode: "IT 3999",
+          title: "Web Systems",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      mappings: [
+        {
+          programId: "BSIT",
+          periodCode: "26-1",
+          siasCode: "ELECT 1B",
+          courseId: "c-web",
+        },
+      ],
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.stats.electiveMappingsApplied, 1);
+  assert.equal(result.fullSnapshot, true);
+  assert.deepEqual(
+    calls.placementCreates.map((placement) => placement.courseId),
+    ["c-web"],
+  );
+  assert.equal(calls.rosterUpdates.length, 1);
+  assert.equal(snapshotRows.length, 1);
+  assert.equal(snapshotRows[0].courseCode, "IT 3999");
+  assert.equal(snapshotRows[0].courseTitle, "Web Systems");
 });
 
 test("a scoped run fetches one instructor and leaves other rosters alone", async () => {
@@ -998,6 +1120,82 @@ test("a partial run keeps placements outside the fetched loads", async () => {
   assert.equal(calls.placementDeletes.length, 0);
   assert.equal(
     placements.some((placement) => placement.id === "p-old"),
+    true,
+  );
+});
+
+test("a partial run removes the generic slot a mapping replaced", async () => {
+  const { report, calls, placements } = run({
+    db: {
+      courses: [
+        {
+          id: "c-elect",
+          courseCode: "ELECT 1B",
+          title: "Elective 1",
+          units: 3,
+          siasCourseCode: "ELECT 1B",
+          manualOverride: false,
+        },
+        {
+          id: "c-web",
+          courseCode: "IT 3999",
+          title: "Web Systems",
+          units: 3,
+          siasCourseCode: null,
+          manualOverride: false,
+        },
+      ],
+      placements: [
+        {
+          id: "p-elect",
+          courseId: "c-elect",
+          programId: "BSIT",
+          yearLevel: [3],
+          semester: "1st Semester",
+        },
+        {
+          id: "p-other",
+          courseId: "c-other",
+          programId: "BSIT",
+          yearLevel: [1],
+          semester: "1st Semester",
+        },
+      ],
+      mappings: [
+        {
+          programId: "BSIT",
+          periodCode: "26-1",
+          siasCode: "ELECT 1B",
+          courseId: "c-web",
+        },
+      ],
+    },
+    loads: {
+      AZZLER: [
+        normalizedRow({
+          code: "ELECT 1B",
+          title: "Elective 1",
+          section: "BSIT 3A",
+        }),
+      ],
+      LORCA: new Error("SIAS unavailable"),
+    },
+  });
+  const result = await report;
+
+  assert.equal(result.fullSnapshot, false);
+  assert.equal(result.stats.electiveMappingsApplied, 1);
+  assert.equal(calls.placementDeletes.length, 1);
+  assert.equal(
+    placements.some((placement) => placement.id === "p-elect"),
+    false,
+  );
+  assert.equal(
+    placements.some((placement) => placement.id === "p-other"),
+    true,
+  );
+  assert.equal(
+    placements.some((placement) => placement.courseId === "c-web"),
     true,
   );
 });

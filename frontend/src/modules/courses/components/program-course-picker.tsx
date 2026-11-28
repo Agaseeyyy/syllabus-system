@@ -25,6 +25,7 @@ export type CourseOption = {
   id: string;
   courseCode: string;
   title: string;
+  siasCourseCode?: string | null;
 };
 
 type MappedCourse = ProgramPlanFormValues["courses"][number];

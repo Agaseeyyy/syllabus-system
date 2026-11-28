@@ -191,6 +191,7 @@ model Program {
   syllabusSettings ProgramSyllabusSettings?
   choiceCatalogs ChoiceCatalog[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  electiveMappings ElectiveMapping[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -213,6 +214,7 @@ model Courses {
   programCourses ProgramCourse[]
   syllabi     Syllabus[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  electiveMappings ElectiveMapping[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -236,6 +238,27 @@ model ProgramCourse {
   @@unique([programId, courseId])
   @@index([courseId])
   @@map("program_course")
+}
+
+// A SIAS elective slot ("ELECT 1B") names only the slot, never the course.
+// The chair maps it to a real catalog course for one term; the sync then
+// places the mapped course instead. One row per program, term, and slot.
+model ElectiveMapping {
+  id         String   @id @default(cuid())
+  programId  String
+  periodCode String
+  siasCode   String
+  courseId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course  Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, periodCode, siasCode])
+  @@index([periodCode])
+  @@index([courseId])
+  @@map("elective_mapping")
 }
 
 // One row per course placement captured at the end of a SIAS sync. The names

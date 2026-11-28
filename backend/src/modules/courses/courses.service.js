@@ -123,7 +123,7 @@ async function findCourseOptions({ actor }) {
 
   return prisma.courses.findMany({
     where,
-    select: { id: true, courseCode: true, title: true },
+    select: { id: true, courseCode: true, title: true, siasCourseCode: true },
     orderBy: { courseCode: "asc" },
   });
 }

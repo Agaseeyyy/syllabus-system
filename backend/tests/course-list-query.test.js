@@ -233,7 +233,12 @@ test("the course options list returns scalars only", async () => {
     await service.findCourseOptions({ actor: ADMIN });
 
     const query = stub.calls.courseQueries[0];
-    assert.deepEqual(query.select, { id: true, courseCode: true, title: true });
+    assert.deepEqual(query.select, {
+      id: true,
+      courseCode: true,
+      title: true,
+      siasCourseCode: true,
+    });
     assert.deepEqual(query.orderBy, { courseCode: "asc" });
     assert.equal(query.where.AND, undefined, "no page filters narrow the pickers");
   });
