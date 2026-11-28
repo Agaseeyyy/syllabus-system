@@ -133,3 +133,17 @@ Row resolution is deterministic and frontend-only: normalize the proposal `week`
 Tests: 16 focused passes across `selected-book-override-card`, `loop-row-focus`, and `paginated-loop-fields-focus`; full frontend **336/337** with the same pre-existing `topic-sdgs` failure. `pnpm type-check` and eslint clean.
 
 Commits: `b7b29a1b` (card + navigation plumbing), `12e55dbe` (first-entry scroll, consumption, regression test). Caveat: if the Learning Plan is already mounted in grid view when the card is clicked, the row is selected/highlighted but the scroll targets the stepper panel; first entry defaults to stepper.
+
+## 12. Targeted Learning Plan blank-cell 422: repair re-ask shape fixed
+
+Live symptom: selecting Learning Plan in scope and generating with the same prompt/books returned `Generated Learning Plan row 3 has an empty required cell "desired_learning_outcomes" (empty required cells cannot be saved); nothing changed. Retry generation.` The draft still has one empty baseline row, so row 3 is a generated row and is correctly a repair target; the failure was in the bounded repair re-ask, not in the guard.
+
+Exact cause: the repair prompt never showed the required top-level object `{ "repairs": [...] }`; it described "one entry per requested cell" and showed the requested-cell array. `generateOnce` ran without `noCoercion`, so a bare array was template-coerced away, and `REPAIR_SCHEMA` only accepted the wrapped object. The prior live receipt already recorded this: `AI output failed validation: repairs — Invalid input: expected array, received undefined`.
+
+Fix (`1b9c4ee1`, `3e65585d`):
+- `REPAIR_SCHEMA` accepts the wrapped object, a bare entry array, or one entry; `normalizeRepairEntries` applies any of them.
+- The repair prompt includes the literal wrapper example for the first requested cell.
+- The repair call opts into `noCoercion: true` and `allowTopLevelArray: true`; bare-array parsing is repair-only. The generic parse boundary still rejects `["plan", {...}]`, preserving the malformed-annotation test.
+- `verifyCoreCellOccupancy` is unchanged, the re-ask stays bounded to one call, and an unresolved cell still returns the exact field-specific 422.
+
+Focused receipts: `ai-empty-generated-cell-repair` **10/10**, `ai-section-json-repair` **9/9**, `ai-exclusivity-output-guard` **6/6**, and the malformed-annotation boundary test **1/1**. ESLint clean. No live model call was made; retry the targeted Learning Plan run after deploy to confirm the row 3 DLO is repaired by the re-ask.
