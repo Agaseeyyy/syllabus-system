@@ -36,7 +36,7 @@ const { ensureTableSeparationInContents } = require("./generation/table-spacing"
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { enforceWeek1Orientation } = require("./generation/week1-orientation-guard");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
-const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
+const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting, buildSelectedBookOverrideQuestion } = require("./generation/reference-postprocess");
 const { createPhaseTimer } = require("./generation/phase-timing");
 const { runSectionPasses, sectionConcurrency, sectionSplitEnabled } = require("./generation/run-section-passes");
 // §144 Phase 2 — the same assisted eligibility contract as full/auto, applied
@@ -267,6 +267,48 @@ async function generateSingleCallWithQualityRetry({
 // selection, and actual unsupported referenceReview targets.
 function targetedSelectedBookOverride({ exclusiveBooks = false, overrideTarget = null } = {}) {
   return Boolean(exclusiveBooks && !overrideTarget);
+}
+
+// §152 P0 — a coordinated chunked run (Learning Plan plus
+// outline/rubric/references) uses the same fresh persistence as a whole
+// full/auto draft and must offer the same per-week card. Kept separate from
+// the targeted helper so full/auto behavior stays explicit and testable.
+function freshSelectedBookOverride({ wholeFullGeneration = false, coordinatedGeneration = false, exclusiveBooks = false, overrideTarget = null } = {}) {
+  return Boolean((wholeFullGeneration || coordinatedGeneration) && exclusiveBooks && !overrideTarget);
+}
+
+// §152 P1 — the intent branch used to snapshot proposal groups before the
+// citation finalizer ran. Rebuild the exact objects createProposal receives
+// after finalization so finalizer metadata/question is never lost; preserve the
+// existing group id scheme and order (prior groups first, then reviewable).
+function composeIntentProposalGroups({ priorGroups = [], reviewable = [], groups = [], semanticPlan = false } = {}) {
+  return semanticPlan
+    ? [...priorGroups, ...reviewable].map((group, index) => ({ ...group, id: `group_${index + 1}` }))
+    : groups;
+}
+
+// §152 P1 — attach the per-week question to a review-bearing group in the
+// objects that will be persisted. The owner does not depend on an existing
+// set-level question: a target question always wins, and the explicit
+// proposal-level clarification keeps the live response in step.
+function attachSelectedBookOverrideQuestion({ groups = [], selectedBooks = [], exclusiveBooks = false, enabled = false } = {}) {
+  if (!enabled) return null;
+  const question = buildSelectedBookOverrideQuestion({ groups, selectedBooks, exclusiveBooks });
+  if (!question) return null;
+  const owner = groups.find(group => Array.isArray(group?.metadata?.referenceReview))
+    ?? groups.find(group => Array.isArray(group?.metadata?.referenceMapping));
+  if (!owner) return null;
+  owner.metadata = { ...owner.metadata, clarification: question };
+  return question;
+}
+
+// §152 P2 — the persisted proposal is authoritative; merge its groups back
+// into the caller-visible suggestion after a repair so the job does not show
+// the pre-repair blank cell.
+function applyProposalGroupsToSuggestion({ suggestion, proposal } = {}) {
+  if (!suggestion) return suggestion;
+  for (const group of proposal?.groups ?? []) suggestion[group.targetSection] = group.changes;
+  return suggestion;
 }
 
 // §150 — one bounded repair re-ask before the persistence guard. Uses the same
@@ -1902,8 +1944,8 @@ async function runSyllabusSuggestion(params) {
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
-      // A targeted override follow-up must not re-ask the weeks it just answered.
-      attachSelectedBookOverride: Boolean(wholeFullGeneration && exclusiveBooks && !overrideTarget), onEvent };
+      // §152 P0 — coordinated chunked runs use the same fresh path as full/auto.
+      attachSelectedBookOverride: freshSelectedBookOverride({ wholeFullGeneration, coordinatedGeneration, exclusiveBooks, overrideTarget }), onEvent };
     const persisted = syllabusId ? await persistWithBlankCellRepair({ persistArgs,
       modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions } }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
@@ -2278,6 +2320,9 @@ async function runSyllabusSuggestion(params) {
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
     }
     proposal = persisted;
+    // §152 P2 — keep the caller-visible suggestion in step with the repaired
+    // proposal (same merge as the no-intent branch below).
+    applyProposalGroupsToSuggestion({ suggestion: result, proposal });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
@@ -2374,10 +2419,6 @@ async function runSyllabusSuggestion(params) {
       error.dropReason = reason;
       throw error;
     }
-    const proposalGroups = semanticPlan
-      ? [...priorGroups, ...reviewable].map((group, index) => ({ ...group, id: `group_${index + 1}` }))
-      : groups;
-
     const constraints = constraintsFor(effectiveTarget);
 
     // Requested exclusivity is an output constraint at every final group
@@ -2390,6 +2431,16 @@ async function runSyllabusSuggestion(params) {
     if (requestedBookIds.length && reviewable.length) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
     }
+
+    // §152 P1 — rebuild AFTER finalization so the objects createProposal
+    // receives carry the finalizer's metadata. The pre-finalize snapshot lost
+    // finalizer-added review data on the semantic-plan branch.
+    const proposalGroups = composeIntentProposalGroups({ priorGroups, reviewable, groups, semanticPlan });
+    const reviewBearingGroups = proposalGroups.filter(group =>
+      Array.isArray(group?.metadata?.referenceReview) || Array.isArray(group?.metadata?.referenceMapping));
+    const selectedBookOverrideQuestion = targetedSelectedBookOverride({ exclusiveBooks, overrideTarget })
+      ? attachSelectedBookOverrideQuestion({ groups: reviewBearingGroups, selectedBooks: priorityBooks, exclusiveBooks })
+      : null;
 
     proposal = proposalService.createProposal({
       syllabusId,
@@ -2406,7 +2457,9 @@ async function runSyllabusSuggestion(params) {
       groups: proposalGroups.length > 0 ? proposalGroups : null,
       changes: proposalGroups[0]?.changes ?? null,
       unfulfilledFacets,
-      clarification: finalizeOptions.partialFulfillment?.question ?? null,
+      // A per-week question wins over the finalizer's set-level question; both
+      // the owner group metadata above and this proposal field carry it.
+      clarification: selectedBookOverrideQuestion ?? finalizeOptions.partialFulfillment?.question ?? null,
     });
 
     if (Array.isArray(proposal.groups) && proposal.groups.length > 0) {
@@ -2599,6 +2652,12 @@ module.exports = {
   // Exposed as a test seam: the targeted persist call must attach the
   // unsupported-selection override question exactly when the scope allows it.
   targetedSelectedBookOverride,
+  // Exposed as test seams: full/auto+coordinated opt-in, intent-branch group
+  // rebuild/attach, and the repaired-suggestion merge are all pure compositions.
+  freshSelectedBookOverride,
+  composeIntentProposalGroups,
+  attachSelectedBookOverrideQuestion,
+  applyProposalGroupsToSuggestion,
   // Exposed as a test seam: single-call output recovery shares the strict SDG
   // and structural validators with the chunked path and must be regression-
   // testable without driving a whole generation.

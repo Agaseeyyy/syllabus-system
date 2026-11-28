@@ -869,6 +869,10 @@ function normalizeOverrideAnswers(value) {
 
 function clarificationFromGroups(groups) {
   if (!Array.isArray(groups)) return undefined;
+  // §152 P3 — a per-week target question is more specific than a set-level
+  // question and must survive a reload even when a prior group carries the
+  // set-level question first. Keep today's first-valid order as the fallback.
+  let fallbackQuestion;
   for (const group of groups) {
     const question = group?.metadata?.clarification;
     if (!question || typeof question !== "object") continue;
@@ -895,7 +899,7 @@ function clarificationFromGroups(groups) {
         ["bookId", "basis", "reason"].every(key => typeof entry[key] === "string" && entry[key]))
         .slice(0, 12).map(({ bookId, basis, reason }) => ({ bookId, basis, reason }))
       : [];
-    return {
+    const normalized = {
       kind: "unsupported_selection",
       bookIds: [...question.bookIds],
       supportedBookIds: [...question.supportedBookIds],
@@ -917,8 +921,10 @@ function clarificationFromGroups(groups) {
         };
       })(),
     };
+    if (normalized.targets?.length) return normalized;
+    fallbackQuestion ??= normalized;
   }
-  return undefined;
+  return fallbackQuestion;
 }
 
 function fromRecord(record) {
@@ -1233,4 +1239,7 @@ module.exports = {
   demoteProposalToSuperseded,
   resolveProposalClarification,
   getPendingClarificationForSyllabus,
+  // Exposed as a test seam: target-question precedence over a set-level
+  // question is pure hydration order and must be regression-testable.
+  clarificationFromGroups,
 };

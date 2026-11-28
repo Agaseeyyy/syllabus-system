@@ -14,6 +14,7 @@ const {
   findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
   normalizeRepairEntries, REPAIR_SCHEMA,
 } = require("../src/modules/ai/generation/blank-cell-repair");
+const { applyProposalGroupsToSuggestion } = require("../src/modules/ai/ai.service");
 
 const STRUCTURE = {
   variables: [],
@@ -312,4 +313,18 @@ test("§151: the repaired cell survives the stale pre-repair Week-1 object", asy
     repairModule.repairBlankGeneratedCells = originalRepair;
     delete require.cache[servicePath];
   }
+});
+
+test("§152 P2: proposal groups overlay the caller-visible suggestion after repair", () => {
+  const suggestion = generatedWithBlankOutcomes();
+  const repairedRows = structuredClone(suggestion.learning_plan);
+  repairedRows[2].desired_learning_outcomes = "Apply normalization to remove redundancy.";
+  applyProposalGroupsToSuggestion({
+    suggestion,
+    proposal: { groups: [{ targetSection: "learning_plan", changes: repairedRows }] },
+  });
+  assert.equal(suggestion.learning_plan[2].desired_learning_outcomes, "Apply normalization to remove redundancy.",
+    "the persisted repaired value reaches the job suggestion");
+  assert.equal(suggestion.learning_plan[0].desired_learning_outcomes, "Saved outcome.",
+    "baseline rows are not rewritten");
 });

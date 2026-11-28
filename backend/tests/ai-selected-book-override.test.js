@@ -9,7 +9,11 @@ const assert = require("node:assert/strict");
 const { prisma } = require("../src/shared/lib/db");
 const { buildSelectedBookOverrideQuestion, scopedRowsFromOverrideWeek } = require("../src/modules/ai/generation/reference-postprocess");
 const { validateOverrideEvidenceForBooks } = require("../src/modules/ai/ai.controller");
-const { targetedSelectedBookOverride } = require("../src/modules/ai/ai.service");
+const {
+  targetedSelectedBookOverride, freshSelectedBookOverride,
+  composeIntentProposalGroups, attachSelectedBookOverrideQuestion,
+} = require("../src/modules/ai/ai.service");
+const { clarificationFromGroups } = require("../src/modules/ai/generation/proposal-service");
 
 const OPTIONS = ["exclude", "move_to_additional", "include_anyway"];
 const books = [
@@ -267,4 +271,84 @@ test("targeted persistence forwards the override inputs, repaired suggestion, an
     if (cachedService) require.cache[servicePath] = cachedService;
     else delete require.cache[servicePath];
   }
+});
+
+test("P0: coordinated chunked runs opt into the per-week card; full/auto and targeted helpers keep their contracts", () => {
+  assert.equal(freshSelectedBookOverride({ wholeFullGeneration: true, exclusiveBooks: true }), true);
+  assert.equal(freshSelectedBookOverride({ coordinatedGeneration: true, exclusiveBooks: true }), true);
+  assert.equal(freshSelectedBookOverride({ wholeFullGeneration: true, coordinatedGeneration: true, exclusiveBooks: true }), true);
+  assert.equal(freshSelectedBookOverride({ coordinatedGeneration: true, exclusiveBooks: false }), false);
+  assert.equal(freshSelectedBookOverride({ wholeFullGeneration: true, exclusiveBooks: false }), false);
+  assert.equal(freshSelectedBookOverride({
+    coordinatedGeneration: true, exclusiveBooks: true,
+    overrideTarget: { rowIndex: 0, bookIds: ["html"] },
+  }), false);
+  assert.equal(targetedSelectedBookOverride({ exclusiveBooks: true }), true);
+  assert.equal(targetedSelectedBookOverride({
+    exclusiveBooks: true, overrideTarget: { rowIndex: 0, bookIds: ["html"] },
+  }), false);
+});
+
+test("P3: a later target question outranks an earlier set-level question; two target questions keep the first", () => {
+  const setLevel = { ...targetQuestion(), targets: undefined };
+  const target = targetQuestion();
+  const laterTarget = {
+    ...targetQuestion(),
+    targets: [{ rowIndex: 9, week: "Week 9", bookIds: ["html"], titles: { html: "HTML" } }],
+  };
+  const chosen = clarificationFromGroups([
+    { metadata: { clarification: setLevel } },
+    { metadata: { clarification: target } },
+  ]);
+  assert.deepEqual(chosen.targets, target.targets, "the later target question wins");
+  const firstTargetWins = clarificationFromGroups([
+    { metadata: { clarification: target } },
+    { metadata: { clarification: laterTarget } },
+  ]);
+  assert.deepEqual(firstTargetWins.targets, target.targets, "the first target question wins, without merging duplicates");
+  const onlySetLevel = clarificationFromGroups([{ metadata: { clarification: setLevel } }]);
+  assert.equal(onlySetLevel.targets, undefined, "without a target question, the set-level question is unchanged");
+  assert.deepEqual(onlySetLevel.bookIds, setLevel.bookIds);
+});
+
+test("P1: intent composition rebuilds finalized groups and attaches the per-week question", () => {
+  const reviewable = [group()];
+  const prior = { id: "prior", targetSection: "assessment_tasks", operation: "REFINE", changes: {}, metadata: {} };
+  // The finalizer mutates reviewable metadata after the old snapshot point.
+  reviewable[0].metadata = { ...reviewable[0].metadata, contextReadKeys: ["course_outline"] };
+  const composed = composeIntentProposalGroups({
+    priorGroups: [prior], reviewable, groups: reviewable, semanticPlan: true,
+  });
+  assert.deepEqual(composed.map(item => item.id), ["group_1", "group_2"]);
+  assert.deepEqual(composed.map(item => item.targetSection), ["assessment_tasks", "learning_plan"]);
+  assert.deepEqual(composed[1].metadata.contextReadKeys, ["course_outline"],
+    "the rebuilt group carries the post-finalize metadata");
+  const question = attachSelectedBookOverrideQuestion({
+    groups: composed, selectedBooks: books, exclusiveBooks: true, enabled: true,
+  });
+  assert.ok(question?.targets?.length > 0);
+  assert.deepEqual(composed[1].metadata.clarification, question,
+    "the target question is attached to the review-bearing group actually persisted");
+  assert.deepEqual(clarificationFromGroups(composed).targets, question.targets,
+    "the attached target question hydrates from the persisted groups");
+  assert.equal(attachSelectedBookOverrideQuestion({
+    groups: composed, selectedBooks: books, exclusiveBooks: true, enabled: false,
+  }), null, "a targeted override follow-up attaches nothing");
+  assert.equal(attachSelectedBookOverrideQuestion({
+    groups: composed, selectedBooks: books, exclusiveBooks: false, enabled: true,
+  }), null, "non-exclusive runs attach nothing");
+});
+
+test("P1: a target question replaces an existing set-level question on the review-bearing owner", () => {
+  const owner = group();
+  owner.metadata = {
+    ...owner.metadata,
+    clarification: { ...targetQuestion(), targets: undefined },
+  };
+  const question = attachSelectedBookOverrideQuestion({
+    groups: [owner], selectedBooks: books, exclusiveBooks: true, enabled: true,
+  });
+  assert.ok(question?.targets?.length > 0);
+  assert.deepEqual(owner.metadata.clarification, question);
+  assert.ok(owner.metadata.clarification.targets.length > 0);
 });
