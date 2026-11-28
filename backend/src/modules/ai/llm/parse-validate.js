@@ -67,7 +67,7 @@ function normalizeInvalidGradingPeriods(validated) {
   return validated;
 }
 
-function extractJsonText(rawText) {
+function extractJsonText(rawText, { allowTopLevelArray = false } = {}) {
   let cleanText = (rawText || "").trim();
   cleanText = cleanText.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
 
@@ -77,10 +77,11 @@ function extractJsonText(rawText) {
     } catch (_) {}
   }
 
-  // A bare top-level array is valid JSON for array-shaped contracts (e.g. the
-  // blank-cell repair fallback). Slicing at the first `{` would collapse it to
-  // `{...},{...}` and lose it, so preserve an array-shaped payload.
-  if (cleanText.startsWith("[")) {
+  // A bare top-level array is not a document: the generic parse boundary keeps
+  // slicing at the first `{`, so a malformed document such as
+  // `["plan", {...}]` still fails instead of being coerced into a template.
+  // Array-shaped contracts (the blank-cell repair fallback) opt in explicitly.
+  if (allowTopLevelArray && cleanText.startsWith("[")) {
     const lastBracket = cleanText.lastIndexOf("]");
     return lastBracket === -1 ? cleanText : cleanText.substring(0, lastBracket + 1);
   }
@@ -317,7 +318,10 @@ function coerceStagePayload(parsed, zodSchema, structure, schemaOptions) {
  * @throws {AppError} 502 with the zod issues when validation fails
  */
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
-  const parsed = parseJsonLeniently(extractJsonText(rawText), rawText);
+  const parsed = parseJsonLeniently(
+    extractJsonText(rawText, { allowTopLevelArray: schemaOptions?.allowTopLevelArray === true }),
+    rawText,
+  );
   // Delta runs are parsed strictly. coerceAiStringsFromStructure rebuilds the
   // object from known template sections, which would drop a `{ newRows }`
   // payload entirely and silently blank missing cells — the opposite of the

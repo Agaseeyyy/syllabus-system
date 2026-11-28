@@ -140,13 +140,29 @@ test("§150: a bare-array re-ask fills the missing desired_learning_outcomes cel
   assert.equal(repaired[0].desired_learning_outcomes, "Saved outcome.", "baseline rows stay untouched");
 });
 
-test("§150: bare-array repair JSON survives noCoercion parse+validation", () => {
+test("§150: bare-array repair JSON survives opt-in noCoercion parse+validation", () => {
   const entries = [
     { section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization." },
     { section: "learning_plan", rowIndex: 3, field: "desired_learning_outcomes", value: "Model a relational schema." },
   ];
-  const parsed = parseAndValidate(JSON.stringify(entries), REPAIR_SCHEMA, DLO_STRUCTURE, { noCoercion: true });
+  const parsed = parseAndValidate(JSON.stringify(entries), REPAIR_SCHEMA, DLO_STRUCTURE,
+    { noCoercion: true, allowTopLevelArray: true });
   assert.deepEqual(parsed, entries);
+});
+
+test("§150: the generic parse boundary still rejects a bare top-level array without the opt-in", () => {
+  const entries = [
+    { section: "learning_plan", rowIndex: 2, field: "desired_learning_outcomes", value: "Apply normalization." },
+    { section: "learning_plan", rowIndex: 3, field: "desired_learning_outcomes", value: "Model a relational schema." },
+  ];
+  assert.throws(
+    () => parseAndValidate(JSON.stringify(entries), REPAIR_SCHEMA, DLO_STRUCTURE, { noCoercion: true }),
+    error => {
+      assert.equal(error.status, "AI_INVALID_JSON");
+      assert.match(error.message, /invalid JSON/i);
+      return true;
+    },
+  );
 });
 
 test("§150: one bounded re-ask fills only the missing cell; re-validation passes", async () => {
