@@ -972,6 +972,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     priorityBookIds: [...priorityBookIds], exclusiveBooks, yearFloor: referenceYearFloor,
     course: { title: courseSubject.title, courseCode: courseSubject.code, description: courseSubject.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
+    ...(basePromptArgs.requestedConcepts?.length ? { requestedConcepts: basePromptArgs.requestedConcepts } : {}),
     citationRequest: basePromptArgs.citationRequest, referenceEvidenceByKey,
     callModel: generateOnce, onEvent: emitEvent,
   });
@@ -1085,6 +1086,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     validationOnly: true,
     course: { title: courseSubject?.title, courseCode: courseSubject?.code, description: courseSubject?.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
+    ...(basePromptArgs.requestedConcepts?.length ? { requestedConcepts: basePromptArgs.requestedConcepts } : {}),
     citationRequest: basePromptArgs.citationRequest,
     referenceEvidenceByKey,
     callModel: generateOnce, onEvent: emitEvent,

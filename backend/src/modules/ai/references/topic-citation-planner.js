@@ -25,6 +25,7 @@ const {
   courseContextFingerprint,
   citationCellHash,
   validateRowMapping,
+  rowStatusFromCoverage,
 } = require("./topic-citation-bindings");
 const { composeCatalogCitation } = require("./catalog-format");
 const { humanizeReferenceEntries } = require("./reference-humanizer");
@@ -39,8 +40,13 @@ const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
+const { containsAuthorizedConcept } = require("../generation/requested-concepts");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
+// v6 — a week may carry at most this many instructor-named required units.
+// Bounded so per-unit coverage reuses the existing judge allowance rather than
+// adding an unbounded second sweep.
+const MAX_REQUIRED_UNITS = 8;
 
 // Ordinary discovery assesses one strongest excerpt from at most three books
 // per stage. Explicitly selected sources retain their corroboration contract.
@@ -346,7 +352,7 @@ function buildEvidenceForBook(book, chunks = [], phrase = "") {
 // still scope the search and the review, but they are not independently
 // required citations; the block heading and its searchable lines become one
 // required topic. Row identity, topic hash and annotation keys stay server-owned.
-function weekRequirement(requirement) {
+function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   if (!requirement.topics.length) return requirement;
   const lines = [...new Set(requirement.topics.map(topic => topic.text))];
   const authoredUnits = [requirement.headingContext, ...lines].filter(Boolean);
@@ -360,6 +366,16 @@ function weekRequirement(requirement) {
   const subtopicPhrases = authoredUnits.length > 1
     ? [...new Set(authoredUnits)].filter(unit => contentTokens(unit).length >= 2)
     : [];
+  // v6 — only units that carry an instructor-named concept are independently
+  // required. Exact `containsAuthorizedConcept` normalization (no token
+  // overlap), deduped and bounded. With no requested concepts the topic shape
+  // stays exactly as v5: no `requiredUnits` key and no extra judge calls.
+  const requiredUnits = requestedConcepts.length
+    ? [...new Set(authoredUnits)]
+      .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
+      .slice(0, MAX_REQUIRED_UNITS)
+      .map((text, index) => ({ id: `u${index + 1}`, text }))
+    : [];
   return {
     ...requirement,
     topics: [{
@@ -369,6 +385,7 @@ function weekRequirement(requirement) {
       annotationKey: requirement.topics[0].annotationKey,
       annotationKeys: [...new Set(requirement.topics.map(topic => topic.annotationKey).filter(Boolean))],
       subtopicPhrases,
+      ...(requiredUnits.length ? { requiredUnits } : {}),
       components: [{ id: "t1:c1", phrase: scope, inherited: false }],
     }],
   };
@@ -519,6 +536,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
+  // v6 — instructor-named concepts are supplied by the caller (derived once
+  // from the instruction). Empty/absent keeps the v5 planning shape exactly.
+  const requestedConcepts = Array.isArray(options.requestedConcepts) ? options.requestedConcepts : [];
   // §115 — TEMPORARY kill-switch. Default "false" is byte-identical to §114:
   // the term-claim helper is never called, marked or emitted. "true" relaxes
   // ONLY the evidence floor for still-empty LP weeks, after every normal round.
@@ -555,7 +575,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // so the ambiguous-topic model call is skipped entirely.
   if (!weekScope) await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
   signal?.throwIfAborted();
-  const active = (weekScope ? writableRequirements.map(weekRequirement) : writableRequirements)
+  const active = (weekScope ? writableRequirements.map(item => weekRequirement(item, { requestedConcepts })) : writableRequirements)
     .filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
   for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
     try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
@@ -648,6 +668,29 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     };
   };
 
+  // One case shape shared by the week verdict and the v6 per-unit coverage
+  // check. The judge criteria, scope option and quote guard stay untouched.
+  const judgeCase = (phrase, evidenceRecord, book, requirement, topic) => {
+    // §117 — data only: where retrieved text came from. This is appended to the
+    // reviewer's bookContext, NEVER to the §112 criteria, the verdict schema,
+    // the quote guard or the cap. Local chunks have no provenance field, so the
+    // ordinary catalog path stays byte-identical.
+    const oracleNote = book.kind === "web" || !evidenceRecord.provenance ? "" :
+      `\nExternal evidence: ${evidenceRecord.provenance.sourceUrl ?? "unknown"} (${evidenceRecord.provenance.method ?? "external"}, ${evidenceRecord.provenance.license ?? "license unknown"}, retrieved ${evidenceRecord.provenance.retrievedAt ?? "unknown"}, identity ${evidenceRecord.provenance.matchedIdentity?.via ?? "unknown"}=${evidenceRecord.provenance.matchedIdentity?.value ?? "unknown"}).`;
+    return {
+      topic: phrase,
+      parentTopic: topic.text,
+      headingContext: requirement.headingContext,
+      evidence: evidenceRecord.text,
+      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
+        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
+      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
+      bookContext: (book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
+        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000)) + oracleNote,
+      evidenceBasis: evidenceRecord.basis,
+    };
+  };
+
   // Frozen decision reuse: identical (component, evidence) judged once per
   // request regardless of which row or topic asks (plan §E).
   const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
@@ -684,27 +727,47 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       return decision;
     }
     if (!callModel) return { verdict: "unavailable", reason: "model_unavailable" };
-    // §117 — data only: where retrieved text came from. This is appended to the
-    // reviewer's bookContext, NEVER to the §112 criteria, the verdict schema,
-    // the quote guard or the cap. Local chunks have no provenance field, so the
-    // ordinary catalog path stays byte-identical.
-    const oracleNote = book.kind === "web" || !evidenceRecord.provenance ? "" :
-      `\nExternal evidence: ${evidenceRecord.provenance.sourceUrl ?? "unknown"} (${evidenceRecord.provenance.method ?? "external"}, ${evidenceRecord.provenance.license ?? "license unknown"}, retrieved ${evidenceRecord.provenance.retrievedAt ?? "unknown"}, identity ${evidenceRecord.provenance.matchedIdentity?.via ?? "unknown"}=${evidenceRecord.provenance.matchedIdentity?.value ?? "unknown"}).`;
     // Cache the pending decision too: concurrent rows cannot rejudge it.
-    const pending = assessmentRun.assess({
-      topic: phrase,
-      parentTopic: topic.text,
-      headingContext: requirement.headingContext,
-      evidence: evidenceRecord.text,
-      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
-        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
-      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
-      bookContext: (book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
-        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000)) + oracleNote,
-      evidenceBasis: evidenceRecord.basis,
-    }, callModel, { scope: weekScope ? "week" : "component" }).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
+    const pending = assessmentRun.assess(judgeCase(phrase, evidenceRecord, book, requirement, topic),
+      callModel, { scope: weekScope ? "week" : "component" })
+      .then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
     decisionCache.set(key, pending);
     return pending;
+  };
+
+  // v6 — required-unit coverage. Each instructor-named authored unit is judged
+  // independently against the SAME supported evidence pool, with the existing
+  // component-scope judge (`termGate: false` is the assessment run's fixed
+  // contract) and the same request-wide allowance/decision cache. No second
+  // retrieval sweep, no word-overlap heuristic and no altered judge criteria.
+  // Every required unit is re-judged, including a single-unit week whose text
+  // equals the component phrase: the week verdict accepts a partial coverage
+  // relation, which cannot establish the whole unit under component scope.
+  const assessRequiredUnit = async (item, unit) => {
+    if (!item.supported.length) return { status: "unsupported", evidenceId: null };
+    if (!callModel) return { status: "unavailable", evidenceId: null };
+    let sawUnsupported = false;
+    let sawUnavailable = false;
+    for (const support of item.supported) {
+      const evidenceRecord = support.evidenceRecord;
+      const book = support.book ?? support.webSource?.record;
+      if (!book) { sawUnavailable = true; continue; }
+      const key = fingerprint([POLICY_VERSION, courseSubject, item.requirement.rowContext, item.requirement.topicHash,
+        item.requirement.headingContext, item.topic.text, unit.text, "required_unit", "component",
+        book.kind === "web" ? webRecordFingerprint(book) : catalogSourceFingerprint(book), evidenceRecord]);
+      let pending = decisionCache.get(key);
+      if (!pending) {
+        pending = assessmentRun.assess(judgeCase(unit.text, evidenceRecord, book, item.requirement, item.topic),
+          callModel, { scope: "component" });
+        decisionCache.set(key, pending);
+      }
+      const decision = await pending;
+      signal?.throwIfAborted();
+      if (decision?.verdict === "supported") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+      if (decision?.verdict === "unavailable") sawUnavailable = true;
+      else sawUnsupported = true;
+    }
+    return { status: sawUnsupported ? "unsupported" : sawUnavailable ? "unavailable" : "unsupported", evidenceId: null };
   };
 
   const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0,
@@ -2087,6 +2150,24 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   }
   signal?.throwIfAborted();
 
+  // v6 — decide every required unit before the mapping is serialized, once per
+  // (unit, supported evidence) and through the shared allowance/cache. A topic
+  // with no required units adds no work at all.
+  const requiredUnitCoverage = new Map();
+  if (weekScope) {
+    const checks = [];
+    for (const item of componentResults.values()) {
+      const units = item.topic?.requiredUnits ?? [];
+      if (!units.length) continue;
+      const statuses = new Map();
+      requiredUnitCoverage.set(item.component, statuses);
+      for (const unit of units) {
+        checks.push(assessRequiredUnit(item, unit).then(status => statuses.set(unit.id, status)));
+      }
+    }
+    await Promise.all(checks);
+  }
+
   const mappings = [];
   // §66 diagnostics are attached only on the enabled path; the disabled/caps-0
   // path stays byte-identical to the legacy summary shape.
@@ -2161,6 +2242,16 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           if (!assessed.has(book.id)) assessed.set(book.id, { book, edges: [] });
           assessed.get(book.id).edges.push({ rowIndex: requirement.rowIndex, componentId: component.id });
           }
+          // v6 — a required unit with no supported record under component scope
+          // is a named gap. The component keeps every assignment and citation;
+          // only status/gaps/review metadata change.
+          const unitStatuses = requiredUnitCoverage.get(component);
+          for (const unit of topic.requiredUnits ?? []) {
+            const unitStatus = unitStatuses?.get(unit.id);
+            if (!unitStatus || unitStatus.status === "covered") continue;
+            gaps.push({ componentId: component.id, unitId: unit.id, phrase: unit.text,
+              status: unitStatus.status, reason: "requested_topic_uncited" });
+          }
         } else {
           // Outcomes stay distinct (plan §E): assessed-and-refused is
           // unsupported; a provider/model failure or an absent candidate pool
@@ -2224,7 +2315,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       topicHash: requirement.topicHash,
       topicText: requirement.topicText,
       classification: requirement.classification,
-      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource }) => ({ id, text, hash, components,
+      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource, requiredUnits }) => ({ id, text, hash, components,
+        ...(requiredUnits?.length ? { requiredUnits } : {}),
         ...(purpose ? { purpose } : {}), ...(purposeSource ? { purposeSource } : {}), ...(relationship ? { relationship } : {}) })),
       sources: selectedSources,
       evidence: [...evidenceRecords.values()],
@@ -2300,12 +2392,36 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         generalReadingAssessment: general.assessment });
       mapping.evidence.push(general.evidence);
     }
-    for (const component of mapping.topics.flatMap(topic => topic.components)) {
-      if (!mapping.assignments.some(edge => edge.componentId === component.id) && !mapping.gaps.some(gap => gap.componentId === component.id)) {
+    const assignedComponentIds = new Set(mapping.assignments.map(edge => edge.componentId));
+    const survivingEvidenceIds = new Set(mapping.assignments.map(edge => edge.evidenceId));
+    // v6 — selection can remove the last source of a component. A unit gap is
+    // only valid on a covered component, so those unit gaps collapse back into
+    // the ordinary whole-component gap below.
+    mapping.gaps = mapping.gaps.filter(gap => !gap.unitId || assignedComponentIds.has(gap.componentId));
+    for (const topic of mapping.topics) {
+      for (const component of topic.components) {
+        if (!assignedComponentIds.has(component.id)) continue;
+        const coverage = requiredUnitCoverage.get(component);
+        for (const unit of topic.requiredUnits ?? []) {
+          const unitStatus = coverage?.get(unit.id);
+          if (unitStatus?.status !== "covered" || survivingEvidenceIds.has(unitStatus.evidenceId)) continue;
+          // The record that established this unit was refused by final
+          // selection, so the remaining mapping no longer supports it. Keep the
+          // honest gap instead of claiming complete coverage.
+          if (mapping.gaps.some(gap => gap.componentId === component.id && gap.unitId === unit.id)) continue;
+          mapping.gaps.push({ componentId: component.id, unitId: unit.id, phrase: unit.text,
+            status: "unsupported", reason: "requested_topic_uncited" });
+        }
+      }
+    }
+    for (const topic of mapping.topics) {
+      for (const component of topic.components) {
+        if (assignedComponentIds.has(component.id)) continue;
+        if (mapping.gaps.some(gap => gap.componentId === component.id && !gap.unitId)) continue;
         mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "bibliography_constraint" });
       }
     }
-    mapping.status = !mapping.gaps.length ? "complete" : mapping.assignments.length ? "partial" : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+    mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
     mapping.renderedCitations = mapping.sources.map(source => sourceRegistry.get(source.sourceId));
     const cell = joinReferenceLines(mapping.renderedCitations);
     mapping.citationCellHash = citationCellHash(cell);

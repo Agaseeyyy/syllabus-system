@@ -69,13 +69,20 @@ function citationCellHash(cellText) {
   return createHash("sha256").update(String(cellText ?? "")).digest("hex").slice(0, 24);
 }
 
+/** A v6 per-unit gap carries the authored unit id; an ordinary gap does not. */
+function isUnitGap(gap) {
+  return Boolean(gap?.unitId);
+}
+
 /**
  * Aggregate joint coverage from assignment edges: a component is covered only
  * when at least one supported assignment names it. Different sources may
  * cover different components (plan §E); one source never inherits another's
- * support.
+ * support. A per-unit gap is not an uncovered component, but it does make the
+ * row incomplete: `complete` requires both every component and every required
+ * unit to be covered.
  * @param {object} mapping - a validated row mapping
- * @returns {{covered: string[], uncovered: string[], complete: boolean}}
+ * @returns {{covered: string[], uncovered: string[], unitGaps: object[], complete: boolean}}
  */
 function aggregateCoverage(mapping) {
   const covered = new Set();
@@ -85,7 +92,23 @@ function aggregateCoverage(mapping) {
     for (const component of topic.components ?? []) required.add(component.id);
   }
   const uncovered = [...required].filter(id => !covered.has(id));
-  return { covered: [...required].filter(id => covered.has(id)), uncovered, complete: uncovered.length === 0 && required.size > 0 };
+  const unitGaps = (mapping.gaps ?? []).filter(isUnitGap);
+  return { covered: [...required].filter(id => covered.has(id)), uncovered, unitGaps,
+    complete: uncovered.length === 0 && required.size > 0 && unitGaps.length === 0 };
+}
+
+/**
+ * Row status from coverage, with one precedence used by planning and every
+ * gap-rebuild path: no gaps is the only `complete`; existing assignments make
+ * the row `partial` (even when a surviving unit gap is `unavailable`);
+ * `unavailable`/`unsupported` describe a row with no assignments at all.
+ * @param {{gaps?: object[], assignments?: object[]}} mapping
+ * @returns {"complete"|"partial"|"unsupported"|"unavailable"}
+ */
+function rowStatusFromCoverage({ gaps = [], assignments = [] } = {}) {
+  if (!gaps.length) return "complete";
+  if (assignments.length) return "partial";
+  return gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
 }
 
 /**
@@ -157,12 +180,42 @@ function assertMappingInvariants(mapping) {
       throw new Error("a conflicting content classification silently exempted a topic");
     }
   }
-  const { uncovered, complete } = aggregateCoverage(mapping);
-  const gapIds = new Set(mapping.gaps.map(gap => gap.componentId));
-  if (gapIds.size !== mapping.gaps.length || gapIds.size !== uncovered.length || uncovered.some(id => !gapIds.has(id))) throw new Error("gaps do not match uncovered components");
-  for (const gap of mapping.gaps) {
+  const { uncovered, covered, complete } = aggregateCoverage(mapping);
+  // v6: required authored units may add a per-unit gap on a COVERED component.
+  // Whole-component gaps keep the original exactly-one-per-uncovered-component
+  // rule; a unit gap never substitutes for one, never duplicates another, and
+  // can never coexist with a whole-component gap on the same component.
+  const requiredUnits = new Map();
+  for (const topic of mapping.topics ?? []) {
+    if (!Array.isArray(topic.requiredUnits)) continue;
+    const byId = new Map();
+    for (const unit of topic.requiredUnits) {
+      if (byId.has(unit.id)) throw new Error("duplicate required unit id");
+      byId.set(unit.id, unit);
+    }
+    for (const component of topic.components ?? []) requiredUnits.set(component.id, byId);
+  }
+  const componentGaps = mapping.gaps.filter(gap => !isUnitGap(gap));
+  const unitGaps = mapping.gaps.filter(isUnitGap);
+  const gapIds = new Set(componentGaps.map(gap => gap.componentId));
+  if (gapIds.size !== componentGaps.length || gapIds.size !== uncovered.length || uncovered.some(id => !gapIds.has(id))) throw new Error("gaps do not match uncovered components");
+  for (const gap of componentGaps) {
     if (gap.status === "supported" || gap.phrase !== components.get(gap.componentId)?.phrase) throw new Error("invalid component gap");
   }
+  const coveredIds = new Set(covered);
+  const unitGapKeys = new Set();
+  for (const gap of unitGaps) {
+    const unit = requiredUnits.get(gap.componentId)?.get(gap.unitId);
+    if (!unit) throw new Error(`unit gap references unknown required unit ${gap.unitId}`);
+    if (!coveredIds.has(gap.componentId)) throw new Error("unit gap is not allowed on an uncovered component");
+    if (gap.phrase !== unit.text) throw new Error("unit gap phrase does not match its required unit");
+    if (gap.status === "supported") throw new Error("invalid unit gap");
+    const key = `${gap.componentId}\u0000${gap.unitId}`;
+    if (unitGapKeys.has(key)) throw new Error("duplicate unit gap");
+    unitGapKeys.add(key);
+    if (gapIds.has(gap.componentId)) throw new Error("a component cannot carry both a whole-component gap and a unit gap");
+  }
+  if (unitGaps.length && mapping.status !== "partial") throw new Error("a mapping with an uncited required unit must be partial");
   for (const source of sources.values()) {
     if (source.kind === "web") {
       const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
@@ -190,7 +243,7 @@ function assertMappingInvariants(mapping) {
   if (complete && mapping.status !== "complete") throw new Error("mapping covers every component but is not labeled complete");
   if (!complete && mapping.status === "complete") throw new Error("incomplete coverage matrix cannot be labeled complete");
   if (mapping.status === "complete" && uncovered.length > 0) throw new Error("complete mapping carries uncovered components");
-  if (mapping.status === "partial" && uncovered.length === 0) throw new Error("partial mapping has no uncovered components");
+  if (mapping.status === "partial" && uncovered.length === 0 && unitGaps.length === 0) throw new Error("partial mapping has no uncovered components");
   if (mapping.status === "partial" && !mapping.assignments.length) throw new Error("partial mapping has no supported components");
   if ((mapping.status === "unsupported" || mapping.status === "unavailable") && (mapping.assignments ?? []).length > 0) {
     throw new Error(`${mapping.status} mapping carries supported assignments`);
@@ -258,7 +311,9 @@ module.exports = {
   catalogSourceFingerprint,
   courseContextFingerprint,
   citationCellHash,
+  isUnitGap,
   aggregateCoverage,
+  rowStatusFromCoverage,
   assertMappingInvariants,
   validateRowMapping,
   reviewFromMapping,

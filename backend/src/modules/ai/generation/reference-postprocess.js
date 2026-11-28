@@ -12,6 +12,7 @@ const { weekSpanFrom } = require("./delta-validator");
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
+const { extractRequestedConcepts } = require("./requested-concepts");
 const {
   canonicalizeBooksList,
   canonicalizePlainTextReferences,
@@ -748,7 +749,7 @@ function mergeUnsupportedSelectionQuestions(questions) {
  */
 function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitations = [], priorCitations = [], cellLines = [] }) {
   const { extractCatalogLinkId } = require("../references/citation-matching");
-  const { citationCellHash } = require("../references/topic-citation-bindings");
+  const { citationCellHash, isUnitGap, rowStatusFromCoverage } = require("../references/topic-citation-bindings");
   const requestedIds = new Set([...requestedCitations, ...priorCitations]
     .map(line => extractCatalogLinkId(line)).filter(Boolean));
   // The operations engine appends the model's ORIGINAL line text, so the
@@ -780,7 +781,7 @@ function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitation
     mapping.suitableReadings = mapping.suitableReadings.filter(reading => keptIds.has(reading.sourceId));
   }
   const covered = new Set(mapping.assignments.map(edge => edge.componentId));
-  const recorded = new Set((mapping.gaps ?? []).map(gap => gap.componentId));
+  const recorded = new Set((mapping.gaps ?? []).filter(gap => !isUnitGap(gap)).map(gap => gap.componentId));
   for (const topic of mapping.topics ?? []) {
     for (const component of topic.components ?? []) {
       if (covered.has(component.id) || recorded.has(component.id)) continue;
@@ -789,10 +790,11 @@ function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitation
       recorded.add(component.id);
     }
   }
-  mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
-  mapping.status = !mapping.gaps.length ? "complete"
-    : mapping.assignments.length ? "partial"
-      : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+  // v6 — a whole-component gap is still dropped when the component is covered.
+  // A per-unit gap is not: it survives on its covered component (conservative:
+  // this path cannot re-judge the unit) so the row cannot flip back to complete.
+  mapping.gaps = mapping.gaps.filter(gap => isUnitGap(gap) ? covered.has(gap.componentId) : !covered.has(gap.componentId));
+  mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
   const cellCitations = kept.map(entry => rawById.get(entry.source.citationId) ?? entry.citation);
   mapping.sources = kept.map(entry => entry.source);
   mapping.renderedCitations = kept.map(entry => entry.citation);
@@ -878,7 +880,7 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   const { citationLinesFromReferenceText, matchesFormattedCitation, extractCatalogLinkId } = require("../references/citation-matching");
   const { composeCatalogCitation } = require("../references/catalog-format");
   const { catalogCitationIds } = require("../references/citation-registry");
-  const { validateRowMapping, citationCellHash, aggregateCoverage, catalogSourceFingerprint } = require("../references/topic-citation-bindings");
+  const { validateRowMapping, citationCellHash, aggregateCoverage, catalogSourceFingerprint, isUnitGap } = require("../references/topic-citation-bindings");
 
   // Prior content is the cell's pre-edit citation lines — always present in
   // currentContents even though the client strips the server-owned mapping.
@@ -991,13 +993,20 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   patched.renderedCell = cell;
   patched.citationCellHash = citationCellHash(cell);
   const { covered, uncovered } = aggregateCoverage(patched);
-  patched.gaps = (patched.gaps ?? []).filter(gap => covered.includes(gap.componentId));
+  const coveredComponents = new Set(covered);
+  // v6 — keep a per-unit gap on its covered component: this repair path adds
+  // prior sources, it never re-judges required-unit coverage, so dropping the
+  // gap would silently restore `complete`. A whole-component gap still follows
+  // the component's coverage exactly.
+  patched.gaps = (patched.gaps ?? []).filter(gap => isUnitGap(gap)
+    ? coveredComponents.has(gap.componentId) : !coveredComponents.has(gap.componentId));
   for (const id of uncovered) {
-    if (patched.gaps.some(gap => gap.componentId === id)) continue;
+    if (patched.gaps.some(gap => gap.componentId === id && !isUnitGap(gap))) continue;
     patched.gaps.push({ componentId: id, phrase: components.find(item => item.id === id)?.phrase ?? id,
       status: "unsupported", reason: "prior_source_retained_after_downgrade" });
   }
-  patched.status = !patched.gaps.length ? "complete" : assignments.length ? "partial" : "unavailable";
+  patched.status = !patched.gaps.length ? "complete" : patched.gaps.some(isUnitGap) ? "partial"
+    : assignments.length ? "partial" : "unavailable";
   const validated = validateRowMapping(patched);
   return validated.ok ? validated.mapping : null;
 }
@@ -1059,10 +1068,15 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false, requestedConcepts: explicitRequestedConcepts = null } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  // v6 — the instructor's authoritative concepts are derived once here (or
+  // supplied by a caller that already derived them) and carried into the week
+  // requirement. An empty/absent option keeps the v5 planning shape.
+  const requestedConcepts = Array.isArray(explicitRequestedConcepts)
+    ? explicitRequestedConcepts : extractRequestedConcepts(instruction);
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
   const planLoops = entries.filter((entry) =>
     entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
@@ -1203,6 +1217,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       {
         requirements,
         citationScope: "week",
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),
         ...(effectiveScopedRows
           // Named weeks (or the §102 derived empty-row scope) bind the planner
           // to those rows only (live B4: unscoped planning swapped citations in
@@ -1471,7 +1486,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
   const { citationLinesFromReferenceText } = require("../references/citation-matching");
-  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint } = require("../references/topic-citation-bindings");
+  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint, isUnitGap, rowStatusFromCoverage } = require("../references/topic-citation-bindings");
   const { AppError } = require("../../../shared/utils/AppError");
   const overrideTargetIds = new Set(Array.isArray(options.overrideTarget?.bookIds) ? options.overrideTarget.bookIds : []);
   const overrideRequestIds = new Set(Array.isArray(options.overrideEvidenceForBookIds) ? options.overrideEvidenceForBookIds : []);
@@ -1479,6 +1494,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   for (const group of groups) candidate = applyGroupToContents({ contents: candidate, group, structure }).updatedContents;
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
   const independentWeeklySources = allowsIndependentWeeklySources(structure);
+  // v6 — same authoritative concepts as the section planner. Derived here when
+  // the caller did not already supply them; absent/empty keeps v5 behavior.
+  const requestedConcepts = Array.isArray(options.requestedConcepts)
+    ? options.requestedConcepts : extractRequestedConcepts(options.instruction);
   const referenceText = entries.filter(entry => entry.resourceContent !== "tools" &&
     (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
     .flatMap(entry => typeof candidate[entry.name] === "string" ? citationLinesFromReferenceText(candidate[entry.name]) : []).join("\n");
@@ -1898,6 +1917,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),
         // The trial is one row, but the cap must scale to the TARGET section's
         // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
         // this, adding a third citation to a ~29-entry registry falsely trips
@@ -2040,22 +2060,24 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // planner's own gap reason when it recorded one, otherwise by the count
         // shortfall.
         const covered = new Set(mapping.assignments.map(assignment => assignment.componentId));
-        const gapReason = mapping.gaps?.find(gap => !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
-        mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
-        const recorded = new Set(mapping.gaps.map(gap => gap.componentId));
+        const gapReason = mapping.gaps?.find(gap => !isUnitGap(gap) && !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
+        // v6 — keep a unit gap on its covered component; only a whole-component
+        // gap is stale when the component is covered.
+        mapping.gaps = mapping.gaps.filter(gap => isUnitGap(gap) ? covered.has(gap.componentId) : !covered.has(gap.componentId));
+        const recorded = new Set(mapping.gaps.filter(gap => !isUnitGap(gap)).map(gap => gap.componentId));
         for (const topic of mapping.topics) {
           for (const component of topic.components) {
             if (covered.has(component.id) || recorded.has(component.id)) continue;
             mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unsupported", reason: gapReason });
           }
         }
-        // A row the planner called complete is still complete for the evidence
-        // it selected; the shortfall is recorded as the question, not by
-        // re-labelling coverage the planner verified. Any other status is
-        // derived from the gap list as usual.
-        mapping.status = mapping.status === "complete" ? "complete"
-          : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable"
-            : mapping.assignments.length ? "partial" : "unsupported";
+        // A row the planner called complete is still complete only when this
+        // rebuild leaves no gap; the shortfall is recorded as the question, not
+        // by re-labelling coverage the planner verified. Existing assignments
+        // always make the row `partial`, including when a surviving unit gap is
+        // `unavailable`; `unavailable`/`unsupported` describe a row with no
+        // assignments.
+        mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
         partialQuestions.push({ rowIndex, question: partialQuestion });
         try {
           options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
@@ -2227,6 +2249,7 @@ module.exports = {
   deriveEmptyInstructionSegmentRows,
   countReferenceEntries,
   trimReferenceEntries,
+  capOverMatchedMapping,
   planSectionReferenceCitations,
   liftReferenceMetadata,
   finalizeScopedCitationGroups,

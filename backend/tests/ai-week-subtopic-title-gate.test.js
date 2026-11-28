@@ -22,6 +22,7 @@ const { planWeeklyCitations, selectExcerptRecords } = require("../src/modules/ai
 Module._load = originalLoad;
 const { buildUnsupportedSelectionQuestion, mergeUnsupportedSelectionQuestions } = require("../src/modules/ai/generation/reference-postprocess");
 const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
+const { extractRequestedConcepts } = require("../src/modules/ai/generation/requested-concepts");
 
 const COLUMNS = { weekField: "week", topicField: "topic", referencesField: "refs" };
 const COURSE = { title: "Methods of Research in Computing", code: "ITA 315",
@@ -46,7 +47,7 @@ function book(id, title, overrides = {}) {
 
 // Stub judge: partial_component is accepted for a compound week on a title whose
 // evidence explicitly names one substantive subtopic; every other case refuses.
-async function plan({ row, books, scope = "week", relation = "partial_component", onCase = null }) {
+async function plan({ row, books, scope = "week", relation = "partial_component", onCase = null, requestedConcepts = null }) {
   const seenBases = [];
   const seenCases = [];
   const callModel = async ({ syllabusPrompt }) => {
@@ -55,6 +56,13 @@ async function plan({ row, books, scope = "week", relation = "partial_component"
       seenBases.push(item.evidenceBasis);
       seenCases.push({ basis: item.evidenceBasis, topic: item.topic, evidence: item.evidence });
       onCase?.(item);
+      // A v6 required-unit check is component scope on an authored line (the
+      // week-scope call always carries the compound `; ` scope). This fake
+      // judge refuses every unit: the test below pins the named-gap contract.
+      if (requestedConcepts && !String(item.topic ?? "").includes(";")) {
+        return { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+          coverageRelation: "none", reason: "The generic source does not establish this requested unit." };
+      }
       if (item.evidenceBasis === "catalog_title") {
         return { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
           coverageRelation: relation, reason: "Title explicitly names one substantive part of the week scope.",
@@ -65,7 +73,8 @@ async function plan({ row, books, scope = "week", relation = "partial_component"
     }) };
   };
   const out = await planWeeklyCitations([row], COLUMNS, { citationScope: scope, selectedBooks: books,
-    priorityBookIds: books.map(item => item.id), exclusiveBooks: true, referenceText: "", courseSubject: COURSE, callModel });
+    priorityBookIds: books.map(item => item.id), exclusiveBooks: true, referenceText: "", courseSubject: COURSE, callModel,
+    ...(requestedConcepts ? { requestedConcepts } : {}) });
   return { out, seenBases, seenCases, mapping: out?.mappings?.[0] };
 }
 
@@ -187,15 +196,11 @@ test("compound week + title naming one substantive subtopic reaches the judge an
   assert.deepEqual(mapping.gaps, []);
 });
 
-// CITATION-GAP.md — this pins the CURRENT contract, not a desired one. The
-// week-scope prompt accepts a source that establishes ONE constituent concept
-// (`evaluate-topic-evidence.js:236-240`), while the planner collapses every
-// authored line into one component (`topic-citation-planner.js:345-375`) and
-// derives `complete` from "no component gap" (`:2212-2217`). The test keeps the
-// live B-explicit shape reproducible until the v6 contract lands; when required
-// units become independently assessed this test must change to partial + two
-// named gaps.
-test("CITATION-GAP: explicitly requested GAD/AI topics can be uncited while the compound week says complete", async () => {
+// CITATION-GAP.md v6 — an explicitly requested topic that no supported source
+// establishes is a NAMED gap and the row is `partial`. The generic source
+// stays assigned and the citation cell is unchanged; only the dishonest
+// `complete` label is gone.
+test("CITATION-GAP v6: requested GAD/AI units are independently judged and become named gaps", async () => {
   const gadAiRow = {
     week: "Week 1",
     topic: "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul>" +
@@ -208,7 +213,9 @@ test("CITATION-GAP: explicitly requested GAD/AI topics can be uncited while the 
   const generic = book("oates", "Researching information systems and computing", {
     tableOfContents: ["The purpose and products of research -- Overview of the research process"],
   });
-  const { seenCases, mapping } = await plan({ row: gadAiRow, books: [generic] });
+  const requestedConcepts = extractRequestedConcepts(
+    "Emphasize GAD (Gender and Development) policy and responsible use of AI in research and academic writing.");
+  const { seenCases, mapping } = await plan({ row: gadAiRow, books: [generic], requestedConcepts });
   assert.ok(seenCases.some(item => item.basis === "catalog_title"),
     `the generic source never reached the judge: ${JSON.stringify(seenCases.map(item => item.basis))}`);
   assert.match(mapping.topicText, /Gender and Development \(GAD\) policy/);
@@ -216,8 +223,11 @@ test("CITATION-GAP: explicitly requested GAD/AI topics can be uncited while the 
   assert.ok(mapping.assignments.length > 0, "the generic source is assigned to the whole compound");
   assert.ok(mapping.assignments.every(edge => !/GAD|gender|responsible use of AI|artificial intelligence/i.test(edge.quote ?? "")),
     "no accepted quote names the requested policy topics");
-  assert.equal(mapping.status, "complete", "current contract: one covered constituent labels the whole week complete");
-  assert.deepEqual(mapping.gaps, []);
+  assert.equal(mapping.status, "partial");
+  assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.reason, gap.status]), [
+    ["u1", "requested_topic_uncited", "unsupported"],
+    ["u2", "requested_topic_uncited", "unsupported"],
+  ]);
 });
 
 test("§76: the real planner sends the 520 summary to the judge, not the bare ToC", async () => {
