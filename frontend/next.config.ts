@@ -39,6 +39,11 @@ const nextConfig: NextConfig = {
         destination: "/admin/course-load",
         permanent: true,
       },
+      {
+        source: "/admin/course-load/history",
+        destination: "/admin/course-load?view=history",
+        permanent: false,
+      },
     ];
   },
   // Temporary Cloudflare tunnel for preview access.

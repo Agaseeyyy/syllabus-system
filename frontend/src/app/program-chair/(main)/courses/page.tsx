@@ -23,6 +23,7 @@ export default function ProgramChairCoursesPage({
       showStats={false}
       showCourseLoadEdit
       showProgramFilter={false}
+      showCourseLoadHistory
     />
   );
 }

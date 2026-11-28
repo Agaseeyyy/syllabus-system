@@ -2,7 +2,13 @@ import { Suspense } from "react";
 import { AlertCircleIcon } from "lucide-react";
 
 import { AdminProgramPlansView } from "@/modules/courses/components/admin-program-plans-view";
+import { CourseLoadHistoryView } from "@/modules/courses/components/course-load-history-view";
+import { CourseLoadTabs } from "@/modules/courses/components/course-load-tabs";
 import { ProgramPlansLoading } from "@/modules/courses/components/program-plans-loading";
+import {
+  COURSE_LOAD_HISTORY_PAGE_SIZE,
+  getCourseLoadHistory,
+} from "@/modules/courses/data/get-course-load-history";
 import {
   PROGRAM_PLANS_PAGE_SIZE,
   getProgramPlanCatalog,
@@ -20,6 +26,9 @@ export type ProgramPlansSearchParams = {
   programId?: string;
   sort?: string;
   page?: string;
+  view?: string;
+  academicYear?: string;
+  semester?: string;
 };
 
 type Props = {
@@ -38,58 +47,118 @@ export default function AdminProgramPlansPage({ searchParams, basePath }: Props)
   );
 }
 
-async function ProgramPlansCatalog({ searchParams, basePath }: {
+async function ProgramPlansCatalog({
+  searchParams,
+  basePath,
+}: {
   searchParams: Promise<ProgramPlansSearchParams>;
   basePath: string;
 }) {
-  const { q, programId, sort, page } = await searchParams;
+  const { q, programId, sort, page, view, academicYear, semester } =
+    await searchParams;
   const query = q?.trim() ?? "";
   const programFilter = programId?.trim() ?? "";
   const sortValue = sort?.trim() ?? "";
+  const yearFilter = academicYear?.trim() ?? "";
+  const semesterFilter = semester?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
+  const isHistory = view === "history";
 
-  const [result, programsResult, optionsResult] = await Promise.all([
-    getProgramPlanCatalog({
-      q: query || undefined,
-      programId: programFilter || undefined,
-      sort: sortValue || undefined,
-      page: pageIndex,
-      pageSize: PROGRAM_PLANS_PAGE_SIZE,
-    }),
-    getPrograms(),
-    getCourseOptions(),
-  ]);
+  const [plansResult, programsResult, optionsResult, historyResult] =
+    await Promise.all([
+      isHistory
+        ? Promise.resolve(null)
+        : getProgramPlanCatalog({
+            q: query || undefined,
+            programId: programFilter || undefined,
+            sort: sortValue || undefined,
+            page: pageIndex,
+            pageSize: PROGRAM_PLANS_PAGE_SIZE,
+          }),
+      getPrograms(),
+      isHistory ? Promise.resolve(null) : getCourseOptions(),
+      isHistory
+        ? getCourseLoadHistory({
+            academicYear: yearFilter || undefined,
+            semester: semesterFilter || undefined,
+            programId: programFilter || undefined,
+            q: query || undefined,
+            page: pageIndex,
+            pageSize: COURSE_LOAD_HISTORY_PAGE_SIZE,
+          })
+        : Promise.resolve(null),
+    ]);
 
-  const loadError = result.ok ? null : result.error;
-  const pageData = result.ok ? result.data : null;
-
+  const loadError = plansResult
+    ? plansResult.ok
+      ? null
+      : plansResult.error
+    : historyResult
+      ? historyResult.ok
+        ? null
+        : historyResult.error
+      : null;
+  const pageData = plansResult?.ok ? plansResult.data : null;
+  const historyData = historyResult?.ok ? historyResult.data : null;
   const programPlans: ProgramPlanEditTarget[] = pageData?.programs ?? [];
-  const programs: ProgramOption[] = programsResult.ok ? programsResult.data : [];
-  const courseOptions: CourseOption[] = optionsResult.ok ? optionsResult.data : [];
+  const programs: ProgramOption[] = programsResult.ok
+    ? programsResult.data
+    : [];
+  const courseOptions: CourseOption[] = optionsResult?.ok
+    ? optionsResult.data
+    : [];
 
   return (
     <div className="flex flex-col gap-4">
+      <CourseLoadTabs
+        basePath={basePath}
+        view={isHistory ? "history" : "current"}
+        programId={programFilter || undefined}
+      />
+
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Unable to load course loads</AlertTitle>
+          <AlertTitle>
+            {isHistory
+              ? "Unable to load course load history"
+              : "Unable to load course loads"}
+          </AlertTitle>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : null}
 
-      <AdminProgramPlansView
-        programPlans={programPlans}
-        courseOptions={courseOptions}
-        programs={programs}
-        total={pageData?.total ?? 0}
-        page={pageIndex}
-        pageSize={pageData?.pageSize ?? PROGRAM_PLANS_PAGE_SIZE}
-        query={query}
-        programFilter={programFilter}
-        sort={sortValue}
-        basePath={basePath}
-        historyHref="/admin/course-load/history"
-      />
+      {isHistory ? (
+        <CourseLoadHistoryView
+          periods={historyData?.periods ?? []}
+          selectedPeriod={historyData?.selectedPeriod ?? null}
+          rows={historyData?.rows ?? []}
+          programs={programs}
+          total={historyData?.total ?? 0}
+          page={historyData?.page ?? pageIndex}
+          pageSize={historyData?.pageSize ?? COURSE_LOAD_HISTORY_PAGE_SIZE}
+          query={query}
+          programFilter={programFilter}
+          academicYear={yearFilter}
+          semester={semesterFilter}
+          basePath={basePath}
+          showProgramColumn={!programFilter}
+          extraParams={{ view: "history" }}
+        />
+      ) : (
+        <AdminProgramPlansView
+          programPlans={programPlans}
+          courseOptions={courseOptions}
+          programs={programs}
+          total={pageData?.total ?? 0}
+          page={pageIndex}
+          pageSize={pageData?.pageSize ?? PROGRAM_PLANS_PAGE_SIZE}
+          query={query}
+          programFilter={programFilter}
+          sort={sortValue}
+          basePath={basePath}
+        />
+      )}
     </div>
   );
 }

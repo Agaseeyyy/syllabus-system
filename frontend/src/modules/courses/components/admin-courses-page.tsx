@@ -2,10 +2,16 @@ import { Suspense } from "react";
 import { AlertCircleIcon } from "lucide-react";
 
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
+import { CourseLoadHistoryView } from "@/modules/courses/components/course-load-history-view";
+import { CourseLoadTabs } from "@/modules/courses/components/course-load-tabs";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 import { EditCourseLoadButton } from "@/modules/courses/components/edit-course-load-button";
 import { SyncCoursesButton } from "@/modules/courses/components/sync-courses-button";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
+import {
+  COURSE_LOAD_HISTORY_PAGE_SIZE,
+  getCourseLoadHistory,
+} from "@/modules/courses/data/get-course-load-history";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getProgramPlanCatalog } from "@/modules/courses/data/get-program-plan-catalog";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
@@ -20,6 +26,9 @@ export type CoursesSearchParams = {
   mine?: string;
   sort?: string;
   page?: string;
+  view?: string;
+  academicYear?: string;
+  semester?: string;
 };
 
 type Props = {
@@ -38,6 +47,8 @@ type Props = {
   showCourseLoadEdit?: boolean;
   /** The PC has one program, so the plan filter adds no choice. */
   showProgramFilter?: boolean;
+  /** Show the shared Current / History tabs, for the PC's one program. */
+  showCourseLoadHistory?: boolean;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
@@ -50,6 +61,7 @@ export default function AdminCoursesPage({
   showStats = true,
   showCourseLoadEdit = false,
   showProgramFilter = true,
+  showCourseLoadHistory = false,
   syllabusActionsByCourseId = {},
 }: Props) {
   return (
@@ -64,6 +76,7 @@ export default function AdminCoursesPage({
           showStats={showStats}
           showCourseLoadEdit={showCourseLoadEdit}
           showProgramFilter={showProgramFilter}
+          showCourseLoadHistory={showCourseLoadHistory}
           syllabusActionsByCourseId={syllabusActionsByCourseId}
         />
       </Suspense>
@@ -80,6 +93,7 @@ async function CoursesCatalog({
   showStats,
   showCourseLoadEdit,
   showProgramFilter,
+  showCourseLoadHistory,
   syllabusActionsByCourseId,
 }: {
   searchParams: Promise<CoursesSearchParams>;
@@ -90,14 +104,67 @@ async function CoursesCatalog({
   showStats: boolean;
   showCourseLoadEdit: boolean;
   showProgramFilter: boolean;
+  showCourseLoadHistory: boolean;
   syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
-  const { q, programId, mine, sort, page } = await searchParams;
+  const { q, programId, mine, sort, page, view, academicYear, semester } =
+    await searchParams;
   const query = q?.trim() ?? "";
   const programPlanFilter = programId?.trim() ?? "";
   const sortValue = sort?.trim() ?? "";
+  const yearFilter = academicYear?.trim() ?? "";
+  const semesterFilter = semester?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
   const mineOn = mine === "1";
+  const isHistory = showCourseLoadHistory && view === "history";
+
+  if (isHistory) {
+    const historyResult = await getCourseLoadHistory({
+      academicYear: yearFilter || undefined,
+      semester: semesterFilter || undefined,
+      programId: programPlanFilter || undefined,
+      q: query || undefined,
+      page: pageIndex,
+      pageSize: COURSE_LOAD_HISTORY_PAGE_SIZE,
+    });
+    const historyData = historyResult.ok ? historyResult.data : null;
+
+    return (
+      <div className="flex flex-col gap-4">
+        <CourseLoadTabs
+          basePath={basePath}
+          view="history"
+          currentLabel="Courses"
+        />
+
+        {historyResult.ok ? null : (
+          <Alert variant="destructive">
+            <AlertCircleIcon />
+            <AlertTitle>Unable to load course load history</AlertTitle>
+            <AlertDescription>{historyResult.error}</AlertDescription>
+          </Alert>
+        )}
+
+        <CourseLoadHistoryView
+          periods={historyData?.periods ?? []}
+          selectedPeriod={historyData?.selectedPeriod ?? null}
+          rows={historyData?.rows ?? []}
+          programs={[]}
+          total={historyData?.total ?? 0}
+          page={historyData?.page ?? pageIndex}
+          pageSize={historyData?.pageSize ?? COURSE_LOAD_HISTORY_PAGE_SIZE}
+          query={query}
+          programFilter={programPlanFilter}
+          academicYear={yearFilter}
+          semester={semesterFilter}
+          basePath={basePath}
+          showProgramFilter={false}
+          showProgramColumn={false}
+          extraParams={{ view: "history" }}
+        />
+      </div>
+    );
+  }
 
   const [
     result,
@@ -146,6 +213,14 @@ async function CoursesCatalog({
 
   return (
     <div className="flex flex-col gap-4">
+      {showCourseLoadHistory ? (
+        <CourseLoadTabs
+          basePath={basePath}
+          view="current"
+          currentLabel="Courses"
+        />
+      ) : null}
+
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />

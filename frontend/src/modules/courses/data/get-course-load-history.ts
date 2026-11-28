@@ -25,7 +25,7 @@ export type GetCourseLoadHistoryResult = ApiResult<CourseLoadHistoryPage>;
 async function fetchCourseLoadHistory(
   query: CourseLoadHistoryQuery,
 ): Promise<GetCourseLoadHistoryResult> {
-  await requireUser([ROLES.ADMIN]);
+  await requireUser([ROLES.ADMIN, ROLES.PC]);
 
   const params = buildQuery({
     academicYear: query.academicYear,

@@ -115,11 +115,6 @@ export const headerConfig: Record<
     title: "Courses Load",
     description: "Manage the courses loaded into each program.",
   },
-  "/admin/course-load/history": {
-    title: "Course Load History",
-    description:
-      "Review the course loads captured for past school years and semesters.",
-  },
   "/admin/template-library": {
     title: "Template Library",
     description: "Manage and use template libraries for syllabus formatting.",

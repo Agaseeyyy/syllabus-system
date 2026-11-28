@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
-  History,
   Search,
   Pencil,
 } from "lucide-react";
@@ -37,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import {
@@ -60,7 +57,6 @@ type Props = {
   programFilter: string;
   sort: string;
   basePath: string;
-  historyHref?: string;
 };
 
 export function AdminProgramPlansView({
@@ -74,7 +70,6 @@ export function AdminProgramPlansView({
   programFilter,
   sort,
   basePath,
-  historyHref,
 }: Props) {
   const router = useRouter();
   const [editTarget, setEditTarget] = useState<ProgramPlanEditTarget | null>(
@@ -172,15 +167,6 @@ export function AdminProgramPlansView({
             viewMode={viewMode}
             onViewModeChange={setViewMode}
           />
-
-          {historyHref ? (
-            <Button asChild variant="outline" className="h-9">
-              <Link href={historyHref}>
-                <History className="size-4" />
-                History
-              </Link>
-            </Button>
-          ) : null}
         </div>
       </div>
 

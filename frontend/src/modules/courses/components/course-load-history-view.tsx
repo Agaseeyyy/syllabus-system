@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeft, History, Search } from "lucide-react";
+import { History, Search } from "lucide-react";
 
 import type {
   CourseLoadHistoryPeriod,
@@ -12,7 +11,6 @@ import type {
 } from "@/modules/courses/types/course-load-history";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import {
@@ -45,6 +43,11 @@ type Props = {
   programFilter: string;
   academicYear: string;
   semester: string;
+  basePath: string;
+  showProgramFilter?: boolean;
+  showProgramColumn?: boolean;
+  /** Extra query params that keep the history tab active. */
+  extraParams?: Record<string, string>;
 };
 
 export function CourseLoadHistoryView({
@@ -59,6 +62,10 @@ export function CourseLoadHistoryView({
   programFilter,
   academicYear,
   semester,
+  basePath,
+  showProgramFilter = true,
+  showProgramColumn = true,
+  extraParams,
 }: Props) {
   const router = useRouter();
 
@@ -67,7 +74,8 @@ export function CourseLoadHistoryView({
   const pushHref = useCallback(
     (overrides: Record<string, string | undefined>) => {
       router.push(
-        buildQueueHref("/admin/course-load/history", {
+        buildQueueHref(basePath, {
+          ...extraParams,
           q: query || undefined,
           programId: programFilter || undefined,
           academicYear: academicYear || undefined,
@@ -77,7 +85,7 @@ export function CourseLoadHistoryView({
         }),
       );
     },
-    [router, query, programFilter, academicYear, semester],
+    [router, basePath, extraParams, query, programFilter, academicYear, semester],
   );
 
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
@@ -87,63 +95,64 @@ export function CourseLoadHistoryView({
     [programs],
   );
 
-  const columns = useMemo<ColumnDef<CourseLoadHistoryRow>[]>(
-    () => [
-      {
-        accessorKey: "programName",
-        header: "Program",
-        cell: ({ row }) => (
-          <span className="text-xs font-medium text-muted-foreground">
-            {row.original.programName}
+  const columns = useMemo<ColumnDef<CourseLoadHistoryRow>[]>(() => {
+    const programColumn: ColumnDef<CourseLoadHistoryRow> = {
+      accessorKey: "programName",
+      header: "Program",
+      cell: ({ row }) => (
+        <span className="text-xs font-medium text-muted-foreground">
+          {row.original.programName}
+        </span>
+      ),
+    };
+    const courseColumn: ColumnDef<CourseLoadHistoryRow> = {
+      id: "course",
+      header: "Course",
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+          <span className="font-mono text-sm font-semibold text-foreground">
+            {row.original.courseCode}
           </span>
-        ),
-      },
-      {
-        id: "course",
-        header: "Course",
-        cell: ({ row }) => (
-          <div className="flex flex-col">
-            <span className="font-mono text-sm font-semibold text-foreground">
-              {row.original.courseCode}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {row.original.courseTitle}
-            </span>
+          <span className="text-xs text-muted-foreground">
+            {row.original.courseTitle}
+          </span>
+        </div>
+      ),
+    };
+    const yearColumn: ColumnDef<CourseLoadHistoryRow> = {
+      id: "yearLevel",
+      header: "Year Level",
+      cell: ({ row }) => (
+        <span className="text-sm text-foreground">
+          {row.original.yearLevel.length > 0
+            ? row.original.yearLevel
+                .map((year) => `${year}${getOrdinalSuffix(year)} Year`)
+                .join(", ")
+            : "—"}
+        </span>
+      ),
+    };
+    const instructorColumn: ColumnDef<CourseLoadHistoryRow> = {
+      id: "instructors",
+      header: "Instructors",
+      cell: ({ row }) =>
+        row.original.instructors.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {row.original.instructors.map((instructor) => (
+              <Badge key={instructor.id} variant="muted">
+                {instructor.name}
+              </Badge>
+            ))}
           </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Unassigned</span>
         ),
-      },
-      {
-        id: "yearLevel",
-        header: "Year Level",
-        cell: ({ row }) => (
-          <span className="text-sm text-foreground">
-            {row.original.yearLevel.length > 0
-              ? row.original.yearLevel
-                  .map((year) => `${year}${getOrdinalSuffix(year)} Year`)
-                  .join(", ")
-              : "—"}
-          </span>
-        ),
-      },
-      {
-        id: "instructors",
-        header: "Instructors",
-        cell: ({ row }) =>
-          row.original.instructors.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {row.original.instructors.map((instructor) => (
-                <Badge key={instructor.id} variant="muted">
-                  {instructor.name}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">Unassigned</span>
-          ),
-      },
-    ],
-    [],
-  );
+    };
+
+    return showProgramColumn
+      ? [programColumn, courseColumn, yearColumn, instructorColumn]
+      : [courseColumn, yearColumn, instructorColumn];
+  }, [showProgramColumn]);
 
   const periodValue = selectedPeriod
     ? `${selectedPeriod.academicYear}|${selectedPeriod.semester}`
@@ -153,15 +162,6 @@ export function CourseLoadHistoryView({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-          <Link href="/admin/course-load">
-            <ArrowLeft />
-            Back to course loads
-          </Link>
-        </Button>
-      </div>
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <InputGroup className="flex-1">
           <InputGroupAddon>
@@ -203,26 +203,28 @@ export function CourseLoadHistoryView({
             </SelectContent>
           </Select>
 
-          <Select
-            value={programFilter || "all"}
-            onValueChange={(value) =>
-              pushHref({
-                programId: value === "all" ? undefined : value,
-              })
-            }
-          >
-            <SelectTrigger className="w-full sm:w-64">
-              <SelectValue placeholder="All programs" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All programs</SelectItem>
-              {sortedPrograms.map((program) => (
-                <SelectItem key={program.id} value={program.id}>
-                  {program.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {showProgramFilter ? (
+            <Select
+              value={programFilter || "all"}
+              onValueChange={(value) =>
+                pushHref({
+                  programId: value === "all" ? undefined : value,
+                })
+              }
+            >
+              <SelectTrigger className="w-full sm:w-64">
+                <SelectValue placeholder="All programs" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All programs</SelectItem>
+                {sortedPrograms.map((program) => (
+                  <SelectItem key={program.id} value={program.id}>
+                    {program.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
         </div>
       </div>
 

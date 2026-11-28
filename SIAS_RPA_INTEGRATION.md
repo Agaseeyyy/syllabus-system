@@ -260,7 +260,8 @@ Every sync writes the final load to `course_load_snapshot`:
   only replaces the rows it saw, so a failed instructor fetch cannot erase the
   rest of the term.
 - `GET /api/v1/course-load-history` reads it (PC scoped to their program; admin
-  and dean staff see all). The admin page is `/admin/course-load/history`.
+  and dean staff see all). The admin Courses Load page and the PC Courses page
+  each expose it through a History tab.
 
 History starts with the deploy that adds the table. Earlier terms were never
 stored by this app, so they need a separate backfill from SIAS.
