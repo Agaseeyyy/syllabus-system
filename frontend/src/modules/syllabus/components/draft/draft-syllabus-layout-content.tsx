@@ -52,6 +52,7 @@ export function DraftSyllabusLayoutContent({
   isGenerating,
   proposal,
   loopFocusRequest,
+  onLoopFocusRequestHandled,
   assistantTrigger,
   canGoPrevious,
   canGoNext,
@@ -84,6 +85,7 @@ export function DraftSyllabusLayoutContent({
   isGenerating?: boolean;
   proposal?: AiUpdateProposal | null;
   loopFocusRequest?: LoopRowFocusRequest | null;
+  onLoopFocusRequestHandled?: (nonce: number) => void;
   assistantTrigger?: React.ReactNode;
   canGoPrevious: boolean;
   canGoNext: boolean;
@@ -352,6 +354,7 @@ export function DraftSyllabusLayoutContent({
                           focusRequest={
                             loopFocusRequest?.sectionId === l.name ? loopFocusRequest : undefined
                           }
+                          onFocusRequestHandled={onLoopFocusRequestHandled}
                         />
                       </div>
                     );

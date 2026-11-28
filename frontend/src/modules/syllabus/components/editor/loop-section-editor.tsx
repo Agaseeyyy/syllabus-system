@@ -30,6 +30,7 @@ type LoopSectionEditorProps = LoopEditorProps & {
   readOnly?: boolean;
   choiceCatalogs?: SyllabusChoiceCatalog[];
   focusRequest?: LoopRowFocusRequest;
+  onFocusRequestHandled?: (nonce: number) => void;
 };
 
 export function LoopSectionEditor({
@@ -44,6 +45,7 @@ export function LoopSectionEditor({
   readOnly = false,
   choiceCatalogs,
   focusRequest,
+  onFocusRequestHandled,
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
@@ -200,6 +202,7 @@ export function LoopSectionEditor({
           choiceCatalogs={choiceCatalogs}
           choiceDisabled={readOnly || isLockedByOther}
           focusRequest={focusRequest}
+          onFocusRequestHandled={onFocusRequestHandled}
         />
       ) : (
         <SingleLoopObjectFields

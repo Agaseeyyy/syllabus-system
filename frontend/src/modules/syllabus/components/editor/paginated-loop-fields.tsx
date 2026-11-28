@@ -27,6 +27,8 @@ type PaginatedLoopFieldsProps = LoopRowsProps & {
   visibleFieldNames?: string[];
   extraControls?: ReactNode;
   focusRequest?: LoopRowFocusRequest;
+  /** Called once the focus request has been scrolled into view, so the owner can consume it. */
+  onFocusRequestHandled?: (nonce: number) => void;
 };
 
 export function PaginatedLoopFields({
@@ -43,6 +45,7 @@ export function PaginatedLoopFields({
   choiceCatalogs,
   choiceDisabled,
   focusRequest,
+  onFocusRequestHandled,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [internalShowAll, setInternalShowAll] = useState(false);
@@ -56,6 +59,8 @@ export function PaginatedLoopFields({
   };
   const panelRef = useRef<HTMLDivElement>(null);
   const skipScrollRef = useRef(true);
+  const lastScrolledPageRef = useRef<number | null>(null);
+  const handledFocusNonceRef = useRef<number | null>(null);
   const [appliedFocusNonce, setAppliedFocusNonce] = useState<number | null>(null);
 
   const [prevRowCount, setPrevRowCount] = useState(rows.length);
@@ -83,12 +88,35 @@ export function PaginatedLoopFields({
   }
 
   useEffect(() => {
-    if (skipScrollRef.current) {
+    const focusNonce =
+      focusRequest && focusRequest.sectionId === section.id ? focusRequest.nonce : null;
+    const isFocusScroll =
+      focusNonce !== null &&
+      focusNonce === appliedFocusNonce &&
+      handledFocusNonceRef.current !== focusNonce;
+
+    // A focus request scrolls even when the target is row 0 (page index did not
+    // change) and on first mount, where the ordinary initial page change is
+    // intentionally skipped.
+    if (isFocusScroll) {
       skipScrollRef.current = false;
+      handledFocusNonceRef.current = focusNonce;
+      lastScrolledPageRef.current = pageIndex;
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      onFocusRequestHandled?.(focusNonce);
       return;
     }
+
+    if (skipScrollRef.current) {
+      skipScrollRef.current = false;
+      lastScrolledPageRef.current = pageIndex;
+      return;
+    }
+    if (lastScrolledPageRef.current === pageIndex) return;
+
+    lastScrolledPageRef.current = pageIndex;
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [pageIndex]);
+  }, [appliedFocusNonce, focusRequest, onFocusRequestHandled, pageIndex, section.id]);
 
   if (rows.length === 0) {
     return (

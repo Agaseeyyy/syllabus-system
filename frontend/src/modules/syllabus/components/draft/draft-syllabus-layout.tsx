@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 
 import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
@@ -103,6 +103,11 @@ export function DraftSyllabusLayout({
   );
   const [loopFocusRequest, setLoopFocusRequest] = useState<LoopRowFocusRequest | null>(null);
   const loopFocusNonceRef = useRef(0);
+  // One-shot navigation: consume the request after the editor scrolled to it so
+  // leaving and re-entering the Learning Plan does not jump back to that week.
+  const handleLoopFocusRequestHandled = useCallback((nonce: number) => {
+    setLoopFocusRequest((current) => (current?.nonce === nonce ? null : current));
+  }, []);
   // No trusted concurrency baseline (e.g. the transient fallback draft after a
   // backend outage): block content writes until canonical data can be fetched.
   const canPersist = Boolean(currentUpdatedAt);
@@ -426,6 +431,7 @@ export function DraftSyllabusLayout({
                 isGenerating={ai.isGenerating}
                 proposal={ai.currentProposal}
                 loopFocusRequest={loopFocusRequest}
+                onLoopFocusRequestHandled={handleLoopFocusRequestHandled}
                 assistantTrigger={aiEnabled ? mobileAssistantTrigger : undefined}
                 canGoPrevious={canGoPrevious}
                 canGoNext={canGoNext}
