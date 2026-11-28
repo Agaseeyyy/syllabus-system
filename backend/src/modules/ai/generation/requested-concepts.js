@@ -35,7 +35,7 @@ function normalizePhrase(value) {
     .replace(/\s+/g, " ");
 }
 
-const EDGE_WORDS = new Set(["and", "or", "the", "of", "to", "with", "for", "in", "on", "from", "by", "as", "into", "that", "this", "a", "an", "is", "are", "be"]);
+const EDGE_WORDS = new Set(["and", "or", "the", "of", "to", "with", "for", "in", "on", "from", "by", "as", "into", "that", "this", "a", "an", "is", "are", "be", "topic", "topics", "theme", "themes"]);
 
 function addConcept(out, seen, phrase) {
   const words = String(phrase ?? "").trim().split(/\s+/).filter(Boolean);

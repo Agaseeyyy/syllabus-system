@@ -42,6 +42,13 @@ test("concepts: explicit GAD / responsible-AI / natural phrasing are extracted w
   assert.ok(natural.some(c => /responsible ai practices/i.test(c)), JSON.stringify(natural));
 });
 
+test("concepts: trailing 'as topics' does not become part of the theme phrase", () => {
+  const instruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const concepts = extractRequestedConcepts(instruction);
+  assert.ok(concepts.some(c => /^Responsible Use of AI$/i.test(c)), JSON.stringify(concepts));
+  assert.equal(concepts.some(c => /\bas topics?$/i.test(c)), false, JSON.stringify(concepts));
+});
+
 test("concepts: a brand-new theme is recognized structurally (no hardcoded list)", () => {
   const concepts = extractRequestedConcepts("Integrate Universal Design for Learning perspectives into the plan.");
   assert.ok(concepts.some(c => /universal design for learning/i.test(c)), JSON.stringify(concepts));
