@@ -261,7 +261,8 @@ Every sync writes the final load to `course_load_snapshot`:
   rest of the term.
 - `GET /api/v1/course-load-history` reads it (PC scoped to their program; admin
   and dean staff see all). The admin Courses Load page and the PC Courses page
-  each expose it through a History tab.
+  each expose it through a "Current load / past term" filter in the existing
+  toolbar; there is no separate history page.
 
 History starts with the deploy that adds the table. Earlier terms were never
 stored by this app, so they need a separate backfill from SIAS.

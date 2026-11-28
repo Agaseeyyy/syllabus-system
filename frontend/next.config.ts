@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/admin/course-load/history",
-        destination: "/admin/course-load?view=history",
+        destination: "/admin/course-load",
         permanent: false,
       },
     ];

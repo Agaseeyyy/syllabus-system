@@ -51,6 +51,7 @@ type Props = {
   showMineFilter: boolean;
   showStats: boolean;
   showProgramFilter: boolean;
+  termFilter?: ReactNode;
   toolbarActions?: ReactNode;
   basePath: string;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
@@ -72,6 +73,7 @@ export function AdminCoursesView({
   showMineFilter,
   showStats,
   showProgramFilter,
+  termFilter,
   toolbarActions,
   basePath,
   syllabusActionsByCourseId = {},
@@ -172,6 +174,8 @@ export function AdminCoursesView({
           />
         </InputGroup>
         <div className="flex flex-wrap items-center gap-2">
+          {termFilter}
+
           {showProgramFilter ? (
             <div className="w-full sm:w-64">
               <Select

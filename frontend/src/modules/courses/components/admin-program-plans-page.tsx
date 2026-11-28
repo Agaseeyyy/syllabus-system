@@ -3,7 +3,7 @@ import { AlertCircleIcon } from "lucide-react";
 
 import { AdminProgramPlansView } from "@/modules/courses/components/admin-program-plans-view";
 import { CourseLoadHistoryView } from "@/modules/courses/components/course-load-history-view";
-import { CourseLoadTabs } from "@/modules/courses/components/course-load-tabs";
+import { CourseLoadTermFilter } from "@/modules/courses/components/course-load-term-filter";
 import { ProgramPlansLoading } from "@/modules/courses/components/program-plans-loading";
 import {
   COURSE_LOAD_HISTORY_PAGE_SIZE,
@@ -26,7 +26,6 @@ export type ProgramPlansSearchParams = {
   programId?: string;
   sort?: string;
   page?: string;
-  view?: string;
   academicYear?: string;
   semester?: string;
 };
@@ -54,7 +53,7 @@ async function ProgramPlansCatalog({
   searchParams: Promise<ProgramPlansSearchParams>;
   basePath: string;
 }) {
-  const { q, programId, sort, page, view, academicYear, semester } =
+  const { q, programId, sort, page, academicYear, semester } =
     await searchParams;
   const query = q?.trim() ?? "";
   const programFilter = programId?.trim() ?? "";
@@ -62,7 +61,7 @@ async function ProgramPlansCatalog({
   const yearFilter = academicYear?.trim() ?? "";
   const semesterFilter = semester?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
-  const isHistory = view === "history";
+  const isHistory = Boolean(yearFilter && semesterFilter);
 
   const [plansResult, programsResult, optionsResult, historyResult] =
     await Promise.all([
@@ -77,16 +76,18 @@ async function ProgramPlansCatalog({
           }),
       getPrograms(),
       isHistory ? Promise.resolve(null) : getCourseOptions(),
-      isHistory
-        ? getCourseLoadHistory({
-            academicYear: yearFilter || undefined,
-            semester: semesterFilter || undefined,
-            programId: programFilter || undefined,
-            q: query || undefined,
-            page: pageIndex,
-            pageSize: COURSE_LOAD_HISTORY_PAGE_SIZE,
-          })
-        : Promise.resolve(null),
+      getCourseLoadHistory(
+        isHistory
+          ? {
+              academicYear: yearFilter,
+              semester: semesterFilter,
+              programId: programFilter || undefined,
+              q: query || undefined,
+              page: pageIndex,
+              pageSize: COURSE_LOAD_HISTORY_PAGE_SIZE,
+            }
+          : { pageSize: 1 },
+      ),
     ]);
 
   const loadError = plansResult
@@ -100,6 +101,7 @@ async function ProgramPlansCatalog({
       : null;
   const pageData = plansResult?.ok ? plansResult.data : null;
   const historyData = historyResult?.ok ? historyResult.data : null;
+  const periods = historyData?.periods ?? [];
   const programPlans: ProgramPlanEditTarget[] = pageData?.programs ?? [];
   const programs: ProgramOption[] = programsResult.ok
     ? programsResult.data
@@ -108,14 +110,18 @@ async function ProgramPlansCatalog({
     ? optionsResult.data
     : [];
 
+  const termFilter = (
+    <CourseLoadTermFilter
+      basePath={basePath}
+      periods={periods}
+      academicYear={yearFilter}
+      semester={semesterFilter}
+      programId={programFilter || undefined}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <CourseLoadTabs
-        basePath={basePath}
-        view={isHistory ? "history" : "current"}
-        programId={programFilter || undefined}
-      />
-
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />
@@ -130,8 +136,6 @@ async function ProgramPlansCatalog({
 
       {isHistory ? (
         <CourseLoadHistoryView
-          periods={historyData?.periods ?? []}
-          selectedPeriod={historyData?.selectedPeriod ?? null}
           rows={historyData?.rows ?? []}
           programs={programs}
           total={historyData?.total ?? 0}
@@ -143,7 +147,7 @@ async function ProgramPlansCatalog({
           semester={semesterFilter}
           basePath={basePath}
           showProgramColumn={!programFilter}
-          extraParams={{ view: "history" }}
+          termFilter={termFilter}
         />
       ) : (
         <AdminProgramPlansView
@@ -157,6 +161,7 @@ async function ProgramPlansCatalog({
           programFilter={programFilter}
           sort={sortValue}
           basePath={basePath}
+          termFilter={termFilter}
         />
       )}
     </div>

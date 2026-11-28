@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
@@ -57,6 +57,7 @@ type Props = {
   programFilter: string;
   sort: string;
   basePath: string;
+  termFilter?: ReactNode;
 };
 
 export function AdminProgramPlansView({
@@ -70,6 +71,7 @@ export function AdminProgramPlansView({
   programFilter,
   sort,
   basePath,
+  termFilter,
 }: Props) {
   const router = useRouter();
   const [editTarget, setEditTarget] = useState<ProgramPlanEditTarget | null>(
@@ -139,6 +141,8 @@ export function AdminProgramPlansView({
           />
         </InputGroup>
         <div className="flex flex-wrap items-center gap-2">
+          {termFilter}
+
           <div className="w-full sm:w-64">
             <Select
               value={programFilter || "all"}

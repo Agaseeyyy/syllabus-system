@@ -3,7 +3,7 @@ import { AlertCircleIcon } from "lucide-react";
 
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CourseLoadHistoryView } from "@/modules/courses/components/course-load-history-view";
-import { CourseLoadTabs } from "@/modules/courses/components/course-load-tabs";
+import { CourseLoadTermFilter } from "@/modules/courses/components/course-load-term-filter";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 import { EditCourseLoadButton } from "@/modules/courses/components/edit-course-load-button";
 import { SyncCoursesButton } from "@/modules/courses/components/sync-courses-button";
@@ -26,7 +26,6 @@ export type CoursesSearchParams = {
   mine?: string;
   sort?: string;
   page?: string;
-  view?: string;
   academicYear?: string;
   semester?: string;
 };
@@ -107,7 +106,7 @@ async function CoursesCatalog({
   showCourseLoadHistory: boolean;
   syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
-  const { q, programId, mine, sort, page, view, academicYear, semester } =
+  const { q, programId, mine, sort, page, academicYear, semester } =
     await searchParams;
   const query = q?.trim() ?? "";
   const programPlanFilter = programId?.trim() ?? "";
@@ -116,7 +115,8 @@ async function CoursesCatalog({
   const semesterFilter = semester?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
   const mineOn = mine === "1";
-  const isHistory = showCourseLoadHistory && view === "history";
+  const isHistory =
+    showCourseLoadHistory && Boolean(yearFilter && semesterFilter);
 
   if (isHistory) {
     const historyResult = await getCourseLoadHistory({
@@ -128,15 +128,17 @@ async function CoursesCatalog({
       pageSize: COURSE_LOAD_HISTORY_PAGE_SIZE,
     });
     const historyData = historyResult.ok ? historyResult.data : null;
+    const termFilter = (
+      <CourseLoadTermFilter
+        basePath={basePath}
+        periods={historyData?.periods ?? []}
+        academicYear={yearFilter}
+        semester={semesterFilter}
+      />
+    );
 
     return (
       <div className="flex flex-col gap-4">
-        <CourseLoadTabs
-          basePath={basePath}
-          view="history"
-          currentLabel="Courses"
-        />
-
         {historyResult.ok ? null : (
           <Alert variant="destructive">
             <AlertCircleIcon />
@@ -146,8 +148,6 @@ async function CoursesCatalog({
         )}
 
         <CourseLoadHistoryView
-          periods={historyData?.periods ?? []}
-          selectedPeriod={historyData?.selectedPeriod ?? null}
           rows={historyData?.rows ?? []}
           programs={[]}
           total={historyData?.total ?? 0}
@@ -160,7 +160,7 @@ async function CoursesCatalog({
           basePath={basePath}
           showProgramFilter={false}
           showProgramColumn={false}
-          extraParams={{ view: "history" }}
+          termFilter={termFilter}
         />
       </div>
     );
@@ -172,6 +172,7 @@ async function CoursesCatalog({
     optionsResult,
     instructorsResult,
     courseLoadResult,
+    historyPeriodsResult,
   ] = await Promise.all([
     getCourses({
       q: query || undefined,
@@ -187,6 +188,9 @@ async function CoursesCatalog({
     showCourseLoadEdit
       ? getProgramPlanCatalog({ pageSize: 1 })
       : Promise.resolve({ ok: true as const, data: null }),
+    showCourseLoadHistory
+      ? getCourseLoadHistory({ pageSize: 1 })
+      : Promise.resolve(null),
   ]);
 
   const loadError = result.ok ? null : result.error;
@@ -201,6 +205,14 @@ async function CoursesCatalog({
   const courseLoadPlan = courseLoadResult.ok
     ? (courseLoadResult.data?.programs?.[0] ?? null)
     : null;
+  const termFilter = showCourseLoadHistory ? (
+    <CourseLoadTermFilter
+      basePath={basePath}
+      periods={historyPeriodsResult?.ok ? historyPeriodsResult.data.periods : []}
+      academicYear=""
+      semester=""
+    />
+  ) : null;
 
   const toolbarActions = showRpaSync ? (
     <>
@@ -213,14 +225,6 @@ async function CoursesCatalog({
 
   return (
     <div className="flex flex-col gap-4">
-      {showCourseLoadHistory ? (
-        <CourseLoadTabs
-          basePath={basePath}
-          view="current"
-          currentLabel="Courses"
-        />
-      ) : null}
-
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />
@@ -253,6 +257,7 @@ async function CoursesCatalog({
         showMineFilter={showMineFilter}
         showStats={showStats}
         showProgramFilter={showProgramFilter}
+        termFilter={termFilter}
         toolbarActions={toolbarActions}
         syllabusActionsByCourseId={syllabusActionsByCourseId}
         basePath={basePath}
