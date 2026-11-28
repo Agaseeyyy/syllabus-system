@@ -374,6 +374,7 @@ async function createCourse(payload, actor) {
     units,
     programEntries: rawEntries,
     classes,
+    catalogOnly = false,
   } = payload;
 
   if (!courseCode || !title || units === undefined) {
@@ -425,26 +426,28 @@ async function createCourse(payload, actor) {
     },
   });
 
-  for (const entry of programEntries) {
-    const instructorIds = getPlacementInstructors(entry, actor);
-    await prisma.programCourse.create({
-      data: {
-        courseId: course.id,
-        programId: entry.programId,
-        yearLevel: entry.yearLevel,
-        semester: entry.semester,
-        courseDescription: entry.courseDescription,
-        prerequisites: entry.prerequisites,
-        corequisites: entry.corequisites,
-        ...(instructorIds.length > 0
-          ? {
-              instructors: {
-                connect: instructorIds.map((id) => ({ id })),
-              },
-            }
-          : {}),
-      },
-    });
+  if (!catalogOnly) {
+    for (const entry of programEntries) {
+      const instructorIds = getPlacementInstructors(entry, actor);
+      await prisma.programCourse.create({
+        data: {
+          courseId: course.id,
+          programId: entry.programId,
+          yearLevel: entry.yearLevel,
+          semester: entry.semester,
+          courseDescription: entry.courseDescription,
+          prerequisites: entry.prerequisites,
+          corequisites: entry.corequisites,
+          ...(instructorIds.length > 0
+            ? {
+                instructors: {
+                  connect: instructorIds.map((id) => ({ id })),
+                },
+              }
+            : {}),
+        },
+      });
+    }
   }
 
   if (programEntries.length > 0) {

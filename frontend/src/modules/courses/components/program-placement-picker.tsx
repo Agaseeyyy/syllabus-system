@@ -23,11 +23,13 @@ type Props = {
   programPlans: ProgramPlanOption[];
   selectedIds: string[];
   onToggle: (programId: string) => void;
+  /** "Add Placements" on the course form, "Add Program" in catalog-only mode. */
+  label?: string;
 };
 
 // Searchable program multi-select popover. Purely presentational: it reports
 // the toggled id and lets the caller own the field-array mutation.
-export function ProgramPlacementPicker({ programPlans, selectedIds, onToggle }: Props) {
+export function ProgramPlacementPicker({ programPlans, selectedIds, onToggle, label = "Add Placements" }: Props) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -37,7 +39,7 @@ export function ProgramPlacementPicker({ programPlans, selectedIds, onToggle }: 
           variant="outline"
         >
           <PlusIcon className="size-4" />
-          Add Placements
+          {label}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--width-picker)" align="end">

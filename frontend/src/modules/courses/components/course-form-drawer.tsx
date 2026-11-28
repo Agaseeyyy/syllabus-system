@@ -24,6 +24,7 @@ import {
 import { parseCodeList } from "@/modules/courses/utils/code-list";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Drawer,
   DrawerClose,
@@ -72,6 +73,7 @@ export function CourseFormDrawer({
       units: 3,
       lectureHours: 3,
       labHours: 0,
+      catalogOnly: false,
       programEntries: [],
     },
   });
@@ -86,6 +88,7 @@ export function CourseFormDrawer({
 
   const watchedEntries = watch("programEntries") || [];
   const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
+  const catalogOnly = Boolean(watch("catalogOnly"));
 
   useEffect(() => {
     if (!open) return;
@@ -97,6 +100,7 @@ export function CourseFormDrawer({
         units: course.units,
         lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours ?? 0,
         labHours: course.classes.find((c) => c.type === "LAB")?.hours ?? 0,
+        catalogOnly: false,
         programEntries: course.programCourses.map((entry) => ({
           programId: entry.programId,
           yearLevel: entry.yearLevel,
@@ -113,6 +117,7 @@ export function CourseFormDrawer({
         units: 3,
         lectureHours: 3,
         labHours: 0,
+        catalogOnly: false,
         programEntries: [],
       });
     }
@@ -156,7 +161,8 @@ export function CourseFormDrawer({
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
           <DrawerDescription>
-            Define the course details and the program placements it belongs to.
+            Define the course details, its program catalog membership, and any
+            course load placements.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -187,6 +193,34 @@ export function CourseFormDrawer({
                   SIAS sync does not fill them.
                 </AlertDescription>
               </Alert>
+
+              {mode === "create" ? (
+                <FormField
+                  control={control}
+                  name="catalogOnly"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-start gap-3 rounded-lg border p-3">
+                        <FormControl>
+                          <Checkbox
+                            checked={Boolean(field.value)}
+                            onCheckedChange={(checked) =>
+                              field.onChange(Boolean(checked))
+                            }
+                          />
+                        </FormControl>
+                        <div className="space-y-1">
+                          <FormLabel>Catalog only</FormLabel>
+                          <p className="text-xs text-muted-foreground">
+                            Add this course to the program catalog without
+                            placing it in the current load.
+                          </p>
+                        </div>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              ) : null}
 
               <section className="flex flex-col gap-4">
                 <h3 className="text-sm font-semibold text-foreground">
@@ -306,7 +340,7 @@ export function CourseFormDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-foreground">
-                      Course Load Placements
+                      {catalogOnly ? "Program Catalog" : "Course Load Placements"}
                     </h3>
                     {watchedEntries.length > 0 && (
                       <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
@@ -317,6 +351,7 @@ export function CourseFormDrawer({
 
                   <ProgramPlacementPicker
                     programPlans={programPlans}
+                    label={catalogOnly ? "Add Program" : "Add Placements"}
                     selectedIds={watchedEntries.map((e) => e.programId)}
                     onToggle={(programId) => {
                       const index = fields.findIndex((e) => e.programId === programId);
@@ -339,8 +374,32 @@ export function CourseFormDrawer({
                 {fields.length === 0 ? (
                   <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
                     <p className="text-xs text-muted-foreground">
-                      Click “Add Placements” to assign this course to programs.
+                      {catalogOnly
+                        ? "Click “Add Program” to add this course to a program catalog."
+                        : "Click “Add Placements” to assign this course to programs."}
                     </p>
+                  </div>
+                ) : catalogOnly ? (
+                  <div className="flex flex-col gap-2">
+                    {fields.map((row, index) => (
+                      <div
+                        key={row.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border p-3"
+                      >
+                        <span className="truncate text-sm">
+                          {programPlans.find((plan) => plan.id === row.programId)?.name ??
+                            row.programId}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => remove(index)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">

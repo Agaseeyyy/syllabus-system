@@ -304,7 +304,9 @@ A placement is the current term's offering; catalog membership is longer lived.
 - The sync upserts a membership row for every placement it writes. Deleting a
   stale placement does not remove it.
 - Program-plan writes and **New Course** program entries also upsert, so a
-  manual add survives the next sync.
+  manual add survives the next sync. **New Course** has a **Catalog only**
+  checkbox: it creates the course and the membership without a placement, so
+  the course appears as `Unmapped` and is ready to map when it is offered.
 - Saving an elective mapping upserts the mapped course, so it appears in the
   catalog before the next sync.
 - The PC Courses page and its add/mapping pickers scope to membership, so a
