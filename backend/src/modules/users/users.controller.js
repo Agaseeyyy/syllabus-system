@@ -103,8 +103,32 @@ async function updateUserSiasCode(req, res, next) {
   }
 }
 
+async function getMyProfile(req, res, next) {
+  try {
+    const user = await usersService.getMyProfile(req.user.id);
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateMyProfile(req, res, next) {
+  try {
+    const { title, credentials } = req.body ?? {};
+    const user = await usersService.updateMyProfile(req.user.id, {
+      title,
+      credentials,
+    });
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listUsers,
+  getMyProfile,
+  updateMyProfile,
   updateUserRole,
   updateUserProgram,
   updateUserSiasCode,

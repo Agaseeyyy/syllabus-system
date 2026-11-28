@@ -160,6 +160,40 @@ test("creation seeds editable Prepared By from assigned instructors with bold na
   assert.equal(structure.variables[0].valueSource, "user");
 });
 
+test("post-nominal credentials are appended to instructor names in signatories", () => {
+  const structure = { variables: [
+    { name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false, richText: true },
+    { name: "instructor_names", binding: "course.instructors.names", valueSource: "course" },
+  ], loops: [] };
+  const render = (credentials) => applyCourseMetadataToContents(
+    {},
+    structure,
+    { programCourse: { instructors: [
+      { name: "Jose P. Laurel", credentials, title: "Assistant Professor IV" },
+    ] } },
+    { seedPreparedBy: true },
+  );
+
+  // Stored without commas; the renderer supplies them.
+  const single = render("MIT");
+  assert.equal(
+    single.prepared_by,
+    "<p><strong>JOSE P. LAUREL, MIT</strong></p><p>ASSISTANT PROFESSOR IV</p>",
+  );
+  assert.equal(single.instructor_names, "Jose P. Laurel, MIT");
+
+  // Multiple credentials are comma-separated, and legacy values with a comma
+  // already in them normalize to the same output.
+  assert.equal(
+    render("MIT PhD").instructor_names,
+    "Jose P. Laurel, MIT, PhD",
+  );
+  assert.equal(
+    render("MIT, PhD").instructor_names,
+    "Jose P. Laurel, MIT, PhD",
+  );
+});
+
 test("Prepared By creation defaults preserve authored credentials and do not affect other signers", () => {
   const structure = { variables: [
     { name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false },

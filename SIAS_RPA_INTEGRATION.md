@@ -354,6 +354,25 @@ A placement is the current term's offering; catalog membership is longer lived.
   stops new links; manually clear a roster through the existing assign dialog
   if needed.
 
+### Signatory profile
+
+Instructors and Program Chairs complete a one-time profile before authoring
+syllabi. Accounts start with `profileCompletedAt` null; the role layouts open a
+blocking dialog over the current page until they save a position and optional
+credentials. The same dialog is reopened from the user menu to edit them.
+
+- `title` is the position or academic rank (for example `Assistant Professor
+  IV`). It feeds the designation line under a prepared-by signature.
+- `credentials` is stored as a plain space-separated list (for example
+  `MIT PhD`). The renderer appends it with commas, producing
+  `JOSE P. LAUREL, MIT, PhD`.
+- Name and email come from the Google account and are not editable.
+- Admin and dean-staff accounts are exempt because they do not author the
+  prepared-by signature.
+- Existing users with a null completion timestamp are prompted on their next
+  visit. Syllabi authored before the profile was set keep their stored
+  signatory text; new drafts use the profile.
+
 ## 7. Remaining inputs
 
 1. **Credentials**: `SIAS_API_USERNAME` and `SIAS_API_PASSWORD` in the

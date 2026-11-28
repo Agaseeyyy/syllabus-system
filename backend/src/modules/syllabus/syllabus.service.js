@@ -157,10 +157,13 @@ function getProgramCourse(programId, courseId) {
     select: {
       semester: true,
       yearLevel: true,
+      programId: true,
       courseDescription: true,
       prerequisites: true,
       corequisites: true,
-      instructors: { select: { id: true, name: true, email: true, title: true } },
+      instructors: {
+        select: { id: true, name: true, email: true, title: true, credentials: true },
+      },
       program: { select: { id: true, name: true } },
     },
   });

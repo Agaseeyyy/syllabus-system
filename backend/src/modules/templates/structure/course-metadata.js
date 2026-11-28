@@ -81,6 +81,16 @@ const META_BY_BINDING = {
 // Description and contact email prefer uploaded wording. Other bound academic
 // metadata comes from the course/placement records, even when those are empty.
 
+function instructorDisplayName(instructor) {
+  const name = String(instructor?.name ?? "").trim();
+  // Credentials are stored as a plain list; commas belong to the rendering.
+  const credentials = String(instructor?.credentials ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .join(", ");
+  return [name, credentials].filter(Boolean).join(", ");
+}
+
 function valueForMetaBinding(binding, meta) {
   const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
   return resolver ? resolver(meta || {}) : undefined;
@@ -95,7 +105,7 @@ function valueForVariableBinding(binding, meta) {
   }
 
   if (key === "course.instructors.names") {
-    return instructors.map((instructor) => instructor.name ?? "").filter(Boolean).join("\n");
+    return instructors.map(instructorDisplayName).filter(Boolean).join("\n");
   }
 
   if (key === "course.instructors.titles" || key === "course.instructors.roles") {
@@ -158,7 +168,7 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       (v.source?.signatoryRole === "prepared" || v.name === "prepared_by")) {
       const instructors = meta?.programCourse?.instructors ?? meta?.course?.instructors ?? [];
       next[v.name] = instructors.filter(instructor => String(instructor.name ?? "").trim()).map(instructor =>
-        formatMetadataParagraph(String(instructor.name).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
+        formatMetadataParagraph(instructorDisplayName(instructor).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
       ).join("");
       continue;
     }
@@ -229,7 +239,7 @@ function applyBoundLoopsToContents(contents, structure, meta) {
 function instructorValueForBinding(instructor, binding) {
   const key = fieldBindingKey(binding);
   if (key === "instructor.name" || key === "user.name") {
-    return instructor.name ?? "";
+    return instructorDisplayName(instructor);
   }
   if (key === "instructor.email" || key === "user.email") {
     return instructor.email ?? "";

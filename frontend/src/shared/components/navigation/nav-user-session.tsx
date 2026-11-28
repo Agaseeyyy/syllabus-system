@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
 
 import { NavUser } from "@/shared/components/navigation/nav-user";
+import { useProfileDialog } from "@/shared/components/profile/profile-dialog-context";
 import { authClient } from "@/shared/lib/auth/auth-client";
 
 const emptySubscribe = () => () => {};
@@ -33,5 +34,13 @@ export function NavUserSession() {
     loader.done();
   }
 
-  return <NavUser user={user} logout={handleLogout} />;
+  const profileDialog = useProfileDialog();
+
+  return (
+    <NavUser
+      user={user}
+      logout={handleLogout}
+      onProfile={profileDialog?.openProfile}
+    />
+  );
 }

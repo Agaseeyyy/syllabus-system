@@ -37,7 +37,15 @@ async function resolveLatestCourseMetadata({ courseId, programId, user }) {
             yearLevel: true,
             courseDescription: true,
             prerequisites: true,
-            instructors: { select: { id: true, name: true, email: true, title: true } },
+            instructors: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                title: true,
+                credentials: true,
+              },
+            },
             program: { select: { id: true, name: true } },
           },
         })
@@ -54,7 +62,15 @@ async function resolveLatestCourseMetadata({ courseId, programId, user }) {
         semester: true,
         yearLevel: true,
         contents: true,
-        instructors: { select: { id: true, name: true, email: true, title: true } },
+        instructors: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            title: true,
+            credentials: true,
+          },
+        },
       },
     }),
   ]);

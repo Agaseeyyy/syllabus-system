@@ -1,4 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
 const programScopeService = require("../../shared/lib/program-scope");
 const {
@@ -371,8 +372,58 @@ async function updateUserSiasCode(id, code, { actorId } = {}) {
   }
 }
 
+const PROFILE_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  title: true,
+  credentials: true,
+  profileCompletedAt: true,
+  programId: true,
+};
+
+async function getMyProfile(userId) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: PROFILE_SELECT,
+  });
+  if (!user) throw new AppError("User not found.", 404);
+  return user;
+}
+
+async function updateMyProfile(userId, { title, credentials } = {}) {
+  const position = typeof title === "string" ? title.trim() : "";
+  // Post-nominals are stored as a plain list; the signatory renderer owns the
+  // commas, so both "MIT PhD" and a pasted "MIT, PhD" normalize to one form.
+  const suffix =
+    typeof credentials === "string"
+      ? credentials.replace(/,/g, " ").replace(/\s+/g, " ").trim()
+      : "";
+
+  if (!position) throw new AppError("Position is required.", 400);
+  if (position.length > 120) {
+    throw new AppError("Position must be 120 characters or fewer.", 400);
+  }
+  if (suffix.length > 80) {
+    throw new AppError("Credentials must be 80 characters or fewer.", 400);
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      title: position,
+      credentials: suffix || null,
+      profileCompletedAt: new Date(),
+    },
+    select: PROFILE_SELECT,
+  });
+}
+
 module.exports = {
   listUsers,
+  getMyProfile,
+  updateMyProfile,
   updateUserRole,
   updateUserProgram,
   updateUserSiasCode,

@@ -69,7 +69,12 @@ enum EmailStatus {
 model User {
   id                          String                    @id
   name                        String
+  // Position/rank shown under the name in syllabus signatories.
   title                       String?
+  // Post-nominal credentials appended to the name ("MIT", "PhD", "DIT").
+  credentials                 String?
+  // Null until the user completes the first-sign-in profile setup.
+  profileCompletedAt          DateTime?
   email                       String
   emailVerified               Boolean                   @default(false)
   image                       String?
