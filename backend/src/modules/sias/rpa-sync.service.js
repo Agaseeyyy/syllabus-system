@@ -538,6 +538,18 @@ async function runRpaSync({
         }
       }
 
+      // Membership outlives the placement. A deleted stale placement still
+      // leaves the course in the program catalog.
+      if (placementPlan.placements.length > 0) {
+        await tx.programCourseCatalog.createMany({
+          data: placementPlan.placements.map(({ programId, courseId }) => ({
+            programId,
+            courseId,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
       const classComponentPlan = scoped
         ? { writes: [], conflicts: [], skippedManual: 0 }
         : planClassComponents({

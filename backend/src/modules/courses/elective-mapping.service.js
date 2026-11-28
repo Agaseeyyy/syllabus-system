@@ -108,6 +108,13 @@ async function saveElectiveMapping({ programId, siasCode, courseId }, actor) {
   });
   if (!course) throw new AppError("Course not found.", 404);
 
+  // The mapped course belongs to the program catalog even before the next
+  // sync places it.
+  await prisma.programCourseCatalog.createMany({
+    data: [{ programId: id, courseId: course.id }],
+    skipDuplicates: true,
+  });
+
   const mapping = await prisma.electiveMapping.upsert({
     where: {
       programId_periodCode_siasCode: {

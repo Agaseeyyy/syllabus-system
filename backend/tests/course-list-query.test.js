@@ -7,10 +7,11 @@
 // way they always did when no `page` arrives — `/v1/program-plans` feeds the
 // syllabus create page, the syllabi list and the courses filter Select.
 //
-// The course list is the chair's program catalog: rows are scoped to courses
-// placed in their programs, and the placements nested inside them are scoped
-// again. Pickers read the global catalog through findCourseOptions, so an
-// unplaced course can still be added to a plan.
+// The course list is the chair's program catalog: rows are scoped through
+// ProgramCourseCatalog membership, so a course stays after its placement is
+// deleted. The placements nested inside a row are scoped to the same program.
+// Pickers read the same membership through findCourseOptions, so a course
+// whose placement was removed is still selectable; admin keeps the full catalog.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -184,10 +185,13 @@ test("the unassigned tile counts inside the caller's scope", async () => {
     const service = fresh(COURSES_SERVICE);
     await service.findCourses({ actor: CHAIR, query: { page: "1", pageSize: "9" } });
 
-    const scoped = { programCourses: { some: { programId: { in: [BSIT] } } } };
+    const inOwnProgram = { programId: { in: [BSIT] } };
     const placementless = stub.calls.courseCounts[1];
     assert.deepEqual(placementless.where, {
-      AND: [scoped, { programCourses: { none: {} } }],
+      AND: [
+        { programCatalog: { some: inOwnProgram } },
+        { programCourses: { none: inOwnProgram } },
+      ],
     });
   });
 });
@@ -217,7 +221,7 @@ test("a chair's paged list keeps the program filter on the rows and the placemen
 
     const inOwnProgram = { programId: { in: [BSIT] } };
     const { where, select } = stub.calls.courseQueries[0];
-    assert.deepEqual(where.AND[0], { programCourses: { some: inOwnProgram } });
+    assert.deepEqual(where.AND[0], { programCatalog: { some: inOwnProgram } });
     assert.deepEqual(where.AND[1].OR[1].title, { contains: "intro", mode: "insensitive" });
     assert.deepEqual(select.programCourses.where, inOwnProgram, "sibling placements stay off the row");
   });
@@ -238,7 +242,23 @@ test("the course options list returns scalars only", async () => {
       siasCourseCode: true,
     });
     assert.deepEqual(query.orderBy, { courseCode: "asc" });
-    assert.equal(query.where, undefined, "the whole catalog, no placement scope");
+    assert.deepEqual(query.where, {}, "admin reads the whole catalog");
+  });
+});
+
+test("a chair's course options are their program catalog", async () => {
+  const stub = makeStub({ programId: BSIT });
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.findCourseOptions({ actor: CHAIR });
+
+    const query = stub.calls.courseQueries[0];
+    assert.deepEqual(query.where, {
+      programCatalog: {
+        some: { programId: { in: [BSIT] } },
+      },
+    });
   });
 });
 

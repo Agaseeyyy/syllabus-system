@@ -15,7 +15,7 @@ async function getCourses(req, res, next) {
 
 async function getCourseOptions(req, res, next) {
   try {
-    const courses = await courseService.findCourseOptions();
+    const courses = await courseService.findCourseOptions({ actor: req.user });
     res.json({ courses });
   } catch (err) {
     next(err);

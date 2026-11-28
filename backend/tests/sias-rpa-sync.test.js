@@ -160,6 +160,7 @@ function fakeDb({
     placementDeletes: [],
     snapshotDeletes: [],
     snapshotCreates: [],
+    catalogCreates: [],
     audits: [],
     statuses: [],
     userQueries: 0,
@@ -199,6 +200,12 @@ function fakeDb({
         const course = courses.find((row) => row.id === where.id);
         Object.assign(course, data);
         return course;
+      },
+    },
+    programCourseCatalog: {
+      createMany: async ({ data }) => {
+        calls.catalogCreates.push(...data);
+        return { count: data.length };
       },
     },
     programCourse: {
@@ -1543,6 +1550,9 @@ test("the sync creates a placement for an offered course", async () => {
     yearLevel: [4],
     semester: "1st Semester",
   });
+  assert.deepEqual(calls.catalogCreates, [
+    { programId: "BSIT", courseId: "c-4113" },
+  ]);
 });
 
 test("the sync overwrites an existing placement's year and semester", async () => {

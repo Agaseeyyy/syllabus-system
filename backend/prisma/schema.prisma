@@ -192,6 +192,7 @@ model Program {
   choiceCatalogs ChoiceCatalog[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
   electiveMappings ElectiveMapping[]
+  courseCatalog ProgramCourseCatalog[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -215,6 +216,7 @@ model Courses {
   syllabi     Syllabus[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
   electiveMappings ElectiveMapping[]
+  programCatalog ProgramCourseCatalog[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -238,6 +240,25 @@ model ProgramCourse {
   @@unique([programId, courseId])
   @@index([courseId])
   @@map("program_course")
+}
+
+// "This course belongs to this program" independent of whether it is offered
+// this term. A full sync deletes a placement it no longer sees, but this row
+// keeps the course in the program catalog so the chair can still find, edit,
+// and map it. A course may belong to several programs.
+model ProgramCourseCatalog {
+  id        String   @id @default(cuid())
+  programId String
+  courseId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course  Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, courseId])
+  @@index([courseId])
+  @@map("program_course_catalog")
 }
 
 // A SIAS elective slot ("ELECT 1B") names only the slot, never the course.

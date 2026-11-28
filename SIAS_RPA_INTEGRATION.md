@@ -291,16 +291,38 @@ cannot derive the real course. The chair supplies it.
 - The PC Courses page exposes this as **Map Electives** next to
   **Edit Course Load**; the dialog lists generic electives in the plan plus any
   existing mapping, so a mapped slot can still be changed or cleared after the
-  sync removed the generic placement. The course picker reads the whole
-  catalog, so a course that lost its plan placement (or was never placed) is
-  still selectable; the mapping, not the manual placement, makes it survive.
+  sync removed the generic placement. The course picker reads the program
+  catalog, so a course that lost its placement stays selectable; a brand-new
+  course is added through **New Course**, which creates the membership.
+
+### Program catalog membership
+
+A placement is the current term's offering; catalog membership is longer lived.
+`program_course_catalog` stores `(programId, courseId)` and is backfilled from
+`program_course` when the migration runs.
+
+- The sync upserts a membership row for every placement it writes. Deleting a
+  stale placement does not remove it.
+- Program-plan writes and **New Course** program entries also upsert, so a
+  manual add survives the next sync.
+- Saving an elective mapping upserts the mapped course, so it appears in the
+  catalog before the next sync.
+- The PC Courses page and its add/mapping pickers scope to membership, so a
+  course stays selectable after its placement is removed. A brand-new course
+  is added through **New Course**, whose required program entry creates the
+  membership. The current load, rosters, and snapshots still read placements
+  only; SIAS remains authoritative.
 
 ## 6. Validation
 
 - Done: unit tests for the client, normalizer, course/placement/component
   planner, roster matching (code, name, first+last, ambiguity), add-only full
-  sync, unmatched reporting, scoped sign-in, manual roster set, and elective
-  slot mapping (program scope, term code, mapped-course placement/snapshot).
+  sync, unmatched reporting, scoped sign-in, manual roster set, elective slot
+  mapping (program scope, term code, mapped-course placement/snapshot), and
+  catalog membership (program scoping and sync upsert).
+- Done on the clone: adding a placement created membership; removing the
+  placement left the course searchable in the program catalog (32 rows while
+  present, back to 31 after the test membership was cleaned up).
 - Done on the clone: the PC dialog lists `ELECT 1B`/`ELECT 2B`, saves and
   clears a mapping, and the API returns the same term code the sync writes.
   A full sync was not rerun after the mapping test.

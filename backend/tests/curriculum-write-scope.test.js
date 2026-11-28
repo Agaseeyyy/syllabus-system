@@ -116,6 +116,9 @@ function makeStub({
           : [...programs.values()];
       },
     },
+    programCourseCatalog: {
+      createMany: async () => ({ count: 0 }),
+    },
     programCourse: {
       findMany: async ({ where } = {}) => {
         if (!where) return placements;
@@ -459,11 +462,11 @@ async function firstCourseListQuery(actor) {
   });
 }
 
-test("a chair's course list carries only their program's placements", async () => {
+test("a chair's course list carries only their program's catalog", async () => {
   const query = await firstCourseListQuery(CHAIR);
   const inOwnProgram = { programId: { in: [BSIT] } };
 
-  assert.deepEqual(query.where, { programCourses: { some: inOwnProgram } });
+  assert.deepEqual(query.where, { programCatalog: { some: inOwnProgram } });
   assert.deepEqual(query.select.programCourses.where, inOwnProgram);
 });
 

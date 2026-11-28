@@ -213,6 +213,18 @@ async function updateProgramPlan(programId, { courses }, actor) {
       }
     }
 
+    // The program catalog keeps the course even if the chair removes the
+    // placement later, or a sync stops offering it.
+    if (normalizedCourses.length > 0) {
+      await tx.programCourseCatalog.createMany({
+        data: normalizedCourses.map((entry) => ({
+          programId,
+          courseId: entry.courseId,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
     return tx.program.findUnique({
       where: { id: programId },
       select: {

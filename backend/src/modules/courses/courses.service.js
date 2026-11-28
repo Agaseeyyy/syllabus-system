@@ -75,10 +75,15 @@ const COURSE_SELECT = (placement) => ({
  *   string: `q`, `programId`, `mine`, `sort`, `page`, `pageSize`.
  */
 async function findCourses({ actor, query = {} }) {
-  // This page is the chair's program catalog: a row is a course placed in one
-  // of their programs. The add/mapping pickers use findCourseOptions, which is
-  // global, so a course can be selected before it has a placement.
-  const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
+  // This page is the chair's program catalog: a course belongs to the program
+  // through ProgramCourseCatalog, not through the current placement. A full
+  // sync may delete the placement, but the course stays on this page.
+  const programScope = await getUserProgramScope(actor);
+  const { placement } = scopedCourseRead(programScope);
+  const membershipFilter = placementScopeFilter(programScope);
+  const catalogWhere = membershipFilter
+    ? { programCatalog: { some: membershipFilter } }
+    : {};
 
   const conditions = buildCourseFilters({
     q: query.q,
@@ -87,7 +92,7 @@ async function findCourses({ actor, query = {} }) {
     // for the placements naming the actor, so no role rules live here.
     instructorId: query.mine === "1" ? actor.id : undefined,
   });
-  const scope = conditions.length ? { AND: [where, ...conditions] } : where;
+  const scope = conditions.length ? { AND: [catalogWhere, ...conditions] } : catalogWhere;
   const parsed = parseSort(query.sort);
   const orderBy = parsed ? { [parsed.column]: parsed.direction } : DEFAULT_ORDER_BY;
   const select = COURSE_SELECT(placement);
@@ -97,9 +102,14 @@ async function findCourses({ actor, query = {} }) {
   }
 
   const { skip, limit } = clampPage(query);
-  // The unassigned tile counts inside the caller's scope, so a chair sees the
-  // placement-free courses that belong to their program, not the whole catalog.
-  const placementless = { AND: [scope, { programCourses: { none: {} } }] };
+  // The unassigned tile counts catalog courses with no placement in the
+  // caller's programs, not merely no placement anywhere.
+  const placementless = {
+    AND: [
+      catalogWhere,
+      { programCourses: { none: membershipFilter ?? {} } },
+    ].filter((condition) => Object.keys(condition).length > 0),
+  };
 
   const [courses, total, unassigned] = await Promise.all([
     prisma.courses.findMany({ where: scope, select, orderBy, skip, take: limit }),
@@ -117,13 +127,19 @@ async function findCourses({ actor, query = {} }) {
 }
 
 /**
- * The full catalog as scalars only, for the drawer's course and prerequisite
- * pickers. Those must list every option even when the table shows one page, so
- * they read this instead of the page in hand. The catalog is global; the
- * placement pickers apply program scope when they write, not when they list.
+ * The program catalog as scalars, for the drawer's course and prerequisite
+ * pickers. A Program Chair sees their program's membership, which includes
+ * courses whose placement was removed; admin and staff see the whole catalog.
+ * The plan editors still enforce program scope on write.
  */
-async function findCourseOptions() {
+async function findCourseOptions({ actor }) {
+  const scope = await getUserProgramScope(actor);
+  const membershipFilter = placementScopeFilter(scope);
+
   return prisma.courses.findMany({
+    where: membershipFilter
+      ? { programCatalog: { some: membershipFilter } }
+      : {},
     select: { id: true, courseCode: true, title: true, siasCourseCode: true },
     orderBy: { courseCode: "asc" },
   });
@@ -431,6 +447,16 @@ async function createCourse(payload, actor) {
     });
   }
 
+  if (programEntries.length > 0) {
+    await prisma.programCourseCatalog.createMany({
+      data: programEntries.map((entry) => ({
+        programId: entry.programId,
+        courseId: course.id,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
   const courseRead = scopedCourseRead(await getUserProgramScope(actor));
 
   return prisma.courses.findUnique({
@@ -484,6 +510,18 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
       .map((entry) => entry.programId)
       .filter((programId) => !existingByProgram.has(programId)),
   });
+
+  // A submitted placement also enrolls the course in that program's catalog,
+  // even if the placement is later removed.
+  if (entries.length > 0) {
+    await prisma.programCourseCatalog.createMany({
+      data: entries.map((entry) => ({
+        programId: entry.programId,
+        courseId,
+      })),
+      skipDuplicates: true,
+    });
+  }
 
   const notices = [];
   const submittedProgramIds = new Set(
