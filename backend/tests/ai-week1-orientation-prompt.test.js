@@ -118,9 +118,16 @@ test("authorized cross-cutting themes honor named-week confinement", () => {
     instruction: "For Week 1, include GAD and Responsible Use of AI.",
   }));
   assert.match(prompt, /AUTHORIZED CROSS-CUTTING THEMES/);
-  assert.match(prompt, /respecting any named-week confinement/);
-  assert.match(prompt, /NAMED-WEEK CONFINEMENT/);
-  assert.match(prompt, /do not repeat or spread it into later weeks/);
+  assert.match(prompt, /SCOPED THEME WEEK: the instructor named Week 1/);
+  assert.match(prompt, /Do NOT add them to any other week/);
+  assert.doesNotMatch(prompt, /cell of each affected week/,
+    "the scoped branch replaces the generic each-affected-week instruction");
+  const broad = getSyllabusPrompt(baseArgs(structureWithRoles(), {
+    requestedConcepts: ["GAD"],
+    instruction: "Integrate GAD across the course.",
+  }));
+  assert.match(broad, /NAMED-WEEK CONFINEMENT/);
+  assert.match(broad, /do not repeat or spread it into later weeks/);
 });
 
 test("§97 and §98 rules survive intact in the same prompts", () => {

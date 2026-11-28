@@ -127,7 +127,7 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   const scoped = getSyllabusPrompt({ ...promptArgs(), instruction: scopedInstruction,
     requestedConcepts: extractRequestedConcepts(scopedInstruction) });
   assert.match(scoped, /SCOPED THEME WEEK: the instructor named Week 1/);
-  assert.match(scoped, /do NOT add them to any other week/);
+  assert.match(scoped, /do NOT add them to any other week/i);
   const broad = getSyllabusPrompt({ ...promptArgs(), instruction: "Integrate GAD policy across the course.",
     requestedConcepts: extractRequestedConcepts("Integrate GAD policy across the course.") });
   assert.doesNotMatch(broad, /SCOPED THEME WEEK/);
