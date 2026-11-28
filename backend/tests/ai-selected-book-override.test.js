@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
 const { prisma } = require("../src/shared/lib/db");
 const { buildSelectedBookOverrideQuestion, scopedRowsFromOverrideWeek } = require("../src/modules/ai/generation/reference-postprocess");
 const { validateOverrideEvidenceForBooks } = require("../src/modules/ai/ai.controller");
+const { targetedSelectedBookOverride } = require("../src/modules/ai/ai.service");
 
 const OPTIONS = ["exclude", "move_to_additional", "include_anyway"];
 const books = [
@@ -194,5 +195,76 @@ test("a per-target answer is persisted without resolving the other weeks", async
   } finally {
     prisma.syllabusAiUpdate.findUnique = originalFind;
     prisma.syllabusAiUpdate.update = originalUpdate;
+  }
+});
+
+test("targeted scope attaches the override question only for exclusive runs with no follow-up target", () => {
+  assert.equal(targetedSelectedBookOverride({ exclusiveBooks: true, overrideTarget: null }), true);
+  assert.equal(
+    targetedSelectedBookOverride({ exclusiveBooks: true, overrideTarget: { rowIndex: 0, bookIds: ["html"] } }),
+    false,
+    "an override follow-up must not re-ask the card it is answering",
+  );
+  assert.equal(targetedSelectedBookOverride({ exclusiveBooks: false, overrideTarget: null }), false);
+  assert.equal(targetedSelectedBookOverride(), false);
+});
+
+test("targeted persistence forwards the override inputs, repaired suggestion, and reference review", async () => {
+  const freshModule = require("../src/modules/ai/generation/fresh-generation-proposal");
+  const repairModule = require("../src/modules/ai/generation/blank-cell-repair");
+  const originalPersist = freshModule.persistFreshGenerationProposal;
+  const originalRepair = repairModule.repairBlankGeneratedCells;
+  const servicePath = require.resolve("../src/modules/ai/ai.service");
+  const cachedService = require.cache[servicePath];
+  const suggestion = {
+    learning_plan: [{
+      week: "Week 1", topic: "Orientation", desired_learning_outcomes: "",
+      assessment_tasks: "Quiz",
+      referenceReview: [review(0, [reading("html", "HTML", "not_suitable")])],
+      referenceMapping: [{ rowIndex: 0, sources: [] }],
+    }],
+  };
+  const missing = [{ section: "learning_plan", rowIndex: 0, field: "desired_learning_outcomes" }];
+  const repairedSuggestion = repairModule.applyRepairValues({
+    suggestion, missing,
+    repairs: [{ section: "learning_plan", rowIndex: 0, field: "desired_learning_outcomes", value: "Repaired outcome." }],
+  }).suggestion;
+  let captured = null;
+  freshModule.persistFreshGenerationProposal = async args => {
+    captured = args;
+    return { groups: [] };
+  };
+  repairModule.repairBlankGeneratedCells = async () => ({
+    suggestion: repairedSuggestion, missing,
+    applied: ["learning_plan\u00000\u0000desired_learning_outcomes"], unresolved: [],
+  });
+  delete require.cache[servicePath];
+  try {
+    const { persistWithBlankCellRepair } = require(servicePath);
+    await persistWithBlankCellRepair({
+      persistArgs: {
+        suggestion, structure: { variables: [], loops: [] }, currentContents: {},
+        exclusiveBooks: true, priorityBooks: books,
+        attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks: true, overrideTarget: null }),
+      },
+      modelArgs: {},
+    });
+    assert.equal(captured.attachSelectedBookOverride, true);
+    assert.equal(captured.exclusiveBooks, true);
+    assert.deepEqual(captured.priorityBooks, books);
+    assert.equal(captured.suggestion, repairedSuggestion, "the repaired suggestion reaches persistence");
+    assert.equal(captured.suggestion.learning_plan[0].desired_learning_outcomes, "Repaired outcome.");
+    assert.deepEqual(
+      captured.suggestion.learning_plan[0].referenceReview,
+      suggestion.learning_plan[0].referenceReview,
+      "referenceReview survives the repair handoff",
+    );
+    assert.deepEqual(captured.suggestion.learning_plan[0].referenceMapping,
+      suggestion.learning_plan[0].referenceMapping);
+  } finally {
+    freshModule.persistFreshGenerationProposal = originalPersist;
+    repairModule.repairBlankGeneratedCells = originalRepair;
+    if (cachedService) require.cache[servicePath] = cachedService;
+    else delete require.cache[servicePath];
   }
 });

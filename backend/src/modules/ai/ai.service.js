@@ -260,6 +260,15 @@ async function generateSingleCallWithQualityRetry({
   return result;
 }
 
+// §152 — the unsupported-selection override card was only attached on
+// full/auto runs. A targeted learning-plan run (scope dropdown) must ask the
+// same question about the generated rows, but never on the follow-up that
+// answers it. The builder still requires exclusive books, a non-empty
+// selection, and actual unsupported referenceReview targets.
+function targetedSelectedBookOverride({ exclusiveBooks = false, overrideTarget = null } = {}) {
+  return Boolean(exclusiveBooks && !overrideTarget);
+}
+
 // §150 — one bounded repair re-ask before the persistence guard. Uses the same
 // queue + generateOnce + zod validation as the main generation; the guard still
 // owns the final field-specific 422 when a cell stays blank.
@@ -2261,7 +2270,8 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, week1, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent },
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
       modelArgs: { llmModel, systemPrompt, schemaOptions } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
@@ -2427,7 +2437,8 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, courseDescription: effectiveCourseDescription, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, onEvent },
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
       modelArgs: { llmModel, systemPrompt, schemaOptions } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
@@ -2585,6 +2596,9 @@ module.exports = {
   // Exposed as a test seam: the bounded blank-cell repair composition must be
   // regression-testable without driving a whole generation.
   persistWithBlankCellRepair,
+  // Exposed as a test seam: the targeted persist call must attach the
+  // unsupported-selection override question exactly when the scope allows it.
+  targetedSelectedBookOverride,
   // Exposed as a test seam: single-call output recovery shares the strict SDG
   // and structural validators with the chunked path and must be regression-
   // testable without driving a whole generation.
