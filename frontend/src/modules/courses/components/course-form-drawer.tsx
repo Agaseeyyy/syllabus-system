@@ -24,7 +24,6 @@ import {
 import { parseCodeList } from "@/modules/courses/utils/code-list";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Drawer,
   DrawerClose,
@@ -89,6 +88,7 @@ export function CourseFormDrawer({
   const watchedEntries = watch("programEntries") || [];
   const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
   const catalogOnly = Boolean(watch("catalogOnly"));
+  const singleProgram = mode === "create" && programPlans.length === 1;
 
   useEffect(() => {
     if (!open) return;
@@ -111,17 +111,32 @@ export function CourseFormDrawer({
         })),
       });
     } else {
+      // A new course joins a program catalog; it is not a load placement. A
+      // chair has one program, so it is preselected and needs no extra step.
+      const defaultEntries =
+        programPlans.length === 1
+          ? [
+              {
+                programId: programPlans[0].id,
+                yearLevel: [1],
+                semester: "1st Semester",
+                courseDescription: "",
+                prerequisites: [],
+                corequisites: [],
+              },
+            ]
+          : [];
       reset({
         courseCode: "",
         title: "",
         units: 3,
         lectureHours: 3,
         labHours: 0,
-        catalogOnly: false,
-        programEntries: [],
+        catalogOnly: true,
+        programEntries: defaultEntries,
       });
     }
-  }, [open, mode, course, reset]);
+  }, [open, mode, course, programPlans, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
@@ -161,8 +176,7 @@ export function CourseFormDrawer({
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
           <DrawerDescription>
-            Define the course details, its program catalog membership, and any
-            course load placements.
+            Define the course details and the program it belongs to.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -193,34 +207,6 @@ export function CourseFormDrawer({
                   SIAS sync does not fill them.
                 </AlertDescription>
               </Alert>
-
-              {mode === "create" ? (
-                <FormField
-                  control={control}
-                  name="catalogOnly"
-                  render={({ field }) => (
-                    <FormItem>
-                      <div className="flex items-start gap-3 rounded-lg border p-3">
-                        <FormControl>
-                          <Checkbox
-                            checked={Boolean(field.value)}
-                            onCheckedChange={(checked) =>
-                              field.onChange(Boolean(checked))
-                            }
-                          />
-                        </FormControl>
-                        <div className="space-y-1">
-                          <FormLabel>Catalog only</FormLabel>
-                          <p className="text-xs text-muted-foreground">
-                            Add this course to the program catalog without
-                            placing it in the current load.
-                          </p>
-                        </div>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              ) : null}
 
               <section className="flex flex-col gap-4">
                 <h3 className="text-sm font-semibold text-foreground">
@@ -340,7 +326,11 @@ export function CourseFormDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-foreground">
-                      {catalogOnly ? "Program Catalog" : "Course Load Placements"}
+                      {singleProgram
+                        ? "Program"
+                        : catalogOnly
+                          ? "Program Catalog"
+                          : "Course Load Placements"}
                     </h3>
                     {watchedEntries.length > 0 && (
                       <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
@@ -349,11 +339,12 @@ export function CourseFormDrawer({
                     )}
                   </div>
 
-                  <ProgramPlacementPicker
-                    programPlans={programPlans}
-                    label={catalogOnly ? "Add Program" : "Add Placements"}
-                    selectedIds={watchedEntries.map((e) => e.programId)}
-                    onToggle={(programId) => {
+                  {singleProgram ? null : (
+                    <ProgramPlacementPicker
+                      programPlans={programPlans}
+                      label={catalogOnly ? "Add Program" : "Add Placements"}
+                      selectedIds={watchedEntries.map((e) => e.programId)}
+                      onToggle={(programId) => {
                       const index = fields.findIndex((e) => e.programId === programId);
                       if (index !== -1) {
                         remove(index);
@@ -368,7 +359,8 @@ export function CourseFormDrawer({
                         });
                       }
                     }}
-                  />
+                    />
+                  )}
                 </div>
 
                 {fields.length === 0 ? (
@@ -390,14 +382,16 @@ export function CourseFormDrawer({
                           {programPlans.find((plan) => plan.id === row.programId)?.name ??
                             row.programId}
                         </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => remove(index)}
-                        >
-                          Remove
-                        </Button>
+                        {singleProgram ? null : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => remove(index)}
+                          >
+                            Remove
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </div>
