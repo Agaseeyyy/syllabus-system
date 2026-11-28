@@ -45,7 +45,10 @@ function sourceUrlForCitation(value) {
     const parsed = publicHttpUrl(raw);
     return parsed ? [{ raw: String(raw), parsed }] : [];
   });
-  const biblio = candidates.filter(candidate => /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
+  // Some records carry the identifier in the path rather than the query
+  // string, so inspect both; the public-host preference still uses the query.
+  const biblio = candidates.filter(candidate =>
+    /(?:^|[?&/])biblionumber=\d+/i.test(`${candidate.parsed.pathname}${candidate.parsed.search}`));
   const preferred = biblio.find(candidate =>
     candidate.parsed.protocol === "https:" &&
     candidate.parsed.hostname.toLowerCase() === "library.cspc.edu.ph" &&

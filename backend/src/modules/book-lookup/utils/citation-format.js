@@ -51,11 +51,15 @@ function firstSourceUrl(value) {
       return [];
     }
   });
-  const biblio = candidates.filter(candidate => /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
+  // Some records carry the identifier in the path rather than the query
+  // string, so inspect both; the public-host preference still uses the query.
+  const biblio = candidates.filter(candidate =>
+    /(?:^|[?&/])biblionumber=\d+/i.test(`${candidate.parsed.pathname}${candidate.parsed.search}`));
   const preferred = biblio.find(candidate =>
     candidate.parsed.protocol === "https:" &&
     candidate.parsed.hostname.toLowerCase() === "library.cspc.edu.ph" &&
-    /^\/cgi-bin\/koha\/opac-detail\.pl$/i.test(candidate.parsed.pathname));
+    /^\/cgi-bin\/koha\/opac-detail\.pl$/i.test(candidate.parsed.pathname) &&
+    /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
   const fallback = biblio.find(candidate => candidate.parsed.protocol === "https:") ?? biblio[0];
   return (preferred ?? fallback)?.raw;
 }
