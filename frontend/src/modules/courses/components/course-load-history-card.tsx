@@ -29,26 +29,20 @@ export function CourseLoadHistoryCard({ row, showProgram = true }: Props) {
   return (
     <Card className="h-fit">
       <CardHeader>
-        <CardDescription className="min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            {showProgram ? (
-              <span className="min-w-0 truncate" title={row.programName}>
-                {row.programName}
-              </span>
-            ) : (
-              <span>Course load</span>
-            )}
-            <Badge variant="muted" size="sm">
-              Historical
-            </Badge>
-          </div>
+        {showProgram ? (
+          <CardDescription className="min-w-0">
+            <span className="block truncate" title={row.programName}>
+              {row.programName}
+            </span>
+          </CardDescription>
+        ) : null}
+
+        <CardDescription>
+          <CourseCodeBadge code={row.courseCode} />
         </CardDescription>
 
-        <CardTitle title={row.courseTitle} className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <CourseCodeBadge code={row.courseCode} />
-            <span className="min-w-0 flex-1 truncate">{row.courseTitle}</span>
-          </div>
+        <CardTitle title={row.courseTitle} className="min-w-0 break-words">
+          {row.courseTitle}
         </CardTitle>
 
         <CardDescription>{years}</CardDescription>
