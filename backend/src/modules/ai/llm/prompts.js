@@ -1127,8 +1127,13 @@ function buildAuthorizedThemeRule(requestedConcepts, instruction = "") {
   const scopeRule = namedWeek
     ? `SCOPED THEME WEEK: the instructor named ${namedWeek} for these themes. Include them in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of ${namedWeek} ONLY. Do NOT add them to any other week's topic or outcome unless the instructor explicitly asks for that. This week scope is a hard bound.`
     : `Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. NAMED-WEEK CONFINEMENT: when the instructor ties one of these themes to a named week (for example "For Week 1, include ..."), include it in that week only; do not repeat or spread it into later weeks unless the instructor explicitly asks for that.`;
-  const verifyTarget = namedWeek ?? "the affected week(s)";
-  return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. ${scopeRule} Before returning, verify the named theme wording actually appears in both cell types for ${verifyTarget} — if it does not, add it. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
+  // For a named week, add a concrete later-week check. The model follows a
+  // "go look and fix" verification better than a general negative rule, and the
+  // wording preserves themes that already existed before this request.
+  const verifyRule = namedWeek
+    ? `Before returning, verify the named theme wording appears in both cell types for ${namedWeek} — if it does not, add it. Then inspect every later week: a later week may keep theme wording that already existed in the current syllabus, but it must not gain the new theme wording from this request.`
+    : "Before returning, verify the named theme wording actually appears in both cell types for the affected week(s) — if it does not, add it.";
+  return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. ${scopeRule} ${verifyRule} Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
 }
 
 function getSyllabusPrompt({
