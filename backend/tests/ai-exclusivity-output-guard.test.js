@@ -149,7 +149,7 @@ test("§151: the live fresh proposal carries the per-week override at proposal l
   // question attached only to group metadata would therefore be invisible to
   // the live card until a reload re-read the row (fromRecord derives it).
   const row = {
-    week: "Week 1", topic: "Orientation", refs: "",
+    week: "Week 1", topic: "Course Orientation and Responsible AI Use", refs: "",
     referenceReview: {
       rowIndex: 0, rowStatus: "unsupported", status: "needs_review",
       suitableReadings: [{ sourceId: SELECTED_ID, title: SELECTED.title, verdict: "not_suitable", reason: "different instructional meaning" }],
