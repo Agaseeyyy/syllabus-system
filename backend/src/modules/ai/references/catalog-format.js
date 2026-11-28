@@ -10,6 +10,51 @@ const { createHash } = require("node:crypto");
 // bibliographic line is transcribed faithfully where a model-composed one
 // gets paraphrased or invented.
 
+// Catalog records can carry several provenance URLs for the same item: an
+// ingestion-time localhost Koha link plus the public OPAC link, or a DOI-only
+// record. A syllabus citation must never point at a machine-local host, so the
+// choice is made here once: public CSPC OPAC first, another public
+// biblionumber link second, then the caller's DOI fallback. No URL is invented
+// and no database row is rewritten.
+const PRIVATE_HOST_SUFFIXES = [".localhost", ".local", ".internal", ".home.arpa"];
+function isPrivateHostname(hostname) {
+  const host = String(hostname ?? "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (host === "localhost" || host === "::1" || host === "0:0:0:0:0:0:0:1") return true;
+  if (PRIVATE_HOST_SUFFIXES.some(suffix => host.endsWith(suffix))) return true;
+  const octets = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!octets) return false;
+  const [a, b] = octets.slice(1).map(Number);
+  return a === 0 || a === 10 || a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127);
+}
+function publicHttpUrl(value) {
+  try {
+    const parsed = new URL(String(value));
+    return /^https?:$/.test(parsed.protocol) && !isPrivateHostname(parsed.hostname) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function sourceUrlForCitation(value) {
+  if (!Array.isArray(value)) return undefined;
+  const candidates = value.flatMap(raw => {
+    const parsed = publicHttpUrl(raw);
+    return parsed ? [{ raw: String(raw), parsed }] : [];
+  });
+  const biblio = candidates.filter(candidate => /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
+  const preferred = biblio.find(candidate =>
+    candidate.parsed.protocol === "https:" &&
+    candidate.parsed.hostname.toLowerCase() === "library.cspc.edu.ph" &&
+    /^\/cgi-bin\/koha\/opac-detail\.pl$/i.test(candidate.parsed.pathname) &&
+    /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
+  const fallback = biblio.find(candidate => candidate.parsed.protocol === "https:") ?? biblio[0];
+  return (preferred ?? fallback)?.raw;
+}
+
 // Bibliographic facts come from the canonical catalog record — the planner
 // renders weekly citations from this helper too, so a citation can never
 // invent authors, editions, years, URLs or page numbers (plan §F).
@@ -20,14 +65,13 @@ function composeCatalogCitation(book) {
       : typeof value === "string"
         ? value
         : "";
-  const firstSourceUrl = (value) => (Array.isArray(value) ? value.find(url => /biblionumber=\d+/.test(url)) ?? value.find(Boolean) : undefined);
   const rawDataDoi = (value) => {
     if (!value || typeof value !== "object") return undefined;
     return value.doi ?? value.DOI ?? value.Doi;
   };
   const authors = authorNames(book.authors);
   const year = book.publishYear ?? book.year;
-  const url = firstSourceUrl(book.sourceUrls);
+  const url = sourceUrlForCitation(book.sourceUrls);
   const doi = rawDataDoi(book.rawData);
   const link = url || (doi ? `https://doi.org/${doi}` : null);
   return [
@@ -63,13 +107,13 @@ function catalogRefId(book) {
       : typeof value === "string"
         ? value
         : "";
-  const firstSourceUrl = (value) => (Array.isArray(value) ? value.find(Boolean) : undefined);
+  const firstSourceUrl = (value) => (Array.isArray(value) ? value.find(url => /biblionumber=\d+/.test(String(url))) ?? value.find(Boolean) : undefined);
   const rawDataDoi = (value) => {
     if (!value || typeof value !== "object") return undefined;
     return value.doi ?? value.DOI ?? value.Doi;
   };
   const url = firstSourceUrl(book.sourceUrls);
-  const linkId = url ? url.match(/biblionumber=(\d+)/)?.[1] : null;
+  const linkId = url ? String(url).match(/biblionumber=(\d+)/i)?.[1] ?? null : null;
   const identity = book.id || rawDataDoi(book.rawData) || url ||
     JSON.stringify([book.title, authorNames(book.authors), book.publishYear ?? book.year, book.publisher]);
   return !book.id && linkId ? `K${linkId}` : `B${createHash("sha256").update(String(identity)).digest("hex")}`;
@@ -94,14 +138,13 @@ function catalogBookLine(book, index) {
       : typeof value === "string"
         ? value
         : "";
-  const firstSourceUrl = (value) => (Array.isArray(value) ? value.find(Boolean) : undefined);
   const rawDataDoi = (value) => {
     if (!value || typeof value !== "object") return undefined;
     return value.doi ?? value.DOI ?? value.Doi;
   };
   const authors = authorNames(book.authors);
   const year = book.publishYear ?? book.year;
-  const url = firstSourceUrl(book.sourceUrls);
+  const url = sourceUrlForCitation(book.sourceUrls);
   const doi = rawDataDoi(book.rawData);
   const tags = Array.isArray(book.sourceTags) ? book.sourceTags : [];
   const parts = [

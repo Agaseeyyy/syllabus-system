@@ -114,7 +114,7 @@ export type ScopeConflictAction = {
 export type SectionChoiceAction = {
   type: "section_choice";
   instruction: string | null;
-  options: Array<{ key: string; label: string }>;
+  options: Array<{ key: string; label: string; recommended?: boolean }>;
   message?: string;
 };
 

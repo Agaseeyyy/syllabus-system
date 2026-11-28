@@ -8,7 +8,7 @@ const {
   tableOfContentsPreview,
   sourceTagsOf,
 } = require("../src/modules/book-lookup/utils/citation-format");
-const { composeCatalogCitation: aiCitation } = require("../src/modules/ai/references/catalog-format");
+const { composeCatalogCitation: aiCitation, formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
 const { formatBookForSearch } = require("../src/modules/book-lookup");
 const { resolveCitationRegistry } = require("../src/modules/ai/references/citation-registry");
 
@@ -34,6 +34,49 @@ test("citation rendering tolerates string authors and DOI-only records", () => {
     lookupCitation({ title: "Systems", publishYear: 2020, authors: ["Doe, J."], publisher: "Press", rawData: { DOI: "10.1/x" } }),
     "Doe, J. 2020. Systems. Press. https://doi.org/10.1/x.",
   );
+});
+
+test("a localhost source URL never wins over the public OPAC link", () => {
+  const book = {
+    id: "b33863",
+    title: "Gender and development",
+    publishYear: 2025,
+    authors: [{ name: "Simpas, Jeanette J." }],
+    publisher: "Lorimar Publishing Inc.",
+    sourceUrls: [
+      "http://127.0.0.1:8788/cgi-bin/koha/opac-detail.pl?biblionumber=33863",
+      "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33863",
+    ],
+    sourceTags: ["CSPC_LIBRARY"],
+  };
+  const expected = "Simpas, Jeanette J. 2025. Gender and development. Lorimar Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33863.";
+  assert.equal(lookupCitation(book), expected);
+  assert.equal(aiCitation(book), expected);
+  const toolLine = formatCatalogBooks([book]);
+  assert.match(toolLine, /URL: https:\/\/library\.cspc\.edu\.ph\/cgi-bin\/koha\/opac-detail\.pl\?biblionumber=33863/);
+  assert.doesNotMatch(toolLine, /127\.0\.0\.1|localhost/);
+});
+
+test("a localhost-only source URL is omitted, and a DOI is used instead when present", () => {
+  const localOnly = {
+    id: "b33863",
+    title: "Gender and development",
+    publishYear: 2025,
+    authors: [{ name: "Simpas, Jeanette J." }],
+    publisher: "Lorimar Publishing Inc.",
+    sourceUrls: ["http://127.0.0.1:8788/cgi-bin/koha/opac-detail.pl?biblionumber=33863"],
+  };
+  const withoutLink = "Simpas, Jeanette J. 2025. Gender and development. Lorimar Publishing Inc.";
+  assert.equal(lookupCitation(localOnly), withoutLink);
+  assert.equal(aiCitation(localOnly), withoutLink);
+  assert.doesNotMatch(formatCatalogBooks([localOnly]), /127\.0\.0\.1|localhost/);
+
+  const withDoi = { ...localOnly, rawData: { doi: "10.1234/gad.2025" } };
+  assert.equal(
+    lookupCitation(withDoi),
+    "Simpas, Jeanette J. 2025. Gender and development. Lorimar Publishing Inc. https://doi.org/10.1234/gad.2025.",
+  );
+  assert.equal(lookupCitation(withDoi), aiCitation(withDoi));
 });
 
 test("citation rendering strips catalog-field trailing separators", () => {

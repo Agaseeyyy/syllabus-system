@@ -81,7 +81,7 @@ function TerminalClarificationChoices({
   // terminal surface (progress, red failure) is rendered alongside it.
   if (kind === "section_choice" && action.type === "section_choice") {
     return (
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose the section that contains this week">
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose the section SAM should update">
         {action.options.map(option => (
           <Button
             key={option.key}
@@ -89,9 +89,18 @@ function TerminalClarificationChoices({
             size="sm"
             disabled={disabled}
             className="h-auto min-h-7 shrink whitespace-normal text-left"
+            aria-label={option.label}
             onClick={() => onResolve({ kind, intent: "select_section", action, optionKey: option.key })}
           >
-            {option.label}
+            <span>{option.label}</span>
+            {option.recommended ? (
+              <span
+                aria-hidden
+                className="ml-1.5 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-xs font-medium leading-none text-primary"
+              >
+                Recommended
+              </span>
+            ) : null}
           </Button>
         ))}
       </div>

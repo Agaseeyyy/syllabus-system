@@ -119,7 +119,7 @@ test("week-only + selected course_outline binds to the outline, not the plan", a
   assert.deepEqual(result.scopedRowIndices, { course_outline: [1] });
 });
 
-test("week-only + no selection with two mapped candidates asks section_choice, never defaults to learning_plan", async () => {
+test("week-only + no selection with two mapped candidates asks a named section_choice, never defaults to learning_plan", async () => {
   const result = await resolve({
     instruction: "reword the topic for week 3",
     mode: "full",
@@ -130,12 +130,20 @@ test("week-only + no selection with two mapped candidates asks section_choice, n
   assert.equal(result.clarificationKind, "section_choice");
   assert.equal(result.clarificationAction.type, "section_choice");
   assert.equal(result.clarificationAction.instruction, "reword the topic for week 3");
+  // §73 — the question names the peer sections and says what the choice writes,
+  // instead of showing bare section labels. The learning plan owns the detailed
+  // week row, so it leads and is marked recommended; the outline is the summary
+  // projection and its linked update is offered after the edit, never written
+  // by this rerun.
+  assert.equal(
+    result.clarificationPrompt,
+    "Week 3 appears in the Learning Plan and the Course Outline. Which should I update?",
+  );
   assert.deepEqual(result.clarificationAction.options, [
-    { key: "course_outline", label: "Course Outline" },
-    { key: "learning_plan", label: "Learning Plan" },
+    { key: "learning_plan", label: "Learning Plan only (outline can sync)", recommended: true },
+    { key: "course_outline", label: "Course Outline only" },
   ]);
   assert.equal(result.clarificationAction.message, result.clarificationPrompt);
-  assert.match(result.clarificationPrompt, /Week 3 exists in more than one section\. Which did you mean\?/);
   assert.equal(result.effectiveBinding, undefined, "an ask has no bound proposal scope");
 });
 
@@ -147,7 +155,7 @@ test("week-only + two selected week sections is also a neutral section_choice (n
   });
   assert.equal(result.requiresClarification, true);
   assert.equal(result.clarificationKind, "section_choice");
-  assert.deepEqual(result.clarificationAction.options.map(option => option.key), ["course_outline", "learning_plan"]);
+  assert.deepEqual(result.clarificationAction.options.map(option => option.key), ["learning_plan", "course_outline"]);
 });
 
 test("exactly one mapped week candidate binds directly with no ask", async () => {
@@ -196,8 +204,8 @@ test("course_requirements is excluded from week binding: it has requirement_time
   });
   assert.equal(result.clarificationKind, "section_choice");
   assert.deepEqual(result.clarificationAction.options, [
-    { key: "course_outline", label: "Course Outline" },
-    { key: "learning_plan", label: "Learning Plan" },
+    { key: "learning_plan", label: "Learning Plan only (outline can sync)", recommended: true },
+    { key: "course_outline", label: "Course Outline only" },
   ], "requirement_timeframe prose must not nominate a third candidate");
 });
 

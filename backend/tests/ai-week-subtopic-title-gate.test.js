@@ -187,6 +187,39 @@ test("compound week + title naming one substantive subtopic reaches the judge an
   assert.deepEqual(mapping.gaps, []);
 });
 
+// CITATION-GAP.md — this pins the CURRENT contract, not a desired one. The
+// week-scope prompt accepts a source that establishes ONE constituent concept
+// (`evaluate-topic-evidence.js:236-240`), while the planner collapses every
+// authored line into one component (`topic-citation-planner.js:345-375`) and
+// derives `complete` from "no component gap" (`:2212-2217`). The test keeps the
+// live B-explicit shape reproducible until the v6 contract lands; when required
+// units become independently assessed this test must change to partial + two
+// named gaps.
+test("CITATION-GAP: explicitly requested GAD/AI topics can be uncited while the compound week says complete", async () => {
+  const gadAiRow = {
+    week: "Week 1",
+    topic: "<p><strong>Course Orientation and Foundations of Research in Computing</strong></p><ul>" +
+      "<li>Gender and Development (GAD) policy and gender-responsive research practice</li>" +
+      "<li>Responsible use of AI in research and academic writing</li>" +
+      "<li>Purpose and products of research in computing</li>" +
+      "<li>Overview of the research process and its phases</li></ul>",
+    refs: "",
+  };
+  const generic = book("oates", "Researching information systems and computing", {
+    tableOfContents: ["The purpose and products of research -- Overview of the research process"],
+  });
+  const { seenCases, mapping } = await plan({ row: gadAiRow, books: [generic] });
+  assert.ok(seenCases.some(item => item.basis === "catalog_title"),
+    `the generic source never reached the judge: ${JSON.stringify(seenCases.map(item => item.basis))}`);
+  assert.match(mapping.topicText, /Gender and Development \(GAD\) policy/);
+  assert.match(mapping.topicText, /Responsible use of AI/);
+  assert.ok(mapping.assignments.length > 0, "the generic source is assigned to the whole compound");
+  assert.ok(mapping.assignments.every(edge => !/GAD|gender|responsible use of AI|artificial intelligence/i.test(edge.quote ?? "")),
+    "no accepted quote names the requested policy topics");
+  assert.equal(mapping.status, "complete", "current contract: one covered constituent labels the whole week complete");
+  assert.deepEqual(mapping.gaps, []);
+});
+
 test("§76: the real planner sends the 520 summary to the judge, not the bare ToC", async () => {
   const target = book("cmu1poagp0c6lf18kcsys135p", "Case studies in needs assessment", {
     description: `${SUMMARY_QUOTE} Each case examines the implementation of needs assessment in a specific situation.`,

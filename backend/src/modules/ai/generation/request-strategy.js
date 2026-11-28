@@ -205,6 +205,35 @@ function sectionChoiceLabel(section) {
   return identifier.replace(/\b\w/g, character => character.toUpperCase()) || String(section?.key ?? "section");
 }
 
+// §73 — the week-choice card names its peer sections and states the
+// consequence. The learning plan owns the detailed week row; the outline is a
+// summary projection whose linked update is offered after the edit (it is not
+// written by this rerun). So the detail choice leads as the recommendation and
+// the label says the projection can follow, rather than pretending both are
+// identical or that this rerun silently writes both.
+const SECTION_CHOICE_PRIORITY = new Map([["learning_plan", 0], ["course_outline", 1]]);
+function orderSectionChoices(candidates) {
+  return [...candidates].sort((left, right) =>
+    (SECTION_CHOICE_PRIORITY.get(left.key) ?? 2) - (SECTION_CHOICE_PRIORITY.get(right.key) ?? 2));
+}
+function withDefiniteArticle(label) {
+  return /^the\b/i.test(label) ? label : `the ${label}`;
+}
+function sectionChoiceList(labels) {
+  const named = labels.map(withDefiniteArticle);
+  if (named.length <= 1) return named[0] ?? "the section";
+  if (named.length === 2) return `${named[0]} and ${named[1]}`;
+  return `${named.slice(0, -1).join(", ")}, and ${named.at(-1)}`;
+}
+function sectionChoiceOptions(candidates) {
+  const hasOutline = candidates.some(candidate => candidate.key === "course_outline");
+  return candidates.map(candidate => ({
+    key: candidate.key,
+    label: `${candidate.label} only${candidate.key === "learning_plan" && hasOutline ? " (outline can sync)" : ""}`,
+    ...(candidate.key === "learning_plan" ? { recommended: true } : {}),
+  }));
+}
+
 // Does the instructor's own phrase name this section? Used to tell an explicit
 // target ("the course outline") from a guess the classifier made for a request
 // that only cites weeks or content ("add a row after week 4").
@@ -650,13 +679,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       const weekPhrase = refs.length
         ? refs.map(ref => ref.start === ref.end ? `Week ${ref.start}` : `Weeks ${ref.start}-${ref.end}`).join(", ")
         : "That week";
-      const message = `${weekPhrase} exists in more than one section. Which did you mean?`;
+      const candidates = orderSectionChoices(binding.candidates);
+      const message = `${weekPhrase} appears in ${sectionChoiceList(candidates.map(candidate => candidate.label))}. Which should I update?`;
       return clarification(message, {
         clarificationKind: "section_choice",
         clarificationAction: {
           type: "section_choice",
           instruction: instruction ?? null,
-          options: binding.candidates.map(candidate => ({ ...candidate })),
+          options: sectionChoiceOptions(candidates),
           message,
         },
         reasonCode: "SECTION_CHOICE",
