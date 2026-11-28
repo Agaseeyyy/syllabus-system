@@ -80,6 +80,7 @@ function makeStub({
     placementCreates: [],
     placementUpdates: [],
     courseListQueries: [],
+    catalogCreates: [],
     courseDeletes: [],
     courseUpdates: [],
     syllabusUpdates: [],
@@ -117,7 +118,10 @@ function makeStub({
       },
     },
     programCourseCatalog: {
-      createMany: async () => ({ count: 0 }),
+      createMany: async ({ data }) => {
+        calls.catalogCreates.push(...data);
+        return { count: data.length };
+      },
     },
     programCourse: {
       findMany: async ({ where } = {}) => {
@@ -408,6 +412,109 @@ test("an explicit instructorIds replaces the links", async () => {
     assert.deepEqual(stub.calls.placementUpdates[0].data.instructors, {
       set: [{ id: "teacher-2" }],
     });
+  });
+});
+
+test("creating an existing code and title attaches it to the chair's program", async () => {
+  const existing = {
+    id: "course-existing",
+    courseCode: "TEST1",
+    title: "Test Course",
+    units: 3,
+    classes: [{ type: "LECTURE", hours: 3 }],
+  };
+  const stub = makeStub();
+  stub.prisma.courses.findFirst = async () => existing;
+  stub.prisma.courses.findUnique = async () => existing;
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    const result = await service.createCourse(
+      {
+        courseCode: "TEST1",
+        title: "Test Course",
+        units: 3,
+        programEntries: [entry(BSIT)],
+      },
+      CHAIR,
+    );
+
+    assert.equal(result.attached, true);
+    assert.equal(result.course.id, "course-existing");
+    assert.deepEqual(stub.calls.catalogCreates, [
+      { programId: BSIT, courseId: "course-existing" },
+    ]);
+    assert.equal(stub.calls.placementCreates.length, 1);
+    assert.equal(stub.calls.placementCreates[0].programId, BSIT);
+  });
+});
+
+test("attaching an already placed course does not duplicate the placement", async () => {
+  const existing = {
+    id: "course-existing",
+    programId: BSIT,
+    courseId: "course-existing",
+    yearLevel: [2],
+    semester: "1st Semester",
+    courseDescription: null,
+    prerequisites: null,
+    corequisites: null,
+    course: { courseCode: "TEST1", title: "Test Course" },
+    program: { id: BSIT, name: "BSIT 2024" },
+    instructors: [],
+  };
+  const stub = makeStub({ placements: [existing] });
+  stub.prisma.courses.findFirst = async () => existing;
+  stub.prisma.courses.findUnique = async () => existing;
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    const result = await service.createCourse(
+      {
+        courseCode: "TEST1",
+        title: "Test Course",
+        units: 3,
+        programEntries: [entry(BSIT)],
+      },
+      CHAIR,
+    );
+
+    assert.equal(result.attached, true);
+    assert.equal(stub.calls.placementCreates.length, 0);
+    assert.match(result.notices.join(" "), /already has a placement/);
+  });
+});
+
+test("a catalog-only attach adds membership without a placement", async () => {
+  const existing = {
+    id: "course-existing",
+    courseCode: "TEST1",
+    title: "Test Course",
+    units: 3,
+    classes: [],
+  };
+  const stub = makeStub();
+  stub.prisma.courses.findFirst = async () => existing;
+  stub.prisma.courses.findUnique = async () => existing;
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    const result = await service.createCourse(
+      {
+        courseCode: "TEST1",
+        title: "Test Course",
+        units: 3,
+        catalogOnly: true,
+        programEntries: [entry(BSIT)],
+      },
+      CHAIR,
+    );
+
+    assert.equal(result.attached, true);
+    assert.equal(stub.calls.placementCreates.length, 0);
+    assert.deepEqual(stub.calls.catalogCreates, [
+      { programId: BSIT, courseId: "course-existing" },
+    ]);
   });
 });
 

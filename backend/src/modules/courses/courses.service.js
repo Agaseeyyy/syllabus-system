@@ -367,6 +367,70 @@ async function assertMayPlaceInNewPrograms({ actor, programIds }) {
   }
 }
 
+async function createPlacement({ courseId, entry, actor }) {
+  const instructorIds = getPlacementInstructors(entry, actor);
+  return prisma.programCourse.create({
+    data: {
+      courseId,
+      programId: entry.programId,
+      yearLevel: entry.yearLevel,
+      semester: entry.semester,
+      courseDescription: entry.courseDescription,
+      prerequisites: entry.prerequisites,
+      corequisites: entry.corequisites,
+      ...(instructorIds.length > 0
+        ? {
+            instructors: {
+              connect: instructorIds.map((id) => ({ id })),
+            },
+          }
+        : {}),
+    },
+  });
+}
+
+/**
+ * "Create" is also the attach path: when the exact course already exists, add
+ * the caller's program membership and placement instead of rejecting the
+ * request. The course row, its units/classes, and other programs' placements
+ * are never changed.
+ */
+async function attachExistingCourse({ course, programEntries, catalogOnly, actor }) {
+  const notices = [];
+  if (programEntries.length === 0) return notices;
+
+  await prisma.programCourseCatalog.createMany({
+    data: programEntries.map((entry) => ({
+      programId: entry.programId,
+      courseId: course.id,
+    })),
+    skipDuplicates: true,
+  });
+
+  if (catalogOnly) return notices;
+
+  for (const entry of programEntries) {
+    const existing = await prisma.programCourse.findUnique({
+      where: {
+        programId_courseId: {
+          programId: entry.programId,
+          courseId: course.id,
+        },
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      notices.push(
+        `${entry.programId} already has a placement for ${course.courseCode}; it was not changed.`,
+      );
+      continue;
+    }
+    await createPlacement({ courseId: course.id, entry, actor });
+  }
+
+  return notices;
+}
+
 async function createCourse(payload, actor) {
   const {
     courseCode,
@@ -383,28 +447,41 @@ async function createCourse(payload, actor) {
 
   const trimmedCode = courseCode.trim();
   const trimmedTitle = title.trim();
-
-  // Allow duplicate course code alone, but NOT the same code AND title combination
-  const duplicate = await prisma.courses.findFirst({
-    where: {
-      courseCode: { equals: trimmedCode, mode: "insensitive" },
-      title: { equals: trimmedTitle, mode: "insensitive" },
-    },
-  });
-
-  if (duplicate) {
-    throw new AppError(
-      `A course with code "${trimmedCode}" and title "${trimmedTitle}" already exists.`,
-      409,
-    );
-  }
-
   const programEntries = normalizeProgramEntries(rawEntries);
 
   await assertMayPlaceInNewPrograms({
     actor,
     programIds: programEntries.map((entry) => entry.programId),
   });
+
+  // Allow duplicate course code alone, but NOT the same code AND title. An
+  // exact match is the attach path: the existing course joins the caller's
+  // program instead of creating a second row.
+  const duplicate = await prisma.courses.findFirst({
+    where: {
+      courseCode: { equals: trimmedCode, mode: "insensitive" },
+      title: { equals: trimmedTitle, mode: "insensitive" },
+    },
+    select: { id: true, courseCode: true },
+  });
+
+  if (duplicate) {
+    const notices = await attachExistingCourse({
+      course: duplicate,
+      programEntries,
+      catalogOnly,
+      actor,
+    });
+    const courseRead = scopedCourseRead(await getUserProgramScope(actor));
+    return {
+      course: await prisma.courses.findUnique({
+        where: { id: duplicate.id },
+        include: courseRead.include,
+      }),
+      attached: true,
+      notices,
+    };
+  }
 
   const course = await prisma.courses.create({
     data: {
@@ -428,25 +505,7 @@ async function createCourse(payload, actor) {
 
   if (!catalogOnly) {
     for (const entry of programEntries) {
-      const instructorIds = getPlacementInstructors(entry, actor);
-      await prisma.programCourse.create({
-        data: {
-          courseId: course.id,
-          programId: entry.programId,
-          yearLevel: entry.yearLevel,
-          semester: entry.semester,
-          courseDescription: entry.courseDescription,
-          prerequisites: entry.prerequisites,
-          corequisites: entry.corequisites,
-          ...(instructorIds.length > 0
-            ? {
-                instructors: {
-                  connect: instructorIds.map((id) => ({ id })),
-                },
-              }
-            : {}),
-        },
-      });
+      await createPlacement({ courseId: course.id, entry, actor });
     }
   }
 
@@ -462,10 +521,14 @@ async function createCourse(payload, actor) {
 
   const courseRead = scopedCourseRead(await getUserProgramScope(actor));
 
-  return prisma.courses.findUnique({
-    where: { id: course.id },
-    include: courseRead.include,
-  });
+  return {
+    course: await prisma.courses.findUnique({
+      where: { id: course.id },
+      include: courseRead.include,
+    }),
+    attached: false,
+    notices: [],
+  };
 }
 
 /**

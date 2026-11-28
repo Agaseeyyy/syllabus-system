@@ -212,11 +212,18 @@ export function CourseFormDrawer({
           }
 
           const notices = "notices" in result ? (result.notices ?? []) : [];
+          const attached = "attached" in result && result.attached;
           toast.success(
-            mode === "create" ? "Created course." : "Updated course.",
+            attached
+              ? "Attached existing course."
+              : mode === "create"
+                ? "Created course."
+                : "Updated course.",
             notices.length > 0
               ? {
-                  description: `${notices.length} placements were not changed. ${notices.join(" ")}`,
+                  description: attached
+                    ? notices.join(" ")
+                    : `${notices.length} placements were not changed. ${notices.join(" ")}`,
                 }
               : {},
           );

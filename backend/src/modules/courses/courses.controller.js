@@ -35,11 +35,15 @@ async function getCoursesByInstructor(req, res, next) {
 
 async function createNewCourse(req, res, next) {
   try {
-    const course = await courseService.createCourse({ ...req.body }, req.user);
+    const result = await courseService.createCourse({ ...req.body }, req.user);
 
-    res.status(201).json({
-      message: "Course created successfully",
-      resource: course,
+    res.status(result.attached ? 200 : 201).json({
+      message: result.attached
+        ? "Existing course attached successfully"
+        : "Course created successfully",
+      resource: result.course,
+      attached: result.attached,
+      notices: result.notices,
     });
   } catch (err) {
     next(err);

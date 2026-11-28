@@ -317,6 +317,11 @@ A placement is the current term's offering; catalog membership is longer lived.
   program is preselected, an admin picks one, and the course appears as
   `Not placed`. Turn on **Add placement** to write a placement in the same step;
   otherwise place it later with Edit Course Load or a mapping when it is offered.
+- If the exact code and title already exist, **New Course** attaches that
+  existing course to the selected program instead of creating a duplicate. It
+  adds membership and, when requested, a placement for that program only; the
+  course record, its units/classes, and other programs' placements stay
+  untouched. An existing placement in the target program is left unchanged.
 - Saving an elective mapping upserts the mapped course, so it appears in the
   catalog before the next sync.
 - The PC Courses page and its add/mapping pickers scope to membership, so a
