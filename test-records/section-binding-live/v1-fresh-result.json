@@ -1,0 +1,76 @@
+{
+  "cloneId": "cmx0vsvzq0000ymsecjsqssvq",
+  "jobId": "627efd8e5ba2b170871eb992",
+  "polls": 14,
+  "terminal": "done",
+  "proposalId": "prop_b79f030d4725c5b06ca8adf1",
+  "eventCounts": {
+    "model": 1,
+    "citation_selection": 1,
+    "phase_timing": 5,
+    "citation_timing": 2,
+    "citation_reuse": 3,
+    "evidence_oracle_diagnostics": 1,
+    "citation_plan": 1,
+    "repaired": 1,
+    "done": 1
+  },
+  "week1": {
+    "week": "Week 1",
+    "topics": [
+      "Course Orientation and Foundations of Research in Computing",
+      "Course orientation: VMG, grading system, policies, requirements, and consultation schedule",
+      "Purpose and products of research in computing",
+      "Overview of the research process and its phases",
+      "Researcher responsibilities, ethics, and inclusive research practice",
+      "Gender and Development (GAD) policy and gender-responsive research practice",
+      "Responsible use of AI in research conduct and documentation",
+      "SDG Focus:",
+      "(4) Quality Education"
+    ],
+    "outcomes": [
+      "Recognize the institutional vision, mission, goals and objectives as they apply to research coursework.",
+      "Describe the course requirements, grading system, and classroom policies for the term.",
+      "Explain the purpose and products of research in computing.",
+      "Apply gender-responsive and inclusive research practices when framing a computing research topic.",
+      "Apply responsible use of AI in research writing and data handling."
+    ]
+  },
+  "requiredUnits": [
+    {
+      "id": "u1",
+      "text": "Gender and Development (GAD) policy and gender-responsive research practice"
+    }
+  ],
+  "mapping": {
+    "status": "partial",
+    "gaps": [
+      {
+        "componentId": "t1:c1",
+        "unitId": "u1",
+        "phrase": "Gender and Development (GAD) policy and gender-responsive research practice",
+        "status": "unsupported",
+        "reason": "requested_topic_uncited"
+      }
+    ],
+    "assignments": 1,
+    "sources": [
+      {
+        "sourceId": "cmw8tfvuf00qsn5sefq78mce7",
+        "title": "Engineering research"
+      }
+    ],
+    "renderedCitations": [
+      "Tang, Herman. 2021. Engineering research. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33169."
+    ],
+    "citationCellHash": "ea394fe92feeb74558b7f4d3"
+  },
+  "review": {
+    "advisoryVerdict": "partial",
+    "rowStatus": "partial",
+    "uncoveredSubtopics": [
+      "Gender and Development (GAD) policy and gender-responsive research practice"
+    ],
+    "evidenceStatus": "candidate"
+  }
+}

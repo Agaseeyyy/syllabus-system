@@ -1,0 +1,46 @@
+{
+  "id": "593c27a1f9ab9a53a088f909",
+  "status": "failed",
+  "standardsRevision": "967d8c94a47f1681a39ea0f8186b2b44be862f8fd7943d6466547b7f5ebc823b",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-28T20:51:43.101Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+    },
+    {
+      "at": "2026-11-28T20:51:44.564Z",
+      "type": "clarification",
+      "message": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?"
+    },
+    {
+      "at": "2026-11-28T20:51:44.565Z",
+      "type": "failed",
+      "message": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?"
+    }
+  ],
+  "error": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?",
+  "reasonCode": "SECTION_CHOICE",
+  "requiresClarification": true,
+  "clarificationPrompt": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?",
+  "clarificationKind": "section_choice",
+  "clarificationAction": {
+    "type": "section_choice",
+    "instruction": "Add GAD policy and Responsible Use of AI to Week 1 only. Do not change any other week.",
+    "options": [
+      {
+        "key": "learning_plan",
+        "label": "Learning Plan only (outline can sync)",
+        "recommended": true
+      },
+      {
+        "key": "course_outline",
+        "label": "Course Outline only"
+      }
+    ],
+    "message": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?"
+  },
+  "retryable": false,
+  "resetAt": null
+}
