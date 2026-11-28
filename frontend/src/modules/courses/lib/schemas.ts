@@ -45,10 +45,6 @@ export const courseSchema = z.object({
   units: z.coerce.number().int().min(1, "Units must be at least 1"),
   lectureHours: hoursField,
   labHours: hoursField,
-  // A catalog-only course belongs to the program but is not placed in the
-  // current load. Placements are still required by the form to choose the
-  // program; the backend ignores their year/semester when this is true.
-  catalogOnly: z.boolean().optional().default(false),
   programEntries: z
     .array(programEntrySchema)
     .min(1, "At least one program entry is required"),

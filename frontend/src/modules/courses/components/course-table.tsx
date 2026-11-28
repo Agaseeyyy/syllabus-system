@@ -86,11 +86,11 @@ export function CourseTable({
       },
       {
         id: "programPlanMapping",
-        header: "ProgramPlans Mapping",
+        header: "Current Load",
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
             {row.original.programCourses.length === 0 ? (
-              <span className="text-xs text-muted-foreground/60 italic">Unmapped</span>
+              <span className="text-xs text-muted-foreground/60 italic">Not placed</span>
             ) : (
               row.original.programCourses.map((entry) => (
                 <Badge

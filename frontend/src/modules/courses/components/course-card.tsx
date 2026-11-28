@@ -75,11 +75,11 @@ export function CourseCard({
         {/* Mappings inside Card Body */}
         <CardContent>
           <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-            Mapped programs ({course.programCourses.length})
+            Current load ({course.programCourses.length})
           </p>
           <div className="flex flex-wrap gap-1">
             {course.programCourses.length === 0 ? (
-              <span className="text-muted-foreground text-xs italic">Unmapped</span>
+              <span className="text-muted-foreground text-xs italic">Not placed</span>
             ) : (
               course.programCourses.slice(0, 3).map((entry) => (
                 <Badge key={entry.id} variant="muted" size="sm">

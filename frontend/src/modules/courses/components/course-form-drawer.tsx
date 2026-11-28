@@ -33,6 +33,13 @@ import {
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
 import { Input } from "@/shared/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import {
   Form,
@@ -72,14 +79,13 @@ export function CourseFormDrawer({
       units: 3,
       lectureHours: 3,
       labHours: 0,
-      catalogOnly: false,
       programEntries: [],
     },
   });
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const { control, reset, handleSubmit, watch } = form;
+  const { control, reset, handleSubmit, watch, setValue } = form;
   const { fields, append, remove } = useFieldArray({
     control,
     name: "programEntries",
@@ -87,8 +93,6 @@ export function CourseFormDrawer({
 
   const watchedEntries = watch("programEntries") || [];
   const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
-  const catalogOnly = Boolean(watch("catalogOnly"));
-  const singleProgram = mode === "create" && programPlans.length === 1;
 
   useEffect(() => {
     if (!open) return;
@@ -100,7 +104,6 @@ export function CourseFormDrawer({
         units: course.units,
         lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours ?? 0,
         labHours: course.classes.find((c) => c.type === "LAB")?.hours ?? 0,
-        catalogOnly: false,
         programEntries: course.programCourses.map((entry) => ({
           programId: entry.programId,
           yearLevel: entry.yearLevel,
@@ -111,10 +114,11 @@ export function CourseFormDrawer({
         })),
       });
     } else {
-      // A new course joins a program catalog; it is not a load placement. A
-      // chair has one program, so it is preselected and needs no extra step.
+      // A new course joins a program catalog; it is not a load placement.
+      // Preselect the first program so the select always has a value: a chair
+      // has only one, an admin can change it freely.
       const defaultEntries =
-        programPlans.length === 1
+        programPlans.length > 0
           ? [
               {
                 programId: programPlans[0].id,
@@ -132,7 +136,6 @@ export function CourseFormDrawer({
         units: 3,
         lectureHours: 3,
         labHours: 0,
-        catalogOnly: true,
         programEntries: defaultEntries,
       });
     }
@@ -201,26 +204,51 @@ export function CourseFormDrawer({
               data-vaul-no-drag
               className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 min-h-0"
             >
-              <Alert>
-                <AlertDescription>
-                  Prerequisites and co-requisites are managed in the course load.
-                  SIAS sync does not fill them.
-                </AlertDescription>
-              </Alert>
+              <p className="text-xs text-muted-foreground">
+                Prerequisites and co-requisites are managed in the course load.
+                SIAS sync does not fill them.
+              </p>
 
               <section className="flex flex-col gap-4">
                 <h3 className="text-sm font-semibold text-foreground">
                   Course Information
                 </h3>
 
-                <FormItem>
-                  <div className="flex items-center justify-between gap-3">
-                    <FormLabel id="course-type-label">Course type</FormLabel>
+                <div className={mode === "create" ? "grid grid-cols-2 gap-3" : "flex flex-col gap-2"}>
+                  {mode === "create" ? (
+                    <FormItem>
+                      <FormLabel>Program</FormLabel>
+                      <Select
+                        value={watchedEntries[0]?.programId ?? ""}
+                        onValueChange={(value) =>
+                          setValue("programEntries.0.programId", value, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                        disabled={isPending || programPlans.length === 0}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select program" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {programPlans.map((plan) => (
+                            <SelectItem key={plan.id} value={plan.id}>
+                              {plan.id}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  ) : null}
+                  <FormItem>
+                    <FormLabel>Course type</FormLabel>
                     <ToggleGroup
                       type="single"
                       variant="outline"
                       size="sm"
-                      aria-labelledby="course-type-label"
+                      aria-label="Course type"
+                      className="w-full"
                       value={hasLaboratory ? "lab" : "non-lab"}
                       disabled={isPending}
                       onValueChange={(value) => {
@@ -230,14 +258,11 @@ export function CourseFormDrawer({
                         form.setValue("lectureHours", checked ? 2 : 3, { shouldDirty: true, shouldValidate: true });
                       }}
                     >
-                      <ToggleGroupItem value="non-lab">Non-Lab</ToggleGroupItem>
-                      <ToggleGroupItem value="lab">Lab</ToggleGroupItem>
+                      <ToggleGroupItem value="non-lab" className="flex-1">Non-Lab</ToggleGroupItem>
+                      <ToggleGroupItem value="lab" className="flex-1">Lab</ToggleGroupItem>
                     </ToggleGroup>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {hasLaboratory ? "Lab defaults: 3 laboratory hours and 2 lecture hours." : "Non-Lab defaults: 0 laboratory hours and 3 lecture hours."} You can adjust the hours below.
-                  </p>
-                </FormItem>
+                  </FormItem>
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
@@ -300,7 +325,6 @@ export function CourseFormDrawer({
                             value={field.value ?? ""}
                           />
                         </FormControl>
-                        <p className="text-xs text-muted-foreground">{Number(field.value ?? 0) > 0 ? "LAB grading: class standing 40%, examination 30%, project 30%." : "Non-LAB grading: class standing 50%, examination 30%, project 20%."}</p>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -322,109 +346,78 @@ export function CourseFormDrawer({
                 />
               </section>
 
-              <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {singleProgram
-                        ? "Program"
-                        : catalogOnly
-                          ? "Program Catalog"
-                          : "Course Load Placements"}
-                    </h3>
-                    {watchedEntries.length > 0 && (
-                      <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
-                        {watchedEntries.length}
-                      </span>
-                    )}
-                  </div>
+              {mode === "edit" ? (
+                <section className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Course Load Placements
+                      </h3>
+                      {watchedEntries.length > 0 && (
+                        <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
+                          {watchedEntries.length}
+                        </span>
+                      )}
+                    </div>
 
-                  {singleProgram ? null : (
                     <ProgramPlacementPicker
                       programPlans={programPlans}
-                      label={catalogOnly ? "Add Program" : "Add Placements"}
                       selectedIds={watchedEntries.map((e) => e.programId)}
                       onToggle={(programId) => {
-                      const index = fields.findIndex((e) => e.programId === programId);
-                      if (index !== -1) {
-                        remove(index);
-                      } else {
-                        append({
-                          programId,
-                          yearLevel: [1],
-                          semester: "1st Semester",
-                          courseDescription: "",
-                          prerequisites: [],
-                          corequisites: [],
-                        });
-                      }
-                    }}
+                        const index = fields.findIndex((e) => e.programId === programId);
+                        if (index !== -1) {
+                          remove(index);
+                        } else {
+                          append({
+                            programId,
+                            yearLevel: [1],
+                            semester: "1st Semester",
+                            courseDescription: "",
+                            prerequisites: [],
+                            corequisites: [],
+                          });
+                        }
+                      }}
                     />
+                  </div>
+
+                  {fields.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
+                      <p className="text-xs text-muted-foreground">
+                        Click “Add Placements” to assign this course to programs.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {fields.map((row, index) => {
+                        const currInfo = programPlans.find((c) => c.id === row.programId);
+                        const storedPlacement = course?.programCourses.find(
+                          (entry) => entry.programId === row.programId,
+                        );
+                        const canWrite = canWritePlacement(
+                          session?.user?.role,
+                          session?.user?.id,
+                          storedPlacement,
+                        );
+
+                        return (
+                          <PlacementEntryCard
+                            key={row.id}
+                            programName={currInfo?.id}
+                            control={control}
+                            namePrefix={`programEntries.${index}`}
+                            instructors={instructors}
+                            courseOptions={courses}
+                            excludeCourseId={course?.id}
+                            canWrite={canWrite}
+                            onRemove={() => remove(index)}
+                          />
+                        );
+                      })}
+                    </div>
                   )}
-                </div>
-
-                {fields.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl bg-muted/10 text-center">
-                    <p className="text-xs text-muted-foreground">
-                      {catalogOnly
-                        ? "Click “Add Program” to add this course to a program catalog."
-                        : "Click “Add Placements” to assign this course to programs."}
-                    </p>
-                  </div>
-                ) : catalogOnly ? (
-                  <div className="flex flex-col gap-2">
-                    {fields.map((row, index) => (
-                      <div
-                        key={row.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border p-3"
-                      >
-                        <span className="truncate text-sm">
-                          {programPlans.find((plan) => plan.id === row.programId)?.name ??
-                            row.programId}
-                        </span>
-                        {singleProgram ? null : (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => remove(index)}
-                          >
-                            Remove
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    {fields.map((row, index) => {
-                      const currInfo = programPlans.find((c) => c.id === row.programId);
-                      const storedPlacement = course?.programCourses.find(
-                        (entry) => entry.programId === row.programId,
-                      );
-                      const canWrite = canWritePlacement(
-                        session?.user?.role,
-                        session?.user?.id,
-                        storedPlacement,
-                      );
-
-                      return (
-                        <PlacementEntryCard
-                          key={row.id}
-                          programName={currInfo?.name}
-                          control={control}
-                          namePrefix={`programEntries.${index}`}
-                          instructors={instructors}
-                          courseOptions={courses}
-                          excludeCourseId={course?.id}
-                          canWrite={canWrite}
-                          onRemove={() => remove(index)}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
+                </section>
+              ) : null}
             </div>
 
             {form.formState.errors.programEntries && (

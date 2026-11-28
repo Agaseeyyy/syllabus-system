@@ -31,7 +31,12 @@ export async function saveCourse(args: {
   return submitCourse(
     args.mode === "edit" ? "PATCH" : "POST",
     isEdit ? `/v1/courses/${args.courseId}` : "/v1/courses",
-    serializeCoursePayload(parsed.data),
+    {
+      ...serializeCoursePayload(parsed.data),
+      // A new course joins the program catalog, not the current load. It stays
+      // visible as "Not placed" until a placement or SIAS mapping adds it.
+      ...(isEdit ? {} : { catalogOnly: true }),
+    },
     "Failed to save course",
   );
 }
