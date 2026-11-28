@@ -16,6 +16,7 @@ import type {
 } from "@/modules/courses/types/program-plan";
 import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import type { ElectiveMapping } from "@/modules/courses/data/get-elective-mappings";
+import { buildElectiveInfoByCourseId } from "@/modules/courses/utils/elective";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { ROLES } from "@/shared/constants/roles";
 import { StatCard } from "@/shared/components/data-display/stat-card";
@@ -125,6 +126,15 @@ export function AdminCoursesView({
   const sortedProgramPlans = useMemo(
     () => [...programPlans].sort((a, b) => a.name.localeCompare(b.name)),
     [programPlans],
+  );
+
+  const electiveInfoByCourseId = useMemo(
+    () =>
+      buildElectiveInfoByCourseId({
+        courses,
+        mappings: electiveMappings,
+      }),
+    [courses, electiveMappings],
   );
 
   return (
@@ -255,6 +265,7 @@ export function AdminCoursesView({
         viewMode={viewMode}
         canEdit={canEdit}
         syllabusActionsByCourseId={syllabusActionsByCourseId}
+        electiveInfoByCourseId={electiveInfoByCourseId}
       />
 
       {canEdit ? (

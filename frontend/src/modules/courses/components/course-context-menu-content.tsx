@@ -2,6 +2,8 @@
 
 import { Pencil, UserPlus } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/program-plan";
+import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
+import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -13,6 +15,7 @@ type CourseContextMenuContentProps = {
   onAssign?: (course: AdminCourse) => void;
   /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
+  electiveInfo?: ElectiveCourseInfo;
 };
 
 /**
@@ -24,7 +27,12 @@ export function CourseContextMenuContent({
   onEdit,
   onAssign,
   canEdit = true,
+  electiveInfo,
 }: CourseContextMenuContentProps) {
+  const assignBlockedReason =
+    getElectiveAssignBlockedReason(electiveInfo) ??
+    "Add course to a program first to assign instructors";
+
   return (
     <ContextMenuContent className="w-48">
       {canEdit ? (
@@ -35,10 +43,7 @@ export function CourseContextMenuContent({
       ) : null}
       {canEdit ? (
         course.programCourses.length === 0 ? (
-          <ContextMenuItem
-            disabled
-            title="Add course to a program first to assign instructors"
-          >
+          <ContextMenuItem disabled title={assignBlockedReason}>
             <UserPlus className="size-3.5" />
             <span>Assign Instructors</span>
           </ContextMenuItem>
