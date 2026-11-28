@@ -172,5 +172,9 @@ The citation formatter now prefers the public CSPC OPAC URL, rejects
 localhost/private hosts, then falls back to another public `biblionumber` link
 or the DOI. It never rewrites the stored row.
 
-Citation coverage for explicitly requested but uncited topics is tracked
-separately in `test-records/ai-prompt-flexibility/CITATION-GAP.md`.
+Citation coverage for explicitly requested but uncited topics is implemented in
+`69036e56`: each requested unit is re-judged under component scope, an uncited
+unit produces a named `requested_topic_uncited` gap, and the row becomes
+`partial` instead of `complete`. Contract and live evidence:
+`test-records/ai-prompt-flexibility/CITATION-GAP.md` and
+`test-records/citation-v6-live/REPORT.md`.
