@@ -293,7 +293,21 @@ async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
       }),
     }),
   });
-  return persistFreshGenerationProposal({ ...persistArgs, suggestion: repaired.suggestion });
+  // Week-1 orientation is enforced before this call on the targeted segment
+  // path, and `persistArgs.week1` still points at the PRE-repair suggestion.
+  // persistFreshGenerationProposal prefers `week1.suggestion` over its
+  // `suggestion` argument, which would overwrite the repaired cell with the
+  // stale blank one. Rebind only the suggestion: the repair ran on
+  // week1.suggestion, so the report (and its one-time events) stays valid and
+  // orientation is not re-run.
+  const repairedWeek1 = persistArgs.week1
+    ? { ...persistArgs.week1, suggestion: repaired.suggestion }
+    : null;
+  return persistFreshGenerationProposal({
+    ...persistArgs,
+    suggestion: repaired.suggestion,
+    ...(repairedWeek1 ? { week1: repairedWeek1 } : {}),
+  });
 }
 
 // §138 Phase 2 — split the monolithic fill/segment generation into one pass
@@ -2568,6 +2582,9 @@ async function generateSyllabusSuggestion(params) {
 
 module.exports = {
   generateSyllabusSuggestion,
+  // Exposed as a test seam: the bounded blank-cell repair composition must be
+  // regression-testable without driving a whole generation.
+  persistWithBlankCellRepair,
   // Exposed as a test seam: single-call output recovery shares the strict SDG
   // and structural validators with the chunked path and must be regression-
   // testable without driving a whole generation.
