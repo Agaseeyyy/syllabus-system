@@ -24,6 +24,16 @@ const nextConfig: NextConfig = {
         destination: "/dean-staff/print-queue/:path*",
         permanent: true,
       },
+      {
+        source: "/program-chair/program-plans/:path*",
+        destination: "/program-chair/course-load/:path*",
+        permanent: true,
+      },
+      {
+        source: "/admin/program-plans/:path*",
+        destination: "/admin/course-load/:path*",
+        permanent: true,
+      },
     ];
   },
   // Temporary Cloudflare tunnel for preview access.

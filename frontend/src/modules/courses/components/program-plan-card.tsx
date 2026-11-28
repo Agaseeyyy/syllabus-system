@@ -40,7 +40,7 @@ export function ProgramPlanCard({ programPlan, onView }: ProgramPlanCardProps) {
           <CardDescription className="flex items-center justify-between">
             <StatusBadge status="Active" />
             <span className="text-xs font-mono text-muted-foreground">
-              Program plan
+              Course load
             </span>
           </CardDescription>
 
@@ -58,7 +58,7 @@ export function ProgramPlanCard({ programPlan, onView }: ProgramPlanCardProps) {
         {/* Metrics Inside Card Body */}
         <CardContent>
           <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-            Associated Mappings
+            Courses mapped
           </p>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold tracking-tight text-foreground font-sans">

@@ -7,6 +7,6 @@ export async function updateProgramPlan(id: string, payload: unknown) {
     "PUT",
     `/v1/program-plans/${encodeURIComponent(id)}`,
     payload,
-    "Failed to update program plan",
+    "Failed to update course load",
   );
 }

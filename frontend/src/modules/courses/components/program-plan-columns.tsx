@@ -22,7 +22,7 @@ export function getProgramPlanColumns({
     {
       accessorKey: "name",
       header: () => (
-        <SortHeader label="ProgramPlan Name" field="name" sort={sort} onSort={onSort} />
+        <SortHeader label="Course Load" field="name" sort={sort} onSort={onSort} />
       ),
       cell: ({ row }) => (
         <span className="font-semibold text-foreground transition-colors">{row.original.name}</span>

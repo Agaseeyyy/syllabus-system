@@ -6,7 +6,7 @@ import AdminCoursesPage, {
 
 export const metadata: Metadata = {
   title: "Courses | Program Chair",
-  description: "Manage courses and programPlans",
+  description: "Manage courses and course loads",
 };
 
 export default function ProgramChairCoursesPage({
@@ -20,6 +20,7 @@ export default function ProgramChairCoursesPage({
       basePath="/program-chair/courses"
       canManageCourses
       showRpaSync
+      showStats={false}
     />
   );
 }

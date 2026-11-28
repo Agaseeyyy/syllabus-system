@@ -1,3 +1,5 @@
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 
-export default CoursesLoading;
+export default function Loading() {
+  return <CoursesLoading showStats={false} />;
+}

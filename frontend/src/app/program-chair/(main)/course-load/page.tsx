@@ -5,11 +5,11 @@ import AdminProgramPlansPage, {
 } from "@/modules/courses/components/admin-program-plans-page";
 
 export const metadata: Metadata = {
-  title: "Program Plans | Program Chair",
-  description: "Manage program plans",
+  title: "Courses Load | Program Chair",
+  description: "Manage the courses loaded into each program",
 };
 
-export default function ProgramChairProgramPlansPage({
+export default function ProgramChairCourseLoadPage({
   searchParams,
 }: {
   searchParams: Promise<ProgramPlansSearchParams>;
@@ -17,7 +17,7 @@ export default function ProgramChairProgramPlansPage({
   return (
     <AdminProgramPlansPage
       searchParams={searchParams}
-      basePath="/program-chair/program-plans"
+      basePath="/program-chair/course-load"
     />
   );
 }

@@ -49,6 +49,7 @@ type Props = {
   sort: string;
   mine: boolean;
   showMineFilter: boolean;
+  showStats: boolean;
   basePath: string;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
@@ -67,6 +68,7 @@ export function AdminCoursesView({
   sort,
   mine,
   showMineFilter,
+  showStats,
   basePath,
   syllabusActionsByCourseId = {},
 }: Props) {
@@ -114,41 +116,42 @@ export function AdminCoursesView({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Overview Stats Tiles. Unassigned is always zero under My courses, so it is hidden there. */}
-      <div
-        className={
-          mine
-            ? "grid grid-cols-1 gap-4 @xl/main:grid-cols-2"
-            : "grid grid-cols-1 gap-4 @xl/main:grid-cols-3"
-        }
-      >
-        <StatCard
-          value={total}
-          label="Total Courses"
-          icon={BookOpen}
-          cardClassName="bg-card/40 border"
-          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
-          iconClassName="text-primary"
-        />
-        <StatCard
-          value={programPlans.length}
-          label="Total ProgramPlans"
-          icon={GraduationCap}
-          cardClassName="bg-card/40 border"
-          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
-          iconClassName="text-primary"
-        />
-        {mine ? null : (
+      {showStats ? (
+        <div
+          className={
+            mine
+              ? "grid grid-cols-1 gap-4 @xl/main:grid-cols-2"
+              : "grid grid-cols-1 gap-4 @xl/main:grid-cols-3"
+          }
+        >
           <StatCard
-            value={unassignedCount}
-            label="Unassigned Courses"
-            icon={Users}
+            value={total}
+            label="Total Courses"
+            icon={BookOpen}
             cardClassName="bg-card/40 border"
-            iconContainerClassName="bg-chart-3/5 text-chart-3 border border-chart-3/10"
-            iconClassName="text-chart-3"
+            iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+            iconClassName="text-primary"
           />
-        )}
-      </div>
+          <StatCard
+            value={programPlans.length}
+            label="Total Course Loads"
+            icon={GraduationCap}
+            cardClassName="bg-card/40 border"
+            iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+            iconClassName="text-primary"
+          />
+          {mine ? null : (
+            <StatCard
+              value={unassignedCount}
+              label="Unassigned Courses"
+              icon={Users}
+              cardClassName="bg-card/40 border"
+              iconContainerClassName="bg-chart-3/5 text-chart-3 border border-chart-3/10"
+              iconClassName="text-chart-3"
+            />
+          )}
+        </div>
+      ) : null}
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -176,10 +179,10 @@ export function AdminCoursesView({
               }
             >
               <SelectTrigger className="w-full sm:w-64">
-                <SelectValue placeholder="All ProgramPlans" />
+                <SelectValue placeholder="All Course Loads" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All ProgramPlans</SelectItem>
+                <SelectItem value="all">All Course Loads</SelectItem>
                 {sortedProgramPlans.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}

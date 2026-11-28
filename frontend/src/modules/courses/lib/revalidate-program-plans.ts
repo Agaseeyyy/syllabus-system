@@ -9,6 +9,6 @@ export function revalidateProgramPlans() {
   updateTag("syllabus");
   revalidatePath("/program-chair/courses");
   revalidatePath("/admin/courses");
-  revalidatePath("/program-chair/program-plans");
-  revalidatePath("/admin/program-plans");
+  revalidatePath("/program-chair/course-load");
+  revalidatePath("/admin/course-load");
 }

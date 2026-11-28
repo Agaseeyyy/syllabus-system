@@ -8,9 +8,9 @@ import type { ProgramOption } from "../types";
 const placeholderProgramPlans: ProgramPlanEditTarget[] = [
   {
     id: "cur-1",
-    name: "BSIT ProgramPlan",
+    name: "Program",
     programId: "p-1",
-    program: { id: "p-1", name: "BSIT" },
+    program: { id: "p-1", name: "Program" },
     entries: [],
   },
 ];

@@ -77,7 +77,7 @@ async function fetchProgramPlanCatalog(
     if (!response.ok) {
       return {
         ok: false,
-        error: `Failed to fetch program plans: ${response.statusText}`,
+        error: `Failed to fetch course loads: ${response.statusText}`,
       };
     }
 

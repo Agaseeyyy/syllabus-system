@@ -28,7 +28,7 @@ const navGroups: NavGroup[] = [
         icon: <BookOpen />,
         subItems: [
           { title: "Courses", url: "/admin/courses" },
-          { title: "Program Plans", url: "/admin/program-plans" },
+          { title: "Courses Load", url: "/admin/course-load" },
         ],
       },
       { title: "Templates", url: "/admin/template-library", icon: <LayoutTemplate /> },

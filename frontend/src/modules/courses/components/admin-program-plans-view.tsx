@@ -178,7 +178,7 @@ export function AdminProgramPlansView({
           </div>
           <div className="max-w-sm">
             <p className="text-sm font-semibold text-foreground">
-              No program plans found
+              No course loads found
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               Try adjusting your filters.
@@ -186,12 +186,12 @@ export function AdminProgramPlansView({
           </div>
         </div>
       ) : (
-        <DataTableCard title="Program plan records">
+        <DataTableCard title="Course load records">
           {viewMode === "list" ? (
             <DataTable
               columns={columns}
               data={programPlans}
-              emptyLabel="No program plans found."
+              emptyLabel="No course loads found."
               rowCount={total}
               paginationLabel={paginationLabel}
               {...queuePaginationProps(page, pageSize, pushHref)}
@@ -200,7 +200,7 @@ export function AdminProgramPlansView({
                 <ContextMenuContent className="w-44">
                   <ContextMenuItem onClick={() => openEdit(row.original)}>
                     <Pencil className="size-3.5" />
-                    <span>Edit ProgramPlan</span>
+                    <span>Edit course load</span>
                   </ContextMenuItem>
                 </ContextMenuContent>
               )}

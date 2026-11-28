@@ -29,7 +29,7 @@ const navItems: NavItem[] = [
     icon: <BookOpen />,
     subItems: [
       { title: "Courses", url: "/program-chair/courses" },
-      { title: "Program Plans", url: "/program-chair/program-plans" },
+      { title: "Courses Load", url: "/program-chair/course-load" },
     ],
   },
   { title: "Repository", url: "/program-chair/repository", icon: <FolderKanban /> },

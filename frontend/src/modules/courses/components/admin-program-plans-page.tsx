@@ -24,7 +24,7 @@ export type ProgramPlansSearchParams = {
 
 type Props = {
   searchParams: Promise<ProgramPlansSearchParams>;
-  /** Where the toolbar writes its filters, e.g. "/admin/program-plans". */
+  /** Where the toolbar writes its filters, e.g. "/admin/course-load". */
   basePath: string;
 };
 
@@ -72,7 +72,7 @@ async function ProgramPlansCatalog({ searchParams, basePath }: {
       {loadError ? (
         <Alert variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>Unable to load program plans</AlertTitle>
+          <AlertTitle>Unable to load course loads</AlertTitle>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : null}

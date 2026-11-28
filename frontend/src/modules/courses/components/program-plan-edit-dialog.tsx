@@ -142,9 +142,9 @@ export function ProgramPlanEditDialog({
             {/* Modal Header */}
             <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b shrink-0 bg-background">
               <DialogHeader>
-                <DialogTitle>Edit program plan</DialogTitle>
+                <DialogTitle>Edit course load</DialogTitle>
                 <DialogDescription>
-                  Update the year and semester placement of courses in this program.
+                  Update the courses and their year/semester for this program.
                 </DialogDescription>
               </DialogHeader>
             </div>

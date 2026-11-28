@@ -26,26 +26,6 @@ export type RpaSyncStats = {
   error?: string;
 };
 
-export type RpaSyncStatus = {
-  config: {
-    enabled: boolean;
-    cronExpression: string;
-    timezone: string;
-    department: string;
-    level: string;
-    lastFacultySyncAt: string | null;
-    scopeCodes?: number;
-    scopePeriod?: string | null;
-    scopeDiscoveredAt?: string | null;
-  };
-  lastRunAt: string | null;
-  lastStatus: string | null;
-  lastStats: RpaSyncStats | null;
-  facultyCount: number;
-  managedCourses: number;
-  manualCourses: number;
-};
-
 export type RpaSyncReport = {
   mode: "apply";
   scope?: "instructor" | "department";

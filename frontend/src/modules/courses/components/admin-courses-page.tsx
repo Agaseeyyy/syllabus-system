@@ -3,8 +3,7 @@ import { AlertCircleIcon } from "lucide-react";
 
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
-import { RpaSyncCard } from "@/modules/courses/components/rpa-sync-card";
-import { getRpaSyncStatus } from "@/modules/courses/data/get-rpa-sync-status";
+import { LoadCoursesButton } from "@/modules/courses/components/load-courses-button";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
@@ -31,6 +30,8 @@ type Props = {
   showMineFilter?: boolean;
   /** Program Chairs and admins own the catalog sync; instructors do not. */
   showRpaSync?: boolean;
+  /** Program Chairs get the catalog and the load button, not the statistics. */
+  showStats?: boolean;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
@@ -40,17 +41,19 @@ export default function AdminCoursesPage({
   canManageCourses,
   showMineFilter = false,
   showRpaSync = false,
+  showStats = true,
   syllabusActionsByCourseId = {},
 }: Props) {
   return (
     <AppPageShell>
-      <Suspense fallback={<CoursesLoading />}>
+      <Suspense fallback={<CoursesLoading showStats={showStats} />}>
         <CoursesCatalog
           searchParams={searchParams}
           basePath={basePath}
           canManageCourses={canManageCourses}
           showMineFilter={showMineFilter}
           showRpaSync={showRpaSync}
+          showStats={showStats}
           syllabusActionsByCourseId={syllabusActionsByCourseId}
         />
       </Suspense>
@@ -64,6 +67,7 @@ async function CoursesCatalog({
   canManageCourses,
   showMineFilter,
   showRpaSync,
+  showStats,
   syllabusActionsByCourseId,
 }: {
   searchParams: Promise<CoursesSearchParams>;
@@ -71,6 +75,7 @@ async function CoursesCatalog({
   canManageCourses: boolean;
   showMineFilter: boolean;
   showRpaSync: boolean;
+  showStats: boolean;
   syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
   const { q, programId, mine, sort, page } = await searchParams;
@@ -85,7 +90,6 @@ async function CoursesCatalog({
     programPlansResult,
     optionsResult,
     instructorsResult,
-    syncStatusResult,
   ] = await Promise.all([
     getCourses({
       q: query || undefined,
@@ -98,7 +102,6 @@ async function CoursesCatalog({
     getProgramPlans(),
     canManageCourses ? getCourseOptions() : Promise.resolve({ ok: true as const, data: [] }),
     canManageCourses ? getInstructors() : Promise.resolve({ ok: true as const, users: [] }),
-    showRpaSync ? getRpaSyncStatus() : Promise.resolve({ ok: true as const, data: null }),
   ]);
 
   const loadError = result.ok ? null : result.error;
@@ -130,10 +133,9 @@ async function CoursesCatalog({
       ) : null}
 
       {showRpaSync ? (
-        <RpaSyncCard
-          status={syncStatusResult.ok ? syncStatusResult.data : null}
-          error={syncStatusResult.ok ? undefined : syncStatusResult.error}
-        />
+        <div className="flex justify-end">
+          <LoadCoursesButton />
+        </div>
       ) : null}
 
       <AdminCoursesView
@@ -150,6 +152,7 @@ async function CoursesCatalog({
         sort={sortValue}
         mine={mineOn}
         showMineFilter={showMineFilter}
+        showStats={showStats}
         syllabusActionsByCourseId={syllabusActionsByCourseId}
         basePath={basePath}
       />

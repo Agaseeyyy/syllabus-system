@@ -183,7 +183,7 @@ export function CourseFormDrawer({
             >
               <Alert>
                 <AlertDescription>
-                  Prerequisites and co-requisites are managed in ProgramPlan.
+                  Prerequisites and co-requisites are managed in the course load.
                   SIAS sync does not fill them.
                 </AlertDescription>
               </Alert>
@@ -306,7 +306,7 @@ export function CourseFormDrawer({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-foreground">
-                      ProgramPlan Placements
+                      Course Load Placements
                     </h3>
                     {watchedEntries.length > 0 && (
                       <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
