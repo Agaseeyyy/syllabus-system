@@ -155,5 +155,22 @@ strictly limited to Week 1.
 - `8ebf56ec` — path-style `biblionumber` links remain citable, so the public-URL
   selector does not drop an existing catalog identity.
 
+### Koha URL verification
+
+The `127.0.0.1:8788` URL in the D run was a stored value, not a parsing
+artifact. The public record is live:
+
+- `GET https://library.cspc.edu.ph/api/v1/public/biblios/33863` with
+  `Accept: application/marc-in-json` → **200**; MARC 020 `a` is
+  `9786214510498`, 245 `a` is `Gender and development :`, 100 `a` is
+  `Simpas, Jeanette J.,`.
+- `GET https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33863`
+  → **200**; the OPAC title is `Details for: Gender and development`.
+
+The database record lists the localhost URL first and the public URL later.
+The citation formatter now prefers the public CSPC OPAC URL, rejects
+localhost/private hosts, then falls back to another public `biblionumber` link
+or the DOI. It never rewrites the stored row.
+
 Citation coverage for explicitly requested but uncited topics is tracked
 separately in `test-records/ai-prompt-flexibility/CITATION-GAP.md`.
