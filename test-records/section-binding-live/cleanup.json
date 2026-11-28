@@ -1,18 +1,18 @@
 {
-  "at": "2026-11-28T20:51:48.149Z",
+  "at": "2026-11-28T21:24:43.890Z",
   "source": "dae_p2_e2",
   "clones": [
     {
       "tag": "fresh",
-      "cloneId": "cmx0vwui10000rjsetp13i07r",
-      "academicYear": "qa-v6-fresh-20261128205026",
+      "cloneId": "cmx0x3cdu0000bfsevj6vj8lh",
+      "academicYear": "qa-v6-fresh-20261128212329",
       "deletedProposals": 1,
       "deleted": true
     },
     {
       "tag": "choice",
-      "cloneId": "cmx0vwukr0001rjse6mg6yh9l",
-      "academicYear": "qa-v6-choice-20261128205026",
+      "cloneId": "cmx0x3cg20001bfsepkah87hd",
+      "academicYear": "qa-v6-choice-20261128212329",
       "deletedProposals": 0,
       "deleted": true
     }

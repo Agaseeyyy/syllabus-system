@@ -1,7 +1,8 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `7b2f0a18`
+Deployed HEAD for this receipt: `96c306f2` (includes `3c5927ae`, `c3d4f11f`,
+`ce7be477`, `e681b33d`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -109,11 +110,14 @@ This is the good ambiguity, not the fixed misroute.
 
 ## 3. What this run does not prove
 
-- The repaired-row path: this full/Auto run had Week 1 content at citation
-  planning, so Week 1 got a mapping. Rows 1/10/11 were repaired after planning
-  and still lack mappings; the repaired-topic re-plan fix is tracked separately.
-- Topic confinement in later weeks: this run's Week 1 held; later-week
-  repetition remains prompt-level model variance.
+- The repaired-row path is covered separately in §6; it only runs when the
+  blank-cell repair actually fills a topic cell. One instructed sample took the
+  `targetSection`/`linkedUpdates` path, where blank topic cells were not
+  repaired at all, so no re-plan was possible.
+- Topic confinement in later weeks: Week 1 always held, but later-week
+  repetition remains prompt-level model variance (2 clean / 6 sampled after
+  `ce7be477`; one clean sample took the instructed path). No deterministic
+  rewrite or guard was added.
 - A non-empty Week 1 citation set for GAD/RAI: the generic books do not support
   those units, so the honest result is `partial` with two gaps. The catalog has
   no Omorog/PCW/CHED policy records.
@@ -125,10 +129,12 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-route-retry-fix.test.js`: **12/12**
 - `frontend/test/section-choice-clarification.test.tsx`: **9/9**
 - `backend/tests/ai-crosscutting-fixes.test.js`: **14/14** (including the
-  trailing-`as topics` extraction case)
-- `backend/tests/ai-update-generation-pipeline.test.js`: **46 passed, 2
-  pre-existing failures** (the same schema-drift tests fail at base `98b73043`
-  with these changes stashed)
+  trailing-`as topics` extraction case and named-week scope)
+- `backend/tests/ai-repaired-topic-citation-replan.test.js`: **12/12**
+- `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
+- `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
+- `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
+- The full 12-file focused set: **263/263, 0 failures**
 - ESLint on changed files: clean.
 
 ## 5. Cleanup
@@ -140,3 +146,57 @@ This is the good ambiguity, not the fixed misroute.
 - `updatedAt` `2026-11-24T22:18:31.083Z`
 - 13 LP rows / 13 outline rows
 - proposal count 1
+
+## 6. Repaired topic rows — live receipt
+
+The blank-cell repair runs after the main citation pass. `3c5927ae` re-plans
+citations for exactly the repaired topic rows, reusing the request's assessment
+run and budget; non-repaired rows are restored byte-for-byte. The receipts
+below ran on parent HEAD `96c306f2`, after restarting the watch child
+(`PID 628098`, started 05:21:34). Two earlier samples ran a child that predated
+`ce7be477`; they are excluded because the re-plan code was not loaded.
+
+| run | job | proposal | repaired cells | citation passes | rows 1 / 10 / 11 (0-based) |
+|---|---|---|---|---|---|
+| `replan-1` | `03fe36d8b74c905803e3c4bc` | `prop_0bd13ca0fdc7aa74f086ee65` | 5 | 2 | `partial(2)` / `unavailable(0)` / `unavailable(0)` |
+| `replan-2` | `ae6e5fcb8def405c1e7fe926` | `prop_f96f6775119ee12b70be4101` | 0 | 1 | `complete(3)` / `unavailable(0)` / `complete(3)` |
+| `scope-1` | `7f21a616ea45128525f7b552` | `prop_ccd1559449a27bb358dc83e3` | 5 | 2 | `partial(3)` / `complete(1)` / `partial(2)` |
+| `scope-2` | `65afcd3d3cf08b3eb7593e41` | `prop_51de32baf32d1d1c24fd0be7` | 6 | 2 | `partial(3)` / `complete(3)` / `complete(2)` |
+| `excl-1` | `aa15af496f4cfb803e8ca287` | `prop_71751d2cdc01b4872f0a28f5` | 3 | 2 | `partial(3)` / `complete(1)` / `complete(3)` |
+| `excl-2` | `8670ed027e87795ead2005ff` | `prop_c1a6ce75ae4f7ab2e7884898` | 0 | 1 | no topic cell / no metadata |
+
+`status(sources)` is the row's `referenceMapping`; every repaired row now has
+mapping/review metadata instead of disappearing from the group metadata. The
+pre-fix run `prop_810e76242b4dd45cbedf579a` had reviews only for rows
+`0,2–5,7–9`; rows 1/10/11 were absent. The second pass is a real planner
+call, not a synthetic `complete`: `scope-1` reported
+
+> Component-level citation planning: 1 complete, 2 partial, 0 without support,
+> 3 uncovered component(s). Searches: 0 campus, 0 backup; 14 evidence pair(s).
+> Assessment calls: 17/32; elapsed 49s/240s.
+
+The budget is shared: `replan-1` went from `9/32` on the main pass to `22/32`
+after the re-plan. Week 1 stays `partial` in all six runs with the same two
+gaps (`u1`, `u2`, `requested_topic_uncited`); no citation was invented, and
+rows with sources carry the catalog URLs. `excl-2` is the instructed path
+(`targetSection` + `linkedUpdates`): it left blank topic cells unrepaired, so
+no re-plan could run. That is a separate pre-existing gap in that persistence
+branch, not the repaired-topic re-plan.
+
+### Theme confinement samples after `ce7be477`
+
+| run | prompt variant | later-week theme rows | clean? |
+|---|---|---|---|
+| `replan-1` | scoped branch replaces general rule | Weeks 2–3 (both themes) | no |
+| `replan-2` | same | none | yes |
+| `scope-1` | + later-week verification | Weeks 2–3 (both), Week 18 (responsible AI) | no |
+| `scope-2` | same | Weeks 2–3 (both) | no |
+| `excl-1` | + `FOR Week 1 ONLY` header | Weeks 2–3 (both) | no |
+| `excl-2` | same | none | yes |
+
+Six samples, two clean. Week 1 itself always contains both requested topics.
+The prompt-level scope is the strongest wording tried; no deterministic guard or
+rewrite was added. This remains an unresolved model-variance limit.
+
+Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
+remain in the working tree for audit.
