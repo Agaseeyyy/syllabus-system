@@ -664,3 +664,11 @@ ol.list-style-outline > li::marker {
 :is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="dash"] > li::before { content: "–"; }
 :is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="check"] > li::before { content: "✓"; }
 
+
+/* View week: transient ring on the exact loop row a clarification targets. */
+[data-loop-focus-highlight="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background-color: color-mix(in oklab, var(--primary) 6%, transparent);
+  transition: background-color 180ms ease, outline-color 180ms ease;
+}

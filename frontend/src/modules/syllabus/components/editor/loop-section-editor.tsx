@@ -174,6 +174,8 @@ export function LoopSectionEditor({
           linkedReview={sectionAi.linkedReview}
           reviewedFields={sectionAi.reviewedFields}
           operations={sectionAi.operations}
+          focusRequest={focusRequest}
+          onFocusRequestHandled={onFocusRequestHandled}
         />
       ) : isSingleFieldLoop ? (
         <ListLoopFields

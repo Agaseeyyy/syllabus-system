@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import type { ReactNode, CSSProperties } from "react";
+import type { ReactNode, CSSProperties, Ref } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import {
@@ -28,6 +28,8 @@ type SectionAiDiffGridProps = {
   disabled?: boolean;
   fieldReviewDisabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;
+  highlightRowIndex?: number | null;
+  focusRowRef?: Ref<HTMLTableRowElement>;
 };
 
 export function SectionAiDiffGrid({
@@ -44,6 +46,8 @@ export function SectionAiDiffGrid({
   disabled,
   fieldReviewDisabledHint,
   reviewedFields,
+  highlightRowIndex,
+  focusRowRef,
 }: SectionAiDiffGridProps) {
   return (
     <div className="flex flex-col gap-2.5 pt-1">
@@ -78,16 +82,20 @@ export function SectionAiDiffGrid({
               const eRow = existingRows[idx];
               const anchor = anchorCellText(eRow, anchorColumns);
               const isCurrentRow = idx === safeIndex;
+              const isHighlighted = highlightRowIndex === idx;
               const isRemoved = isRemovedRow(sRow);
 
               return (
                 <tr
                   key={`diff-row-${idx}`}
+                  ref={isCurrentRow ? focusRowRef : undefined}
+                  data-loop-focus-highlight={isHighlighted ? "true" : undefined}
                   onClick={() => onRowSelect(idx)}
                   title={isRemoved ? "This row is removed when you accept." : undefined}
                   className={cn(
                     "group/row hover:bg-muted/25 transition-colors cursor-pointer",
                     isCurrentRow && "bg-primary/5 font-medium",
+                    isHighlighted && "ring-2 ring-inset ring-primary/70",
                     isRemoved && "bg-destructive/5"
                   )}
                 >

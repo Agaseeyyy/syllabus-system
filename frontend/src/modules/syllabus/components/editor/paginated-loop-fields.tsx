@@ -58,10 +58,18 @@ export function PaginatedLoopFields({
     }
   };
   const panelRef = useRef<HTMLDivElement>(null);
+  const gridFocusRowRef = useRef<HTMLTableRowElement | null>(null);
   const skipScrollRef = useRef(true);
   const lastScrolledPageRef = useRef<number | null>(null);
   const handledFocusNonceRef = useRef<number | null>(null);
   const [appliedFocusNonce, setAppliedFocusNonce] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<{ row: number; nonce: number } | null>(null);
+
+  useEffect(() => {
+    if (highlight === null) return;
+    const timer = window.setTimeout(() => setHighlight(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
 
   const [prevRowCount, setPrevRowCount] = useState(rows.length);
   if (prevRowCount !== rows.length) {
@@ -77,14 +85,14 @@ export function PaginatedLoopFields({
     focusRequest.nonce !== appliedFocusNonce
   ) {
     setAppliedFocusNonce(focusRequest.nonce);
-    setPageIndex(
-      findLoopRowIndexForWeek({
-        rows,
-        fields: section.fields,
-        week: focusRequest.week,
-        fallbackIndex: focusRequest.rowIndex,
-      }),
-    );
+    const resolvedIndex = findLoopRowIndexForWeek({
+      rows,
+      fields: section.fields,
+      week: focusRequest.week,
+      fallbackIndex: focusRequest.rowIndex,
+    });
+    setPageIndex(resolvedIndex);
+    setHighlight({ row: resolvedIndex, nonce: focusRequest.nonce });
   }
 
   useEffect(() => {
@@ -97,12 +105,14 @@ export function PaginatedLoopFields({
 
     // A focus request scrolls even when the target is row 0 (page index did not
     // change) and on first mount, where the ordinary initial page change is
-    // intentionally skipped.
+    // intentionally skipped. In grid view the stepper panel is not mounted, so
+    // scroll the highlighted table row itself instead.
     if (isFocusScroll) {
       skipScrollRef.current = false;
       handledFocusNonceRef.current = focusNonce;
       lastScrolledPageRef.current = pageIndex;
-      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const target = showAll ? gridFocusRowRef.current : panelRef.current;
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
       onFocusRequestHandled?.(focusNonce);
       return;
     }
@@ -116,7 +126,7 @@ export function PaginatedLoopFields({
 
     lastScrolledPageRef.current = pageIndex;
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [appliedFocusNonce, focusRequest, onFocusRequestHandled, pageIndex, section.id]);
+  }, [appliedFocusNonce, focusRequest, onFocusRequestHandled, pageIndex, section.id, showAll]);
 
   if (rows.length === 0) {
     return (
@@ -179,9 +189,15 @@ export function PaginatedLoopFields({
           visibleFieldNames={visibleFieldNames}
           choiceCatalogs={choiceCatalogs}
           choiceDisabled={choiceDisabled}
+          focusRowRef={gridFocusRowRef}
+          highlightRowIndex={highlight?.row ?? null}
         />
       ) : (
-        <div ref={panelRef} className="flex flex-col gap-3.5 pt-1">
+        <div
+          ref={panelRef}
+          data-loop-focus-highlight={highlight?.row === safeIndex ? "true" : undefined}
+          className="flex flex-col gap-3.5 pt-1 rounded-lg transition-shadow"
+        >
           {section.supportsCareWeek ? (
             <CareWeekToggle
               control={control}

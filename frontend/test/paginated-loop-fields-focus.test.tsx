@@ -45,9 +45,11 @@ function focusRequest(
 function Harness({
   request,
   onHandled,
+  viewMode,
 }: {
   request?: LoopRowFocusRequest;
   onHandled?: (nonce: number) => void;
+  viewMode?: "stepper" | "grid";
 }) {
   const { control } = useForm<SyllabusDraftFormValues>();
   return (
@@ -58,6 +60,7 @@ function Harness({
       fixed={false}
       onAddRow={vi.fn()}
       onRemoveRow={vi.fn()}
+      viewMode={viewMode}
       focusRequest={request}
       onFocusRequestHandled={onHandled}
     />
@@ -133,5 +136,25 @@ describe("PaginatedLoopFields focus scrolling", () => {
     // The owner consumes the request after handling; clearing it must not scroll again.
     rerender(<Harness onHandled={onHandled} />);
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("scrolls the exact target row in grid view and highlights it", () => {
+    const onHandled = vi.fn();
+    render(
+      <Harness
+        request={focusRequest(5, "Weeks 4-5")}
+        onHandled={onHandled}
+        viewMode="grid"
+      />,
+    );
+
+    const highlighted = document.querySelector('tr[data-loop-focus-highlight="true"]');
+    const bodyRows = Array.from(document.querySelectorAll("tbody tr"));
+    expect(highlighted).toBeTruthy();
+    expect(highlighted).toBe(bodyRows[2]);
+    expect(highlighted?.getAttribute("aria-current")).toBe("true");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.instances[0]).toBe(highlighted);
+    expect(onHandled).toHaveBeenCalledWith(5);
   });
 });
