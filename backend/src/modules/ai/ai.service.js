@@ -23,6 +23,7 @@ const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS } = require("./generation/fresh-generation-proposal");
 const { repairBlankGeneratedCells } = require("./generation/blank-cell-repair");
+const { replanRepairedTopicCitations } = require("./generation/repaired-topic-citation-replan");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop, buildZodSchema, buildJsonShapeGuide } = require("../templates");
@@ -315,7 +316,10 @@ function applyProposalGroupsToSuggestion({ suggestion, proposal } = {}) {
 // §150 — one bounded repair re-ask before the persistence guard. Uses the same
 // queue + generateOnce + zod validation as the main generation; the guard still
 // owns the final field-specific 422 when a cell stays blank.
-async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
+// A repaired TOPIC cell invalidates the citation requirements that were planned
+// before the repair. The scoped re-plan below runs after the repair and before
+// persistence, reusing the request's assessment run (never a second allowance).
+async function persistWithBlankCellRepair({ persistArgs, modelArgs, citationContext = null }) {
   const repaired = await repairBlankGeneratedCells({
     suggestion: persistArgs.suggestion,
     structure: persistArgs.structure,
@@ -345,9 +349,33 @@ async function persistWithBlankCellRepair({ persistArgs, modelArgs }) {
       }),
     }),
   });
+  const replanned = await replanRepairedTopicCitations({
+    suggestion: repaired.suggestion,
+    structure: persistArgs.structure,
+    repaired,
+    currentContents: persistArgs.currentContents,
+    instruction: persistArgs.instruction,
+    citationRequest: persistArgs.citationRequest,
+    referenceEvidenceByKey: persistArgs.referenceEvidenceByKey,
+    course: citationContext?.course ?? persistArgs.course,
+    requestedConcepts: citationContext?.requestedConcepts,
+    selectedBooks: citationContext?.selectedBooks,
+    priorityBookIds: citationContext?.priorityBookIds,
+    exclusiveBooks: citationContext?.exclusiveBooks,
+    assessmentRun: citationContext?.assessmentRun,
+    decisionCache: citationContext?.decisionCache,
+    catalogEvidence: citationContext?.catalogEvidence,
+    callModel: citationContext?.callModel,
+    allowedKeys: citationContext?.allowedKeys,
+    onEvent: persistArgs.onEvent,
+    signal: persistArgs.signal,
+  });
   return persistFreshGenerationProposal({
     ...persistArgs,
-    suggestion: repaired.suggestion,
+    suggestion: replanned.suggestion,
+    // Diagnostics/tests only: persist ignores this key, and it is never added
+    // to saved content.
+    repairedCells: repaired,
   });
 }
 
@@ -1941,7 +1969,23 @@ async function runSyllabusSuggestion(params) {
       // §152 P0 — coordinated chunked runs use the same fresh path as full/auto.
       attachSelectedBookOverride: freshSelectedBookOverride({ wholeFullGeneration, coordinatedGeneration, exclusiveBooks, overrideTarget }), onEvent };
     const persisted = syllabusId ? await persistWithBlankCellRepair({ persistArgs,
-      modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions } }) : null;
+      modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions },
+      citationContext: {
+        assessmentRun,
+        decisionCache: assessmentRun?.decisionCache,
+        catalogEvidence,
+        course: { ...course, description: effectiveCourseDescription },
+        requestedConcepts,
+        // The chunked planner passes priority ids, not its proposal pool, so
+        // the scoped re-plan does the same.
+        selectedBooks: [],
+        priorityBookIds: selectionApplies ? priorityBooks.map(book => book.id) : [],
+        exclusiveBooks: effectiveExclusiveBooks,
+        // The chunked planner had no key restriction, so its writable
+        // citation sections stay writable for the scoped re-plan.
+        allowedKeys: null,
+        callModel: generateOnce,
+      } }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
@@ -2299,7 +2343,20 @@ async function runSyllabusSuggestion(params) {
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
-      modelArgs: { llmModel, systemPrompt, schemaOptions } });
+      modelArgs: { llmModel, systemPrompt, schemaOptions },
+      citationContext: {
+        assessmentRun,
+        decisionCache: assessmentRun?.decisionCache,
+        catalogEvidence,
+        course: { ...course, description: effectiveCourseDescription },
+        requestedConcepts,
+        // The single-call planner received priority ids, not a proposal pool.
+        selectedBooks: [],
+        priorityBookIds: singleCallPriorityIds,
+        exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
+        allowedKeys: baseCitationArgs.allowedKeys,
+        callModel: generateOnce,
+      } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
@@ -2477,7 +2534,20 @@ async function runSyllabusSuggestion(params) {
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
-      modelArgs: { llmModel, systemPrompt, schemaOptions } });
+      modelArgs: { llmModel, systemPrompt, schemaOptions },
+      citationContext: {
+        assessmentRun,
+        decisionCache: assessmentRun?.decisionCache,
+        catalogEvidence,
+        course: { ...course, description: effectiveCourseDescription },
+        requestedConcepts,
+        // The single-call planner received priority ids, not a proposal pool.
+        selectedBooks: [],
+        priorityBookIds: singleCallPriorityIds,
+        exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
+        allowedKeys: baseCitationArgs.allowedKeys,
+        callModel: generateOnce,
+      } });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };

@@ -1068,7 +1068,7 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false, requestedConcepts: explicitRequestedConcepts = null } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, planKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false, requestedConcepts: explicitRequestedConcepts = null } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -1078,9 +1078,14 @@ async function planSectionReferenceCitations(result, structure, { course = null,
   const requestedConcepts = Array.isArray(explicitRequestedConcepts)
     ? explicitRequestedConcepts : extractRequestedConcepts(instruction);
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  // `planKeys` narrows which learning-plan loops are re-planned independently
+  // of `allowedKeys`, which also controls which reference sections may be
+  // written. The scoped repaired-topic pass needs both: only repaired loops,
+  // but the bibliography section their new citations belong to.
   const planLoops = entries.filter((entry) =>
     entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
     (!allowedKeys || allowedKeys.includes(entry.name)) &&
+    (!planKeys || planKeys.includes(entry.name)) &&
     Array.isArray(result?.[entry.name]) && result[entry.name].length > 0 &&
     Boolean(learningPlanColumnRoles(entry).topicField) && Boolean(learningPlanColumnRoles(entry).referencesField) &&
     (!allowedFields || !allowedFields[entry.name]?.length || allowedFields[entry.name].includes(learningPlanColumnRoles(entry).referencesField)),

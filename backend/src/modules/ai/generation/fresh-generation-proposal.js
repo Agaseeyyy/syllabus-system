@@ -275,7 +275,7 @@ async function assertExclusiveFreshGenerationOutput({ structure, suggestion, gro
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, repairedCells: _repairedCells = null, ...context }) {
   signal?.throwIfAborted();
   // Week 1 is proposal content, never a deterministic rewrite target. The old
   // Week-1 guard also re-projected two-column outlines after repairing the
@@ -339,11 +339,22 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const referenceMapping = isLoop && Array.isArray(generated)
       ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...remapRowId(row.referenceMapping) }] : [])
       : [];
-    const referenceReview = referenceMapping.length
-      ? referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }))
-      : (isLoop && Array.isArray(generated)
-        ? generated.flatMap((row, rowIndex) => row.referenceReview ? [{ rowIndex, ...remapRowId(row.referenceReview) }] : [])
-        : []);
+    const mappingReview = referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }));
+    // A repaired row whose scoped re-plan failed carries only a fallback
+    // review, while other rows in the same section still have mappings. The
+    // mapping-derived review is authoritative for its own row; append the
+    // fallback reviews for rows that have no mapping, deduped by rowIndex.
+    const mappedRowIndices = new Set(mappingReview.map(review => review.rowIndex));
+    const fallbackReview = isLoop && Array.isArray(generated)
+      ? generated.flatMap((row, rowIndex) => row.referenceReview && !row.referenceMapping && !mappedRowIndices.has(rowIndex)
+        ? [{ rowIndex, ...remapRowId(row.referenceReview) }]
+        : [])
+      : [];
+    const referenceReview = mappingReview.length === 0
+      ? fallbackReview
+      : fallbackReview.length
+        ? [...mappingReview, ...fallbackReview].sort((left, right) => left.rowIndex - right.rowIndex)
+        : mappingReview;
     // Generation scope is derived from the template, so a model answering one
     // section often echoes the others back verbatim. An echo is not a
     // suggestion: keeping it fills the review with sections that show no change
