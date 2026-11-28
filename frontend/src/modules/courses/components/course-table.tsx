@@ -112,7 +112,7 @@ export function CourseTable({
                     key={entry.id}
                     variant="muted"
                   >
-                    {entry.program?.name ?? entry.programId} ·{" "}
+                    {entry.programId} ·{" "}
                     {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
                     {normalizeSemesterValue(entry.semester)}
                   </Badge>

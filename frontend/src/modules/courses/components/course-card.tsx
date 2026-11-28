@@ -93,7 +93,7 @@ export function CourseCard({
             ) : (
               course.programCourses.slice(0, 3).map((entry) => (
                 <Badge key={entry.id} variant="muted" size="sm">
-                  {entry.program?.name ?? "Program"}
+                  {entry.programId}
                 </Badge>
               ))
             )}
