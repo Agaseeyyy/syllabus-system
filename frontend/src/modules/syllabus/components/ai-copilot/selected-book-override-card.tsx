@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
+import { buildPageIndices } from "@/shared/utils/section-pagination";
 import type { AiClarification, SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
 
 type SelectedBookOverrideCardProps = {
@@ -27,8 +28,8 @@ function targetLabel(target: SelectedBookOverrideTarget): string {
  * modal, and no whole-book "include for all weeks" action exists: every button
  * addresses exactly one (row, book set) target from the backend question.
  *
- * One target is shown at a time. The numbered pager keeps the card compact
- * when a run flags many weeks; no scrolling and no explanatory copy.
+ * One target is shown at a time. The pager is windowed (first/last plus the
+ * current neighbourhood) so even a 12-target run keeps the card on one row.
  */
 export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer }: SelectedBookOverrideCardProps) {
   const [pageIndex, setPageIndex] = useState(0);
@@ -41,6 +42,7 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
   const safePage = Math.min(pageIndex, targets.length - 1);
   const target = targets[safePage];
   const titles = target.bookIds.map(id => target.titles?.[id] ?? id);
+  const pageItems = buildPageIndices(safePage, targets.length);
 
   return (
     <section
@@ -61,12 +63,15 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
 
           <div className="mt-2 rounded-md border border-primary/20 bg-background/60 p-2">
             <p className="text-xs font-medium text-foreground">{targetLabel(target)}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{titles.join(", ")}</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={titles.join(", ")}>
+              {titles.join(", ")}
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
               <Button
                 type="button"
                 size="sm"
                 variant="soft-destructive"
+                className="col-span-2"
                 onClick={() => onAnswer("include_anyway", target)}
               >
                 <AlertTriangle className="size-3.5" aria-hidden />
@@ -92,7 +97,7 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
           </div>
 
           {targets.length > 1 ? (
-            <nav className="mt-2 flex flex-wrap items-center justify-center gap-0.5" aria-label="Unsupported weeks">
+            <nav className="mt-2 flex flex-nowrap items-center justify-center gap-0.5" aria-label="Unsupported weeks">
               <Button
                 type="button"
                 variant="ghost"
@@ -103,19 +108,29 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
               >
                 <ChevronLeft aria-hidden />
               </Button>
-              {targets.map((item, index) => (
-                <Button
-                  key={targetKey(item)}
-                  type="button"
-                  variant={index === safePage ? "default" : "ghost"}
-                  size="icon-xs"
-                  aria-label={`Show ${targetLabel(item)}`}
-                  aria-current={index === safePage ? "page" : undefined}
-                  onClick={() => setPageIndex(index)}
-                >
-                  {index + 1}
-                </Button>
-              ))}
+              {pageItems.map((item, index) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`ellipsis-${index}`}
+                    className="flex size-6 items-center justify-center text-xs text-muted-foreground"
+                    aria-hidden
+                  >
+                    …
+                  </span>
+                ) : (
+                  <Button
+                    key={item}
+                    type="button"
+                    variant={item === safePage ? "default" : "ghost"}
+                    size="icon-xs"
+                    aria-label={`Show ${targetLabel(targets[item])}`}
+                    aria-current={item === safePage ? "page" : undefined}
+                    onClick={() => setPageIndex(item)}
+                  >
+                    {item + 1}
+                  </Button>
+                ),
+              )}
               <Button
                 type="button"
                 variant="ghost"

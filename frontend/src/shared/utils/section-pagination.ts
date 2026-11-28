@@ -21,7 +21,7 @@ export function buildPageIndices(currentIndex: number, total: number) {
 
   const sorted = [...pages].sort((a, b) => a - b);
   const out: (number | "ellipsis")[] = [];
-  let prev = -2;
+  let prev = -1;
 
   for (const p of sorted) {
     if (p - prev > 1) out.push("ellipsis");

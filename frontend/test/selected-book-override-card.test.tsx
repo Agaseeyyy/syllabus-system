@@ -58,7 +58,7 @@ it("pages with arrows and numbered buttons and sends the target on the current p
   expect(onAnswer).toHaveBeenLastCalledWith("exclude", targets[0]);
 });
 
-it("renders a clickable number for every target when the list is long", () => {
+it("windows the numbered pager for long lists", () => {
   const many = Array.from({ length: 10 }, (_, index) => ({
     rowIndex: index,
     week: `Week ${index + 1}`,
@@ -72,6 +72,8 @@ it("renders a clickable number for every target when the list is long", () => {
   };
   render(<SelectedBookOverrideCard question={longQuestion} onAnswer={vi.fn()} />);
   expect(screen.getByText("1 / 10")).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: /^Show / })).toHaveLength(3);
+  expect(screen.getAllByText("…")).toHaveLength(1);
   const pageTen = screen.getByRole("button", { name: "Show Week 10" });
   fireEvent.click(pageTen);
   expect(screen.getByText("10 / 10")).toBeTruthy();
