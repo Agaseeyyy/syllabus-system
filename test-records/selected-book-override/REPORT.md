@@ -170,3 +170,33 @@ Live clone receipt (same prompt, 6 selected books, `mode:"segment"`, `includeKey
 - Repair event: `Filled 2 generated cell(s): learning_plan.3.desired_learning_outcomes, learning_plan.3.content_area.` — it did **not** fail after the repair, and the stale Week-1 overwrite did not recur.
 - Proposal clarification: **9 targets**, rows `[0,1,2,5,7,8,9,11,12]`, so the existing card will render with pager + View week.
 - Clone deleted; source hash and `updatedAt` unchanged; no proposal applied.
+
+## 15. Intent-path card: the missing `enabled` flag, then live proof
+
+The §152 P1 intent branch built the target question but its helper still required a
+second `enabled` flag, and the callsite omitted it. Result: `targets: 0` even
+though the finalized group had 23 review rows and 10 genuinely flagged weeks.
+The unit test had passed `enabled: true` directly, so it could not catch the
+callsite omission.
+
+Fix `c23ccffb`: `attachSelectedBookOverrideQuestion` now self-gates on
+`targetedSelectedBookOverride({ exclusiveBooks, overrideTarget })`; the callsite
+passes no second flag. The test now calls the helper exactly as production does.
+
+Live receipts on disposable clone `qa-repair-1795869434789` (source
+`cmwyup06w0002x9senft5wi4n`, same 6 books, `exclusiveBooks:true`):
+
+| Run | Scope | Job | Proposal | Targets |
+| --- | --- | --- | --- | --- |
+| Coordinated P0 | `learning_plan` + `course_outline` | `193c3f46bccd5d4784627e50` | `prop_59ab1f7dae22e65779770946` | 10 (`[0,1,2,3,4,5,7,8,10,11]`) |
+| Intent before P1 fix | populated `learning_plan`, empty instruction | `f98e3760e92d75e9419d7394` | `prop_a60c7ffac97cd97d2678779a` | 0 |
+| Intent after P1 fix | populated `learning_plan`, empty instruction | `a6cd306fa9fcc34fea91ad98` | `prop_6752b4a36dd8d141b5c50571` | 10 (`[0,1,2,3,4,5,7,8,10,11]`) |
+
+Hydration check: `clarificationFromGroups` → 10 targets;
+`getPendingClarificationForSyllabus` → 10 targets, same rows. Browser check as
+`qa-instructor@cspc.edu.ph`: the SAM panel rendered **Unsupported selected
+books**, pager `1 / 10`, and **View week**; clicking it changed the URL to
+`?section=sec-loop-v-learning-plan`. Screenshot not committed.
+
+Cleanup: 4 clone proposals deleted, clone deleted, source hash and `updatedAt`
+unchanged (`2026-11-27T10:40:49.976Z`). No proposal applied.
