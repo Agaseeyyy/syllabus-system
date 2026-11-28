@@ -147,3 +147,14 @@ Fix (`1b9c4ee1`, `3e65585d`):
 - `verifyCoreCellOccupancy` is unchanged, the re-ask stays bounded to one call, and an unresolved cell still returns the exact field-specific 422.
 
 Focused receipts: `ai-empty-generated-cell-repair` **10/10**, `ai-section-json-repair` **9/9**, `ai-exclusivity-output-guard` **6/6**, and the malformed-annotation boundary test **1/1**. ESLint clean. No live model call was made; retry the targeted Learning Plan run after deploy to confirm the row 3 DLO is repaired by the re-ask.
+
+## 13. The repair was applied, then overwritten by the stale Week-1 object
+
+The next live retry still returned the same 422, but the job events proved the repair succeeded first:
+
+- Job `7bc47efb…`: `repaired: Filled 1 generated cell(s): learning_plan.3.desired_learning_outcomes` → then `failed: row 4 ... "desired_learning_outcomes"`.
+- Job `e1bf3467…`: `repaired: Filled 2 generated cell(s): learning_plan.4.desired_learning_outcomes, learning_plan.4.content_area` → then `failed: row 5 ... "desired_learning_outcomes"`.
+
+Cause: on the targeted segment path, `week1` was computed before `persistWithBlankCellRepair`. The helper repaired the suggestion, but passed the stale `week1` object unchanged; `persistFreshGenerationProposal` prefers `week1.suggestion` over its `suggestion` argument, so the pre-repair blank overwrote the repaired cell before the occupancy guard.
+
+Fix `d7c0e7a7`: after the repair, rebind only `week1.suggestion` to the repaired suggestion; keep the original Week-1 report and do not re-run orientation. New regression test reproduces the stale composition, confirms the repaired value reaches the guard, and confirms the stale object still fails closed. Focused repair + Week-1 suites **28/28 pass**; lint clean.
