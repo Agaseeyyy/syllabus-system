@@ -404,15 +404,9 @@ export function CourseFormDrawer({
 
               {availableSlots.length > 0 ? (
                 <section className="flex flex-col gap-3">
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Elective Slot
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Map this course to a SIAS slot. The slot supplies the
-                      placement and roster; the next sync keeps it aligned.
-                    </p>
-                  </div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Elective Slot
+                  </h3>
                   <Select
                     value={electiveSlot || "__none__"}
                     onValueChange={(value) =>
@@ -421,10 +415,10 @@ export function CourseFormDrawer({
                     disabled={isPending}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Not mapped" />
+                      <SelectValue placeholder="None" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">Not mapped</SelectItem>
+                      <SelectItem value="__none__">None (regular course)</SelectItem>
                       {availableSlots.map((slot) => (
                         <SelectItem key={slot.siasCode} value={slot.siasCode}>
                           {slot.label}
