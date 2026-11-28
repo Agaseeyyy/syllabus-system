@@ -86,21 +86,6 @@ async function listElectiveMappings(programId, actor) {
 }
 
 /**
- * Every catalog course, for the mapping picker. The PC course list is scoped
- * to courses placed in the program, so a course that lost its placement (for
- * example a manual one removed by a sync) would otherwise be unselectable —
- * exactly the course the chair needs to map a slot to.
- */
-async function listElectiveCourseOptions(programId, actor) {
-  await assertProgram(programId, actor);
-
-  return prisma.courses.findMany({
-    select: { id: true, courseCode: true, title: true, siasCourseCode: true },
-    orderBy: { courseCode: "asc" },
-  });
-}
-
-/**
  * Upsert one slot for the current term. A null courseId removes the mapping,
  * which makes the next sync place the generic elective again.
  */
@@ -153,7 +138,6 @@ async function saveElectiveMapping({ programId, siasCode, courseId }, actor) {
 
 module.exports = {
   listElectiveMappings,
-  listElectiveCourseOptions,
   saveElectiveMapping,
   currentTerm,
   canonicalCode,

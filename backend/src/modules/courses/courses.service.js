@@ -75,32 +75,37 @@ const COURSE_SELECT = (placement) => ({
  *   string: `q`, `programId`, `mine`, `sort`, `page`, `pageSize`.
  */
 async function findCourses({ actor, query = {} }) {
-  const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
+  // The catalog is global: a chair has to be able to find an unplaced course to
+  // add it, and course metadata is not program-private. Placements nested in
+  // each row stay scoped, so roster edits remain bounded to the caller's
+  // programs.
+  const { placement } = scopedCourseRead(await getUserProgramScope(actor));
 
-  const filters = buildCourseFilters({
+  const conditions = buildCourseFilters({
     q: query.q,
     programId: query.programId,
     // `mine` is a flag the caller resolves from its own session: only "1" asks
     // for the placements naming the actor, so no role rules live here.
     instructorId: query.mine === "1" ? actor.id : undefined,
   });
-  const scope = filters.length ? { AND: [where, ...filters] } : where;
+  const where = conditions.length ? { AND: conditions } : {};
   const parsed = parseSort(query.sort);
   const orderBy = parsed ? { [parsed.column]: parsed.direction } : DEFAULT_ORDER_BY;
   const select = COURSE_SELECT(placement);
 
   if (query.page === undefined && query.pageSize === undefined) {
-    return prisma.courses.findMany({ where: scope, select, orderBy });
+    return prisma.courses.findMany({ where, select, orderBy });
   }
 
   const { skip, limit } = clampPage(query);
-  // The unassigned tile counts within the same scope, so a teacher's page shows
-  // their own placement-free courses rather than the whole catalog's.
-  const placementless = { AND: [scope, { programCourses: { none: {} } }] };
+  // The unassigned tile counts courses with no placement anywhere.
+  const placementless = {
+    AND: [...conditions, { programCourses: { none: {} } }],
+  };
 
   const [courses, total, unassigned] = await Promise.all([
-    prisma.courses.findMany({ where: scope, select, orderBy, skip, take: limit }),
-    prisma.courses.count({ where: scope }),
+    prisma.courses.findMany({ where, select, orderBy, skip, take: limit }),
+    prisma.courses.count({ where }),
     prisma.courses.count({ where: placementless }),
   ]);
 
@@ -116,13 +121,11 @@ async function findCourses({ actor, query = {} }) {
 /**
  * The full catalog as scalars only, for the drawer's course and prerequisite
  * pickers. Those must list every option even when the table shows one page, so
- * they read this instead of the page in hand.
+ * they read this instead of the page in hand. The catalog is global; the
+ * placement pickers apply program scope when they write, not when they list.
  */
-async function findCourseOptions({ actor }) {
-  const { where } = scopedCourseRead(await getUserProgramScope(actor));
-
+async function findCourseOptions() {
   return prisma.courses.findMany({
-    where,
     select: { id: true, courseCode: true, title: true, siasCourseCode: true },
     orderBy: { courseCode: "asc" },
   });

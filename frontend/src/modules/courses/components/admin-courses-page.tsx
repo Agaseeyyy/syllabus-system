@@ -14,7 +14,6 @@ import {
   getCourseLoadHistory,
 } from "@/modules/courses/data/get-course-load-history";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
-import { getElectiveCourseOptions } from "@/modules/courses/data/get-elective-course-options";
 import { getElectiveMappings } from "@/modules/courses/data/get-elective-mappings";
 import { getProgramPlanCatalog } from "@/modules/courses/data/get-program-plan-catalog";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
@@ -208,16 +207,12 @@ async function CoursesCatalog({
   const courseLoadPlan = courseLoadResult.ok
     ? (courseLoadResult.data?.programs?.[0] ?? null)
     : null;
-  // Keyed by the active term, so they are fetched after the plan identifies
-  // the program. A failure hides the action rather than showing an empty
-  // editor.
-  const [electiveMappingsResult, electiveCoursesResult] =
+  // Keyed by the active term, so it is fetched after the plan identifies the
+  // program. A failure hides the action rather than showing an empty editor.
+  const electiveMappingsResult =
     showCourseLoadEdit && courseLoadPlan
-      ? await Promise.all([
-          getElectiveMappings(courseLoadPlan.id),
-          getElectiveCourseOptions(courseLoadPlan.id),
-        ])
-      : [null, null];
+      ? await getElectiveMappings(courseLoadPlan.id)
+      : null;
   const termFilter = showCourseLoadHistory ? (
     <CourseLoadTermFilter
       basePath={basePath}
@@ -235,9 +230,7 @@ async function CoursesCatalog({
       {showCourseLoadEdit && courseLoadPlan && electiveMappingsResult?.ok ? (
         <MapElectivesButton
           plan={courseLoadPlan}
-          courses={
-            electiveCoursesResult?.ok ? electiveCoursesResult.data : courseOptions
-          }
+          courses={courseOptions}
           mappings={electiveMappingsResult.data.mappings}
           termLabel={`${electiveMappingsResult.data.academicYear} · ${electiveMappingsResult.data.semester}`}
         />
