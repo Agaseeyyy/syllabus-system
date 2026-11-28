@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 
 import { runRpaSyncAction } from "@/modules/courses/actions/run-rpa-sync.action";
 import { authClient } from "@/shared/lib/auth/auth-client";
@@ -18,54 +19,72 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
+
+type Props = {
+  /** Called after a successful sync, e.g. to close the editor. */
+  onSynced?: () => void;
+  variant?: ComponentProps<typeof Button>["variant"];
+};
 
 /**
- * The Program Chair's only SIAS control on the courses page: load the current
- * subject loads into the program courses. Admins can force manual course edits
- * to be overwritten through the confirmation dialog.
+ * Fetches the current subject loads and replaces the covered program plans.
+ * Used on the courses toolbar and inside the course-load editor.
  */
-export function LoadCoursesButton() {
+export function SyncCoursesButton({ onSynced, variant }: Props) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user?.role === ROLES.ADMIN;
   const [open, setOpen] = useState(false);
   const [overwrite, setOverwrite] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function run() {
-    setMessage(null);
     setOpen(false);
     startTransition(async () => {
       const result = await runRpaSyncAction({
         overwriteManualCourses: isAdmin && overwrite,
       });
-      setMessage(result.ok ? "Courses loaded." : result.error);
-      if (result.ok) router.refresh();
+      if (result.ok) {
+        toast.success("Courses synced.");
+        onSynced?.();
+        router.refresh();
+      } else {
+        toast.error(result.error);
+      }
     });
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button
-        type="button"
-        onClick={() => (isAdmin ? setOpen(true) : run())}
-        disabled={pending}
-        className="h-9"
-      >
-        <RefreshCw className={pending ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
-        {pending ? "Loading courses…" : "Load Courses"}
-      </Button>
-
-      {message ? (
-        <p className="text-sm text-muted-foreground">{message}</p>
-      ) : null}
+    <div className="flex flex-wrap items-center gap-2">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            onClick={() => (isAdmin ? setOpen(true) : run())}
+            disabled={pending}
+            variant={variant}
+            className="h-9"
+          >
+            <RefreshCw className={pending ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
+            {pending ? "Syncing courses…" : "Sync Courses"}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          Fetch the latest subject loads from SIAS. Unsaved plan edits will be
+          replaced.
+        </TooltipContent>
+      </Tooltip>
 
       {isAdmin ? (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Load courses from SIAS</DialogTitle>
+              <DialogTitle>Sync courses from SIAS</DialogTitle>
               <DialogDescription>
                 This replaces the course load for every program covered by the
                 sync. Manual course edits are skipped.
@@ -74,11 +93,11 @@ export function LoadCoursesButton() {
 
             <div className="flex items-center gap-2">
               <Checkbox
-                id="load-courses-overwrite"
+                id="sync-courses-overwrite"
                 checked={overwrite}
                 onCheckedChange={(value) => setOverwrite(value === true)}
               />
-              <Label htmlFor="load-courses-overwrite">
+              <Label htmlFor="sync-courses-overwrite">
                 Overwrite manual course edits for this run
               </Label>
             </div>
@@ -87,7 +106,7 @@ export function LoadCoursesButton() {
               <Button variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={run}>Load Courses</Button>
+              <Button onClick={run}>Sync Courses</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

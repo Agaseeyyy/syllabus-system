@@ -15,6 +15,7 @@ import {
   type CourseOption,
 } from "@/modules/courses/components/program-course-picker";
 import { ProgramConfigFields } from "@/modules/courses/components/program-config-fields";
+import { SyncCoursesButton } from "@/modules/courses/components/sync-courses-button";
 import {
   programPlanSchema,
   normalizeSemesterValue,
@@ -24,14 +25,16 @@ import { parseCodeList } from "@/modules/courses/utils/code-list";
 import type { ProgramPlanEditTarget } from "@/modules/courses/types/program-plan";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
-import { Dialog,
+import {
+  Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Form } from "@/shared/components/ui/form";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 
 type Props = {
   open: boolean;
@@ -136,85 +139,67 @@ export function ProgramPlanEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-(--width-dialog-flush-sm) sm:w-full sm:max-w-5xl lg:max-w-6xl h-(--height-sheet) max-h-(--max-height-sheet) md:h-(--height-sheet-md) md:max-h-212.5 flex flex-col overflow-hidden">
+      <DialogContent className="max-h-(--max-height-dialog-tall) overflow-y-auto sm:max-w-4xl">
         <Form {...form}>
-          <form onSubmit={onSubmit} className="flex flex-col h-full min-h-0 w-full overflow-hidden">
-            {/* Modal Header */}
-            <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b shrink-0 bg-background">
-              <DialogHeader>
-                <DialogTitle>Edit course load</DialogTitle>
-                <DialogDescription>
-                  Update the courses and their year/semester for this program.
-                </DialogDescription>
-              </DialogHeader>
-            </div>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Edit course load</DialogTitle>
+              <DialogDescription>
+                Update the courses and their year/semester for this program.
+              </DialogDescription>
+            </DialogHeader>
 
-            {/* Scrollable Form Content via ScrollArea */}
-            <ScrollArea className="flex-1 min-h-0 w-full">
-              <div className="p-4 sm:p-6 flex flex-col gap-4 w-full min-w-0">
-                <ProgramConfigFields plan={planToEdit} />
+            <ProgramConfigFields plan={planToEdit} />
 
-                {/* Main Planner Workspace */}
-                <div className="flex flex-col gap-4 w-full min-w-0">
-                  {/* Year Navigation Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0 w-full min-w-0">
-                    <div className="inline-flex gap-1 bg-muted/60 p-1 rounded-lg border max-w-full overflow-x-auto no-scrollbar">
-                      {[1, 2, 3, 4].map((year) => (
-                        <Button
-                          key={year}
-                          type="button"
-                          variant="tab"
-                          size="sm"
-                          aria-selected={activeYearTab === year}
-                          onClick={() => {
-                            setActiveYearTab(year);
-                            setEditingIndex(null);
-                          }}
-                        >
-                          {year}{getOrdinalSuffix(year)} Year
-                        </Button>
-                      ))}
-                    </div>
-                    <span className="text-xs font-mono text-muted-foreground self-start sm:self-auto shrink-0 whitespace-nowrap">
-                      {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
-                    </span>
-                  </div>
+            <Tabs
+              value={String(activeYearTab)}
+              onValueChange={(value) => {
+                setActiveYearTab(Number(value));
+                setEditingIndex(null);
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabsList>
+                  {[1, 2, 3, 4].map((year) => (
+                    <TabsTrigger key={year} value={String(year)}>
+                      {year}{getOrdinalSuffix(year)} Year
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                <span className="text-sm text-muted-foreground">
+                  {watchedCourses.length} total {watchedCourses.length === 1 ? "course" : "courses"} mapped
+                </span>
+              </div>
 
-                  {/* ProgramPlans Semesters Grid Split */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
+              {[1, 2, 3, 4].map((year) => (
+                <TabsContent key={year} value={String(year)}>
+                  <div className="grid gap-4 md:grid-cols-2">
                     {["1st Semester", "2nd Semester"].map((semester) => {
-                      const semesterCourses = getSemesterCourses(activeYearTab, semester);
+                      const semesterCourses = getSemesterCourses(year, semester);
 
                       return (
-                        <div
-                          key={semester}
-                          className="flex flex-col border rounded-lg bg-card shadow-2xs h-75 overflow-hidden w-full min-w-0"
-                        >
-                          {/* Semester Header */}
-                          <div className="px-3 py-2 border-b bg-muted/20 flex items-center justify-between shrink-0">
-                            <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/90">
+                        <div key={semester} className="flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-medium">
                               {semester === "1st Semester" ? "First Semester" : "Second Semester"}
-                            </span>
-                            <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                            </h3>
+                            <span className="text-xs text-muted-foreground">
                               {semesterCourses.length} mapped
                             </span>
                           </div>
 
-                          {/* Course List Scrollbox */}
-                          <ScrollArea className="flex-1 min-h-0">
-                            <div className="p-2 flex flex-col gap-1.5">
-                              {semesterCourses.length === 0 ? (
-                                <div className="flex items-center justify-center border border-dashed rounded-md p-6 text-center">
-                                  <span className="text-xs text-muted-foreground">No courses assigned</span>
-                                </div>
-                              ) : (
-                                semesterCourses.map(({ field, index }) => {
-                                  // Find the full course code/title option
-                                  const courseOpt = courses.find((c) => c.id === field.courseId);
+                          {semesterCourses.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              No courses assigned.
+                            </p>
+                          ) : (
+                            <div className="flex flex-col divide-y">
+                              {semesterCourses.map(({ field, index }) => {
+                                const courseOpt = courses.find((c) => c.id === field.courseId);
 
-                                  return (
+                                return (
+                                  <div key={field.id} className="py-2 first:pt-0 last:pb-0">
                                     <SemesterCourseRow
-                                      key={field.id}
                                       courseOpt={courseOpt}
                                       index={index}
                                       isEditing={editingIndex === index}
@@ -228,17 +213,16 @@ export function ProgramPlanEditDialog({
                                         remove(index);
                                       }}
                                     />
-                                  );
-                                })
-                              )}
+                                  </div>
+                                );
+                              })}
                             </div>
-                          </ScrollArea>
+                          )}
 
-                          {/* Semester Footer: Add Course Dropdown */}
                           <ProgramCoursePicker
                             courses={courses}
                             mappedCourses={watchedCourses}
-                            activeYear={activeYearTab}
+                            activeYear={year}
                             semester={semester}
                             onCourseSelect={(courseId) => handleToggleCourse(semester, courseId)}
                           />
@@ -246,28 +230,33 @@ export function ProgramPlanEditDialog({
                       );
                     })}
                   </div>
-                </div>
+                </TabsContent>
+              ))}
+            </Tabs>
 
-                {error ? (
-                  <p className="text-destructive text-xs shrink-0">{error}</p>
-                ) : null}
-              </div>
-            </ScrollArea>
+            {error ? (
+              <p className="text-sm text-destructive">{error}</p>
+            ) : null}
 
-            {/* Pinned Solid Footer */}
-            <div className="p-4 sm:p-6 py-3 sm:py-4 border-t bg-background shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <Button
-                type="button"
+            <DialogFooter className="sm:justify-between">
+              <SyncCoursesButton
                 variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Saving..." : "Save changes"}
-              </Button>
-            </div>
+                onSynced={() => onOpenChange(false)}
+              />
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                  disabled={isPending}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Saving..." : "Save changes"}
+                </Button>
+              </div>
+            </DialogFooter>
           </form>
         </Form>
       </DialogContent>

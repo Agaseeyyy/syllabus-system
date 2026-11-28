@@ -3,8 +3,13 @@
 import { Check, PlusIcon } from "lucide-react";
 
 import { getOrdinalSuffix } from "@/shared/utils/utils";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -40,76 +45,67 @@ export function ProgramCoursePicker({
   onCourseSelect,
 }: Props) {
   return (
-    <div className="p-2 border-t bg-muted/10 shrink-0">
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline" dashed
-            size="sm"
-            className="w-full"
-          >
-            <PlusIcon className="size-3" />
-            <span>Add Course</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-(--width-picker-wide)" align="start">
-          <Command>
-            <CommandInput placeholder="Search course code or title..." className="h-8" />
-            <CommandList className="max-h-62.5 overflow-y-auto">
-              <CommandEmpty>
-                No courses found
-              </CommandEmpty>
-              <CommandGroup>
-                {courses.map((course) => {
-                  // A course is selected if it is mapped to ANY semester in the program
-                  const mappedEntry = mappedCourses.find((wc) => wc.courseId === course.id);
-                  const isSelected = !!mappedEntry;
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="w-full">
+          <PlusIcon />
+          <span>Add Course</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80" align="start">
+        <Command>
+          <CommandInput placeholder="Search course code or title..." />
+          <CommandList>
+            <CommandEmpty>No courses found</CommandEmpty>
+            <CommandGroup>
+              {courses.map((course) => {
+                // A course is selected if it is mapped to ANY semester in the program
+                const mappedEntry = mappedCourses.find((wc) => wc.courseId === course.id);
+                const isSelected = !!mappedEntry;
 
-                  // Show custom message indicating where it's mapped if it's in another semester
-                  const isCurrentSemester =
-                    mappedEntry &&
-                    mappedEntry.yearLevel.includes(activeYear) &&
-                    mappedEntry.semester === semester;
+                // Show where it is mapped if it is in another semester
+                const isCurrentSemester =
+                  mappedEntry &&
+                  mappedEntry.yearLevel.includes(activeYear) &&
+                  mappedEntry.semester === semester;
 
-                  return (
-                    <CommandItem
-                      key={course.id}
-                      value={`${course.courseCode} ${course.title}`}
-                      onSelect={() => onCourseSelect(course.id)}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center min-w-0 flex-1 gap-1.5">
-                        <Check
-                          className={cn(
-                            "size-3.5 shrink-0",
-                            isSelected ? "opacity-100" : "opacity-0",
-                          )}
-                        />
-                        <span className="font-mono font-bold shrink-0 whitespace-nowrap">
-                          {course.courseCode}
-                        </span>
-                        <span className="truncate block min-w-0" title={course.title}>
-                          {course.title}
-                        </span>
-                      </div>
-                      {isSelected && !isCurrentSemester && (
-                        <span className="text-xs text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
-                          Mapped (
-                          {mappedEntry.yearLevel
-                            .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`)
-                            .join("/")}{" "}
-                          · {mappedEntry.semester})
-                        </span>
-                      )}
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </div>
+                return (
+                  <CommandItem
+                    key={course.id}
+                    value={`${course.courseCode} ${course.title}`}
+                    onSelect={() => onCourseSelect(course.id)}
+                    className="flex items-center justify-between"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <Check
+                        className={cn(
+                          "size-4 shrink-0",
+                          isSelected ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      <span className="shrink-0 whitespace-nowrap font-mono font-bold">
+                        {course.courseCode}
+                      </span>
+                      <span className="truncate" title={course.title}>
+                        {course.title}
+                      </span>
+                    </div>
+                    {isSelected && !isCurrentSemester ? (
+                      <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
+                        Mapped (
+                        {mappedEntry.yearLevel
+                          .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`)
+                          .join("/")}{" "}
+                        · {mappedEntry.semester})
+                      </Badge>
+                    ) : null}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

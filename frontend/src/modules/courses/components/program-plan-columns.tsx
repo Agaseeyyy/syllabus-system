@@ -45,7 +45,7 @@ export function getProgramPlanColumns({
         <SortHeader label="Courses Mapped" field="coursesMapped" sort={sort} onSort={onSort} />
       ),
       cell: ({ row }) => {
-        const courseCount = row.original._count?.courses ?? 0;
+        const courseCount = row.original._count?.programCourses ?? 0;
         return <span className="font-mono text-foreground font-bold">{courseCount}</span>;
       },
     },

@@ -3,7 +3,7 @@ export type ProgramPlanOption = {
   name: string;
   programId: string;
   program?: { id: string; name: string };
-  _count?: { courses: number };
+  _count?: { programCourses: number };
 };
 
 /** Course entry as the program plan edit dialog expects it. */

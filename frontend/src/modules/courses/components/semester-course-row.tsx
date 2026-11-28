@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, Settings2 } from "lucide-react";
+import { Settings2, Trash2 } from "lucide-react";
 import type { Control } from "react-hook-form";
 
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
@@ -26,43 +26,41 @@ export function SemesterCourseRow({
   onRemove: () => void;
 }) {
   return (
-    <div className="group flex flex-col gap-1.5 rounded-md px-2.5 py-1.5 bg-muted/35 hover:bg-muted/65 transition-colors">
-      <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="font-mono bg-primary/10 text-primary text-xs font-semibold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 font-mono text-sm">
             {courseOpt?.courseCode ?? "Code"}
           </span>
           <span
-            className="text-xs font-medium text-foreground truncate block min-w-0"
+            className="truncate text-sm text-muted-foreground"
             title={courseOpt?.title}
           >
             {courseOpt?.title ?? "Select Course..."}
           </span>
         </div>
-        <div className="flex items-center gap-0.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
-            size="bare"
             type="button"
-            variant="quiet"
+            variant="ghost"
+            size="icon-sm"
             onClick={onToggleEdit}
-            className="size-6"
-            title="Course details (prerequisites/description)"
+            title="Course details"
           >
-            <Settings2 className="size-3.5" />
+            <Settings2 />
           </Button>
           <Button
-            size="bare"
             type="button"
-            variant="quiet-destructive"
+            variant="ghost"
+            size="icon-sm"
             onClick={onRemove}
-            className="size-6"
+            aria-label="Remove course"
           >
-            <Trash2 className="size-3.5" />
+            <Trash2 />
           </Button>
         </div>
       </div>
 
-      {/* Collapsible Row Details Form */}
       <PlacementDetailsFields
         control={control}
         namePrefix={`courses.${index}`}

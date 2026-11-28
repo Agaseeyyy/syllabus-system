@@ -20,7 +20,7 @@ type ProgramPlanCardProps = {
 };
 
 export function ProgramPlanCard({ programPlan, onView }: ProgramPlanCardProps) {
-  const courseCount = programPlan._count?.courses ?? 0;
+  const courseCount = programPlan._count?.programCourses ?? 0;
 
   const cardNode = (
     <InteractiveCard

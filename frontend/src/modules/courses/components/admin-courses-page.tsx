@@ -4,7 +4,7 @@ import { AlertCircleIcon } from "lucide-react";
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 import { EditCourseLoadButton } from "@/modules/courses/components/edit-course-load-button";
-import { LoadCoursesButton } from "@/modules/courses/components/load-courses-button";
+import { SyncCoursesButton } from "@/modules/courses/components/sync-courses-button";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getProgramPlanCatalog } from "@/modules/courses/data/get-program-plan-catalog";
@@ -140,7 +140,7 @@ async function CoursesCatalog({
       {showCourseLoadEdit && courseLoadPlan ? (
         <EditCourseLoadButton plan={courseLoadPlan} courses={courseOptions} />
       ) : null}
-      <LoadCoursesButton />
+      <SyncCoursesButton />
     </>
   ) : null;
 
