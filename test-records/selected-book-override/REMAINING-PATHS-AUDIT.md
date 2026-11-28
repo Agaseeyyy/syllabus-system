@@ -12,30 +12,36 @@ checkout also at `14c9cee5`).
 
 The blanket suspicion ("populated LP + non-empty instruction goes through
 `runAuthorizedUpdatePath` and shows only the generic card") is **partly false
-and partly real**:
+and partly true, but not a defect**:
 
 - It is **false** that every instructed LP run takes that path. An explicit
   add-to-references instruction was classified as a section regeneration and
   went through the targeted fresh path: **7 targets**, per-week card `1 / 7`.
   Coordinated (LP + outline) and full/auto regenerations also produced the
   per-week card (`10` and `7` targets).
-- It is **real** for a bounded reference append. A named-week append ("add all
+- It is **true** for a bounded reference append. A named-week append ("add all
   selected books as references to the Week 9 row only") went through
   `runAuthorizedUpdatePath`, produced a **set-level** `unsupported_selection`
   question with **0 targets**, and the UI rendered the generic "Partial
   citation question" card. `getPendingClarificationForSyllabus` returned the
-  same question with `targets: []`.
+  same question with `targets: []`. That is the correct card for an explicitly
+  bounded request: the instruction carries the week and **Include anyway**
+  re-runs it with the book-level override. A per-week card would be optional
+  hardening, not a correction.
 - The earlier "topic update" instruction also went through
   `runAuthorizedUpdatePath`, but it produced **no card at all**: the request
   was executed as bounded DLO cell edits, no reference review was created, so
   there was nothing to override. That is not the suspected card gap; it is a
   non-citation edit.
 
-The real remaining gap is therefore the **bounded operations reference path**,
-not "instructed LP" as a whole. It is not a one-line missing attach call: the
-bounded zero-match question has no `referenceReview` rows and no structured
-week/book target, so `buildSelectedBookOverrideQuestion` would return `null`
-even if it were called.
+The bounded append path therefore uses the existing generic
+`unsupported_selection` card. That is the correct contract for an explicitly
+bounded request: the instruction already names the week, and **Include anyway**
+re-runs that same instruction with the book-level override. It is not a missing
+force-add capability. A per-week card there would be consistency/safety
+hardening, not a correctness fix: the bounded zero-match question has no
+`referenceReview` rows and no structured week/book target, so
+`buildSelectedBookOverrideQuestion` would return `null` even if it were called.
 
 ## 2. Live matrix
 
@@ -99,13 +105,13 @@ pager, `Add as reference`, or `View week`.
 | `document_operations` | Authorization created `operation-run.js:232`; called from `ai.service.js:504-528`; finalize `:600`; createProposal `:613-627`; persist `:716` | No attach call anywhere in `runAuthorizedUpdatePath` (`:434-728`) | **No, today.** The finalizer attaches only a set-level question (`reference-postprocess.js:2197-2204`); the path has no target builder. B3 is the live proof for the zero-match shape. |
 | `opsRouteBlocked` | `request-strategy.js:438`; gate skipped at `ai.service.js:1683`; route recomputed `:1853-1877`; targeted fresh `:2313-2318`; intent attach `:2443-2445` | Reroutes to whole-full/coordinated fresh or the intent branch | **Yes, when rerouted.** B, C3, C4 and F2 are live examples of the rerouted paths. `opsRouteBlocked` itself is not a card blocker. |
 | Prior groups + `withLinkedUpdate` merging | Ops groups `ai.service.js:1666`; fresh merge `fresh-generation-proposal.js:400`; owner scan `:424-461`; intent compose `ai.service.js:284-288`, `:2440-2445`; hydration `proposal-service.js:870-927` | Prior review-bearing groups are visible to the builder on fresh and intent paths | **Yes, and target-first hydration is fixed.** `clarificationFromGroups` now returns a `targets` question before a set-level fallback (`:870-927`), so a prior generic question does not shadow it. `withLinkedUpdate` does not rewrite the proposal. |
-| Bounded `runAuthorizedUpdatePath` reference edit | `ai.service.js:1683-1717`, finalize `:600`, proposal `:613-627`, persist `:716`; zero-match question `reference-postprocess.js:2149-2161`, attach `:2197-2204` | B3: 0 `referenceReview`, generic question only | **No, today.** This is the real gap. A plain `attachSelectedBookOverrideQuestion` at `:600` would still return `null`, because the builder requires `referenceReview.suitableReadings` and the bounded zero-match branch writes none. |
+| Bounded `runAuthorizedUpdatePath` reference edit | `ai.service.js:1683-1717`, finalize `:600`, proposal `:613-627`, persist `:716`; zero-match question `reference-postprocess.js:2149-2161`, attach `:2197-2204` | B3: 0 `referenceReview`, generic question only | **Generic card by design.** A per-week card would need a contract change: `attachSelectedBookOverrideQuestion` would return `null`, because the builder requires `referenceReview.suitableReadings` and the bounded zero-match branch writes none. |
 | Targeted fresh (LP only) | `ai.service.js:2313-2318` | `persistWithBlankCellRepair` → `persistFreshGenerationProposal` attach at `:1950` equivalent; fresh builder `fresh-generation-proposal.js:456-461` | **Yes.** B and C3 prove it (7 and 6 targets). |
 | Coordinated fresh (LP + outline/rubric/references) | `ai.service.js:1858-1862`, branch `:1877`, attach `:1950` | Fresh builder on merged groups | **Yes.** C4 proves it (10 targets, `route=full`, two groups). |
 | Intent branch | `ai.service.js:2328-2465`; finalize `:2433-2435`; compose `:2440`; attach `:2443-2445`; create `:2447-2465` | `createProposal` with explicit target question; durable in group metadata | **Yes.** The prior §153 empty-instruction run shows it; C4 shows the coordinated variant. P3 precedence keeps targets over a set-level fallback. |
 | No-intent fresh | `ai.service.js:2491-2497` | `persistWithBlankCellRepair` with targeted attach | **Yes**, if the generated LP rows carry review metadata; otherwise the builder returns null. |
 
-### Why B3 is not a one-line fix
+### Why a per-week card there would not be a one-line change
 
 - `runAuthorizedUpdatePath` calls `finalizeScopedCitationGroups` (`:600`) and
   then `createProposal` (`:613`). There is no
@@ -119,9 +125,9 @@ pager, `Add as reference`, or `View week`.
   so it would return `null` against this group.
 - The row index is known inside the loop (`rowIndex`) and the week can be read
   from `columns.weekField`, but that information is currently flattened away.
-  The fix is a contract addition: persist structured `targets` on the bounded
-  zero-match question (or write a synthetic `referenceReview` row) and then
-  attach/prefer it, with a PATCH target test and a reload test.
+  A per-week card would be a contract addition: persist structured `targets` on
+  the bounded zero-match question (or write a synthetic `referenceReview` row)
+  and then attach/prefer it, with a PATCH target test and a reload test.
 
 ## 4. Verdicts and recommendations
 
@@ -129,7 +135,7 @@ pager, `Add as reference`, or `View week`.
 |---|---|---|
 | A: targeted LP, topic-only instruction | **Already works as designed / no card expected** | Do not add a per-week card here. The request did not authorize reference work, so there is no unsupported citation. If product wants to tell the instructor the selected books were not used, add a separate non-card notice, not the §152 card. |
 | B: targeted LP, explicit "add books to references" | **Already works** | Keep. This path lands on the targeted fresh REGENERATE branch when the classifier calls it a section regeneration. Add it to regression coverage. |
-| B3: targeted LP, bounded named-week append | **Real gap** | Either declare bounded ops generic-only, or extend the zero-match bounded question with structured targets and attach them after `runAuthorizedUpdatePath` finalization. The latter is a contract change, not a one-line flag. |
+| B3: targeted LP, bounded named-week append | **Correct by design (generic card)** | Keep the generic card for explicitly bounded appends: the instruction names the week, and **Include anyway** re-runs that same instruction with the book-level override. A per-week card would be optional hardening, not a fix. |
 | C1: two-section bounded update | **Needs contract change / intentionally bounded away** | This is an operation-planner validation limit, separate from the card. Keep the one-section-at-a-time clarification unless multi-section bounded validation is in scope. |
 | C2: mixed rebuild + append | **Intentionally unsupported** | Keep the rebuild-vs-keep question. It correctly refuses mutually destructive ownership. |
 | C3: LP + outline but classifier narrowed to LP | **Already works (targeted LP)** | Not evidence for coordinated generation; it is evidence that a classifier can narrow a multi-section selection to LP and still attach the card. |
@@ -144,13 +150,22 @@ pager, `Add as reference`, or `View week`.
 - **Not real:** "all populated-LP non-empty instructions show only the generic
   card." B disproves it (7 targets, per-week card); C4 (10) and F2 (7) confirm
   the fresh/coordinated/full paths.
-- **Real:** a populated-LP **bounded reference append** via
-  `runAuthorizedUpdatePath` shows only the generic set-level card, with 0
-  targets, even when every selected book is unsupported on the named week.
-  B3 is the live receipt. This is the path that needs a deliberate contract
-  decision.
+- **Not a defect:** a populated-LP **bounded reference append** via
+  `runAuthorizedUpdatePath` shows the generic set-level card, with 0 targets,
+  even when every selected book is unsupported on the named week. B3 is the
+  live receipt. The request is already week-scoped and **Include anyway**
+  re-runs that same instruction with the book-level override; no force-add
+  capability is missing. A per-week card would add row binding/navigation,
+  not correctness.
 
-## 5. Cleanup receipt
+## 5. Product decision (2026-11-28)
+
+The bounded append path stays on the generic card. That matches the existing
+bounded-edit contract and the instruction already carries the week. No runtime
+change is planned for B3. The per-week card remains the contract for fresh,
+coordinated, targeted-fresh, and intent-path Learning Plan proposals.
+
+## 6. Cleanup receipt
 
 | Item | Result |
 |---|---|
