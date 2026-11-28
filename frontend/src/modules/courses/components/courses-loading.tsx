@@ -19,7 +19,13 @@ const placeholderInstructors: InstructorOption[] = [
 // Streaming skeleton shared by the admin/dean-staff/program-chair (main)/courses/loading.tsx.
 // The empty filter state and `total` matching the placeholder rows are what the
 // real page cannot render while the server fetch is still streaming.
-export function CoursesLoading({ showStats = true }: { showStats?: boolean }) {
+export function CoursesLoading({
+  showStats = true,
+  showProgramFilter = true,
+}: {
+  showStats?: boolean;
+  showProgramFilter?: boolean;
+}) {
   return (
     <AppPageShell>
       <PhantomSkeleton>
@@ -38,6 +44,7 @@ export function CoursesLoading({ showStats = true }: { showStats?: boolean }) {
           mine={false}
           showMineFilter={false}
           showStats={showStats}
+          showProgramFilter={showProgramFilter}
           basePath=""
         />
       </PhantomSkeleton>

@@ -22,6 +22,7 @@ export default function ProgramChairCoursesPage({
       showRpaSync
       showStats={false}
       showCourseLoadEdit
+      showProgramFilter={false}
     />
   );
 }

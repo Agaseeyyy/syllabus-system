@@ -36,6 +36,8 @@ type Props = {
   showStats?: boolean;
   /** Program Chairs edit their one course load here; admins use the full page. */
   showCourseLoadEdit?: boolean;
+  /** The PC has one program, so the plan filter adds no choice. */
+  showProgramFilter?: boolean;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
@@ -47,11 +49,12 @@ export default function AdminCoursesPage({
   showRpaSync = false,
   showStats = true,
   showCourseLoadEdit = false,
+  showProgramFilter = true,
   syllabusActionsByCourseId = {},
 }: Props) {
   return (
     <AppPageShell>
-      <Suspense fallback={<CoursesLoading showStats={showStats} />}>
+      <Suspense fallback={<CoursesLoading showStats={showStats} showProgramFilter={showProgramFilter} />}>
         <CoursesCatalog
           searchParams={searchParams}
           basePath={basePath}
@@ -60,6 +63,7 @@ export default function AdminCoursesPage({
           showRpaSync={showRpaSync}
           showStats={showStats}
           showCourseLoadEdit={showCourseLoadEdit}
+          showProgramFilter={showProgramFilter}
           syllabusActionsByCourseId={syllabusActionsByCourseId}
         />
       </Suspense>
@@ -75,6 +79,7 @@ async function CoursesCatalog({
   showRpaSync,
   showStats,
   showCourseLoadEdit,
+  showProgramFilter,
   syllabusActionsByCourseId,
 }: {
   searchParams: Promise<CoursesSearchParams>;
@@ -84,6 +89,7 @@ async function CoursesCatalog({
   showRpaSync: boolean;
   showStats: boolean;
   showCourseLoadEdit: boolean;
+  showProgramFilter: boolean;
   syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
   const { q, programId, mine, sort, page } = await searchParams;
@@ -129,6 +135,15 @@ async function CoursesCatalog({
     ? (courseLoadResult.data?.programs?.[0] ?? null)
     : null;
 
+  const toolbarActions = showRpaSync ? (
+    <>
+      {showCourseLoadEdit && courseLoadPlan ? (
+        <EditCourseLoadButton plan={courseLoadPlan} courses={courseOptions} />
+      ) : null}
+      <LoadCoursesButton />
+    </>
+  ) : null;
+
   return (
     <div className="flex flex-col gap-4">
       {loadError ? (
@@ -147,18 +162,6 @@ async function CoursesCatalog({
         </Alert>
       ) : null}
 
-      {showRpaSync ? (
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {showCourseLoadEdit && courseLoadPlan ? (
-            <EditCourseLoadButton
-              plan={courseLoadPlan}
-              courses={courseOptions}
-            />
-          ) : null}
-          <LoadCoursesButton />
-        </div>
-      ) : null}
-
       <AdminCoursesView
         courses={pageData?.courses ?? []}
         total={pageData?.total ?? 0}
@@ -174,6 +177,8 @@ async function CoursesCatalog({
         mine={mineOn}
         showMineFilter={showMineFilter}
         showStats={showStats}
+        showProgramFilter={showProgramFilter}
+        toolbarActions={toolbarActions}
         syllabusActionsByCourseId={syllabusActionsByCourseId}
         basePath={basePath}
       />

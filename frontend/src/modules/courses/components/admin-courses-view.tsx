@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
@@ -50,6 +50,8 @@ type Props = {
   mine: boolean;
   showMineFilter: boolean;
   showStats: boolean;
+  showProgramFilter: boolean;
+  toolbarActions?: ReactNode;
   basePath: string;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
@@ -69,6 +71,8 @@ export function AdminCoursesView({
   mine,
   showMineFilter,
   showStats,
+  showProgramFilter,
+  toolbarActions,
   basePath,
   syllabusActionsByCourseId = {},
 }: Props) {
@@ -167,30 +171,32 @@ export function AdminCoursesView({
             onChange={(e) => setQueryDraft(e.target.value)}
           />
         </InputGroup>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-full sm:w-64">
-            <Select
-              value={programPlanFilter || "all"}
-              onValueChange={(value) =>
-                pushHref({
-                  programId: value === "all" ? undefined : value,
-                  page: undefined,
-                })
-              }
-            >
-              <SelectTrigger className="w-full sm:w-64">
-                <SelectValue placeholder="All Course Loads" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Course Loads</SelectItem>
-                {sortedProgramPlans.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {showProgramFilter ? (
+            <div className="w-full sm:w-64">
+              <Select
+                value={programPlanFilter || "all"}
+                onValueChange={(value) =>
+                  pushHref({
+                    programId: value === "all" ? undefined : value,
+                    page: undefined,
+                  })
+                }
+              >
+                <SelectTrigger className="w-full sm:w-64">
+                  <SelectValue placeholder="All Course Loads" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Course Loads</SelectItem>
+                  {sortedProgramPlans.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           {showMineFilter ? (
             <Button
@@ -220,6 +226,8 @@ export function AdminCoursesView({
               <Plus className="mr-2 size-4" /> New Course
             </Button>
           ) : null}
+
+          {toolbarActions}
         </div>
       </div>
 
