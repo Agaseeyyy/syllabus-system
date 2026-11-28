@@ -28,7 +28,7 @@ const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/s
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop, buildZodSchema, buildJsonShapeGuide } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel, narrowAutoRouteToNamedBinding } = require("./generation/request-strategy");
 const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks, interpretRequestSemantics } = require("./generation/request-interpretation");
 const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
 const { applyGroupToContents } = require("./generation/delta-merger");
@@ -1281,6 +1281,14 @@ async function runSyllabusSuggestion(params) {
     // Explicit Full (auto === false) skips this branch and keeps its conflict.
     if (auto && requestStrategy
       && requestStrategy.strategy !== "regenerate_full" && requestStrategy.coverage !== "whole") {
+      // §85 — a section the instructor literally named is a hard routing fact,
+      // not a classifier guess. When exactly one section is named and the
+      // classifier routed it among several keys, narrow the one route this
+      // strategy executes BEFORE the section_choice predicate runs. Compound
+      // requests ("learning plan and course outline") and a named key the
+      // classifier never routed keep the neutral ask.
+      const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure });
+      if (narrowed) requestStrategy = narrowed;
       const autoRoutedKeys = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
       if (autoRoutedKeys.length > 1) {
         const options = autoRoutedKeys.map(key => {

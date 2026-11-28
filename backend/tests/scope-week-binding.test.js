@@ -11,7 +11,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { resolveRequestStrategy } = require("../src/modules/ai/generation/request-strategy");
+const { resolveRequestStrategy, narrowAutoRouteToNamedBinding } = require("../src/modules/ai/generation/request-strategy");
 
 // Both a Course Outline and a Learning Plan carry mapped week columns, so a
 // bare "week 3" resolves to rows in BOTH unless binding chooses one.
@@ -286,4 +286,102 @@ test("an ambiguous no-target instruction in full mode still clarifies instead of
   // A vague instruction has no deterministic effective binding to suppress the
   // full-mode guard: the clarification is the correct terminal outcome.
   assert.equal(result.effectiveBinding, undefined);
+});
+
+// ---------------------------------------------------------------------------
+// §85 live e6920a51e9ac626154915544 — Auto asked a neutral section_choice even
+// though the instruction literally named the Learning Plan. The classifier's
+// multi-key route is a guess; a deterministically named single section is a
+// fact and must narrow the ONE route the strategy executes before the service
+// considers asking. A compound instruction that really names two sections
+// still asks, and a named key the classifier did not route is never invented.
+// ---------------------------------------------------------------------------
+
+const LIVE_INSTRUCTION = "Create the learning plan for this course. For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics. Add measurable outcomes for gender-responsive and inclusive research practices and for responsible AI use. Use a formal academic tone and concise topic phrasing.";
+const MULTI_ROUTE = [
+  { phrase: "learning plan", keys: ["learning_plan"], fieldKeys: [] },
+  { phrase: "course outline", keys: ["course_outline"], fieldKeys: [] },
+  { phrase: "course outcomes", keys: ["course_outcomes"], fieldKeys: [] },
+];
+
+test("auto: a single named Learning Plan outranks a multi-key regenerate route", async () => {
+  const result = await resolve({
+    instruction: LIVE_INSTRUCTION,
+    mode: "full",
+    strategyResponse: classification({ action: "rewrite_sections", targets: MULTI_ROUTE }),
+  });
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.effectiveBinding.basis, "named_section");
+  assert.deepEqual(result.effectiveBinding.keys, ["learning_plan"]);
+  assert.deepEqual(result.sectionKeys, ["learning_plan", "course_outline", "course_outcomes"],
+    "the classifier really did route several keys");
+  const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy: result, instruction: LIVE_INSTRUCTION, structure });
+  assert.ok(narrowed, "the named binding narrows the multi-key route");
+  assert.deepEqual(narrowed.sectionKeys, ["learning_plan"]);
+  assert.deepEqual([...new Set([...(narrowed.sectionKeys ?? []), ...(narrowed.scopeKeys ?? [])])], ["learning_plan"],
+    "the service's multi-key section_choice predicate no longer fires");
+});
+
+test("auto: a single named Learning Plan also narrows a multi-key operations route", async () => {
+  const result = await resolve({
+    instruction: LIVE_INSTRUCTION,
+    mode: "full",
+    strategyResponse: classification({ targets: MULTI_ROUTE }),
+  });
+  assert.equal(result.strategy, "operations");
+  assert.deepEqual(result.scopeKeys, ["learning_plan", "course_outline", "course_outcomes"]);
+  const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy: result, instruction: LIVE_INSTRUCTION, structure });
+  assert.ok(narrowed);
+  assert.deepEqual(narrowed.scopeKeys, ["learning_plan"]);
+  assert.deepEqual(narrowed.sectionKeys, [], "the operations route stays the only route");
+});
+
+test("auto: an instruction naming the Learning Plan and Course Outline keeps the multi-key ask", async () => {
+  const instruction = "Update the learning plan and course outline for week 1.";
+  const result = await resolve({
+    instruction,
+    mode: "full",
+    strategyResponse: classification({ action: "rewrite_sections", targets: MULTI_ROUTE }),
+  });
+  // The dedicated Learning Plan spelling currently owns effectiveBinding; the
+  // narrowing rule must still read the compound instruction and stand down.
+  assert.equal(result.effectiveBinding.basis, "named_section");
+  assert.equal(narrowAutoRouteToNamedBinding({ requestStrategy: result, instruction, structure }), null);
+  assert.ok([...new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])])].length > 1,
+    "the section_choice ask remains correct for two named sections");
+});
+
+test("auto: no named section keeps the multi-key ask", async () => {
+  const instruction = "Add SDGs across the syllabus sections.";
+  const result = await resolve({
+    instruction,
+    mode: "full",
+    strategyResponse: classification({
+      targets: MULTI_ROUTE.map(target => ({ ...target, phrase: "syllabus sections" })),
+    }),
+  });
+  assert.equal(result.effectiveBinding.basis, "classifier");
+  assert.equal(narrowAutoRouteToNamedBinding({ requestStrategy: result, instruction, structure }), null);
+  assert.ok([...new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])])].length > 1);
+});
+
+test("auto: a named key the classifier did not route is not authoritative", async () => {
+  const instruction = "Create the learning plan for this course.";
+  const result = await resolve({
+    instruction,
+    mode: "full",
+    strategyResponse: classification({
+      targets: [
+        { phrase: "course outline", keys: ["course_outline"], fieldKeys: [] },
+        { phrase: "course outcomes", keys: ["course_outcomes"], fieldKeys: [] },
+      ],
+    }),
+  });
+  assert.equal(result.effectiveBinding.basis, "named_section");
+  assert.deepEqual(result.effectiveBinding.keys, ["learning_plan"]);
+  assert.deepEqual(result.scopeKeys, ["course_outline", "course_outcomes"],
+    "the named key is absent from the classifier's route");
+  assert.equal(narrowAutoRouteToNamedBinding({ requestStrategy: result, instruction, structure }), null);
+  assert.ok([...new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])])].length > 1,
+    "an absent named key must not be invented into the route");
 });

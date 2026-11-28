@@ -1975,6 +1975,67 @@ test("AUTO-08: Auto + week binding keeps its deterministic bounded route (no new
   } finally { db.restore(); resetClarificationFlags(); }
 });
 
+test("AUTO-09: Auto + a named Learning Plan outranks a multi-key classifier route, no SECTION_CHOICE", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "GAD policy and Responsible Use of AI" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  // Live e6920a51e9ac626154915544: the classifier routed three keys while the
+  // instruction literally named the Learning Plan (the synthetic template's
+  // learning-plan loop is table_instruction).
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction", "course_outcomes"],
+    effectiveBinding: { basis: "named_section", keys: ["table_instruction"], ambiguous: false },
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true,
+      instruction: "Create the learning plan. For Week 1, explicitly include GAD policy and Responsible Use of AI as topics.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /Which section/.test(e.message)), false,
+      "the deterministic named binding must not raise the neutral section_choice");
+    assert.ok(result.proposal);
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"],
+      "the classifier's course_outcomes guess is not part of the narrowed route");
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-10: Auto + two instructor-named sections still asks the neutral section_choice", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction", "course_outcomes"],
+    effectiveBinding: { basis: "named_section", keys: ["table_instruction"], ambiguous: false },
+  });
+  const instruction = "Rewrite the learning plan and course outcomes.";
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: true, instruction,
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.reasonCode, "SECTION_CHOICE");
+        assert.deepEqual(err.clarificationAction.options.map(option => option.key), ["table_instruction", "course_outcomes"]);
+        assert.equal(err.clarificationAction.instruction, instruction);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 0, "the ask still happens before any generation call");
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
 
 // §138 Phase 2 — A/B-guarded fill split. Off by default; this test opts in
 // with inline env only and verifies authorization, additivity and group shape.

@@ -340,6 +340,44 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
   return { basis: "week_ambiguous", keys: candidates.map(candidate => candidate.key), ambiguous: true, candidates };
 }
 
+/**
+ * §85 — Auto-mode routing precedence. `effectiveBinding` is the instructor's own
+ * word-level target; the classifier's key list is a guess. When the instruction
+ * names exactly ONE section, that section outranks a multi-key classifier route:
+ * narrow the single route the resolved strategy actually executes. The helper
+ * never invents a route for a strategy that owns none, never narrows a compound
+ * request that names more than one section, and never adds a key the classifier
+ * did not route — those keep the neutral section_choice ask.
+ *
+ * Pure and role-driven: read the binding, the strategy role, the route it owns,
+ * and the instruction's own section names. Returns the narrowed strategy shape
+ * or null when the existing multi-key behavior must stand.
+ */
+function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure } = {}) {
+  const binding = requestStrategy?.effectiveBinding;
+  if (binding?.basis !== "named_section") return null;
+  const boundKeys = unique(binding.keys ?? []);
+  if (boundKeys.length !== 1) return null;
+  const [key] = boundKeys;
+  const routeField = requestStrategy.strategy === "regenerate_sections" ? "sectionKeys"
+    : requestStrategy.strategy === "operations" ? "scopeKeys"
+      : null;
+  if (!routeField) return null;
+  const route = requestStrategy[routeField] ?? [];
+  if (route.length <= 1 || !route.includes(key)) return null;
+  const named = unique(editableEntries(structure)
+    .filter(entry => instructionNamesSection(instruction, {
+      key: entry.name,
+      label: entry.label ?? entry.title ?? entry.name,
+      semanticRole: entry.semantic?.confirmed ? entry.semantic.role : null,
+    }))
+    .map(entry => entry.name));
+  // "learning plan and course outline" is a genuine two-section request even
+  // though the dedicated Learning Plan spelling currently owns effectiveBinding.
+  if (named.length !== 1 || named[0] !== key) return null;
+  return { ...requestStrategy, [routeField]: [key] };
+}
+
 // §80/M8 — a deterministic, section-level rewrite verb is a routing fact, not
 // a classifier guess. "Regenerate the Learning Plan." was occasionally
 // classified as `action: edit` / `strategy: operations`, which routed the whole
@@ -1361,6 +1399,7 @@ module.exports = {
   extractWeekReferences,
   outOfTermWeekReference,
   resolveInstructionBinding,
+  narrowAutoRouteToNamedBinding,
   sectionChoiceLabel,
   resolveSectionOwnership,
   planEngineSplit,
