@@ -160,3 +160,13 @@ Cause: on the targeted segment path, `week1` was computed before `persistWithBla
 Fix `d7c0e7a7`: after the repair, rebind only `week1.suggestion` to the repaired suggestion; keep the original Week-1 report and do not re-run orientation. New regression test reproduces the stale composition, confirms the repaired value reaches the guard, and confirms the stale object still fails closed. Focused repair + Week-1 suites **28/28 pass**; lint clean.
 
 Live targeted-path check after `d7c0e7a7`: disposable clone `qa-repair-1795862290946` (same prompt, 6 selected books, `mode:"segment"`, `includeKeys:["learning_plan"]`, `exclusiveBooks:true`) → job `fe7cc908cc2469ebf997faec` **done**, proposal `prop_a9ffc2f2a3212fec3f9ac2be`, 14 rows, row 4 `desired_learning_outcomes` populated. No `repaired` event was needed on this sample; the stale-Week-1 overwrite itself is pinned by the regression test. Clone deleted; source `cmwyup06w0002x9senft5wi4n` hash and `updatedAt` unchanged; no proposal applied.
+
+## 14. Targeted Learning Plan scope now shows the same card
+
+The card was previously attached only on exclusive full/auto runs. Targeted LP persistence passed `exclusiveBooks`/`priorityBooks` but omitted `attachSelectedBookOverride`, so no question was built and the frontend had nothing to render. Commit `dc412ebf` adds `targetedSelectedBookOverride({ exclusiveBooks, overrideTarget })` to both targeted persistence sites; the follow-up that answers an override still does not re-ask.
+
+Live clone receipt (same prompt, 6 selected books, `mode:"segment"`, `includeKeys:["learning_plan"]`, `exclusiveBooks:true`):
+- Clone `qa-repair-1795863466303`, job `dc9bf563ad545e4ec44a27bc`, **done**, proposal `prop_78a1e3560083ca94bac1edcd`, 14 rows.
+- Repair event: `Filled 2 generated cell(s): learning_plan.3.desired_learning_outcomes, learning_plan.3.content_area.` — it did **not** fail after the repair, and the stale Week-1 overwrite did not recur.
+- Proposal clarification: **9 targets**, rows `[0,1,2,5,7,8,9,11,12]`, so the existing card will render with pager + View week.
+- Clone deleted; source hash and `updatedAt` unchanged; no proposal applied.
