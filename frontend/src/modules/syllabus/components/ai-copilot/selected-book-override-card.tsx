@@ -88,7 +88,7 @@ export function SelectedBookOverrideCard({ question, resolvedKeys = [], onAnswer
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 onClick={() => onAnswer("exclude", target)}
               >
                 Don&apos;t include
