@@ -7,9 +7,10 @@
 // way they always did when no `page` arrives — `/v1/program-plans` feeds the
 // syllabus create page, the syllabi list and the courses filter Select.
 //
-// The course catalog is global: every course is readable, including one with
-// no placement. The placements nested inside each row stay scoped, because a
-// placement carries a program's term, level and teaching roster.
+// The course list is the chair's program catalog: rows are scoped to courses
+// placed in their programs, and the placements nested inside them are scoped
+// again. Pickers read the global catalog through findCourseOptions, so an
+// unplaced course can still be added to a plan.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -176,16 +177,17 @@ test("a paged course request answers with the page, its total and the tile count
   });
 });
 
-test("the unassigned tile counts courses with no placement anywhere", async () => {
+test("the unassigned tile counts inside the caller's scope", async () => {
   const stub = makeStub({ programId: BSIT });
 
   await withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
     await service.findCourses({ actor: CHAIR, query: { page: "1", pageSize: "9" } });
 
+    const scoped = { programCourses: { some: { programId: { in: [BSIT] } } } };
     const placementless = stub.calls.courseCounts[1];
     assert.deepEqual(placementless.where, {
-      AND: [{ programCourses: { none: {} } }],
+      AND: [scoped, { programCourses: { none: {} } }],
     });
   });
 });
@@ -199,14 +201,14 @@ test("mine=1 adds the roster filter and mine=0 does not", async () => {
 
     const on = await service.findCourses({ actor: TEACHER, query: { mine: "1", page: "1" } });
     assert.ok(on.courses);
-    assert.deepEqual(stub.calls.courseQueries[0].where.AND[0], mine);
+    assert.deepEqual(stub.calls.courseQueries[0].where.AND[1], mine);
 
     await service.findCourses({ actor: TEACHER, query: { mine: "0", page: "1" } });
     assert.deepEqual(stub.calls.courseQueries[1].where, {}, "off means no extra condition");
   });
 });
 
-test("a chair searches the whole catalog while placements stay scoped", async () => {
+test("a chair's paged list keeps the program filter on the rows and the placements", async () => {
   const stub = makeStub({ programId: BSIT });
 
   await withStub(stub, async () => {
@@ -215,9 +217,9 @@ test("a chair searches the whole catalog while placements stay scoped", async ()
 
     const inOwnProgram = { programId: { in: [BSIT] } };
     const { where, select } = stub.calls.courseQueries[0];
-    assert.equal(where.AND.length, 1, "no program scope narrows the catalog rows");
-    assert.deepEqual(where.AND[0].OR[1].title, { contains: "intro", mode: "insensitive" });
-    assert.deepEqual(select.programCourses.where, inOwnProgram, "placements stay scoped");
+    assert.deepEqual(where.AND[0], { programCourses: { some: inOwnProgram } });
+    assert.deepEqual(where.AND[1].OR[1].title, { contains: "intro", mode: "insensitive" });
+    assert.deepEqual(select.programCourses.where, inOwnProgram, "sibling placements stay off the row");
   });
 });
 

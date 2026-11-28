@@ -75,11 +75,10 @@ const COURSE_SELECT = (placement) => ({
  *   string: `q`, `programId`, `mine`, `sort`, `page`, `pageSize`.
  */
 async function findCourses({ actor, query = {} }) {
-  // The catalog is global: a chair has to be able to find an unplaced course to
-  // add it, and course metadata is not program-private. Placements nested in
-  // each row stay scoped, so roster edits remain bounded to the caller's
-  // programs.
-  const { placement } = scopedCourseRead(await getUserProgramScope(actor));
+  // This page is the chair's program catalog: a row is a course placed in one
+  // of their programs. The add/mapping pickers use findCourseOptions, which is
+  // global, so a course can be selected before it has a placement.
+  const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
 
   const conditions = buildCourseFilters({
     q: query.q,
@@ -88,24 +87,23 @@ async function findCourses({ actor, query = {} }) {
     // for the placements naming the actor, so no role rules live here.
     instructorId: query.mine === "1" ? actor.id : undefined,
   });
-  const where = conditions.length ? { AND: conditions } : {};
+  const scope = conditions.length ? { AND: [where, ...conditions] } : where;
   const parsed = parseSort(query.sort);
   const orderBy = parsed ? { [parsed.column]: parsed.direction } : DEFAULT_ORDER_BY;
   const select = COURSE_SELECT(placement);
 
   if (query.page === undefined && query.pageSize === undefined) {
-    return prisma.courses.findMany({ where, select, orderBy });
+    return prisma.courses.findMany({ where: scope, select, orderBy });
   }
 
   const { skip, limit } = clampPage(query);
-  // The unassigned tile counts courses with no placement anywhere.
-  const placementless = {
-    AND: [...conditions, { programCourses: { none: {} } }],
-  };
+  // The unassigned tile counts inside the caller's scope, so a chair sees the
+  // placement-free courses that belong to their program, not the whole catalog.
+  const placementless = { AND: [scope, { programCourses: { none: {} } }] };
 
   const [courses, total, unassigned] = await Promise.all([
-    prisma.courses.findMany({ where, select, orderBy, skip, take: limit }),
-    prisma.courses.count({ where }),
+    prisma.courses.findMany({ where: scope, select, orderBy, skip, take: limit }),
+    prisma.courses.count({ where: scope }),
     prisma.courses.count({ where: placementless }),
   ]);
 
