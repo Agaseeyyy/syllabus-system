@@ -72,10 +72,11 @@ function baseline() {
   };
 }
 
-async function persist({ suggestion, currentContents = baseline(), exclusiveBooks = true, priorityBooks = [SELECTED], events = [] } = {}) {
+async function persist({ suggestion, currentContents = baseline(), exclusiveBooks = true, priorityBooks = [SELECTED], attachSelectedBookOverride = false, events = [] } = {}) {
   return persistFreshGenerationProposal({
     suggestion, structure: STRUCTURE, currentContents, instruction: "",
     syllabusId: "syl_test", actorId: "user_instructor", exclusiveBooks, priorityBooks,
+    attachSelectedBookOverride,
     onEvent: (type, message) => events.push({ type, message }),
   });
 }
@@ -141,4 +142,32 @@ test("§150: populated-baseline protection is unchanged (field-specific guard is
   verifyCoreCellOccupancy({ changes: savedRow, baselineRows: [{ topic: "Saved topic" }],
     fields: STRUCTURE.loops[0].fields, referencesField: "refs", section: "learning_plan" });
   assert.equal(savedRow[0].topic, "Saved topic", "a blank generated cell still repairs from a populated baseline");
+});
+
+test("§151: the live fresh proposal carries the per-week override at proposal level", async () => {
+  // The generation job returns the in-memory proposal, not the DB record. A
+  // question attached only to group metadata would therefore be invisible to
+  // the live card until a reload re-read the row (fromRecord derives it).
+  const row = {
+    week: "Week 1", topic: "Orientation", refs: "",
+    referenceReview: {
+      rowIndex: 0, rowStatus: "unsupported", status: "needs_review",
+      suitableReadings: [{ sourceId: SELECTED_ID, title: SELECTED.title, verdict: "not_suitable", reason: "different instructional meaning" }],
+    },
+  };
+  const stubbedCreate = proposalService.createProposal;
+  proposalService.createProposal = realProposalService.createProposal;
+  let proposal;
+  try {
+    proposal = await persist({
+      suggestion: { suggested_additional_references: "", learning_plan: [row] },
+      attachSelectedBookOverride: true,
+    });
+  } finally {
+    proposalService.createProposal = stubbedCreate;
+  }
+  assert.equal(proposal.clarification?.kind, "unsupported_selection");
+  assert.deepEqual(proposal.clarification?.targets?.map(target => target.bookIds), [[SELECTED_ID]]);
+  const group = proposal.groups.find(item => item.targetSection === "learning_plan");
+  assert.equal(group.metadata.clarification?.kind, "unsupported_selection", "the durable group metadata still carries it");
 });

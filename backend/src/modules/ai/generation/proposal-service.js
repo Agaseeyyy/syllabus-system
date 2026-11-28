@@ -567,7 +567,11 @@ function createProposal({
       // Facets this request could not deliver, carried with the review so the
     // instructor sees an incomplete proposal as incomplete.
     unfulfilledFacets: unfulfilledFacets?.length ? unfulfilledFacets : undefined,
-    clarification: clarification ?? undefined,
+    // A question attached to group metadata must also travel at proposal level:
+    // the generation job returns this in-memory object, while a reload reads the
+    // DB through fromRecord (which derives the same field). Without this, the
+    // live review card is missing until the instructor reloads (§151).
+    clarification: clarification ?? clarificationFromGroups(proposalGroups),
 
   // Compatibility maximum: authoritative value is now per group. Kept as the
     // highest version present so a client that has not adopted per-group
