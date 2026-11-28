@@ -95,3 +95,23 @@ The two code commits are independently revertible; reverting them together resto
 - The regenerated table changed a few unrelated cells/rows because the empty draft has no saved week rows to preserve (model renumbers weeks). Citation planning/finalization was scoped to the answered week only (mapping rows `[9]`); the change is model churn, not a cross-target override. Full determinism on empty drafts remains a §150 caveat.
 - `GET /ai-updates` did not surface the answered question in the harness poll for the older proposal; direct durable-row inspection proved the three answers. UI reload path uses the same `fromRecord` hydrator covered by tests.
 - Scope is exclusive full/auto only; segment/non-exclusive runs never show the block by design.
+
+## 9. Follow-up: the next live run had no card until reload (fixed `22e717ca`)
+
+Second live run on the same draft: proposal `prop_c92703939485a2182759e4d8`, `PROPOSED`, created **2026-11-28 15:24:36 +0800**. The override card did not appear during the run. Reloading the draft and opening SAM rendered it immediately: **8 targets**, 8 `Add as reference` buttons, 5 distinct selected book ids, **0** non-selected citations (weekly or Suggested Additional References).
+
+| Metric | Live result |
+|---|---|
+| Learning-plan rows | 12 |
+| Rows with a weekly reference | **3/12** — row 7 (Weeks 12-13, Git), row 8 (Weeks 14-15, Full Stack + HTML + Web Dev Essentials), row 10 (Week 18, HTML + Git) |
+| Unsupported targets | **8** — Week 1, Weeks 4-5, Weeks 6-7, Week 8, Week 11, Weeks 12-13, Weeks 16-17, Week 18 |
+| Distinct selected books in the question | **5** — HTML `cmuvx29…`, Full Stack `cmtyr3m…`, Git `cmv475i8…`, JavaScript `cmu7buf1…`, Web Development Essentials `cmv475id…` |
+| Non-selected citations | **0**; Suggested Additional References also contains only selected books (HTML, Git, Full Stack) |
+
+Cause: `persistFreshGenerationProposal` attached the question to `owner.metadata.clarification` only. `createProposal` did not copy it to the proposal-level field, and the generation job returns that in-memory object. The frontend card reads `currentProposal.clarification.targets`, so it had nothing to render. A reload uses `fromRecord`, which derives `clarification` from group metadata, so the card appeared only after reload. The new regression test (`§151: the live fresh proposal carries the per-week override at proposal level`) failed with `actual: undefined` before the fix and passes after it.
+
+Fix: `proposal-service.js` now derives `clarificationFromGroups(proposalGroups)` when the caller does not pass one, so the live job response and the reloaded DB record carry the same question. No schema, migration, env flag, or `ai_config` change. Commit `22e717ca`; focused `ai-exclusivity-output-guard` **6/6 pass**; the two Week-1 orientation assertions in `ai-update-endpoints-and-versioning` still fail identically at base `47c2b276` (unrelated). FF-converged feature, `Agaseeyyy/main`, and parent `main` at `22e717ca`; parent `:5000` restarted 15:34:55; `healthz` **200**.
+
+The existing proposal stays `PROPOSED`; no card action was clicked in the user draft, and the draft `updatedAt` remains `2026-11-27T10:40:49.976Z`. A reload is enough to review the 8 targets for this run; subsequent runs get the card without reloading.
+
+Selected books in Suggested Additional References are expected: the bibliography is allowed to list instructor-selected books, while weekly citations remain evidence-gated. The sparse 3/12 citation count is the strict gate, not leakage; 0 non-selected books were cited.
