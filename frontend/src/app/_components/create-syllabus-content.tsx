@@ -3,6 +3,7 @@ import { CalendarX2 } from "lucide-react";
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
 import type { Course } from "@/modules/syllabus/types/wizard";
 import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
+import { isGenericElectiveCourse } from "@/modules/courses/utils/elective";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
@@ -160,15 +161,21 @@ export async function CreateSyllabusContent({
               ),
           ),
         ];
+        // A generic elective slot has no course content to author against.
+        // Mapping it first swaps in the real course and removes the slot.
+        const electiveSlotReason = isGenericElectiveCourse(course)
+          ? "Map this elective slot to a course before creating its syllabus."
+          : undefined;
 
         return {
           ...course,
           programId: availableProgramPlanIds[0] ?? course.programId,
           programIds: availableProgramPlanIds.length ? availableProgramPlanIds : programIds,
           creationDisabledReason:
-            syllabusListResult.ok && programIds.length > 0 && availableProgramPlanIds.length === 0
+            electiveSlotReason ??
+            (syllabusListResult.ok && programIds.length > 0 && availableProgramPlanIds.length === 0
               ? `A syllabus already exists for this course in ${blockedSemesters.join(", ")} (${academicYear}).`
-              : undefined,
+              : undefined),
         };
       })
     : [];

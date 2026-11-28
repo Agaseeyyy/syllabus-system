@@ -285,15 +285,24 @@ cannot derive the real course. The chair supplies it.
 - Snapshots store the mapped course code and title because capture reads the
   final placement. Manual descriptions and requisites live on the mapped
   course's placement; the generic slot's placeholder values are not copied.
-- Unmapped slots stay `Elective 1` / `Elective 2`. A mapping applies on the next
-  sync: a complete run removes the generic placement, and a partial run removes
-  only the generic slot the mapping replaced (other stale rows stay, as before).
-- The PC Courses page exposes this as **Map Electives** next to
-  **Edit Course Load**; the dialog lists generic electives in the plan plus any
-  existing mapping, so a mapped slot can still be changed or cleared after the
-  sync removed the generic placement. The course picker reads the program
-  catalog, so a course that lost its placement stays selectable; a brand-new
-  course is added through **New Course**, which creates the membership.
+- Unmapped slots stay `Elective 1` / `Elective 2`. Saving a mapping swaps the
+  generic placement for the mapped course immediately (same year level,
+  semester, and roster), so the course load and syllabus picker use the real
+  course without waiting. The next sync reconciles the placement; a complete
+  run also removes any stale generic row.
+- A generic elective slot is not a syllabus target. The create-syllabus list
+  disables it until the chair maps it, and the API rejects a draft for a
+  generic slot. Map the slot first, then create the syllabus for the real
+  course.
+- The PC Courses page exposes **Map Electives** next to **Edit Course Load**;
+  the dialog lists generic electives in the plan plus any existing mapping, so
+  a mapped slot can still be changed or cleared after the swap removed the
+  generic placement. **New Course** and **Edit Course** also carry an
+  **Elective Slot** selector that saves the same mapping after the course is
+  saved; on the admin catalog, choose a program filter first so the sheet knows
+  which program's slots to offer. The course picker reads the program catalog,
+  so a course that lost its placement stays selectable; a brand-new course is
+  added through **New Course**, which creates the membership.
 
 ### Program catalog membership
 

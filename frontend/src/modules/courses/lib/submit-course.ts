@@ -32,9 +32,13 @@ export async function submitCourse(
     // A partial write reports which placements it left alone, so the caller can
     // say so instead of closing the form on a silent omission.
     const data = await res.json().catch(() => null);
+    const resource = data?.resource ?? data?.resources ?? null;
     return {
       success: true,
       notices: Array.isArray(data?.notices) ? (data.notices as string[]) : [],
+      // Create answers with `resource`, update with `resources`; the form
+      // needs the id to apply an elective mapping after the save.
+      courseId: typeof resource?.id === "string" ? resource.id : null,
     };
   } catch (err) {
     return {

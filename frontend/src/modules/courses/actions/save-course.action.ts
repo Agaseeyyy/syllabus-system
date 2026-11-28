@@ -4,6 +4,7 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 import {
   courseSchema,
+  editCourseSchema,
   serializeCoursePayload,
 } from "@/modules/courses/lib/schemas";
 import { submitCourse } from "@/modules/courses/lib/submit-course";
@@ -19,7 +20,9 @@ export async function saveCourse(args: {
   // the same. Instructors reach the catalog read-only.
   await requireUser([ROLES.PC]);
 
-  const parsed = courseSchema.safeParse(args.payload);
+  const parsed = (args.mode === "edit" ? editCourseSchema : courseSchema).safeParse(
+    args.payload,
+  );
   if (!parsed.success) {
     return {
       success: false,

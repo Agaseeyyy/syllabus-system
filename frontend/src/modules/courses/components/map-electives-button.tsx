@@ -6,6 +6,10 @@ import { Check, ListChecks, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { saveElectiveMapping } from "@/modules/courses/actions/save-elective-mapping.action";
+import {
+  isGenericElectiveCourse,
+  normalizeElectiveCode,
+} from "@/modules/courses/utils/elective";
 import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 import type { ElectiveMapping } from "@/modules/courses/data/get-elective-mappings";
 import type { ProgramPlanEditTarget } from "@/modules/courses/types/program-plan";
@@ -41,18 +45,6 @@ type Props = {
   termLabel: string;
 };
 
-/** Matches the planner's normalizeCode so both sides agree on the slot. */
-function normalizeCode(value: string | null | undefined) {
-  return String(value ?? "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
-}
-
-/** SIAS sends "Elective 1" for a slot; a real course has its own title. */
-function isGenericElective(course: CourseOption) {
-  return /^(is\s+)?elective\b/i.test(course.title.trim());
-}
-
 type Slot = {
   siasCode: string;
   /** The generic course still in the plan, for example "ELECT 1B · Elective 1". */
@@ -66,7 +58,7 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
   const [isPending, startTransition] = useTransition();
 
   const mappingByCode = useMemo(
-    () => new Map(mappings.map((mapping) => [normalizeCode(mapping.siasCode), mapping])),
+    () => new Map(mappings.map((mapping) => [normalizeElectiveCode(mapping.siasCode), mapping])),
     [mappings],
   );
   const optionById = useMemo(() => {
@@ -88,8 +80,8 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
     const byCode = new Map<string, Slot>();
     for (const entry of plan.entries) {
       const course = optionById.get(entry.courseId);
-      if (!course || !isGenericElective(course)) continue;
-      const code = normalizeCode(course.siasCourseCode ?? course.courseCode);
+      if (!course || !isGenericElectiveCourse(course)) continue;
+      const code = normalizeElectiveCode(course.siasCourseCode ?? course.courseCode);
       if (byCode.has(code)) continue;
       byCode.set(code, {
         siasCode: course.siasCourseCode ?? course.courseCode,
@@ -97,15 +89,21 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
       });
     }
     for (const mapping of mappings) {
-      const code = normalizeCode(mapping.siasCode);
+      const code = normalizeElectiveCode(mapping.siasCode);
       const existing = byCode.get(code);
+      const slotCourse = courses.find(
+        (course) =>
+          normalizeElectiveCode(course.siasCourseCode ?? course.courseCode) === code,
+      );
       byCode.set(code, {
         siasCode: mapping.siasCode,
-        slotLabel: existing?.slotLabel ?? null,
+        slotLabel:
+          existing?.slotLabel ??
+          (slotCourse ? `${slotCourse.courseCode} · ${slotCourse.title}` : null),
       });
     }
     return [...byCode.values()].sort((a, b) => a.siasCode.localeCompare(b.siasCode));
-  }, [optionById, mappings, plan.entries]);
+  }, [courses, optionById, mappings, plan.entries]);
 
   if (slots.length === 0) return null;
 
@@ -138,7 +136,7 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
 
   const usedCourseIds = new Map(
     slots.map((slot) => {
-      const code = normalizeCode(slot.siasCode);
+      const code = normalizeElectiveCode(slot.siasCode);
       return [code, effectiveCourseId(code)] as const;
     }),
   );
@@ -167,7 +165,7 @@ export function MapElectivesButton({ plan, courses, mappings, termLabel }: Props
 
           <div className="flex flex-col gap-3">
             {slots.map((slot) => {
-              const code = normalizeCode(slot.siasCode);
+              const code = normalizeElectiveCode(slot.siasCode);
               const courseId = effectiveCourseId(code);
               const selected = courseId ? optionById.get(courseId) : null;
               const excludeIds = new Set(
@@ -241,7 +239,7 @@ function ElectiveCoursePicker({
 }) {
   const [open, setOpen] = useState(false);
   const options = courses.filter(
-    (course) => !isGenericElective(course) && !excludeIds.has(course.id),
+    (course) => !isGenericElectiveCourse(course) && !excludeIds.has(course.id),
   );
 
   return (

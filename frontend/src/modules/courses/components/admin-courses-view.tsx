@@ -15,6 +15,7 @@ import type {
   CourseSyllabusActions as CourseSyllabusActionLinks,
 } from "@/modules/courses/types/program-plan";
 import type { CourseOption } from "@/modules/courses/components/program-course-picker";
+import type { ElectiveMapping } from "@/modules/courses/data/get-elective-mappings";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { ROLES } from "@/shared/constants/roles";
 import { StatCard } from "@/shared/components/data-display/stat-card";
@@ -44,6 +45,9 @@ type Props = {
   programPlans: ProgramPlanOption[];
   courseOptions: CourseOption[];
   instructors: InstructorOption[];
+  electiveSlots?: { siasCode: string; label: string }[];
+  electiveProgramId?: string;
+  electiveMappings?: ElectiveMapping[];
   query: string;
   programPlanFilter: string;
   sort: string;
@@ -66,6 +70,9 @@ export function AdminCoursesView({
   programPlans,
   courseOptions,
   instructors,
+  electiveSlots = [],
+  electiveProgramId,
+  electiveMappings = [],
   query,
   programPlanFilter,
   sort,
@@ -258,6 +265,10 @@ export function AdminCoursesView({
             onOpenChange={setCreateOpen}
             programPlans={sortedProgramPlans}
             courses={courseOptions}
+            instructors={instructors}
+            electiveSlots={electiveSlots}
+            electiveProgramId={electiveProgramId}
+            electiveMappings={electiveMappings}
           />
           <CourseFormDrawer
             mode="edit"
@@ -268,6 +279,10 @@ export function AdminCoursesView({
             course={editTarget ?? undefined}
             programPlans={sortedProgramPlans}
             courses={courseOptions}
+            instructors={instructors}
+            electiveSlots={electiveSlots}
+            electiveProgramId={electiveProgramId}
+            electiveMappings={electiveMappings}
           />
         </>
       ) : null}

@@ -50,6 +50,11 @@ export const courseSchema = z.object({
     .min(1, "At least one program entry is required"),
 });
 
+/** A catalog-only course may have no placement yet, so edit allows none. */
+export const editCourseSchema = courseSchema.extend({
+  programEntries: z.array(programEntrySchema),
+});
+
 const courseEntrySchema = z.object({
   courseId: z.string().min(1, "Select a course"),
   yearLevel: z

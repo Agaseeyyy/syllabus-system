@@ -214,6 +214,15 @@ async function createDraft(data, options = {}) {
     },
   });
   if (!course) throw new AppError("Course not found.", 404);
+  // A generic elective slot is a placeholder, not a course. The chair maps it
+  // to a real catalog course first, so the syllabus is never authored against
+  // a title like "ELECTIVE 2".
+  if (/^(is\s+)?elective\b/i.test(course.title.trim())) {
+    throw new AppError(
+      "Map this elective slot to a course before creating its syllabus.",
+      400,
+    );
+  }
   const programCourse = await getProgramCourse(programId, courseId);
   await programScopeService.assertCanCreateForPlacement({
     actor: options.actor,

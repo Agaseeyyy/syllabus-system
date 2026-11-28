@@ -18,11 +18,14 @@ import { ProgramPlacementPicker } from "@/modules/courses/components/program-pla
 import { canWritePlacement } from "@/modules/courses/lib/placement-authority";
 import {
   courseSchema,
+  editCourseSchema,
   normalizeSemesterValue,
   type CourseFormValues,
 } from "@/modules/courses/lib/schemas";
 import { parseCodeList } from "@/modules/courses/utils/code-list";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
+import { saveElectiveMapping } from "@/modules/courses/actions/save-elective-mapping.action";
+import type { ElectiveMapping } from "@/modules/courses/data/get-elective-mappings";
 import { Button } from "@/shared/components/ui/button";
 import {
   Drawer,
@@ -59,6 +62,9 @@ type Props = {
   programPlans: ProgramPlanOption[];
   instructors?: InstructorOption[];
   courses?: CourseOption[];
+  electiveSlots?: { siasCode: string; label: string }[];
+  electiveProgramId?: string;
+  electiveMappings?: ElectiveMapping[];
 };
 
 export function CourseFormDrawer({
@@ -69,11 +75,15 @@ export function CourseFormDrawer({
   programPlans,
   instructors,
   courses,
+  electiveSlots = [],
+  electiveProgramId,
+  electiveMappings = [],
 }: Props) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const schema = mode === "edit" ? editCourseSchema : courseSchema;
   const form = useForm<CourseFormValues>({
-    resolver: zodResolver(courseSchema) as Resolver<CourseFormValues>,
+    resolver: zodResolver(schema) as Resolver<CourseFormValues>,
     defaultValues: {
       courseCode: "",
       title: "",
@@ -85,6 +95,7 @@ export function CourseFormDrawer({
   });
   const [error, setError] = useState<string | null>(null);
   const [placeInLoad, setPlaceInLoad] = useState(false);
+  const [electiveSlot, setElectiveSlot] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const { control, reset, handleSubmit, watch, setValue } = form;
@@ -95,6 +106,13 @@ export function CourseFormDrawer({
 
   const watchedEntries = watch("programEntries") || [];
   const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
+  // The slot list belongs to one program. Hide it if the form points at a
+  // different one, so a slot cannot be saved against the wrong program.
+  const slotProgramId = watchedEntries[0]?.programId ?? electiveProgramId;
+  const availableSlots =
+    electiveProgramId && slotProgramId && slotProgramId !== electiveProgramId
+      ? []
+      : electiveSlots;
 
   useEffect(() => {
     if (!open) return;
@@ -115,23 +133,26 @@ export function CourseFormDrawer({
           corequisites: parseCodeList(entry.corequisites),
         })),
       });
+      setElectiveSlot(
+        electiveMappings.find((mapping) => mapping.courseId === course.id)?.siasCode ?? "",
+      );
     } else {
       // A new course joins a program catalog; it is not a load placement.
       // Preselect the first program so the select always has a value: a chair
       // has only one, an admin can change it freely.
-      const defaultEntries =
-        programPlans.length > 0
-          ? [
-              {
-                programId: programPlans[0].id,
-                yearLevel: [1],
-                semester: "1st Semester",
-                courseDescription: "",
-                prerequisites: [],
-                corequisites: [],
-              },
-            ]
-          : [];
+      const defaultProgramId = electiveProgramId ?? programPlans[0]?.id;
+      const defaultEntries = defaultProgramId
+        ? [
+            {
+              programId: defaultProgramId,
+              yearLevel: [1],
+              semester: "1st Semester",
+              courseDescription: "",
+              prerequisites: [],
+              corequisites: [],
+            },
+          ]
+        : [];
       reset({
         courseCode: "",
         title: "",
@@ -141,8 +162,9 @@ export function CourseFormDrawer({
         programEntries: defaultEntries,
       });
       setPlaceInLoad(false);
+      setElectiveSlot("");
     }
-  }, [open, mode, course, programPlans, reset]);
+  }, [open, mode, course, programPlans, electiveProgramId, electiveMappings, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
@@ -152,9 +174,43 @@ export function CourseFormDrawer({
           mode,
           courseId: course?.id,
           payload: values,
-          catalogOnly: mode === "create" ? !placeInLoad : undefined,
+          // A mapped elective supplies the placement; the switch would only
+          // compete with the slot.
+          catalogOnly:
+            mode === "create" ? !placeInLoad || Boolean(electiveSlot) : undefined,
         });
         if (result.success) {
+          const previousSlot =
+            mode === "edit"
+              ? (electiveMappings.find((mapping) => mapping.courseId === course?.id)
+                  ?.siasCode ?? "")
+              : "";
+          // An unplaced course has no program entry in the edit form; the
+          // elective slot list already belongs to the chair's program.
+          const programId =
+            values.programEntries[0]?.programId ?? electiveProgramId;
+          const courseId =
+            ("courseId" in result ? result.courseId : null) ?? course?.id;
+
+          const programMatchesSlots =
+            !electiveProgramId || programId === electiveProgramId;
+          if (programMatchesSlots && courseId && programId) {
+            if (previousSlot && previousSlot !== electiveSlot) {
+              const cleared = await saveElectiveMapping(programId, previousSlot, null);
+              if (!cleared.success) toast.error(cleared.error);
+            }
+            if (electiveSlot) {
+              // Re-saving an unchanged slot is intentional: it promotes a
+              // mapping saved before the placement swap existed.
+              const mapped = await saveElectiveMapping(
+                programId,
+                electiveSlot,
+                courseId,
+              );
+              if (!mapped.success) toast.error(mapped.error);
+            }
+          }
+
           const notices = "notices" in result ? (result.notices ?? []) : [];
           toast.success(
             mode === "create" ? "Created course." : "Updated course.",
@@ -219,12 +275,13 @@ export function CourseFormDrawer({
                       <FormLabel>Program</FormLabel>
                       <Select
                         value={watchedEntries[0]?.programId ?? ""}
-                        onValueChange={(value) =>
+                        onValueChange={(value) => {
                           setValue("programEntries.0.programId", value, {
                             shouldDirty: true,
                             shouldValidate: true,
-                          })
-                        }
+                          });
+                          if (value !== electiveProgramId) setElectiveSlot("");
+                        }}
                         disabled={isPending || programPlans.length === 0}
                       >
                         <SelectTrigger className="w-full">
@@ -345,7 +402,40 @@ export function CourseFormDrawer({
                 />
               </section>
 
-              {mode === "create" ? (
+              {availableSlots.length > 0 ? (
+                <section className="flex flex-col gap-3">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Elective Slot
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Map this course to a SIAS slot. The slot supplies the
+                      placement and roster; the next sync keeps it aligned.
+                    </p>
+                  </div>
+                  <Select
+                    value={electiveSlot || "__none__"}
+                    onValueChange={(value) =>
+                      setElectiveSlot(value === "__none__" ? "" : value)
+                    }
+                    disabled={isPending}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Not mapped" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Not mapped</SelectItem>
+                      {availableSlots.map((slot) => (
+                        <SelectItem key={slot.siasCode} value={slot.siasCode}>
+                          {slot.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </section>
+              ) : null}
+
+              {mode === "create" && !electiveSlot ? (
                 <section className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-4">
                     <h3 className="text-sm font-semibold text-foreground">

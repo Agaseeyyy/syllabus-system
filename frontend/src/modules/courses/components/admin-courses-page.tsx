@@ -18,6 +18,10 @@ import { getElectiveMappings } from "@/modules/courses/data/get-elective-mapping
 import { getProgramPlanCatalog } from "@/modules/courses/data/get-program-plan-catalog";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
+import {
+  isGenericElectiveCourse,
+  normalizeElectiveCode,
+} from "@/modules/courses/utils/elective";
 import type { CourseSyllabusActions as CourseSyllabusActionLinks } from "@/modules/courses/types/program-plan";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
@@ -187,8 +191,11 @@ async function CoursesCatalog({
     getProgramPlans(),
     canManageCourses ? getCourseOptions() : Promise.resolve({ ok: true as const, data: [] }),
     canManageCourses ? getInstructors() : Promise.resolve({ ok: true as const, users: [] }),
-    showCourseLoadEdit
-      ? getProgramPlanCatalog({ pageSize: 1 })
+    showCourseLoadEdit || programPlanFilter
+      ? getProgramPlanCatalog({
+          programId: programPlanFilter || undefined,
+          pageSize: 1,
+        })
       : Promise.resolve({ ok: true as const, data: null }),
     showCourseLoadHistory
       ? getCourseLoadHistory({ pageSize: 1 })
@@ -209,10 +216,48 @@ async function CoursesCatalog({
     : null;
   // Keyed by the active term, so it is fetched after the plan identifies the
   // program. A failure hides the action rather than showing an empty editor.
-  const electiveMappingsResult =
-    showCourseLoadEdit && courseLoadPlan
-      ? await getElectiveMappings(courseLoadPlan.id)
-      : null;
+  const electiveMappingsResult = courseLoadPlan
+    ? await getElectiveMappings(courseLoadPlan.id)
+    : null;
+
+  // The slots a course can be mapped to: generic electives still in the plan,
+  // plus slots already mapped (their generic placement disappears after the
+  // mapping takes effect).
+  const electiveSlots = (() => {
+    if (!courseLoadPlan) return [];
+    const byCode = new Map<string, { siasCode: string; label: string }>();
+    const add = (siasCode: string, label: string) => {
+      const key = normalizeElectiveCode(siasCode);
+      if (!key || byCode.has(key)) return;
+      byCode.set(key, { siasCode, label });
+    };
+
+    for (const entry of courseLoadPlan.entries) {
+      const course = courseOptions.find((option) => option.id === entry.courseId);
+      if (!course || !isGenericElectiveCourse(course)) continue;
+      add(
+        course.siasCourseCode ?? course.courseCode,
+        `${course.courseCode} · ${course.title}`,
+      );
+    }
+
+    const mappings = electiveMappingsResult?.ok
+      ? electiveMappingsResult.data.mappings
+      : [];
+    for (const mapping of mappings) {
+      const key = normalizeElectiveCode(mapping.siasCode);
+      const slot = courseOptions.find(
+        (option) =>
+          normalizeElectiveCode(option.siasCourseCode ?? option.courseCode) === key,
+      );
+      add(
+        mapping.siasCode,
+        slot ? `${slot.courseCode} · ${slot.title}` : mapping.siasCode,
+      );
+    }
+
+    return [...byCode.values()].sort((a, b) => a.siasCode.localeCompare(b.siasCode));
+  })();
   const termFilter = showCourseLoadHistory ? (
     <CourseLoadTermFilter
       basePath={basePath}
@@ -227,7 +272,7 @@ async function CoursesCatalog({
       {showCourseLoadEdit && courseLoadPlan ? (
         <EditCourseLoadButton plan={courseLoadPlan} courses={courseOptions} />
       ) : null}
-      {showCourseLoadEdit && courseLoadPlan && electiveMappingsResult?.ok ? (
+      {courseLoadPlan && electiveMappingsResult?.ok ? (
         <MapElectivesButton
           plan={courseLoadPlan}
           courses={courseOptions}
@@ -266,6 +311,11 @@ async function CoursesCatalog({
         programPlans={programPlans}
         courseOptions={courseOptions}
         instructors={instructors}
+        electiveSlots={electiveSlots}
+        electiveProgramId={courseLoadPlan?.id}
+        electiveMappings={
+          electiveMappingsResult?.ok ? electiveMappingsResult.data.mappings : []
+        }
         query={query}
         programPlanFilter={programPlanFilter}
         sort={sortValue}

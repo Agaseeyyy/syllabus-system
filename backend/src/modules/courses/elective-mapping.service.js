@@ -48,6 +48,82 @@ function canonicalCode(value) {
   return text(value).replace(/\s+/g, " ").toUpperCase();
 }
 
+/** Slot matching ignores punctuation too: "ELECT-1B" and "ELECT 1B" agree. */
+function slotKey(value) {
+  return text(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+async function findSlotPlacement(client, { programId, siasCode }) {
+  const key = slotKey(siasCode);
+  if (!key) return null;
+
+  // Only the program's current placements can be swapped. Matching inside the
+  // program prevents a same-named slot in another program from being touched.
+  const placements = await client.programCourse.findMany({
+    where: { programId },
+    select: {
+      courseId: true,
+      course: { select: { courseCode: true, siasCourseCode: true } },
+    },
+  });
+
+  return (
+    placements.find(
+      ({ course }) =>
+        slotKey(course.siasCourseCode) === key ||
+        slotKey(course.courseCode) === key,
+    ) ?? null
+  );
+}
+
+/**
+ * Mapping is the chair saying "this slot is this course now". Swap the generic
+ * placement immediately so the course load, roster, and syllabus pickers use
+ * the real course instead of waiting for the next sync. The sync still owns
+ * the final reconciliation.
+ */
+async function promoteMappedPlacement(tx, { programId, siasCode, courseId }) {
+  const slot = await findSlotPlacement(tx, { programId, siasCode });
+  if (!slot || slot.courseId === courseId) return;
+
+  const slotPlacement = await tx.programCourse.findUnique({
+    where: { programId_courseId: { programId, courseId: slot.courseId } },
+    select: {
+      yearLevel: true,
+      semester: true,
+      courseDescription: true,
+      prerequisites: true,
+      corequisites: true,
+      instructors: { select: { id: true } },
+    },
+  });
+  if (!slotPlacement) return;
+
+  const instructors = slotPlacement.instructors.map(({ id }) => ({ id }));
+  await tx.programCourse.upsert({
+    where: { programId_courseId: { programId, courseId } },
+    update: {
+      yearLevel: slotPlacement.yearLevel,
+      semester: slotPlacement.semester,
+      ...(instructors.length > 0 ? { instructors: { connect: instructors } } : {}),
+    },
+    create: {
+      programId,
+      courseId,
+      yearLevel: slotPlacement.yearLevel,
+      semester: slotPlacement.semester,
+      courseDescription: slotPlacement.courseDescription,
+      prerequisites: slotPlacement.prerequisites,
+      corequisites: slotPlacement.corequisites,
+      ...(instructors.length > 0 ? { instructors: { connect: instructors } } : {}),
+    },
+  });
+
+  await tx.programCourse.delete({
+    where: { programId_courseId: { programId, courseId: slot.courseId } },
+  });
+}
+
 async function assertProgram(programId, actor) {
   const id = text(programId);
   if (!id) throw new AppError("Program is required.", 400);
@@ -109,28 +185,39 @@ async function saveElectiveMapping({ programId, siasCode, courseId }, actor) {
   if (!course) throw new AppError("Course not found.", 404);
 
   // The mapped course belongs to the program catalog even before the next
-  // sync places it.
-  await prisma.programCourseCatalog.createMany({
-    data: [{ programId: id, courseId: course.id }],
-    skipDuplicates: true,
-  });
+  // sync places it. The placement swap makes the mapping effective now, so the
+  // course load and syllabus creation list stop offering the generic slot.
+  const mapping = await prisma.$transaction(async (tx) => {
+    await tx.programCourseCatalog.createMany({
+      data: [{ programId: id, courseId: course.id }],
+      skipDuplicates: true,
+    });
 
-  const mapping = await prisma.electiveMapping.upsert({
-    where: {
-      programId_periodCode_siasCode: {
+    const saved = await tx.electiveMapping.upsert({
+      where: {
+        programId_periodCode_siasCode: {
+          programId: id,
+          periodCode: term.periodCode,
+          siasCode: code,
+        },
+      },
+      update: { courseId: course.id },
+      create: {
         programId: id,
         periodCode: term.periodCode,
         siasCode: code,
+        courseId: course.id,
       },
-    },
-    update: { courseId: course.id },
-    create: {
+      select: { siasCode: true, courseId: true },
+    });
+
+    await promoteMappedPlacement(tx, {
       programId: id,
-      periodCode: term.periodCode,
       siasCode: code,
       courseId: course.id,
-    },
-    select: { siasCode: true, courseId: true },
+    });
+
+    return saved;
   });
 
   return {
