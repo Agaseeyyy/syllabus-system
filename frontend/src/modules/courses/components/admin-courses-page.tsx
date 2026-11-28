@@ -3,9 +3,11 @@ import { AlertCircleIcon } from "lucide-react";
 
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
+import { EditCourseLoadButton } from "@/modules/courses/components/edit-course-load-button";
 import { LoadCoursesButton } from "@/modules/courses/components/load-courses-button";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
+import { getProgramPlanCatalog } from "@/modules/courses/data/get-program-plan-catalog";
 import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
 import type { CourseSyllabusActions as CourseSyllabusActionLinks } from "@/modules/courses/types/program-plan";
@@ -32,6 +34,8 @@ type Props = {
   showRpaSync?: boolean;
   /** Program Chairs get the catalog and the load button, not the statistics. */
   showStats?: boolean;
+  /** Program Chairs edit their one course load here; admins use the full page. */
+  showCourseLoadEdit?: boolean;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
@@ -42,6 +46,7 @@ export default function AdminCoursesPage({
   showMineFilter = false,
   showRpaSync = false,
   showStats = true,
+  showCourseLoadEdit = false,
   syllabusActionsByCourseId = {},
 }: Props) {
   return (
@@ -54,6 +59,7 @@ export default function AdminCoursesPage({
           showMineFilter={showMineFilter}
           showRpaSync={showRpaSync}
           showStats={showStats}
+          showCourseLoadEdit={showCourseLoadEdit}
           syllabusActionsByCourseId={syllabusActionsByCourseId}
         />
       </Suspense>
@@ -68,6 +74,7 @@ async function CoursesCatalog({
   showMineFilter,
   showRpaSync,
   showStats,
+  showCourseLoadEdit,
   syllabusActionsByCourseId,
 }: {
   searchParams: Promise<CoursesSearchParams>;
@@ -76,6 +83,7 @@ async function CoursesCatalog({
   showMineFilter: boolean;
   showRpaSync: boolean;
   showStats: boolean;
+  showCourseLoadEdit: boolean;
   syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
   const { q, programId, mine, sort, page } = await searchParams;
@@ -90,6 +98,7 @@ async function CoursesCatalog({
     programPlansResult,
     optionsResult,
     instructorsResult,
+    courseLoadResult,
   ] = await Promise.all([
     getCourses({
       q: query || undefined,
@@ -102,6 +111,9 @@ async function CoursesCatalog({
     getProgramPlans(),
     canManageCourses ? getCourseOptions() : Promise.resolve({ ok: true as const, data: [] }),
     canManageCourses ? getInstructors() : Promise.resolve({ ok: true as const, users: [] }),
+    showCourseLoadEdit
+      ? getProgramPlanCatalog({ pageSize: 1 })
+      : Promise.resolve({ ok: true as const, data: null }),
   ]);
 
   const loadError = result.ok ? null : result.error;
@@ -113,6 +125,9 @@ async function CoursesCatalog({
   const courseOptions = optionsResult.ok ? optionsResult.data : [];
   const instructors = instructorsResult.ok ? instructorsResult.users : [];
   const pageData = result.ok ? result.data : null;
+  const courseLoadPlan = courseLoadResult.ok
+    ? (courseLoadResult.data?.programs?.[0] ?? null)
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,7 +148,13 @@ async function CoursesCatalog({
       ) : null}
 
       {showRpaSync ? (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {showCourseLoadEdit && courseLoadPlan ? (
+            <EditCourseLoadButton
+              plan={courseLoadPlan}
+              courses={courseOptions}
+            />
+          ) : null}
           <LoadCoursesButton />
         </div>
       ) : null}

@@ -25,13 +25,18 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/program-chair/program-plans/:path*",
-        destination: "/program-chair/course-load/:path*",
+        source: "/program-chair/program-plans",
+        destination: "/program-chair/courses",
         permanent: true,
       },
       {
-        source: "/admin/program-plans/:path*",
-        destination: "/admin/course-load/:path*",
+        source: "/program-chair/course-load",
+        destination: "/program-chair/courses",
+        permanent: true,
+      },
+      {
+        source: "/admin/program-plans",
+        destination: "/admin/course-load",
         permanent: true,
       },
     ];

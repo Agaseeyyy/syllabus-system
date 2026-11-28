@@ -21,6 +21,7 @@ export default function ProgramChairCoursesPage({
       canManageCourses
       showRpaSync
       showStats={false}
+      showCourseLoadEdit
     />
   );
 }

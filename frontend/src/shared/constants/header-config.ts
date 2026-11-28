@@ -47,10 +47,6 @@ export const headerConfig: Record<
     description:
       "Manage courses, course loads, and instructor assignments.",
   },
-  "/program-chair/course-load": {
-    title: "Courses Load",
-    description: "Manage the courses loaded into each program.",
-  },
   "/program-chair/review-queue": {
     title: "Review Queue",
     description: "Syllabi awaiting your review and approval.",
