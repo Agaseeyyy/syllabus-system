@@ -85,7 +85,7 @@ function modelDecision(cases, mode) {
   });
 }
 
-const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GAP_TOP_K", "WEEK_GAP_TIMEOUT_MS", "WEEK_GAP_TOTAL_BUDGET_MS"];
+const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GAP_TOP_K", "WEEK_GAP_TIMEOUT_MS", "WEEK_GAP_TOTAL_BUDGET_MS", "EVIDENCE_ORACLE_ENABLED"];
 
 /**
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
