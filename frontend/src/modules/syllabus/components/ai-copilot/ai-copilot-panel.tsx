@@ -131,8 +131,17 @@ export function AICopilotPanel({
   // status arrives the panel says "Thinking" instead of narrating invented
   // steps, so the progress surface never claims work the backend did not report.
   const activeStepName = generationProgress?.current ?? null;
+  const activeStepIndex = activeStepName
+    ? generationProgress?.steps.indexOf(activeStepName) ?? -1
+    : -1;
+  // A later chunk can finish early (references is prepared while the plan and
+  // assessment still run). The run card is sequential, so a step stays queued
+  // until every step before it has finished and its own turn is reached.
+  const completedThrough = activeStepIndex >= 0
+    ? activeStepIndex
+    : generationProgress?.steps.length ?? 0;
   const liveSteps: ProcessingStep[] =
-    generationProgress?.steps.map((name) => {
+    generationProgress?.steps.map((name, index) => {
       const notes = [...new Set(
         (generationProgress.detailHistory ?? [])
           .filter(entry => entry.step === name)
@@ -145,9 +154,10 @@ export function AICopilotPanel({
       }
       return {
         label: prettifyChunk(name),
-        status: generationProgress.done.includes(name)
-          ? "done"
-          : name === activeStepName ? "active" : "pending",
+        status: name === activeStepName
+          ? "active"
+          : index < completedThrough && generationProgress.done.includes(name)
+            ? "done" : "pending",
         ...(notes.length ? { notes } : {}),
         ...(generationProgress.detail && name === activeStepName
           ? { description: generationProgress.detail }
