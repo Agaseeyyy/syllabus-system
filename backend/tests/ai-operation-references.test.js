@@ -1078,3 +1078,105 @@ test("reference-insert counts are not rebalanced across mixed book/web inserts",
   assert.deepEqual(counts, [2, 1], "planner counts stay authoritative across multiple reference inserts");
   assert.equal(result.groups.flatMap(group => group.metadata.referenceEvidence ?? []).length, 3);
 });
+
+// Supplied-URL reporting: an explicit dead URL must be called out, not silently
+// replaced by a searched alternative. All fetches are mocked here.
+function stubWebFetch(context, fetchImpl, records = []) {
+  const webReferences = require("../src/modules/ai/references/web-reference-tools");
+  context.mock.method(webReferences, "webReferenceCapability", () => true);
+  const recordMap = new Map(records.map(record => [record.refId, record]));
+  context.mock.method(webReferences, "createWebReferenceTools", () => ({
+    tools: { readReferencePage: { execute: async ({ url }) => fetchImpl(url, recordMap) } },
+    records: recordMap,
+  }));
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  return require(modulePath).runOperationUpdate;
+}
+
+function suppliedUrlParams({ instruction, liveRecord, onEvent, events }) {
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  return { instruction, keys: ["plan"], currentContents: baseline, structure,
+    course: { title: "IT" }, planningContext: {}, onEvent: (type, message) => {
+      events.push({ type, message });
+      onEvent?.(type, message);
+    },
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          themes: [{ text: "Responsible AI use", role: "theme" }], citationIntent: "find_online",
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified online source." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const citation = `${liveRecord.title}. (n.d.). ${liveRecord.url}`;
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: citation, marks: [], sourceIds: [liveRecord.refId] } }] };
+    } };
+}
+
+test("a dead supplied URL is reported and never silently substituted", async context => {
+  const dead = "https://legacy.ched.gov.ph/wp-content/uploads/CMO-NO.-1-S.-2015.pdf";
+  const live = webRecord("https://pia.gov.ph/news/luzon/ncr/ched-sets-guidelines-for-responsible-ai-use-in-higher-education/",
+    "CHED sets guidelines for responsible AI use in higher education", "Responsible AI use guidelines in higher education.");
+  const fetched = [];
+  const runOperationUpdate = stubWebFetch(context, url => {
+    fetched.push(url);
+    return url === dead ? { error: "DeepSeek could not read this page. No unverified references will be added." } : live;
+  }, [live]);
+  const events = [];
+  const result = await runOperationUpdate(suppliedUrlParams({
+    instruction: `cite the memorandum at ${dead}, period`, liveRecord: live, events,
+  }));
+  assert.deepEqual(fetched, [dead], "the supplied URL is pre-read exactly once");
+  const failure = events.find(event => event.type === "web_fetch_failed");
+  assert.ok(failure, JSON.stringify(events));
+  assert.match(failure.message, /The supplied URL https:\/\/legacy\.ched\.gov\.ph\//);
+  assert.match(failure.message, /could not be read/);
+  assert.match(failure.message, /It was not cited\./);
+  assert.deepEqual(result.groups[0].metadata.suppliedUrlFailures, [{ url: dead, reason: "DeepSeek could not read this page. No unverified references will be added." }]);
+  assert.deepEqual(result.groups[0].metadata.webThemes, ["Responsible AI use"]);
+  assert.equal(result.groups[0].metadata.webCitationIntent, "find_online");
+  assert.equal(result.groups[0].metadata.referenceEvidence[0].refId, live.refId,
+    "the run still proposes a reviewable citation from a live source");
+});
+
+test("a live supplied URL is pre-read, cached, and cited without a failure event", async context => {
+  const url = "https://pia.gov.ph/news/luzon/ncr/ched-sets-guidelines-for-responsible-ai-use-in-higher-education/";
+  const live = webRecord(url, "CHED sets guidelines for responsible AI use in higher education",
+    "Responsible AI use guidelines in higher education.");
+  const fetched = [];
+  const runOperationUpdate = stubWebFetch(context, value => {
+    fetched.push(value);
+    return live;
+  }, [live]);
+  const events = [];
+  const result = await runOperationUpdate(suppliedUrlParams({
+    instruction: `use ${url} as reference`, url, liveRecord: live, events,
+  }));
+  assert.deepEqual(fetched, [url]);
+  assert.equal(events.some(event => event.type === "web_fetch_failed"), false);
+  assert.equal(result.groups[0].metadata.suppliedUrlFailures, undefined);
+  assert.equal(result.groups[0].metadata.referenceEvidence[0].refId, live.refId);
+});
+
+test("a request with no supplied URL performs no pre-read and emits no failure event", async context => {
+  const live = webRecord("https://ched.gov.ph/gender-and-development", "Commission on Higher Education",
+    "Gender and development policy.");
+  const fetched = [];
+  const runOperationUpdate = stubWebFetch(context, value => {
+    fetched.push(value);
+    return live;
+  }, [live]);
+  const events = [];
+  await runOperationUpdate(suppliedUrlParams({
+    instruction: "find the memorandum online and use it as reference", liveRecord: live, events,
+  }));
+  assert.deepEqual(fetched, []);
+  assert.equal(events.some(event => event.type === "web_fetch_failed"), false);
+});

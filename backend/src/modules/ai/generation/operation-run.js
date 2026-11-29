@@ -204,6 +204,34 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   // A window the instructor named literally is a floor the additions must obey.
   const referenceYearFloor = citationRequest.yearFloor ?? referenceYearWindow(instruction);
   const web = webReferencesRequested ? createWebReferenceTools({ signal, onEvent }) : null;
+  // Explicitly call out user-supplied URLs that cannot be fetched. A dead URL
+  // must never be silently replaced by a searched alternative. This is a
+  // pre-read through the SAME DeepSeek fetch tool; no local HTTP/SSRF surface
+  // and no new model call. A failure is reported, never fatal to the run.
+  const suppliedUrlFailures = [];
+  if (web) {
+    const urls = [...new Set([instruction, ...scopes.flatMap(scope => scope.operations.map(operation => operation.instruction))]
+      .flatMap(text => String(text ?? "").match(/https?:\/\/[^\s"'<>)]+/gu) ?? [])
+      .map(url => url.replace(/[.,;:]+$/u, "")))].slice(0, 10);
+    for (const url of urls) {
+      try {
+        const result = await web.tools.readReferencePage.execute({ url });
+        if (result?.error) {
+          const reason = String(result.error).slice(0, 300);
+          suppliedUrlFailures.push({ url, reason });
+          try {
+            onEvent?.("web_fetch_failed", `The supplied URL ${url} could not be read: ${reason} It was not cited.`);
+          } catch (_) {}
+        }
+      } catch (error) {
+        const reason = String(error?.message ?? error).slice(0, 300);
+        suppliedUrlFailures.push({ url, reason });
+        try {
+          onEvent?.("web_fetch_failed", `The supplied URL ${url} could not be read: ${reason} It was not cited.`);
+        } catch (_) {}
+      }
+    }
+  }
   // Web-only count contract: an explicit model-parsed requestedCount wins;
   // otherwise one source per role:theme phrase the planner returned. No global
   // concept regex or issuer heuristic is involved, and book paths never run this.
@@ -783,7 +811,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   // Web-only semantics travel on the reviewable group so the finalizer can
   // derive per-theme required units only for rows with verified web sources.
   if (web) for (const group of groups) group.metadata = { ...(group.metadata ?? {}),
-    webThemes: [...webThemes], webCitationIntent: citationIntent };
+    webThemes: [...webThemes], webCitationIntent: citationIntent,
+    ...(suppliedUrlFailures.length ? { suppliedUrlFailures: suppliedUrlFailures.map(failure => ({ ...failure })) } : {}) };
   return { groups, authorizationSummaries: scopes.map(scope => `${scope.operations.length} explicit operation(s) in ${scope.key}`),
     ...(selectionShortfall?.question ? { selectionShortfall } : {}) };
 }
