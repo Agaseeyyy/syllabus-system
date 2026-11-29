@@ -85,13 +85,13 @@ function modelDecision(cases, mode) {
   });
 }
 
-const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GAP_TOP_K", "WEEK_GAP_TIMEOUT_MS", "WEEK_GAP_TOTAL_BUDGET_MS", "EVIDENCE_ORACLE_ENABLED"];
+const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GAP_TOP_K", "WEEK_GAP_TIMEOUT_MS", "WEEK_GAP_TOTAL_BUDGET_MS", "EVIDENCE_ORACLE_ENABLED", "REFERENCE_RELAXED_SECOND_PASS"];
 
 /**
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
  * options.env sets flags per call, exactly as production reads them.
  */
-async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null, dbBooks = [],
+async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryDelayFor = null, discoveryIntervals = null, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null, decide = null, assessmentRun: injectedRun = null, proposedBooks = null, dbBooks = [],
   // §77 B: model the no-selection week add - not catalog-assisted, with the
   // model's own (refusable) candidate book attached, no instructor selection.
   catalogAssisted = true, noSelectionWeekAdd = false, selectedBooks = null, exclusiveBooks = false, priorityBookIds = [] } = {}) {
@@ -106,7 +106,12 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
         classifyProvenance: require("../src/modules/book-lookup/utils/evidence-provenance").classifyProvenance,
         discoverCandidates: async (query, options) => {
           searches.push({ query, ...options });
-          if (discoveryDelay) await new Promise(resolve => setTimeout(resolve, discoveryDelay));
+          const started = performance.now();
+          const interval = discoveryIntervals ? { query, started, ended: started } : null;
+          if (interval) discoveryIntervals.push(interval);
+          const delay = discoveryDelayFor ? discoveryDelayFor(query) : discoveryDelay;
+          if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+          if (interval) interval.ended = performance.now();
           if (discoveryThrows) throw new Error("discovery provider unavailable");
           const candidates = discovered.get(query) ?? [];
           return { candidates, chunksByBookId: new Map(), status: { ...PATH_STATUSES } };
@@ -319,6 +324,58 @@ test("total budget stops further weeks", async () => {
   });
   assert.equal(searches.length, 1, "budget exhausted after the first call");
   assert.ok(outcome.summary.weekGapDiscovery.elapsedMs <= 400);
+});
+
+test("§143: week-gap discovery overlaps in bounded waves; outcomes and order are unchanged", async () => {
+  const intervals = [];
+  const fiveRows = Array.from({ length: 5 }, (_, index) => ({
+    week: `Week ${index + 1}`,
+    topic: `<p>Ethics and Professional Standards ${index + 1}</p><ul><li>Intellectual property and privacy in computing ${index + 1}</li></ul>`,
+    refs: "",
+  }));
+  const anyQuery = new Map();
+  anyQuery.get = () => ETHICS3;
+  const { outcome, searches } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_MAX_WEEKS: "5", WEEK_GAP_TIMEOUT_MS: "1000", WEEK_GAP_TOTAL_BUDGET_MS: "20000", REFERENCE_RELAXED_SECOND_PASS: "false" },
+    discovered: anyQuery,
+    rows: fiveRows,
+    // Week 1 finishes LAST in wave one, so completion order differs from input
+    // order; diagnostics must still follow the plan's week order.
+    discoveryDelayFor: query => /Standards 1;/.test(String(query)) ? 220 : 40,
+    discoveryIntervals: intervals,
+    mode: "rejectAll",
+  });
+  assert.equal(searches.length, 5, "all five eligible weeks were discovered");
+
+  const points = intervals.flatMap(entry => [
+    { at: entry.started, delta: 1 },
+    { at: entry.ended, delta: -1 },
+  ]).sort((a, b) => a.at - b.at || a.delta - b.delta);
+  let active = 0;
+  let peak = 0;
+  for (const point of points) {
+    active += point.delta;
+    peak = Math.max(peak, active);
+  }
+  assert.ok(peak > 1, `discovery calls overlapped (peak ${peak})`);
+  assert.ok(peak <= 4, `discovery stayed within the four-call bound (peak ${peak})`);
+  assert.ok(intervals.length === 5, "one discovery interval per week");
+
+  const diag = outcome.summary.weekGapDiscovery;
+  assert.equal(diag.weeksAttempted, 5);
+  assert.equal(diag.timeouts, 0);
+  assert.equal(diag.discoveryConcurrency, 4);
+  assert.ok(diag.discoveryElapsedMs > 0);
+  assert.ok(Number.isFinite(diag.elapsedMs), "elapsedMs still covers discovery + judge");
+  assert.equal(diag.weeks.length, 3, "the three-week diagnostics cap is unchanged");
+  assert.deepEqual(diag.weeks.map(week => week.weekRef), ["Week 1", "Week 2", "Week 3"],
+    "diagnostics follow input week order even though week 1 finished last");
+  assert.ok(diag.candidatesAdded >= 5, "every week still staged its own candidates");
+  // The evidence gate is unchanged: rejectAll leaves every week honestly empty.
+  for (let rowIndex = 0; rowIndex < fiveRows.length; rowIndex++) {
+    assert.equal(outcome.mappings.find(item => item.rowIndex === rowIndex).assignments.length, 0,
+      `week ${rowIndex + 1} is still honestly empty`);
+  }
 });
 
 // ---------------------------------------------------------------------------

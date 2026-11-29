@@ -135,6 +135,9 @@ function weekGapEnv(name, fallback, { integer = false } = {}) {
 // judged differently — they are simply not described in the diagnostics.
 const WEEK_GAP_DIAG_MAX_WEEKS = 3;
 const WEEK_GAP_DIAG_MAX_ENTRIES = 5;
+// Discovery (not judging) runs at most this many weeks in flight. Judge waves
+// keep their own existing AI_JUDGE_CONCURRENCY bound and are untouched.
+const WEEK_GAP_DISCOVERY_CONCURRENCY = 4;
 // §69 — a staged book is only "not judged" when the SHARED allowance/cap
 // actually stopped the replay, never because of the old one-candidate rule.
 const WEEK_GAP_NOT_JUDGED_REASON = "assessment_budget_exhausted";
@@ -1296,7 +1299,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //   1. Set REFERENCE_WEEK_GAP_DISCOVERY=false (or any cap to 0) and restart
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
-  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
+  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [], discoveryElapsedMs: 0, discoveryConcurrency: 0 };
   // §115 — candidate pools seen by the normal evidence rounds, kept only when
   // the flag is on. The term-claim pass runs LAST (after the legacy sweep), so a
   // normal verified citation always wins over an assumed one.
@@ -1408,17 +1411,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (!gapWeeks.length && !stagingShortfallWeeks.length) {
         weekGapDiscovery.skippedReason = "no_eligible_weeks";
       } else {
-        const startedAt = Date.now();
+        const discoveryStartedAt = Date.now();
         const gapRounds = [];
-        for (const item of gapWeeks.slice(0, maxWeeks)) {
-          signal?.throwIfAborted();
-          // §138 — clamp to the remaining COMBINED rescue allowance as well as
-          // the phase cap. Legacy's budget is infinite, so this is identical to
-          // the original `totalBudgetMs - elapsed` there.
-          const remaining = Math.min(totalBudgetMs - (Date.now() - startedAt), rescueBudget.remainingMs);
-          if (remaining <= 0) { weekGapDiscovery.skippedReason = "total_budget_exhausted"; break; }
-          const callBudget = Math.min(timeoutMs, remaining);
-          weekGapDiscovery.weeksAttempted++;
+        const eligible = gapWeeks.slice(0, maxWeeks);
+        // One worker owns discovery AND all prep for a single week. Weeks are
+        // admitted in bounded waves; the settled results are consumed in INPUT
+        // order so counters, diagnostics and replay rounds stay deterministic.
+        const discoverWeek = async (item, callBudget) => {
           let timer = null;
           let result = null;
           try {
@@ -1436,13 +1435,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             signal?.throwIfAborted();
           } catch (error) {
             if (error?.name === "AbortError") throw error;
-            if (String(error?.message).includes("timeout")) {
-              weekGapDiscovery.timeouts++;
-              weekGapDiscovery.skippedReason = "per_call_timeout";
-            }
+            if (String(error?.message).includes("timeout")) return { timeout: true };
             // A failed search is not evidence the catalog is empty. Leave the
             // week's existing honest gap untouched and keep the run alive.
-            continue;
+            return { failed: true };
           } finally {
             if (timer) clearTimeout(timer);
           }
@@ -1456,7 +1452,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             ![...(options.bibliographyByLine?.values() ?? [])].some(resolved => resolved.id !== candidate.id &&
               catalogCitationIds(resolved).some(id => catalogCitationIds(candidate).includes(id))) &&
             !(options.selectedBooks && generalTitles.has(candidate.title.trim().toLowerCase())));
-          if (!pool.length) continue;
+          if (!pool.length) return {};
           // §79 — the replay must judge the SAME full evidence set as the
           // selected phase. Discovery snapshots are sometimes citation-shaped
           // (no description/TOC); merge the verified catalog record by id
@@ -1492,8 +1488,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           stageContexts.set(stageKey, { stageKey, stageTags: [stageKey], pool, bundleFor,
             assessedForStage: targetItem => targetItem.assessedBooksByStage.get(stageKey) ?? new Set() });
           const ranked = pool.map(candidate => bundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, topK);
-          if (!ranked.length) continue;
-          weekGapDiscovery.candidatesAdded += ranked.length;
+          if (!ranked.length) return {};
           // §68/§69 — describe the staged set here, but fill judged/notJudged
           // only AFTER the replay: a staged book is "not judged" solely when the
           // shared allowance/cap actually skipped it. Nothing here is fed back
@@ -1513,11 +1508,46 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             judged: [],
             notJudged: [],
           };
-          const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
-          if (keepWeek) weekGapDiscovery.weeks.push(weekEntry);
-          gapRounds.push({ item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length,
-            weekEntry: keepWeek ? weekEntry : null });
+          return {
+            candidatesAdded: ranked.length,
+            weekEntry,
+            round: { item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length, weekEntry: null },
+          };
+        };
+
+        for (let offset = 0; offset < eligible.length;) {
+          signal?.throwIfAborted();
+          // §138 — clamp to the remaining COMBINED rescue allowance as well as
+          // the phase cap. Legacy's budget is infinite, so this is identical to
+          // the original `totalBudgetMs - elapsed` there.
+          const remaining = Math.min(totalBudgetMs - (Date.now() - discoveryStartedAt), rescueBudget.remainingMs);
+          if (remaining <= 0) { weekGapDiscovery.skippedReason = "total_budget_exhausted"; break; }
+          // A wave never starts more calls than the wall allowance can pay for
+          // at one full per-call timeout. Below one timeout it degrades to a
+          // single call rather than launching work that is certain to abort.
+          const affordable = Math.max(1, Math.floor(remaining / timeoutMs));
+          const waveSize = Math.min(WEEK_GAP_DISCOVERY_CONCURRENCY, affordable, eligible.length - offset);
+          const callBudget = Math.min(timeoutMs, remaining);
+          const wave = eligible.slice(offset, offset + waveSize);
+          weekGapDiscovery.weeksAttempted += wave.length;
+          const settled = await Promise.allSettled(wave.map(item => discoverWeek(item, callBudget)));
+          for (const settledResult of settled) {
+            if (settledResult.status === "rejected") throw settledResult.reason;
+            const work = settledResult.value;
+            if (work.timeout) {
+              weekGapDiscovery.timeouts++;
+              weekGapDiscovery.skippedReason = "per_call_timeout";
+            }
+            if (!work.round) continue;
+            const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
+            weekGapDiscovery.candidatesAdded += work.candidatesAdded;
+            if (keepWeek) weekGapDiscovery.weeks.push(work.weekEntry);
+            gapRounds.push({ ...work.round, weekEntry: keepWeek ? work.weekEntry : null });
+          }
+          offset += wave.length;
         }
+        weekGapDiscovery.discoveryElapsedMs = Date.now() - discoveryStartedAt;
+        weekGapDiscovery.discoveryConcurrency = WEEK_GAP_DISCOVERY_CONCURRENCY;
         // §143 — bounded WEEK-level judge batches. The old loop awaited one
         // staged week at a time, so the assessor's 3-slot scheduler saw only one
         // case per week and stayed at peak 1. Weeks are now admitted in waves
@@ -1594,7 +1624,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         try {
           onEvent?.("citation_timing", `Week-level judge batches (§143): ${gapRounds.length} staged week(s) replayed in waves of up to ${weeksPerWave} in ${weekGapDiscovery.weekBatchElapsedMs}ms; assessor peak ${assessmentRun.stats.peakInFlight} in flight, ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls} calls${assessmentRun.stats.degraded ? ", degraded to 1" : ""}. No judge criterion, cap or verdict class changed.`);
         } catch (_) {}
-        weekGapDiscovery.elapsedMs = Date.now() - startedAt;
+        weekGapDiscovery.elapsedMs = Date.now() - discoveryStartedAt;
 
         // ---- §113 adaptive relaxed second-pass discovery -----------------
         // A week that STILL has zero supported citations after every existing
@@ -1624,7 +1654,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           } catch (_) {}
         }
         if (String(relaxedFlag).toLowerCase() !== "false" && relaxedMaxWeeks && relaxedTotalBudgetMs &&
-          totalBudgetMs - (Date.now() - startedAt) > 0 &&
+          totalBudgetMs - (Date.now() - discoveryStartedAt) > 0 &&
           weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted() &&
           combinedRelaxedGate) {
           const stillEmpty = [...gapWeeks, ...stagingShortfallWeeks].filter(item => !item.supported.length && item.sawCandidate &&
