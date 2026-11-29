@@ -355,7 +355,19 @@ function buildEvidenceForBook(book, chunks = [], phrase = "") {
 // still scope the search and the review, but they are not independently
 // required citations; the block heading and its searchable lines become one
 // required topic. Row identity, topic hash and annotation keys stay server-owned.
-function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
+// Web-only theme matching. The plural relaxation stays INSIDE this helper —
+// the book path never calls it, and the global evidence judge is untouched.
+function webThemeInUnit(unit, theme) {
+  const normalize = value => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const loose = value => value.split(" ").filter(Boolean).map(word =>
+    word.endsWith("ies") ? `${word.slice(0, -3)}y` : word.endsWith("s") ? word.slice(0, -1) : word).join(" ");
+  const haystack = normalize(unit);
+  const needle = normalize(theme);
+  return Boolean(needle) && Boolean(haystack) &&
+    (haystack.includes(needle) || loose(haystack).includes(loose(needle)));
+}
+
+function weekRequirement(requirement, { requestedConcepts = [], webThemes = [] } = {}) {
   if (!requirement.topics.length) return requirement;
   const lines = [...new Set(requirement.topics.map(topic => topic.text))];
   const authoredUnits = [requirement.headingContext, ...lines].filter(Boolean);
@@ -373,12 +385,19 @@ function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   // required. Exact `containsAuthorizedConcept` normalization (no token
   // overlap), deduped and bounded. With no requested concepts the topic shape
   // stays exactly as v5: no `requiredUnits` key and no extra judge calls.
-  const requiredUnits = requestedConcepts.length
-    ? [...new Set(authoredUnits)]
-      .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
+  // Web-only: derive one unit per instructor-named theme phrase instead of a
+  // single whole-line unit. Every other row keeps the exact old shape.
+  const requiredUnits = webThemes.length
+    ? [...new Set(webThemes)]
+      .filter(theme => authoredUnits.some(unit => webThemeInUnit(unit, theme)))
       .slice(0, MAX_REQUIRED_UNITS)
       .map((text, index) => ({ id: `u${index + 1}`, text }))
-    : [];
+    : requestedConcepts.length
+      ? [...new Set(authoredUnits)]
+        .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
+        .slice(0, MAX_REQUIRED_UNITS)
+        .map((text, index) => ({ id: `u${index + 1}`, text }))
+      : [];
   return {
     ...requirement,
     topics: [{
@@ -566,6 +585,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   signal?.throwIfAborted();
   const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
   const selectedWebSources = options.selectedWebSources ?? [];
+  // Web-only concept units: only when the caller supplied planner themes AND
+  // this row actually carries verified web sources. Book-only rows keep the
+  // untouched requestedConcepts weekRequirement contract.
+  const webThemes = weekScope && options.webConceptUnits === true && selectedWebSources.length > 0 && Array.isArray(options.webThemes)
+    ? options.webThemes.map(theme => typeof theme === "string" ? theme : theme?.text)
+      .filter(text => typeof text === "string" && text.trim()).slice(0, MAX_REQUIRED_UNITS)
+    : [];
   if (selectedWebSources.length && (!Array.isArray(options.selectedBooks) || selectedWebSources.some(source =>
     !isVerifiedWebRecord(source.record) || !matchesWebCitation(source.renderedCitation, source.record)))) {
     throw new AppError("Select verified, readable non-book sources through the authorized reference operation before assessing weekly support.", 422);
@@ -578,7 +604,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // so the ambiguous-topic model call is skipped entirely.
   if (!weekScope) await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
   signal?.throwIfAborted();
-  const active = (weekScope ? writableRequirements.map(item => weekRequirement(item, { requestedConcepts })) : writableRequirements)
+  const active = (weekScope ? writableRequirements.map(item => webThemes.length
+    ? weekRequirement(item, { webThemes }) : weekRequirement(item, { requestedConcepts })) : writableRequirements)
     .filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
   for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
     try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
