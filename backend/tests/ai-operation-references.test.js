@@ -787,10 +787,11 @@ const WEB_PLAN_LOOP = { name: "plan", label: "Learning Plan", semantic: { id: "p
   { name: "refs", label: "References", semantic: { role: "references", confirmed: true } },
 ] };
 
-function stubWebRecords(context, record) {
+function stubWebRecords(context, records) {
+  const list = Array.isArray(records) ? records : records ? [records] : [];
   const webReferences = require("../src/modules/ai/references/web-reference-tools");
   context.mock.method(webReferences, "webReferenceCapability", () => true);
-  context.mock.method(webReferences, "createWebReferenceTools", () => ({ tools: {}, records: new Map(record ? [[record.refId, record]] : []) }));
+  context.mock.method(webReferences, "createWebReferenceTools", () => ({ tools: {}, records: new Map(list.map(record => [record.refId, record])) }));
   const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
   const savedModule = require.cache[modulePath];
   delete require.cache[modulePath];
@@ -873,12 +874,12 @@ test("a web insert still fails when its single line is only the existing citatio
     } }), /adds exactly 1 new citation line/);
 });
 
-test("a memorandum-only request with no citation insert clears the web flag instead of failing the target guard", async context => {
+test("a bare based-on-guidelines request with no citation insert clears the web flag", async context => {
   const runOperationUpdate = stubWebRecords(context);
   const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
   const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
   let valueRules = "";
-  const result = await runOperationUpdate({ instruction: "find the memorandum online", keys: ["plan"],
+  const result = await runOperationUpdate({ instruction: "based on CHED guidelines", keys: ["plan"],
     currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -893,4 +894,108 @@ test("a memorandum-only request with no citation insert clears the web flag inst
     } });
   assert.doesNotMatch(valueRules, /explicitly authorizes ONLINE reference additions/);
   assert.equal(result.groups.length, 1, "the authorized content edit still produces a proposal");
+});
+
+test("an explicit find-online request is never cleared to a content-only plan", async context => {
+  const runOperationUpdate = stubWebRecords(context);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  await assert.rejects(() => runOperationUpdate({ instruction: "find the memorandum online", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "Content Area");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add responsible AI use to the topic." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [] };
+    } }), /could not be planned as a citation insertion on the mapped references cell/);
+});
+
+test("an explicit find-online request repairs into a mapped references insert", async context => {
+  const { createHash } = require("node:crypto");
+  const url = "https://ched.example.org/find-online-memo";
+  const content = "CHED memorandum on responsible AI use and GAD policy for computing courses.";
+  const record = { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title: "CHED memorandum", url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" };
+  const citation = `${record.title}. (n.d.). ${record.url}`;
+  const runOperationUpdate = stubWebRecords(context, record);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  let planCalls = 0;
+  let valueRules = "";
+  const result = await runOperationUpdate({ instruction: "find the memorandum online", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        planCalls++;
+        const label = planCalls === 1 ? "Content Area" : "References";
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === label);
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1,
+            instruction: planCalls === 1 ? "Add responsible AI use to the topic." : "Add the verified memorandum as a new citation only." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueRules = args.syllabusPrompt;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text: citation, marks: [], sourceIds: [record.refId] } }] };
+    } });
+  assert.equal(planCalls, 2, "the content-only plan is repaired once");
+  assert.match(valueRules, /explicitly authorizes ONLINE reference additions/);
+  assert.equal(result.groups[0].metadata.referenceEvidence[0].refId, record.refId);
+});
+
+function testWebRecord(url, title, content) {
+  const { createHash } = require("node:crypto");
+  return { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title, url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" };
+}
+function testWebCitation(record) {
+  return `${record.title}. (n.d.). ${record.url}`;
+}
+const TWO_CONCEPT_PROMPT = "add Responsible AI use and GAD policy based on CHED latest guidelines and memorandum  for learning plan week 1, find its memorandum online and use it as reference";
+
+function twoConceptRun(context, records, valueText, valueIds) {
+  const runOperationUpdate = stubWebRecords(context, records);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  let plannedCount = null;
+  const { extractRequestedConcepts } = require("../src/modules/ai/generation/requested-concepts");
+  const run = runOperationUpdate({ instruction: TWO_CONCEPT_PROMPT, keys: ["plan"], currentContents: baseline,
+    structure, course: { title: "IT" }, planningContext: {}, requestedConcepts: extractRequestedConcepts(TWO_CONCEPT_PROMPT),
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add one verified source for each requested concept." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      plannedCount = input.tasks[0].operation.count;
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: valueText, marks: [], sourceIds: valueIds } }] };
+    } });
+  return { run, plannedCount: () => plannedCount };
+}
+
+test("two instructor-named concepts get two web insertions and two verified lines", async context => {
+  const ai = testWebRecord("https://ched.example.org/ai-memo", "AI memorandum", "Responsible AI use guidelines for higher education.");
+  const gad = testWebRecord("https://ched.example.org/gad-memo", "GAD memorandum", "Gender and Development policy for higher education.");
+  const harness = twoConceptRun(context, [ai, gad], `${testWebCitation(ai)}\n\n${testWebCitation(gad)}`, [ai.refId, gad.refId]);
+  const result = await harness.run;
+  assert.equal(harness.plannedCount(), 2, "the planner asks for one source per distinct concept");
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ai.refId, gad.refId]);
+  assert.equal(result.groups[0].changes.values[0].value.text.split("\n").filter(Boolean).length, 2);
+});
+
+test("an unverifiable second concept yields fewer verified lines, not an invented citation", async context => {
+  const ai = testWebRecord("https://ched.example.org/ai-only", "AI memorandum", "Responsible AI use guidelines for higher education.");
+  const harness = twoConceptRun(context, [ai], testWebCitation(ai), [ai.refId]);
+  const result = await harness.run;
+  assert.equal(harness.plannedCount(), 2, "the plan still prefers one source per concept");
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ai.refId]);
+  assert.equal(result.groups[0].changes.values[0].value.text, testWebCitation(ai));
 });

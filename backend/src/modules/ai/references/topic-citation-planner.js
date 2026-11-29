@@ -40,7 +40,7 @@ const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
-const { containsAuthorizedConcept } = require("../generation/requested-concepts");
+const { containsAuthorizedConcept, distinctConcepts } = require("../generation/requested-concepts");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
 // v6 — a week may carry at most this many instructor-named required units.
@@ -373,12 +373,23 @@ function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   // required. Exact `containsAuthorizedConcept` normalization (no token
   // overlap), deduped and bounded. With no requested concepts the topic shape
   // stays exactly as v5: no `requiredUnits` key and no extra judge calls.
-  const requiredUnits = requestedConcepts.length
-    ? [...new Set(authoredUnits)]
-      .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
-      .slice(0, MAX_REQUIRED_UNITS)
-      .map((text, index) => ({ id: `u${index + 1}`, text }))
+  // A single authored line may name two DISTINCT instructor concepts ("AI use
+  // and GAD policy"): one source cannot be required to cover the whole line in
+  // that case. Keep the authored line for provenance but require each concept
+  // separately. Acronym/expansion aliases collapse to one concept first.
+  const concepts = distinctConcepts(requestedConcepts);
+  const unitTexts = concepts.length
+    ? [...new Set(authoredUnits)].flatMap(unit => {
+      const matching = concepts.filter(concept => containsAuthorizedConcept(unit, [concept]));
+      if (matching.length <= 1) return matching.length ? [unit] : [];
+      return matching;
+    })
     : [];
+  const lowerScope = scope.toLowerCase();
+  const requiredUnits = [...new Set(unitTexts)]
+    .sort((left, right) => lowerScope.indexOf(left.toLowerCase()) - lowerScope.indexOf(right.toLowerCase()))
+    .slice(0, MAX_REQUIRED_UNITS)
+    .map((text, index) => ({ id: `u${index + 1}`, text }));
   return {
     ...requirement,
     topics: [{

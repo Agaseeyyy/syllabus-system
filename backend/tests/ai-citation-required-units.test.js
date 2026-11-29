@@ -20,7 +20,7 @@ Module._load = function (request, parent, ...args) {
 const { planWeeklyCitations } = require("../src/modules/ai/references/topic-citation-planner");
 const { validateRowMapping, reviewFromMapping, RowMappingSchema, rowStatusFromCoverage } = require("../src/modules/ai/references/topic-citation-bindings");
 const { capOverMatchedMapping, planSectionReferenceCitations } = require("../src/modules/ai/generation/reference-postprocess");
-const { extractRequestedConcepts } = require("../src/modules/ai/generation/requested-concepts");
+const { extractRequestedConcepts, distinctConcepts } = require("../src/modules/ai/generation/requested-concepts");
 Module._load = originalLoad;
 
 const COLUMNS = { weekField: "week", topicField: "topic", referencesField: "refs" };
@@ -266,4 +266,53 @@ test("repair path: capOverMatchedMapping keeps a unit gap and cannot restore com
   assert.equal(mapping.gaps.filter(gap => gap.unitId).length, 2, "unit gaps survive the coverage rebuild");
   assert.equal(mapping.status, "partial", "a surviving unit gap never becomes complete");
   assert.ok(validateRowMapping(mapping).ok);
+});
+
+const COMPOUND_INSTRUCTION = "add Responsible AI use and GAD policy based on CHED latest guidelines and memorandum  for learning plan week 1, find its memorandum online and use it as reference";
+const COMPOUND_LINE = "Responsible AI use and GAD policy based on CHED latest guidelines and memorandum";
+const compoundRow = () => ({ week: "Week 1", topic: `<p><strong>Responsible AI use</strong></p><p>${COMPOUND_LINE}</p>`, refs: "" });
+const aiSourceBook = () => book("ai-web", "Responsible AI use in higher education", {
+  biblio: 29285,
+  description: "Responsible AI use in teaching and academic practice.",
+  tableOfContents: ["Responsible AI use -- Policy -- Academic practice"],
+});
+
+// The week judge accepts one substantive constituent; the component judge only
+// accepts the AI unit. GAD stays uncovered instead of being silently folded
+// into a single whole-line requirement.
+function aiOnlyJudge({ syllabusPrompt, systemPrompt }) {
+  const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+  const payload = JSON.parse(syllabusPrompt);
+  return { decisions: (payload.cases ?? []).map(item => {
+    if (weekScope) return { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+      coverageRelation: "partial_component", reason: "Names the responsible-AI constituent of the week.",
+      quote: item.evidence.slice(0, 24) };
+    if (/responsible ai use/i.test(item.topic)) return { id: item.id, verdict: "supported", sameInstructionalMeaning: true,
+      substantiveCoverage: true, coverageRelation: "full_component", reason: "Establishes responsible AI use.",
+      quote: item.evidence.slice(0, 24) };
+    return { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+      coverageRelation: "none", reason: "No GAD treatment in the record.", quote: item.evidence.slice(0, 24) };
+  }) };
+}
+
+test("issuer acronyms are provenance, not themes; GAD and AI stay distinct concepts", () => {
+  const concepts = extractRequestedConcepts(COMPOUND_INSTRUCTION);
+  assert.ok(concepts.includes("GAD"), JSON.stringify(concepts));
+  assert.ok(concepts.includes("Responsible AI use"), JSON.stringify(concepts));
+  assert.equal(concepts.includes("CHED"), false, JSON.stringify(concepts));
+  assert.deepEqual(extractRequestedConcepts("CHED latest guidelines and memorandum"), []);
+  assert.deepEqual(distinctConcepts(extractRequestedConcepts("Emphasize GAD (Gender and Development) policy.")), ["GAD"]);
+});
+
+test("one compound authored line yields one required unit per distinct concept", async () => {
+  const { mapping } = await plan({ row: compoundRow(), books: [aiSourceBook()],
+    requestedConcepts: extractRequestedConcepts(COMPOUND_INSTRUCTION), judge: aiOnlyJudge });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["Responsible AI use", "GAD"]);
+  assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.phrase, gap.status, gap.reason]),
+    [["u2", "GAD", "unsupported", "requested_topic_uncited"]]);
+  assert.equal(mapping.status, "partial", "an uncovered GAD unit never becomes complete");
+  assert.ok(mapping.assignments.length > 0, "the supported AI source is still assigned");
+  assert.ok(validateRowMapping(mapping).ok);
+  const review = reviewFromMapping(mapping);
+  assert.deepEqual(review.uncoveredSubtopics, ["GAD"]);
 });
