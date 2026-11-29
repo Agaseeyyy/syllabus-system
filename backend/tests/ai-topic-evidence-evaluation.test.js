@@ -40,6 +40,14 @@ test("trivial or off-topic quotes do not anchor an acceptance", async () => {
   assert.equal(short[0].verdict, "unsupported");
 });
 
+test("a short concept topic accepts its exact short span; policy/policies gate as one term", async () => {
+  const evidence = "Gender and Development (GAD) policies for higher education institutions.";
+  const gad = await evaluateTopicEvidence([{ topic: "GAD", evidence }], async () =>
+    ({ decisions: [{ id: 0, verdict: "supported", quote: "GAD" }] }));
+  assert.deepEqual(gad, [{ verdict: "supported", quote: "GAD" }]);
+  assert.deepEqual(uncoveredTopicTerms("GAD policy", evidence), []);
+});
+
 test("evidence missing a topic term is refused without a model call", async () => {
   // Regression for the reviewer's finding: a ToC covering CPU but never
   // mentioning the motherboard cannot authorize "CPU and motherboard".

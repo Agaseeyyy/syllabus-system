@@ -40,6 +40,9 @@ function normalizeQuotedText(value) {
 
 function stem(word) {
   const base = word.replace(/'s$/, "");
+  // "policy"/"policies" must gate the same concept. Without this, a topic term
+  // "policy" was reported absent from a passage that says "policies".
+  if (/ies$/.test(base) && base.length > 4) return `${base.slice(0, -3)}y`;
   // "es" after s/x/z/ch/sh is the plural marker ("processes" -> "process");
   // otherwise only a bare "s", "ing" or "ed" is stripped, so roots like
   // "language" keep their final "e" ("languages" and "language" stem alike).
@@ -194,7 +197,7 @@ function anchorSpan(item, rawQuote, termGate) {
       const tokens = String(item.topic ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(token => token.length >= 3);
       return tokens.length === 0 || tokens.some(token => quoteTokens.has(stem(token)));
     })();
-  const minimumLength = item.evidenceBasis === "catalog_title" ? Math.min(MIN_QUOTE_LENGTH, normalizeQuotedText(item.topic).length) : MIN_QUOTE_LENGTH;
+  const minimumLength = Math.min(MIN_QUOTE_LENGTH, normalizeQuotedText(item.topic).length);
   if (quote.length < minimumLength || !topicAnchored) return null;
   const start = normalizeQuotedText(item.evidence).indexOf(quote);
   if (start < 0) return null;

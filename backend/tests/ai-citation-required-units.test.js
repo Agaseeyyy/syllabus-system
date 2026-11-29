@@ -307,12 +307,12 @@ test("issuer acronyms are provenance, not themes; GAD and AI stay distinct conce
 test("one compound authored line yields one required unit per distinct concept", async () => {
   const { mapping } = await plan({ row: compoundRow(), books: [aiSourceBook()],
     requestedConcepts: extractRequestedConcepts(COMPOUND_INSTRUCTION), judge: aiOnlyJudge });
-  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["Responsible AI use", "GAD"]);
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["Responsible AI use", "GAD policy"]);
   assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.phrase, gap.status, gap.reason]),
-    [["u2", "GAD", "unsupported", "requested_topic_uncited"]]);
+    [["u2", "GAD policy", "unsupported", "requested_topic_uncited"]]);
   assert.equal(mapping.status, "partial", "an uncovered GAD unit never becomes complete");
   assert.ok(mapping.assignments.length > 0, "the supported AI source is still assigned");
   assert.ok(validateRowMapping(mapping).ok);
   const review = reviewFromMapping(mapping);
-  assert.deepEqual(review.uncoveredSubtopics, ["GAD"]);
+  assert.deepEqual(review.uncoveredSubtopics, ["GAD policy"]);
 });

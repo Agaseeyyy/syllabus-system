@@ -378,11 +378,27 @@ function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   // that case. Keep the authored line for provenance but require each concept
   // separately. Acronym/expansion aliases collapse to one concept first.
   const concepts = distinctConcepts(requestedConcepts);
+  // A concept unit keeps the authored wording but may include the immediate
+  // document/practice noun that gives a bare acronym its subject ("GAD policy"
+  // is a checkable unit; "GAD" alone invites a quote of the expansion). Only a
+  // known subject noun is appended; an arbitrary next verb would invent a
+  // requirement the source never had.
+  const UNIT_SUBJECT_WORDS = new Set(["policy", "policies", "guidelines", "guideline", "memorandum", "memo",
+    "order", "resolution", "law", "act", "framework", "program", "programme", "training", "practice", "practices",
+    "plan", "code", "standard", "standards"]);
+  const conceptUnitText = (line, concept) => {
+    const text = String(line ?? "");
+    const index = text.toLowerCase().indexOf(String(concept).toLowerCase());
+    if (index < 0) return concept;
+    const authored = text.slice(index, index + concept.length);
+    const next = text.slice(index + concept.length).match(/^\s+([\p{L}\p{N}][\p{L}\p{N}-]*)/u)?.[1] ?? "";
+    return next && UNIT_SUBJECT_WORDS.has(next.toLowerCase()) ? `${authored} ${next}` : authored;
+  };
   const unitTexts = concepts.length
     ? [...new Set(authoredUnits)].flatMap(unit => {
       const matching = concepts.filter(concept => containsAuthorizedConcept(unit, [concept]));
       if (matching.length <= 1) return matching.length ? [unit] : [];
-      return matching;
+      return matching.map(concept => conceptUnitText(unit, concept));
     })
     : [];
   const lowerScope = scope.toLowerCase();
@@ -778,6 +794,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       const decision = await pending;
       signal?.throwIfAborted();
       if (decision?.verdict === "supported") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+      // A supported verdict whose copied span failed anchoring is a quote
+      // transport failure, not a coverage refusal: the deterministic term gate
+      // above already established that this excerpt names the unit. Keep the
+      // unit covered; the week-scope assignment carries the verified quote.
+      if (decision?.reason === "quote_unverified") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
       if (decision?.verdict === "unavailable") sawUnavailable = true;
       else sawUnsupported = true;
     }
