@@ -204,6 +204,32 @@ function matchesWebCitation(text, record) {
     (` ${normalize(record.content)} `).includes(` ${label} `);
 }
 
+// The longest document-name phrase the retrieved page actually contains. PDF
+// extraction can return a section heading as the title; the model may cite the
+// document name it recognized from the page. Keep only the verified words and
+// drop an unverified number, date, subtitle, or publisher prefix.
+function verifiedContentLabel(citation, record) {
+  const label = normalizeWebCitationIdentity(citation)
+    .replace(/https?:\/\/[^\s]+/gu, " ")
+    .replace(/\(?n\.\s*d\.\)?/giu, " ")
+    .replace(/[\s.,;:()\-–—]+$/u, " ")
+    .trim();
+  const content = normalizeWebCitationIdentity(record.content ?? "").toLowerCase();
+  if (!label || !content) return null;
+  let best = null;
+  for (const segment of label.split(/[.:;–—]+/u).map(part => part.trim()).filter(Boolean)) {
+    const words = segment.split(/\s+/u).filter(Boolean);
+    for (let count = Math.min(words.length, 20); count >= 2; count--) {
+      const phrase = words.slice(0, count).join(" ");
+      if (phrase.length <= 200 && content.includes(phrase.toLowerCase())) {
+        if (!best || phrase.length > best.length) best = phrase;
+        break;
+      }
+    }
+  }
+  return best;
+}
+
 function resolveWebCitation(text, record) {
   const links = String(text).match(/https?:\/\/[^\s]+/gu) ?? [];
   if (links.length > 1) return null;
@@ -220,7 +246,14 @@ function resolveWebCitation(text, record) {
   const normalized = normalizeWebCitationIdentity(citation).toLowerCase().replace(/\(?n\.\s*d\.\)?/giu, " ");
   const title = normalizeWebCitationIdentity(record.title).toLowerCase();
   const titleIndex = title ? normalized.indexOf(title) : -1;
-  if (titleIndex < 0) return null;
+  if (titleIndex < 0) {
+    // Some PDFs expose a section heading as the record title ("Section 7:
+    // Policy Formation") while the model cites the document name it learned
+    // from the page. Keep the longest phrase the retrieved text itself
+    // verifies; never keep the unverified number/date/subtitle around it.
+    const label = verifiedContentLabel(citation, record);
+    return label ? `${label}. (n.d.). ${record.url}` : null;
+  }
   const prefix = normalized.slice(0, titleIndex).replace(/[\s.,;:()\-–—]+$/u, "").trim();
   if (prefix) {
     const content = normalizeWebCitationIdentity(record.content ?? "").toLowerCase();
