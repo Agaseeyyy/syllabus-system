@@ -1,12 +1,12 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `9c0daeef` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `2eb9b4b5` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
 `713ae095`, `dec48042`, `9740db09`, `097f7310`, `43fb554b`, `5f4a4335`,
 `31849014`, `0170fe2d`, `1d5591cb`, `7894505a`, `8b56c685`, `d50c9424`,
-`82b4df0e`, `9c0daeef`)
+`82b4df0e`, `9c0daeef`, `bd3700ed`, `6d1ea454`, `2eb9b4b5`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -615,6 +615,42 @@ completed/total count, status pill, elapsed time, connector rail, completed
 checks, active spinner with expanded detail, and queued rows. It is an
 `actions` variant used only by the AI panel; import/template progress is
 unchanged. Frontend ESLint and `tsc --noEmit` are clean.
+
+### Collapsible step history (`6d1ea454`, `2eb9b4b5`)
+
+Completed run steps now keep their narration and can be expanded, matching
+GitHub Actions. The backend adds a bounded `detailHistory` of
+`{ step, detail }` pairs (maximum 20, exact pairs deduplicated) to every
+progress payload from the full and split-section emitters. The single
+`detail`, `steps`, `done`, `current`, and `total` fields are unchanged.
+
+Each run row is a disclosure control when it has notes: the active step is
+expanded by default, a completed step expands on click, and a pending step
+without notes stays non-expandable. `aria-expanded` and `aria-controls` are
+set on the row buttons, and the active row keeps `aria-current="step"`.
+
+Live full run (`c9340ecfac5cee249e75aeef`, six selected books, no proposal
+applied) captured six history entries:
+
+```text
+outcomes:       Generating course and program outcomes
+learning_plan:  Drafting weekly topics and schedule
+learning_plan:  Reviewing library evidence
+learning_plan:  Rendering weekly plan details
+course_outline: Projecting the course outline
+assessment:     Generating assessment tasks
+```
+
+`sections` took **123.7s**; the run completed and cleaned up. `references`
+has no history entry because it finished while `assessment` was the active
+step (the coordinated pipeline prepares it before marking the plan done), so
+it was never the displayed step. That is the existing display order, not a
+missing record.
+
+Checks: focused component test **3/3**, 19-file regression **396/396**, backend
+ESLint clean, frontend ESLint clean, frontend `tsc --noEmit` exit 0. The
+coordinated-generation file remains **4 pass / 1 pre-existing failure at
+HEAD**; its progress-history test passes.
 
 Raw receipts are in `generation-progress-detail-live.json`.
 

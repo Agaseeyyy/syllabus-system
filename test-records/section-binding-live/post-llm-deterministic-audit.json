@@ -313,10 +313,60 @@
         "elapsed",
         "connector rail",
         "active detail",
-        "queued rows"
+        "queued rows",
+        "collapsible step history"
       ],
       "frontendTypecheck": "exit 0",
-      "frontendEslint": "clean"
+      "frontendEslint": "clean",
+      "history": {
+        "commits": [
+          "6d1ea454",
+          "2eb9b4b5"
+        ],
+        "field": "detailHistory",
+        "limit": 20,
+        "deduplicated": true,
+        "collapsible": true,
+        "activeExpandedByDefault": true,
+        "liveJobId": "c9340ecfac5cee249e75aeef",
+        "liveProposalId": "prop_3fd21bc1cce7c8022870e9db",
+        "sectionsMs": 123660,
+        "historyEntries": [
+          {
+            "step": "outcomes",
+            "detail": "Generating course and program outcomes"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Drafting weekly topics and schedule"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Reviewing library evidence"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Rendering weekly plan details"
+          },
+          {
+            "step": "course_outline",
+            "detail": "Projecting the course outline"
+          },
+          {
+            "step": "assessment",
+            "detail": "Generating assessment tasks"
+          }
+        ],
+        "referencesNote": "references finished while assessment was current, so it has no displayed-step narration; status is still completed",
+        "tests": {
+          "component": "3/3",
+          "broadNineteenFiles": "396/396",
+          "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
+          "backendEslint": "clean",
+          "frontendEslint": "clean",
+          "frontendTypecheck": "exit 0"
+        }
+      }
     }
   }
 }
