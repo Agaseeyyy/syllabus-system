@@ -298,15 +298,29 @@ function webJudge() {
     }) };
   };
 }
-async function planWeb({ sources, themes = [], webConceptUnits = false, requestedConcepts = [], row = null }) {
+async function planWeb({ sources, books = [], themes = [], webConceptUnits = false, requestedConcepts = [], row = null, judge = webJudge() }) {
   const out = await planWeeklyCitations([row ?? webRow()], COLUMNS, {
-    citationScope: "week", selectedBooks: [], selectedWebSources: sources, exclusiveBooks: true,
-    referenceText: "", courseSubject: COURSE, callModel: webJudge(),
+    citationScope: "week", selectedBooks: books, priorityBookIds: books.map(item => item.id), selectedWebSources: sources, exclusiveBooks: true,
+    referenceText: "", courseSubject: COURSE, callModel: judge,
     ...(themes.length ? { webThemes: themes } : {}),
     ...(webConceptUnits ? { webConceptUnits: true } : {}),
     ...(requestedConcepts.length ? { requestedConcepts } : {}),
   });
   return out?.mappings?.[0];
+}
+
+// Supports the week scope, refuses every component-scope unit. Used to prove
+// the web-only term-presence guard without weakening the actual judge path.
+function webUnitRefusal() {
+  return async ({ syllabusPrompt, systemPrompt }) => {
+    const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => weekScope
+      ? { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+        coverageRelation: "partial_component", reason: "Supports one substantive constituent of the week.", quote: item.evidence.slice(0, 24) }
+      : { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+        coverageRelation: "none", reason: "The unit judge refused this phrase." }) };
+  };
 }
 
 test("web-only: two planner themes with two verified sources produce two covered units", async () => {
@@ -339,5 +353,25 @@ test("web hints on a book-only row keep the exact whole-line unit behavior", asy
   assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), [GAD_UNIT, AI_UNIT],
     "book-only rows still use authored whole lines, never planner theme phrases");
   assert.equal(Object.hasOwn(mapping.topics[0], "requiredUnits"), true);
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("web-only: a refused theme unit is covered when the verified page names every term", async () => {
+  const gad = verifiedWebSource("https://ched.example.org/gad-terms", "Commission on Higher Education",
+    "Gender and Development (GAD). CHED issued policies and guidelines on gender and development in higher education.");
+  const mapping = await planWeb({ sources: [gad], themes: [WEB_THEME_UNITS[1]], webConceptUnits: true, judge: webUnitRefusal() });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["GAD policy"]);
+  assert.deepEqual(mapping.gaps, [], "the verified page names GAD and policies");
+  assert.equal(mapping.status, "complete");
+  assert.ok(mapping.sources.some(source => source.kind === "web" && source.sourceId === gad.record.refId));
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("book-only: the same term presence does not rescue a refused catalog unit", async () => {
+  const mapping = await planWeb({ sources: [], books: [gadBook()], themes: [], requestedConcepts: CONCEPTS, row: gadAiRow(), judge: webUnitRefusal() });
+  const unitGaps = mapping.gaps.filter(gap => gap.unitId);
+  assert.deepEqual(unitGaps.map(gap => [gap.unitId, gap.status]), [["u1", "unsupported"], ["u2", "unsupported"]],
+    "catalog books never use the web term-presence guard");
+  assert.equal(mapping.status, "partial");
   assert.ok(validateRowMapping(mapping).ok);
 });

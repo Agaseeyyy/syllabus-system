@@ -367,6 +367,26 @@ function webThemeInUnit(unit, theme) {
     (haystack.includes(needle) || loose(haystack).includes(loose(needle)));
 }
 
+// A verified page can treat a two-word theme across a heading and a later
+// paragraph ("Gender and Development" … "policies") while the component judge
+// wants one contiguous supporting phrase. This web-only guard accepts a unit
+// only when the verified page explicitly contains every significant term; it
+// never substitutes a synonym and never runs for a catalog book.
+const WEB_UNIT_STOPWORDS = new Set(["a", "an", "the", "and", "or", "of", "in", "on", "for", "to", "as", "at", "by", "is", "are", "be", "with", "from", "based", "latest", "new", "recent", "updated"]);
+function webUnitStem(term) {
+  if (term.length > 4 && term.endsWith("ies")) return `${term.slice(0, -3)}y`;
+  if (term.length > 4 && term.endsWith("es")) return term.slice(0, -2);
+  if (term.length > 3 && term.endsWith("s") && !term.endsWith("ss")) return term.slice(0, -1);
+  return term;
+}
+function webUnitTermsPresent(unit, content) {
+  const terms = [...new Set(String(unit ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/)
+    .filter(term => term.length >= 2 && !WEB_UNIT_STOPWORDS.has(term)))];
+  if (terms.length < 2) return false;
+  const tokens = new Set(String(content ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).map(webUnitStem));
+  return terms.every(term => tokens.has(webUnitStem(term)));
+}
+
 function weekRequirement(requirement, { requestedConcepts = [], webThemes = [] } = {}) {
   if (!requirement.topics.length) return requirement;
   const lines = [...new Set(requirement.topics.map(topic => topic.text))];
@@ -795,7 +815,15 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       signal?.throwIfAborted();
       if (decision?.verdict === "supported") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
       if (decision?.verdict === "unavailable") sawUnavailable = true;
-      else sawUnsupported = true;
+      else {
+        sawUnsupported = true;
+        // Web-only false-negative guard. The source is already supported for
+        // the component; this only rescues a unit the judge refused despite
+        // the verified page naming every significant term. Books never take it.
+        if (support.webSource && webUnitTermsPresent(unit.text, support.webSource.record?.content)) {
+          return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+        }
+      }
     }
     return { status: sawUnsupported ? "unsupported" : sawUnavailable ? "unavailable" : "unsupported", evidenceId: null };
   };
