@@ -1,8 +1,8 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `149f47b6` (includes `3c5927ae`, `c3d4f11f`,
-`ce7be477`, `e681b33d`, `cebb9530`)
+Deployed HEAD for this receipt: `3d6e3d71` (includes `3c5927ae`, `c3d4f11f`,
+`ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -138,9 +138,9 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
 - `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
-- `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
-  (including 4 new authorized-path guard tests)
-- Broad regression (18 files): **375/375, 0 failures**
+- `backend/tests/ai-empty-generated-cell-repair.test.js`: **18/18**
+  (including the new required-topic/week schema test)
+- Broad regression (18 files): **376/376, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -276,6 +276,32 @@ Post-change live samples (`EXPLICIT`, current code):
 blank `content_area` on row 2 and saved nothing. This is the first live trigger
 of that guard; it is a separate generation-quality issue, not the theme policy.
 The true “to Week 1 only” operations path remains strict 4/4.
+
+### Blank-topic root cause and schema fix (`3d6e3d71`)
+
+The blank topic was **not** a citation or merge drop. The full-document schema
+built by `buildZodSchema` used plain `z.string()` for every learning-plan field;
+I verified that `content_area: ""`, `"   "`, and `"<p></p>"` all passed it.
+`coerceAiStringsFromStructure` also turns a missing/null model field into `""`
+before Zod. So a model omission became a schema-valid blank, citation planning
+skipped the row, and `verifyCoreCellOccupancy` was the first hard rejection.
+
+The fix requires `learning_content` and `week_range` to contain non-empty,
+non-whitespace text at the schema boundary. It rejects empty/missing values
+before citation planning; HTML-only blanks remain a guard case. No auto-retry
+was added.
+
+Post-fix live samples (`EXPLICIT`, current code) all completed with no blank
+rows and Week 1 containing both themes:
+
+| job | proposal | blank rows | Week 1 mapping |
+|---|---|---|---|
+| `186fc4732161e4b3db5dfba8` | `prop_23230b0f5ecd52fb2aa6c92a` | 0 | `partial`, `u1`/`u2` gaps |
+| `22a33eb0914911fbfc83f49b` | `prop_5fa68b1b81d53a76cf20da79` | 0 | `partial`, `u1`/`u2` gaps |
+| `2f3cc2db8749b8c68318c092` | `prop_b8be62a18651e8430e1dfefd` | 0 | `partial`, `u1`/`u2` gaps |
+
+The guard remains as defense in depth. The focused blank-cell file is 18/18;
+the 18-file regression set is 376/376.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
