@@ -1,9 +1,9 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `ecc0de71` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `4dd9ad79` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
-`0a5606b1`, `b60728d6`)
+`0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -141,7 +141,7 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
   (including the required-topic/week schema test)
-- Broad regression (18 files): **381/381, 0 failures**
+- Broad regression (18 files): **382/382, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -208,7 +208,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-17/17 and the current 18-file regression set is 381/381.
+17/17 and the current 18-file regression set is 382/382.
 
 ### Historical theme samples before the policy decision
 
@@ -385,6 +385,42 @@ time was 77.5s/80.1s/79.0s, with 47.6s/55.5s/50.8s in citations and
 model-latency noise, not a pipeline change.
 
 Evidence: `blank-cell-root-cause-evidence.json`.
+
+
+### Post-LLM deterministic audit (`4dd9ad79`)
+
+Every post-generation step that can change content was traced to its commit:
+
+| Step | Commit | Verdict |
+|---|---|---|
+| Instruction-bleed scrub | `bdbf1df9`, allowlist `e1500335` | **Culprit** — one-line HTML blanked whole cells; fixed in `ecc0de71` |
+| One-cell repair / tolerant shapes / opt-in array parse | `aa710596`, `1b9c4ee1`, `3e65585d` | Recovery for genuine omissions; kept |
+| Stale Week-1 handoff overwrite | `d7c0e7a7` | Fixed; current persistence has no separate Week-1 object |
+| Blank-topic guard | `cebb9530`, `4bbde238` | Fail-closed defense; kept |
+| Required topic/week schema | `3d6e3d71` | Root schema boundary; kept |
+| Repair before citation planning | `d9fd2327` | Removes the second citation pass; kept |
+| JSON envelope repair | `6c7cd709` | Escapes interior quotes/control chars only; content-safe |
+| DLO ordered-list normalization | `4010b0a4` | Rebuilds units, preserves text; content-safe |
+| Reference/rubric formatting | `44b7f810`, `5db641d6` | Scope-limited to reference/rubric cells; N/A clearing is intentional |
+| Row-quality partial-row gate | `b3fc10c9`, `82c19080` | **Bug found**: numeric cells counted as empty; fixed in `4dd9ad79` |
+| Array-size padding | `parse-validate` | Can duplicate the last row; no live trigger observed; left for audit |
+| Empty-row stripping | `output-quality` | Same numeric-cell bug; fixed in `4dd9ad79` |
+
+The numeric gate could mark a row with numeric cells as "mostly empty" and
+spend a full quality retry; `stripAllEmptyRows` could also drop a numeric-only
+row. `isEmptyStr` now treats only null/undefined/blank strings as empty, and
+the chunked empty-row check uses the same rule.
+
+Live after `4dd9ad79`: job `b88ca3ab24f2bec5726c7ff5` / proposal
+`prop_f952525b7f267e74c65103be`, one citation pass, **0 repaired cells**,
+**0 blank rows**, Week 1 both themes, `partial` with `u1`/`u2`. Total 84.4s.
+
+The remaining retry boundaries are not duplicates of a deterministic step:
+schema/JSON retries answer malformed output, the quality retry answers
+structural (week/schedule/rubric) defects, and the blank-cell repair answers
+genuine omissions. None fired as a redundant pair in the post-fix samples.
+
+Audit receipt: `post-llm-deterministic-audit.json`.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

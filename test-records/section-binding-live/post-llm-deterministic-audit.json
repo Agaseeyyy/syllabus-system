@@ -1,0 +1,144 @@
+{
+  "commit": "4dd9ad79",
+  "predecessor": "ecc0de71",
+  "culprit": {
+    "step": "scrubInstructionBleed",
+    "originCommit": "bdbf1df9",
+    "allowlistCommit": "e1500335",
+    "fixCommit": "ecc0de71",
+    "behavior": "split on newlines only; one-line HTML treated as one unit; instruction words inclusive/learning blanked whole content_area/desired_learning_outcomes cells after Zod"
+  },
+  "steps": [
+    {
+      "name": "instruction_bleed_scrub",
+      "commits": [
+        "bdbf1df9",
+        "e1500335"
+      ],
+      "verdict": "culprit",
+      "fix": "ecc0de71"
+    },
+    {
+      "name": "blank_cell_repair",
+      "commits": [
+        "aa710596",
+        "1b9c4ee1",
+        "3e65585d"
+      ],
+      "verdict": "recovery",
+      "keep": true
+    },
+    {
+      "name": "stale_week1_handoff",
+      "commits": [
+        "d7c0e7a7"
+      ],
+      "verdict": "fixed_historical",
+      "keep": true
+    },
+    {
+      "name": "blank_topic_guard",
+      "commits": [
+        "cebb9530",
+        "4bbde238"
+      ],
+      "verdict": "fail_closed",
+      "keep": true
+    },
+    {
+      "name": "required_topic_week_schema",
+      "commits": [
+        "3d6e3d71"
+      ],
+      "verdict": "schema_boundary",
+      "keep": true
+    },
+    {
+      "name": "repair_before_citations",
+      "commits": [
+        "d9fd2327"
+      ],
+      "verdict": "latency_fix",
+      "keep": true
+    },
+    {
+      "name": "json_envelope_repair",
+      "commits": [
+        "6c7cd709"
+      ],
+      "verdict": "content_safe",
+      "keep": true
+    },
+    {
+      "name": "dlo_ordered_list",
+      "commits": [
+        "4010b0a4"
+      ],
+      "verdict": "content_safe",
+      "keep": true
+    },
+    {
+      "name": "reference_rubric_formatting",
+      "commits": [
+        "44b7f810",
+        "5db641d6"
+      ],
+      "verdict": "scope_limited",
+      "keep": true
+    },
+    {
+      "name": "row_quality_numeric_cells",
+      "commits": [
+        "b3fc10c9",
+        "82c19080"
+      ],
+      "verdict": "bug_fixed",
+      "fix": "4dd9ad79"
+    },
+    {
+      "name": "array_size_padding",
+      "commits": [
+        "parse-validate"
+      ],
+      "verdict": "potential_duplicate_last_row",
+      "liveTriggerObserved": false
+    },
+    {
+      "name": "empty_row_stripping",
+      "commits": [
+        "output-quality"
+      ],
+      "verdict": "bug_fixed",
+      "fix": "4dd9ad79"
+    }
+  ],
+  "numericFix": {
+    "issue": "isEmptyStr treated every non-string value as empty, so numeric-only rows triggered partial-row quality retries or were stripped",
+    "change": "only null/undefined/blank strings are empty; numbers and booleans are content",
+    "files": [
+      "backend/src/modules/ai/generation/output-quality.js",
+      "backend/src/modules/ai/generation/generate-chunked.js"
+    ],
+    "test": "backend/tests/ai-row-quality.test.js"
+  },
+  "liveAfter": {
+    "jobId": "b88ca3ab24f2bec5726c7ff5",
+    "proposalId": "prop_f952525b7f267e74c65103be",
+    "repairedCells": 0,
+    "citationPasses": 1,
+    "blankRows": 0,
+    "week1BothThemes": true,
+    "mapping": "partial",
+    "gaps": [
+      "u1:unsupported",
+      "u2:unsupported"
+    ],
+    "totalMs": 84358,
+    "reviewMs": 263
+  },
+  "tests": {
+    "broad": "382/382",
+    "crosscutting": "20/20",
+    "rowQuality": "15/15"
+  }
+}
