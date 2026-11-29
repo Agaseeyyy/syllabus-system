@@ -1,10 +1,11 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `43fb554b` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `7894505a` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
-`713ae095`, `dec48042`, `9740db09`, `097f7310`)
+`713ae095`, `dec48042`, `9740db09`, `097f7310`, `43fb554b`, `5f4a4335`,
+`31849014`, `0170fe2d`, `1d5591cb`, `7894505a`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -490,7 +491,7 @@ Audit status so far:
 
 - layer bug / fixed: instruction scrub (`ecc0de71`), numeric row gate
   (`4dd9ad79`), DLO prompt gap (`713ae095`), APPEND references (`9740db09`);
-- layer bug / still open: section_rows/replace_row references;
+- layer bug / fixed: section_rows/replace_row references (`43fb554b`);
 - deterministic risk / no live trigger: `fixLoopArraySizes` pads by cloning the
   last row;
 - genuine model-output boundaries: schema/JSON retries, week/schedule/rubric
@@ -553,6 +554,29 @@ Focused coverage is **13/13** and the latest 19-file regression set is
 **396/396**.
 
 Raw counts are in `row-references-live-confirmation.json`.
+
+
+### Citation-phase week-gap parallel discovery (`7894505a`)
+
+Identical live fill request on two disposable `qa-v6` clones with the
+learning-plan references cleared; no proposal was applied.
+
+| Run | Job | Citation phase | Week-gap | Discovery-only | Judge waves | Coverage |
+|---|---|---|---:|---:|---:|---:|---|
+| Serial | `ab42ea55b3dcd227e3ecfff0` | 33,796ms | 32,189ms | 18,247ms | 13,942ms | 11/11 |
+| Parallel | `f7aa88a9bb4681354702c832` | 23,712ms | 22,486ms | 10,196ms | 12,290ms | 11/11 |
+
+Citation phase: **-10,084ms (-29.8%)**. Discovery-only: **-8,051ms
+(-44.1%)**. Both runs replayed the same 55 candidates, used 12/32 assessment
+calls, completed all 11 weeks with 0 uncovered components, recorded 0
+timeouts, and produced the same 11 non-empty references + 2 empty cells. The
+reference arrays are byte-identical.
+
+Source `dae_p2_e2` is unchanged (`5abb96e8…`, `2026-11-24T22:18:31.083Z`,
+13 rows); 0 residual `qa-v6-*` clones. Tests: week-gap **32/32**, seven-file
+focused set **92/92**, 19-file regression set **396/396**, ESLint clean.
+
+Raw receipts are in `citation-weekgap-parallel-ab.json`.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

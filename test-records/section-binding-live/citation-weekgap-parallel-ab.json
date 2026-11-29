@@ -1,0 +1,57 @@
+{
+  "commit": "7894505a",
+  "source": "dae_p2_e2",
+  "route": "fill",
+  "instruction": "Fill every empty cell in the learning plan. Keep existing content.",
+  "method": "Identical segment/fill request on two disposable qa-v6 clones with learning-plan references cleared; no proposal applied.",
+  "serial": {
+    "label": "serial",
+    "jobId": "ab42ea55b3dcd227e3ecfff0",
+    "cloneId": "cmx1vxkbt000028sevayin7de",
+    "academicYear": "qa-v6-fill-serial-20261129133846",
+    "citationsMs": 33796,
+    "weekGapMs": 32189,
+    "judgeWaveMs": 13942,
+    "discoveryOnlyMs": 18247,
+    "candidatesReplayed": 55,
+    "assessmentCalls": "12/32",
+    "weeksComplete": 11,
+    "uncoveredComponents": 0,
+    "timeouts": 0,
+    "nonEmptyRefs": 11,
+    "emptyRefs": 2
+  },
+  "parallel": {
+    "label": "parallel",
+    "jobId": "f7aa88a9bb4681354702c832",
+    "cloneId": "cmx1vzn8o0000b0seiawgin35",
+    "academicYear": "qa-v6-fill-parallel-20261129134024",
+    "citationsMs": 23712,
+    "weekGapMs": 22486,
+    "judgeWaveMs": 12290,
+    "discoveryOnlyMs": 10196,
+    "candidatesReplayed": 55,
+    "assessmentCalls": "12/32",
+    "weeksComplete": 11,
+    "uncoveredComponents": 0,
+    "timeouts": 0,
+    "nonEmptyRefs": 11,
+    "emptyRefs": 2
+  },
+  "delta": {
+    "citationsMs": -10084,
+    "citationsPercent": -29.84,
+    "weekGapMs": -9703,
+    "discoveryOnlyMs": -8051,
+    "discoveryPercent": -44.13
+  },
+  "citationsIdentical": true,
+  "sourceUnchanged": true,
+  "residualQaV6Clones": 0,
+  "tests": {
+    "weekGapDiscovery": "32/32",
+    "focusedSevenFiles": "92/92",
+    "broadNineteenFiles": "396/396",
+    "eslint": "clean"
+  }
+}

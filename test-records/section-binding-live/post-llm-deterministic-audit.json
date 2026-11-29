@@ -241,5 +241,41 @@
       "focused": "13/13",
       "broad": "396/396"
     }
+  },
+  "weekGapParallelDiscovery": {
+    "commit": "7894505a",
+    "source": "dae_p2_e2",
+    "route": "fill",
+    "instruction": "Fill every empty cell in the learning plan. Keep existing content.",
+    "serial": {
+      "jobId": "ab42ea55b3dcd227e3ecfff0",
+      "citationsMs": 33796,
+      "weekGapMs": 32189,
+      "discoveryOnlyMs": 18247,
+      "judgeWaveMs": 13942
+    },
+    "parallel": {
+      "jobId": "f7aa88a9bb4681354702c832",
+      "citationsMs": 23712,
+      "weekGapMs": 22486,
+      "discoveryOnlyMs": 10196,
+      "judgeWaveMs": 12290
+    },
+    "delta": {
+      "citationsMs": -10084,
+      "citationsPercent": -29.84,
+      "discoveryOnlyMs": -8051,
+      "discoveryPercent": -44.13
+    },
+    "citationsIdentical": true,
+    "timeouts": 0,
+    "sourceUnchanged": true,
+    "residualQaV6Clones": 0,
+    "tests": {
+      "weekGapDiscovery": "32/32",
+      "focusedSevenFiles": "92/92",
+      "broadNineteenFiles": "396/396"
+    },
+    "receipt": "citation-weekgap-parallel-ab.json"
   }
 }
