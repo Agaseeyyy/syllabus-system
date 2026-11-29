@@ -1,10 +1,10 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `9740db09` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `43fb554b` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
-`713ae095`, `dec48042`)
+`713ae095`, `dec48042`, `9740db09`, `097f7310`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -142,7 +142,7 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **18/18**
   (including the required-topic/week schema test and the DLO omission boundary)
-- Broad regression (19 files): **385/385, 0 failures**
+- Broad regression (19 files): **395/395, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -209,7 +209,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-18/18 and the current 19-file regression set is 385/385.
+18/18 and the current 19-file regression set is 395/395.
 
 ### Historical theme samples before the policy decision
 
@@ -495,6 +495,32 @@ Audit status so far:
   last row;
 - genuine model-output boundaries: schema/JSON retries, week/schedule/rubric
   quality retries, targeted blank-cell repair.
+
+
+### Row regeneration references are server-owned (`43fb554b`)
+
+The delta row contracts now separate the three operations:
+
+- **APPEND** (`9740db09`): references is excluded from the schema/prompt; a new
+  row has no saved bibliography.
+- **REGENERATE** (`43fb554b`): references is optional in the schema but omitted
+  from the prompt. The merger restores the saved citation by `_rowId`; a row
+  without an id reuses the same index only when its mapped week (or topic)
+  still identifies the saved row. A new row inserted above the saved rows does
+  not inherit the old row's bibliography.
+- **REPLACE** (`43fb554b`): references is omitted from the prompt. The merger
+  always keeps the saved non-blank bibliography, even if the model emits
+  `"MODEL-REF"` or `""`. A whole-row `authorization.fields` list cannot express
+  a citation-specific grant, so model-provided references are not trusted here.
+
+The focused file is **12/12**; the latest 19-file regression set is
+**395/395**. No live edit run was performed for this path; coverage is the
+delta schema/merger integration tests.
+
+Remaining deliberate behavior: on REGENERATE, a non-blank model-provided
+reference is still accepted when the saved cell is blank or when the row has no
+saved counterpart. The prompt says not to emit the column, so a compliant model
+never takes this path; it exists as tolerant parsing, not a requirement.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

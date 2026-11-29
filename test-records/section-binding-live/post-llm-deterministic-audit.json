@@ -137,11 +137,11 @@
     "reviewMs": 263
   },
   "tests": {
-    "broad": "385/385",
+    "broad": "395/395",
     "crosscutting": "20/20",
     "rowQuality": "15/15",
     "emptyCell": "18/18",
-    "deltaReferences": "2/2"
+    "deltaReferences": "12/12"
   },
   "dloEarlierLayer": {
     "schemaRequiresTopic": true,
@@ -191,5 +191,23 @@
     "fix": "REFERENCES column excluded from APPEND only; new rows keep an empty references cell until citation planning",
     "test": "backend/tests/ai-delta-references-boundary.test.js",
     "open": "section_rows/replace_row still require references; excluding them needs preservation-aware REGENERATE merge"
+  },
+  "rowRegenerationReferences": {
+    "commit": "43fb554b",
+    "append": "references excluded from schema/prompt (9740db09)",
+    "regenerate": {
+      "schema": "references optional; prompt omits it",
+      "merge": "_rowId first; same-index fallback only when mapped week/topic matches; new rows do not inherit",
+      "modelProvided": "non-blank model reference accepted (tolerant parsing), saved value restored when model omits/blanks"
+    },
+    "replace": {
+      "schema": "references optional for tolerant parsing; prompt omits it",
+      "merge": "saved non-blank bibliography always wins; model MODEL-REF or empty ignored"
+    },
+    "test": "backend/tests/ai-delta-references-boundary.test.js",
+    "tests": {
+      "focused": "12/12",
+      "broad": "395/395"
+    }
   }
 }
