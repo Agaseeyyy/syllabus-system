@@ -474,7 +474,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // mostly-empty ("partial") rows, or rows of a week-based loop that name no
     // week; retry once with explicit feedback naming the defective loops/rows,
     // then strip all-empty rows as a last resort.
-    const isAllEmptyRow = (row) => Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => typeof v !== "string" || v.trim() === "");
+    // Numbers/booleans are content; only null/undefined/blank strings are empty.
+    const isBlankValue = (v) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+    const isAllEmptyRow = (row) => Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => isBlankValue(v));
     const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => isAllEmptyRow(row));
     const stripAllEmptyRowsFrom = (obj) => {
       for (const key of chunk.keys) {

@@ -37,7 +37,12 @@ function activeLoopsFor(structure, schemaOptions) {
 }
 
 function isEmptyStr(v) {
-  return typeof v !== "string" || v.trim() === "";
+  if (v === null || v === undefined) return true;
+  if (typeof v === "string") return v.trim() === "";
+  // Numbers, booleans and other scalar values are content. Treating every
+  // non-string as empty made numeric-only rows look like empty shells and
+  // triggered a full quality retry (or dropped them in stripAllEmptyRows).
+  return false;
 }
 
 // Empty shells past Zod break downstream rendering and row-count pinning.
@@ -220,6 +225,7 @@ function buildQualityFeedback({ partialDefects = [] } = {}) {
 module.exports = {
   findRubricStructureErrors,
   activeLoopsFor,
+  isEmptyStr,
   findPartialRowDefects,
   findUndeclaredWeekRows,
   findScheduleContiguityDefects,
