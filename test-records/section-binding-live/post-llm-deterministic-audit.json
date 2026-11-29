@@ -137,8 +137,50 @@
     "reviewMs": 263
   },
   "tests": {
-    "broad": "382/382",
+    "broad": "383/383",
     "crosscutting": "20/20",
-    "rowQuality": "15/15"
-  }
+    "rowQuality": "15/15",
+    "emptyCell": "18/18"
+  },
+  "dloEarlierLayer": {
+    "schemaRequiresTopic": true,
+    "schemaRequiresWeek": true,
+    "schemaRequiresDlo": false,
+    "coercion": "missing/null DLO becomes \"\"",
+    "schemaAcceptsOmittedDlo": true,
+    "repairTarget": "learning_plan.<row>.desired_learning_outcomes",
+    "promptHardeningCommit": "713ae095",
+    "promptRule": "learning_outcome column is REQUIRED on every row",
+    "whyNotSchemaRequired": "a full schema retry costs more than the targeted one-cell repair",
+    "test": "backend/tests/ai-empty-generated-cell-repair.test.js: DLO omission boundary"
+  },
+  "liveAfterDloPrompt": [
+    {
+      "jobId": "c63912aaffe210d80962c6dc",
+      "proposalId": "prop_76907c90439cb8536a162d9e",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    },
+    {
+      "jobId": "ab6ed53409c85e3e8723beec",
+      "proposalId": "prop_104aea07d3d989211c668f8a",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    },
+    {
+      "jobId": "259195898bbb72581eb27c9c",
+      "proposalId": "prop_da084be87ae7d1b8e957bd9c",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    }
+  ]
 }

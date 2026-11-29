@@ -1,9 +1,9 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `4dd9ad79` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `713ae095` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
-`0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`)
+`0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -139,9 +139,9 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
 - `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
-- `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
-  (including the required-topic/week schema test)
-- Broad regression (18 files): **382/382, 0 failures**
+- `backend/tests/ai-empty-generated-cell-repair.test.js`: **18/18**
+  (including the required-topic/week schema test and the DLO omission boundary)
+- Broad regression (18 files): **383/383, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -208,7 +208,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-17/17 and the current 18-file regression set is 382/382.
+18/18 and the current 18-file regression set is 383/383.
 
 ### Historical theme samples before the policy decision
 
@@ -421,6 +421,44 @@ structural (week/schedule/rubric) defects, and the blank-cell repair answers
 genuine omissions. None fired as a redundant pair in the post-fix samples.
 
 Audit receipt: `post-llm-deterministic-audit.json`.
+
+
+### DLO has two possible blank sources (`713ae095`)
+
+The scrub finding does **not** mean every blank DLO came from post-processing.
+There is an earlier-layer path as well:
+
+- The fresh-generation schema requires `learning_content` (topic) and
+  `week_range`, but **not** `learning_outcome` (DLO).
+- `coerceAiStringsFromStructure` turns an omitted/null DLO into `""`.
+- Zod accepts that row; `findBlankGeneratedCells` is the first step to see it.
+
+A focused test now documents this boundary: omit DLO from a row, run the real
+coercion and schema, and the row passes with
+`desired_learning_outcomes: ""`; the repair target is exactly that cell.
+The repair remains the cheaper recovery — making DLO schema-required would
+turn a targeted one-cell repair into a full schema retry.
+
+What the prompt can do without adding calls: the shape guide now says the
+topic-outcome column is **REQUIRED on every row**. The schema stays unchanged
+so a genuine omission is repaired, not re-generated wholesale.
+
+Live after `713ae095`:
+
+| job | proposal | repaired cells | DLO repairs | blank rows | Week 1 |
+|---|---|---:|---:|---:|---|
+| `c63912aaffe210d80962c6dc` | `prop_76907c90439cb8536a162d9e` | 0 | 0 | 0 | both themes |
+| `ab6ed53409c85e3e8723beec` | `prop_104aea07d3d989211c668f8a` | 0 | 0 | 0 | both themes |
+| `259195898bbb72581eb27c9c` | `prop_da084be87ae7d1b8e957bd9c` | 0 | 0 | 0 | both themes |
+
+All three had DLO filled on all 13 rows, one citation pass, and the same
+`partial` mapping with `u1`/`u2` gaps.
+
+The distinction for future failures: a DLO blank that appears **after** a
+successful parse and before repair is post-generation (scrub or another
+mutator); a DLO that is already missing/empty at coercion is the earlier
+layer. The repair event alone does not tell them apart; the raw generation
+payload does.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
