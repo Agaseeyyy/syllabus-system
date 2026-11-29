@@ -144,7 +144,10 @@ function isFreeOfInstructionBleed(topicText, instruction, courseText, authorized
   // Default behavior (no authorized concepts) is byte-identical for all other
   // callers, including the QA instruction-bleed attack regressions.
   if (containsAuthorizedConcept(text, authorizedConcepts)) return true;
-  const STOP = new Set(["please", "instead", "topics", "weekly", "course", "syllabus", "make", "about", "focus", "prioritize", "references", "readings", "materials", "content", "areas", "subject", "every", "week", "change", "restructure", "around", "should", "teach", "plan", "more", "give", "weight", "hands", "worked", "examples", "topics", "plan", "plans", "weeks", "using", "quizzes", "projects", "activities", "practical", "standard", "textbook", "textbooks", "local", "instead", "engineering", "applications"]);
+  // Generic syllabus/pedagogy vocabulary names document structure or an
+  // instructor-requested theme, so it is not instruction bleed on its own.
+  // Off-course nouns (the actual attack surface) are still caught.
+  const STOP = new Set(["please", "instead", "topics", "weekly", "course", "syllabus", "make", "about", "focus", "prioritize", "references", "readings", "materials", "content", "areas", "subject", "every", "week", "change", "restructure", "around", "should", "teach", "plan", "more", "give", "weight", "hands", "worked", "examples", "topics", "plan", "plans", "weeks", "using", "quizzes", "projects", "activities", "practical", "standard", "textbook", "textbooks", "local", "instead", "engineering", "applications", "learning", "outcomes", "measurable", "formal", "academic", "tone", "concise", "phrasing", "include", "includes", "practice", "practices", "inclusive"]);
   // >=5 chars catches "stars"/"crops"; trailing-s stem match catches
   // "planets"->"planet" (course text holding the singular excuses the plural).
   const containsStem = (haystack, word) =>

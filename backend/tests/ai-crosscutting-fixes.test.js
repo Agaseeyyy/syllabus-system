@@ -97,6 +97,52 @@ test("scrubber: caller forwards authorized concepts to the row filter", () => {
   assert.doesNotMatch(result.learning_plan[1].content_area, /stellar/);
 });
 
+test("scrubber: one-line HTML drops only the bleed bullet, not the whole cell", () => {
+  const html = "<p><strong>Research Process</strong></p><ul><li>Research process phases</li><li>Perspectives on stellar navigation</li><li>Ethics and privacy</li></ul>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  const scrubbed = result.learning_plan[0].content_area;
+  assert.match(scrubbed, /Research process phases/);
+  assert.match(scrubbed, /Ethics and privacy/);
+  assert.match(scrubbed, /<li>Research process phases<\/li>/);
+  assert.doesNotMatch(scrubbed, /stellar/);
+});
+
+test("scrubber: block units are split without relying on newlines", () => {
+  const html = "<p>Research process phases</p><p>Perspectives on stellar navigation</p><p>Ethics and privacy</p>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  const scrubbed = result.learning_plan[0].content_area;
+  assert.match(scrubbed, /Research process phases/);
+  assert.match(scrubbed, /Ethics and privacy/);
+  assert.doesNotMatch(scrubbed, /stellar/);
+  assert.doesNotMatch(scrubbed, /<p>\s*<\/p>/);
+});
+
+test("scrubber: an all-bleed unit still empties the cell", () => {
+  const result = { learning_plan: [{ time_frame: "Week 1", content_area: "<p>Perspectives on stellar navigation</p>" }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  assert.equal(result.learning_plan[0].content_area, "");
+});
+
+test("scrubber: empty list wrappers are removed with the dropped bullet", () => {
+  const html = "<p>Research process phases</p><ul><li>Perspectives on stellar navigation</li></ul>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  assert.equal(result.learning_plan[0].content_area, "<p>Research process phases</p>");
+});
+
+test("scrubber: generic syllabus words do not blank legitimate content", () => {
+  const instruction = "Create the learning plan for this course. Add measurable outcomes for inclusive research practices.";
+  const html = "<p><strong>Concept Paper</strong></p><ul><li>Consultation records and learning log review</li><li>Ethics, privacy, intellectual property and inclusive practice</li></ul>";
+  assert.equal(isFreeOfInstructionBleed("Consultation records and learning log review", instruction, COURSE_TEXT), true);
+  assert.equal(isFreeOfInstructionBleed("Ethics, privacy, intellectual property and inclusive practice", instruction, COURSE_TEXT), true);
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, instruction, COURSE_TEXT, "test", extractRequestedConcepts(instruction));
+  assert.match(result.learning_plan[0].content_area, /learning log review/);
+  assert.match(result.learning_plan[0].content_area, /inclusive practice/);
+});
+
 // ---------------------------------------------------------------------------
 // Generation prompts — P0-1
 // ---------------------------------------------------------------------------
