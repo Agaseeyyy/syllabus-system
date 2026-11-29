@@ -316,3 +316,30 @@ test("one compound authored line yields one required unit per distinct concept",
   const review = reviewFromMapping(mapping);
   assert.deepEqual(review.uncoveredSubtopics, ["GAD policy"]);
 });
+
+const gadAcronymBook = () => book("gad-web", "GAD policy in higher education", {
+  biblio: 29286,
+  description: "GAD policy and gender-responsive practice in higher education.",
+  tableOfContents: ["GAD policy -- Gender-responsive practice"],
+});
+
+function unsupportedComponentJudge({ syllabusPrompt, systemPrompt }) {
+  const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+  const payload = JSON.parse(syllabusPrompt);
+  return { decisions: (payload.cases ?? []).map(item => weekScope
+    ? { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+      coverageRelation: "partial_component", reason: "Names one substantive constituent of the week.",
+      quote: item.evidence.slice(0, 24) }
+    : { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+      coverageRelation: "none", reason: "The component judge refused this source." }) };
+}
+
+test("a verified source naming every unit term covers it despite a component-scope refusal", async () => {
+  const { mapping } = await plan({ row: compoundRow(), books: [aiSourceBook(), gadAcronymBook()],
+    requestedConcepts: extractRequestedConcepts(COMPOUND_INSTRUCTION), judge: unsupportedComponentJudge });
+  assert.deepEqual(mapping.gaps, []);
+  assert.equal(mapping.status, "complete");
+  assert.ok(mapping.sources.some(source => source.bookId === "ai-web"));
+  assert.ok(mapping.sources.some(source => source.bookId === "gad-web"));
+  assert.ok(validateRowMapping(mapping).ok);
+});

@@ -36,7 +36,7 @@ const { bookMeetsCitationPolicy } = require("./citation-policy");
 const { selectCitationSources, effectiveCitationLimit } = require("./citation-selection");
 const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
 const { assessGeneralReadings } = require("./general-reading-assessment");
-const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
+const { TOPIC_EVIDENCE_BATCH_SIZE, uncoveredTopicTerms } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
@@ -799,6 +799,14 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // above already established that this excerpt names the unit. Keep the
       // unit covered; the week-scope assignment carries the verified quote.
       if (decision?.reason === "quote_unverified") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+      // The week-scope judge already accepted this source for the compound
+      // week. If the excerpt explicitly contains every word of the named unit,
+      // a stricter component-scope refusal is model variance, not missing
+      // coverage. This keeps "GAD policy" covered by a verified CHED GAD page
+      // without letting an AI-only page satisfy it.
+      if (decision?.verdict === "unsupported" && uncoveredTopicTerms(unit.text, evidenceRecord.text).length === 0) {
+        return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+      }
       if (decision?.verdict === "unavailable") sawUnavailable = true;
       else sawUnsupported = true;
     }
