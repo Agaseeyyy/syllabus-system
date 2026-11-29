@@ -1,12 +1,13 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `2eb9b4b5` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `ae446152` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
 `713ae095`, `dec48042`, `9740db09`, `097f7310`, `43fb554b`, `5f4a4335`,
 `31849014`, `0170fe2d`, `1d5591cb`, `7894505a`, `8b56c685`, `d50c9424`,
-`82b4df0e`, `9c0daeef`, `bd3700ed`, `6d1ea454`, `2eb9b4b5`)
+`82b4df0e`, `9c0daeef`, `bd3700ed`, `6d1ea454`, `2eb9b4b5`, `155a228d`,
+`ae446152`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -641,16 +642,19 @@ course_outline: Projecting the course outline
 assessment:     Generating assessment tasks
 ```
 
-`sections` took **123.7s**; the run completed and cleaned up. `references`
-has no history entry because it finished while `assessment` was the active
-step (the coordinated pipeline prepares it before marking the plan done), so
-it was never the displayed step. That is the existing display order, not a
-missing record.
+`sections` took **123.7s**; the run completed and cleaned up. The backend
+marked `references` done while `assessment` was still current, because the
+coordinated pipeline prepares it before marking the plan done. The run card
+clamps completion to display order (`ae446152`), so `references` stays
+**queued** until `assessment` finishes, then both check off together. It has
+no history entry because it was never the displayed step.
 
-Checks: focused component test **3/3**, 19-file regression **396/396**, backend
-ESLint clean, frontend ESLint clean, frontend `tsc --noEmit` exit 0. The
-coordinated-generation file remains **4 pass / 1 pre-existing failure at
-HEAD**; its progress-history test passes.
+Checks: actions/collapsible component tests **5/5**, 19-file regression
+**396/396**, backend ESLint clean, frontend ESLint clean, frontend
+`tsc --noEmit` exit 0. The full frontend suite is **348/349**; the one failure
+(`topic-sdgs.test.tsx`, SDG preselection) reproduces at HEAD without this
+diff. The coordinated-generation file remains **4 pass / 1 pre-existing
+failure at HEAD**; its progress-history test passes.
 
 Raw receipts are in `generation-progress-detail-live.json`.
 

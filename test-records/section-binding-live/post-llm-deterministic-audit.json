@@ -359,12 +359,29 @@
         ],
         "referencesNote": "references finished while assessment was current, so it has no displayed-step narration; status is still completed",
         "tests": {
-          "component": "3/3",
+          "component": "5/5",
           "broadNineteenFiles": "396/396",
           "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
           "backendEslint": "clean",
           "frontendEslint": "clean",
-          "frontendTypecheck": "exit 0"
+          "frontendTypecheck": "exit 0",
+          "frontendFullSuite": "348/349; topic-sdgs.test.tsx is a pre-existing HEAD failure"
+        },
+        "sequentialDisplay": {
+          "commit": "ae446152",
+          "rule": "a later done step stays queued until every earlier step has finished",
+          "test": "frontend/test/ai-copilot-progress-order.test.tsx",
+          "liveStateCovered": {
+            "done": [
+              "outcomes",
+              "learning_plan",
+              "course_outline",
+              "references"
+            ],
+            "current": "assessment",
+            "referencesDisplay": "queued",
+            "header": "3/5 steps"
+          }
         }
       }
     }
