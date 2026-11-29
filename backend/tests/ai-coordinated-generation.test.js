@@ -356,7 +356,7 @@ test("mixed additional-reference full generation selects a view after assignment
   }
 });
 
-test("full generation reports active-step progress details and clears them after plan work", async () => {
+test("full generation keeps active-step progress details across transitions", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const field = (name, role) => ({ name, locked: false, valueSource: "user", semantic: { role, confirmed: true } });
   const structure = { variables: [
@@ -411,10 +411,27 @@ test("full generation reports active-step progress details and clears them after
     assert.ok(details.includes("Drafting weekly topics and schedule"), "scheduled-blocks narration");
     assert.ok(details.includes("Reviewing library evidence"), "citation-review narration");
     assert.ok(details.includes("Rendering weekly plan details"), "detail-render narration");
-    const lastPlanDetail = Math.max(...details.map((detail, index) =>
-      detail && /weekly topics|library evidence|Rendering weekly plan/.test(detail) ? index : -1));
-    assert.ok(progress.slice(lastPlanDetail + 1).some(entry => entry.detail === null),
-      "stale plan detail is cleared after the plan work finishes");
+    for (const entry of progress) {
+      if (entry.current) {
+        assert.ok(entry.detail, `the active step "${entry.current}" always publishes a detail`);
+      }
+    }
+    const planDetails = new Set([
+      "Drafting weekly topics and schedule",
+      "Reviewing library evidence",
+      "Rendering weekly plan details",
+    ]);
+    // The references sibling finishes while learning_plan is current. Its
+    // post-merge progress call must not blank the plan's explicit narration.
+    assert.ok(progress.some((entry, index) =>
+      entry.current === "learning_plan" && planDetails.has(entry.detail) &&
+      progress[index + 1]?.current === "learning_plan" &&
+      progress[index + 1]?.detail === entry.detail),
+    "a sibling merge preserves the active plan detail");
+    const assessmentEntries = progress.filter(entry => entry.current === "assessment");
+    assert.ok(assessmentEntries.length > 0, "assessment became current");
+    assert.ok(assessmentEntries.every(entry => entry.detail === "Generating assessment tasks"),
+      "the later step gets its own default detail when it becomes current");
     assert.equal(result.plan.length, 1, "the generation itself is unchanged");
     assert.equal(result.plan[0].materials, "Workstation");
   } finally {

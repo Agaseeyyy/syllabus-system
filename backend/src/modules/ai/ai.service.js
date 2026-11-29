@@ -402,13 +402,24 @@ async function runSplitSectionGeneration({
 }) {
   const sectionKeys = Array.isArray(keys) ? keys : [];
   const doneKeys = [];
-  const emitProgress = (detail = null, stepName = null) => {
+  const sectionDetail = key => `Generating ${String(key).replace(/_/g, " ")}`;
+  let lastPublishedCurrent;
+  let lastPublishedDetail = null;
+  let hasPublishedProgress = false;
+  const emitProgress = (detail, stepName = null) => {
     try {
       const current = sectionKeys.find(key => !doneKeys.includes(key)) ?? null;
       // Concurrent passes may start together; only the displayed step may
       // narrate work, so a non-current pass stays silent.
       if (stepName != null && stepName !== current) return;
-      onProgress?.({ steps: sectionKeys, done: [...doneKeys], current, total: sectionKeys.length, detail });
+      const transitioned = !hasPublishedProgress || current !== lastPublishedCurrent;
+      const resolved = detail === undefined
+        ? (transitioned ? (current ? sectionDetail(current) : null) : lastPublishedDetail)
+        : detail;
+      lastPublishedCurrent = current;
+      lastPublishedDetail = resolved;
+      hasPublishedProgress = true;
+      onProgress?.({ steps: sectionKeys, done: [...doneKeys], current, total: sectionKeys.length, detail: resolved });
     } catch (_) {}
   };
   const outcomes = await runSectionPasses(
@@ -417,7 +428,7 @@ async function runSplitSectionGeneration({
       label: key,
       run: async () => {
         const current = sectionKeys.find(candidate => !doneKeys.includes(candidate)) ?? null;
-        if (current === key) emitProgress(`Generating ${key}`, key);
+        if (current === key) emitProgress(sectionDetail(key), key);
         const output = await generateSection(key);
         if (!output || !Object.prototype.hasOwnProperty.call(output, key)) {
           throw new Error(`AI response did not include authorized section "${key}".`);

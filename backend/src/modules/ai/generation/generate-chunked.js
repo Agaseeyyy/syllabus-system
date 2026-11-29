@@ -139,22 +139,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((chunk) => chunk.name);
   const doneSet = new Set();
-  // A detail is optional narration for the ACTIVE top-level step only. A
-  // parallel sibling that is not current must not emit a detail at all — an
-  // empty payload here would clear the active step's message in the UI.
-  const emitProgress = (detail = null, stepName = null) => {
-    try {
-      const current = stepNames.find((name) => !doneSet.has(name)) ?? null;
-      if (stepName != null && stepName !== current) return;
-      onProgress?.({
-        steps: stepNames,
-        done: stepNames.filter((name) => doneSet.has(name)),
-        current,
-        total: chunks.length,
-        detail,
-      });
-    } catch (_) {}
-  };
   // Friendly, bounded labels for the work inside each top-level step. These
   // are narration only: the five steps, ordering and percentage are unchanged.
   const CHUNK_DETAILS = {
@@ -164,6 +148,33 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     [CHUNK_NAMES.OUTLINE]: "Projecting the course outline",
     [CHUNK_NAMES.ASSESSMENT]: "Generating assessment tasks",
     [CHUNK_NAMES.REFERENCES]: "Verifying library references",
+  };
+  // A detail is narration for the ACTIVE step only. A parallel sibling that is
+  // not current stays silent; when the active step changes, the transition
+  // publishes that step's own default even if its chunk started long ago.
+  // no-argument calls preserve the current detail instead of blanking it.
+  let lastPublishedCurrent;
+  let lastPublishedDetail = null;
+  let hasPublishedProgress = false;
+  const emitProgress = (detail, stepName = null) => {
+    try {
+      const current = stepNames.find((name) => !doneSet.has(name)) ?? null;
+      if (stepName != null && stepName !== current) return;
+      const transitioned = !hasPublishedProgress || current !== lastPublishedCurrent;
+      const resolved = detail === undefined
+        ? (transitioned ? CHUNK_DETAILS[current] ?? null : lastPublishedDetail)
+        : detail;
+      lastPublishedCurrent = current;
+      lastPublishedDetail = resolved;
+      hasPublishedProgress = true;
+      onProgress?.({
+        steps: stepNames,
+        done: stepNames.filter((name) => doneSet.has(name)),
+        current,
+        total: chunks.length,
+        detail: resolved,
+      });
+    } catch (_) {}
   };
   const toolTextsByChunk = {};
   const repairedReferenceKeys = new Set();
