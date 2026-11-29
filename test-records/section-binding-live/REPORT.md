@@ -225,23 +225,37 @@ interpretation**, not a violation of the literal request.
 | `scope-2` | same | Weeks 2–3 (both) | no |
 | `excl-1` | + `FOR Week 1 ONLY` header | Weeks 2–3 (both) | no |
 | `excl-2` | same | none | yes |
+| `strict-1` | current code, fresh recheck | none | yes |
+| `strict-2` | current code, fresh recheck | Weeks 2–3 (gender-responsive), Week 18 (responsible AI) | no |
 
-Six samples, two clean under that rule. Week 1 itself always contains both
-requested topics. Later-week repetition is **not a confirmed request
-violation**; the literal prompt asks for Week 1 inclusion and does not forbid
-later integration. The exact `ADD` string still returns the section-choice
-card. A named-plan variant was tested twice and confined the change to Week 1:
+Eight samples, three clean under that rule. Under the final `FOR Week 1 ONLY`
+header specifically: **2 clean / 4** (`excl-2`, `strict-1` clean; `excl-1`,
+`strict-2` leaked). The prompt is therefore **not strict in practice**: it asks
+for Week 1 exclusivity, but the model still added the themes to later weeks in
+two of four final-header samples. Week 1 itself always contains both requested
+topics.
+
+Later-week repetition is **not a confirmed request violation** for the literal
+`EXPLICIT` prompt, because it asks for Week 1 inclusion and does not forbid
+later integration. It is a prompt-compliance limit if the product intends a
+named week to be exclusive. The exact `ADD` string still returns the
+section-choice card. A named-plan variant was tested four times and confined
+the change to Week 1:
 
 | job | proposal | section choice | changed rows | later rows |
 |---|---|---|---|---|
 | `d93338658ea4f362aa8d3e39` | `prop_dcec4a5e6175979567afc5a2` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
 | `4e5f20d5ef8acc99cbaf41ec` | `prop_263d649f001afe4ef6461125` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
+| `7c3b6abfb32965e2b1a921fd` | `prop_bbdd5a08ad5bb909423cb926` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
+| `e5ef063a019c2e1e60584f5d` | `prop_06b28961968631ac99f6b6b3` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
 
 The instruction was: "Update the Learning Plan. Add GAD policy (Gender and
 Development) and Responsible Use of AI to Week 1 only. Do not change any other
-week." Both proposals validated as `valid: true` with no errors. This is the
-true confinement path; the six `EXPLICIT` samples above did not ask for
-"only." No deterministic guard or rewrite was added.
+week." All four proposals validated as `valid: true` with no errors. This is
+the true confinement path; it is strict because it runs through document
+operations, not because the free-form prompt is obeyed. The eight `EXPLICIT`
+samples above did not ask for "only." No deterministic guard or rewrite was
+added.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
