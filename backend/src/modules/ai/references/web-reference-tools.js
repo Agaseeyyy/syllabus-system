@@ -210,7 +210,23 @@ function resolveWebCitation(text, record) {
   // The selected verified record owns the destination. A homepage needs its
   // own retrieved record; model prose cannot replace an about-page URL.
   const citation = links.length ? text.replace(links[0], record.url) : `${text.trim()} ${record.url}`;
-  return matchesWebCitation(citation, record) ? citation : null;
+  if (matchesWebCitation(citation, record)) return citation;
+  // A model may prefix the verified page title with the publisher/service name
+  // that appears in the retrieved page ("Commission on Higher Education. (n.d.).
+  // <title>") or append a subtitle. The record returned neither as metadata.
+  // Keep the verified title and server-owned URL, but only when the prefix is
+  // itself a contiguous phrase in the retrieved evidence. An invented author
+  // prefix stays rejected.
+  const normalized = normalizeWebCitationIdentity(citation).toLowerCase().replace(/\(?n\.\s*d\.\)?/giu, " ");
+  const title = normalizeWebCitationIdentity(record.title).toLowerCase();
+  const titleIndex = title ? normalized.indexOf(title) : -1;
+  if (titleIndex < 0) return null;
+  const prefix = normalized.slice(0, titleIndex).replace(/[\s.,;:()\-–—]+$/u, "").trim();
+  if (prefix) {
+    const content = normalizeWebCitationIdentity(record.content ?? "").toLowerCase();
+    if (!content.includes(prefix)) return null;
+  }
+  return `${record.title}. (n.d.). ${record.url}`;
 }
 
 // §106 — resolve a rendered web citation line back to the verified W-record it

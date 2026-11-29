@@ -122,6 +122,16 @@ test("the selected verified record supplies the URL even when model prose guesse
   assert.equal(resolveWebCitation("ACM Digital Library. https://dl.acm.org/ https://example.com/", record), null);
 });
 
+test("a verified publisher prefix or subtitle is normalized to the verified title", () => {
+  const record = { title: "CHED sets guidelines for responsible AI use", url: "https://pna.gov.ph/article",
+    content: "The Commission on Higher Education (CHED) issued the guidelines." };
+  assert.equal(resolveWebCitation("Commission on Higher Education. (n.d.). CHED sets guidelines for responsible AI use. https://pna.gov.ph/article", record),
+    "CHED sets guidelines for responsible AI use. (n.d.). https://pna.gov.ph/article");
+  assert.equal(resolveWebCitation("CHED sets guidelines for responsible AI use: a subtitle. (n.d.). https://pna.gov.ph/article", record),
+    "CHED sets guidelines for responsible AI use. (n.d.). https://pna.gov.ph/article");
+  assert.equal(resolveWebCitation("Invented, A. (n.d.). CHED sets guidelines for responsible AI use. https://pna.gov.ph/article", record), null);
+});
+
 test("selecting a homepage requires a separately retrieved homepage record", async context => {
   const requests = [];
   context.mock.method(globalThis, "fetch", async (url, init) => {

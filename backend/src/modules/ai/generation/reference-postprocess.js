@@ -1922,7 +1922,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
-        ...(requestedConcepts.length ? { requestedConcepts } : {}),        // The trial is one row, but the cap must scale to the TARGET section's
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),
+        // The trial is one row, but the cap must scale to the TARGET section's
         // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
         // this, adding a third citation to a ~29-entry registry falsely trips
         // total_limit_exceeded on the single-row finalization pass.
