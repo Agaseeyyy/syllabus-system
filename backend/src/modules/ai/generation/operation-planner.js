@@ -9,6 +9,27 @@ const { validateOperationTarget } = require("./operation-executor");
 const { buildTopicOutcomeRoleRule, buildTopicOutcomeFormatRule, buildWeek1OrientationRule } = require("../llm/prompts");
 const { isExplicitSdgRequest } = require("./requested-concepts");
 
+// A web-source addition is a citation insertion, so it must land on a mapped
+// references/Course Resources cell — never on resources/materials or content.
+function referenceRoleTarget(operation, document) {
+  const target = document.targets.get(operation.targetId);
+  const owner = target?.owner ?? target;
+  const definition = document.sections.find(section => section.key === target?.key)?.entry;
+  const field = definition?.fields?.find(candidate => candidate.name === owner?.field);
+  return Boolean(definition && (
+    definition.binding === "references" || definition.semantic?.role === "references" ||
+    field?.semantic?.role === "references" || ["references", "mixed"].includes(definition.resourceContent)
+  ));
+}
+
+function hasMappedReferenceTarget(document) {
+  return document.sections.some(({ entry }) => entry && (
+    entry.binding === "references" || entry.semantic?.role === "references" ||
+    ["references", "mixed"].includes(entry.resourceContent) ||
+    (entry.fields ?? []).some(field => field.semantic?.role === "references")
+  ));
+}
+
 function failure(message, reasonCode, context = {}) {
   const error = new AppError(message, 422);
   error.reasonCode = reasonCode;
@@ -236,7 +257,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "For an exact final table size, verify current rowCount + inserted rows - unique deleted row IDs equals the requested size. Do not delete a retained outcome's row. When consolidating outcomes, cover the existing subject matter in the retained statements and update dependent references by meaning; blindly shifting code numbers can misalign unchanged topics with their outcomes.",
           "This catalogue lists document targets, not available books. During reference-value generation lookupBook can search stored CSPC_LIBRARY (Koha), OPEN_ALEX and OAPEN records by course topic and source filter. Plan clear catalog-book additions normally, retaining the requested title/topic, sources, count and exclusions in the operation instruction. Do not refuse or ask for bibliographic facts because a book is absent from the document catalogue; the value stage searches and verifies availability. Do not claim a source is unavailable before searching it.",
           "Adding a selected or named book to a week or section is a citation operation: plan the insert/replace on that week's references cell (the value stage renders the canonical citation and any required bibliography listing). Never add format_text, italic marks or styling the instructor did not request — citations are rendered canonically without them. In a learning plan with separate references and resources/materials columns, the references cell is the target for book citations; the resources/materials column is for tools and activities, not book citations.",
-          "Set webReferencesRequested true only when the instructor explicitly requests adding online documentation, tutorials, websites, scholarly databases/digital libraries, or references from supplied web URLs. This is semantic intent, independent of section wording. Ordinary book additions and formatting existing citations do not authorize web discovery. When webReferencesAvailable is true, searchReferenceWeb/readReferencePage can discover and read these sources during value generation. Plan insert_text into the actual requested resource subgroup, using its last list item as the insertion anchor when available. Preserve existing sources, headings and all other groups. Never regenerate a mixed resources field for an addition. Do not invent titles, URLs, authors or dates in the plan. This capability adds sources only; use unsupported for external-source replacement or other discovery-driven operations. If unavailable, explain that DeepSeek search credentials must be configured, without inventing a source or silently substituting books.",
+          "Set webReferencesRequested true only when the instructor explicitly requests adding online documentation, tutorials, websites, scholarly databases/digital libraries, or references from supplied web URLs. This is semantic intent, independent of section wording. Ordinary book additions and formatting existing citations do not authorize web discovery. When webReferencesAvailable is true, searchReferenceWeb/readReferencePage can discover and read these sources during value generation. A web source addition MUST be planned as insert_text on the mapped references/Course Resources cell of the requested week (the field whose role is references), with count equal to the number of new sources. Do NOT target resources/materials, teaching activities, assessment tasks, topic/content or topic-outcome cells for an online citation; those cells are not reference cells. If the instructor only says the work is based on guidelines or a memorandum and does not ask to add/use/cite a source online, set webReferencesRequested false and plan only the authorized content edits; do not silently drop an explicit 'use it as reference'. Do not invent titles, URLs, authors or dates in the plan. This capability adds sources only; use unsupported for external-source replacement or other discovery-driven operations. If unavailable, explain that DeepSeek search credentials must be configured, without inventing a source or silently substituting books.",
           "For web reference insert_text operations, count is the exact number of new citations that operation must add, splitting an explicit requested total across operations without changing it. For an unspecified quantity choose one source. At most ten online citations can be verified in one request; explain this limit for larger requests. This web citation count rule overrides the unused-count default of 1.",
           "For reference additions, do not draft citations or choose book titles, authors, editions or years in the plan. Copy only bibliographic restrictions explicitly supplied by the instructor. generalReadingTitles contains only exact titles explicitly requested as general/background readings; otherwise []. Never reclassify a source as a general reading merely because topic evidence is missing. The value stage must select the requested number of available verified records after lookupBook, rather than being restricted to books guessed during planning. Put the requested citation style and quantity in the operation instruction.",
           "Return multiple operations for multiple requested changes, including multiple tables in one section and multiple sections. No one-operation-per-section restriction exists.",
@@ -328,6 +349,29 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
         if (!groups.has(target.key)) groups.set(target.key, { key: target.key, definition: entry, operations: [] });
         groups.get(target.key).operations.push(operation);
       }
+      // Deterministic web-citation shape guard. A flagged web request with no
+      // references insertion used to reach the value stage and fail there with
+      // an opaque "select a target" error. Repair the plan once, then either
+      // require a real mapped target or clear the flag when no citation was
+      // authorized in the first place.
+      const onlineCitationInsert = operations.some(operation =>
+        operation.kind === "insert_text" && referenceRoleTarget(operation, document));
+      if (result.webReferencesRequested && !onlineCitationInsert) {
+        const mapped = hasMappedReferenceTarget(document);
+        const explicitCitation = /\b(?:reference|references|citation|citations|cite)\b/i.test(instruction);
+        if (!mapped) {
+          throw failure("Select a mapped references or Course Resources insertion target for online reference additions.", "UNSUPPORTED_OPERATION");
+        }
+        if (!attempt) {
+          feedback = { error: "Online source additions were requested, but no operation inserts into the mapped references cell. Add insert_text on the requested week's references field with count equal to the number of new sources; do not target resources/materials, content, outcomes, activities or assessment tasks.",
+            requirement: "Plan an insert_text on the mapped references/Course Resources cell, or set webReferencesRequested false when no citation was asked for." };
+          continue;
+        }
+        if (explicitCitation) {
+          throw failure("The online source could not be planned as a citation insertion on the mapped references cell. No content changed. Name the week's references cell in the instruction and try again.", "INVALID_PLAN", { internalEvent: "web_reference_target" });
+        }
+        result.webReferencesRequested = false;
+      }
       // Deterministic theme-shape guard. A first-attempt miss is fed back once
       // through the existing repair path; attempt 1 is accepted with a warning
       // rather than failing the whole run over a content-quality nuance.
@@ -358,7 +402,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Reject omitted requested actions, wrong tables/rows/cells, or incorrect structural operations as incorrect_plan. The resolver can repair them; do not ask the user to clarify a clear instruction.",
           "The catalogue describes document targets, not book inventory. Reference additions can use lookupBook during value generation to retrieve stored Koha/CSPC_LIBRARY, OpenAlex and OAPEN books. Absence of bibliographic metadata from the document catalogue is not a conflict or ambiguity. A recency requirement such as sources from the last five years is a catalog filter checked in the same value stage, so it never requires web discovery and never makes webReferencesRequested true. Preserve the requested sources, title/topic, count and exclusions in the planned instructions and defer availability checks to the catalog tool.",
           "Adding a selected catalog book to a week or section means citing it in that week's references/resources cell (and listing it in the bibliography when the template requires membership): a plan that inserts the selected book's citation into the requested week's references cell exactly implements 'add the selected book to week N'. In a learning plan with separate references and resources/materials columns, the references cell IS the correct target for a book citation — do not reject because the resources/materials column was not modified. The citation strings in operation instructions are rendered from verified server catalog records; do not reject them as unsupported metadata, and do not demand the book appear in content cells instead.",
-          "Verify webReferencesRequested matches the instructor's explicit request for adding online sources, documentation, tutorials or scholarly database services. When available, online discovery is supported in value generation. Adding a scholarly database means linking its service/operator page, not inventing an article. Preserve the requested subgroup and quantity: web insert_text counts sum to the requested source total, or one when unspecified. Reject whole-field rewrites or invented bibliographic facts for additions. For ordinary book edits or formatting alone, webReferencesRequested must be false.",
+          "Verify webReferencesRequested matches the instructor's explicit request for adding online sources, documentation, tutorials or scholarly database services. When available, online discovery is supported in value generation. Adding a scholarly database means linking its service/operator page, not inventing an article. A plan with webReferencesRequested true MUST contain insert_text on a mapped references/Course Resources cell; reject it when only content, outcome, resources/materials, activity or assessment cells were targeted. Conversely, when no online citation insertion is authorized, webReferencesRequested must be false even if the prose mentions guidelines or a memorandum. Preserve the requested subgroup and quantity: web insert_text counts sum to the requested source total, or one when unspecified. Reject whole-field rewrites or invented bibliographic facts for additions. For ordinary book edits or formatting alone, webReferencesRequested must be false.",
           buildThemePlanningRule(requestedConcepts, instruction),
           "Several operations in one section are supported. Cell text insertion, row insertion/deletion/movement, formatting, lists, and permitted embedded-table structure changes are supported.",
           "Approve only the narrowest scope actually requested. Use ambiguous_target only when equally plausible targets remain. Use conflicting_request only when the user's requirements contradict each other.",

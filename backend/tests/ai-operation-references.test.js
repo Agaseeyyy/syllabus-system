@@ -776,3 +776,121 @@ test("F2-BSCS test 7: retained-line exemption lets the missing-selected-book ste
     assert.ok(candidate[0].references.includes(line), `retained line kept: ${line}`);
   }
 });
+
+// Live Nov-2026 probes: "use it as reference" planned only content edits and
+// the value stage failed with an opaque target error; a web value echoing the
+// existing citation failed the one-source-per-line gate. Both are fixed at
+// the planner/value contract, not by cleaning up a finished proposal.
+const WEB_PLAN_LOOP = { name: "plan", label: "Learning Plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+  { name: "topic", label: "Content Area", semantic: { role: "learning_content", confirmed: true } },
+  { name: "resources_materials", label: "Resources", semantic: { role: "resources", confirmed: true } },
+  { name: "refs", label: "References", semantic: { role: "references", confirmed: true } },
+] };
+
+function stubWebRecords(context, record) {
+  const webReferences = require("../src/modules/ai/references/web-reference-tools");
+  context.mock.method(webReferences, "webReferenceCapability", () => true);
+  context.mock.method(webReferences, "createWebReferenceTools", () => ({ tools: {}, records: new Map(record ? [[record.refId, record]] : []) }));
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  return require(modulePath).runOperationUpdate;
+}
+
+test("a web citation request cannot plan only resources/content edits", async context => {
+  const runOperationUpdate = stubWebRecords(context);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  let valueStageCalls = 0;
+  await assert.rejects(() => runOperationUpdate({ instruction: "find the memorandum online and use it as reference for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "Resources");
+        assert.ok(cell, "resources cell is present but is not a reference target");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified memorandum." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueStageCalls++;
+      return { values: [] };
+    } }), /could not be planned as a citation insertion on the mapped references cell/);
+  assert.equal(valueStageCalls, 0, "the bad target never reaches the value stage");
+});
+
+test("a web insert accepts one new line with one sourceId and strips an echoed existing citation", async context => {
+  const { createHash } = require("node:crypto");
+  const url = "https://ched.example.org/memo";
+  const content = "CHED memorandum on responsible AI use and GAD policy for computing courses.";
+  const record = { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title: "CHED memorandum", url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" };
+  const citation = `${record.title}. (n.d.). ${record.url}`;
+  const existing = "Existing. 2024. Book. Press.";
+  const runOperationUpdate = stubWebRecords(context, record);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: `<p>${existing}</p>` }] };
+  const result = await runOperationUpdate({ instruction: "find the memorandum online and use it as reference for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified memorandum as a new citation only." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const value = { text: `${existing}\n${citation}`, marks: [], sourceIds: [record.refId] };
+      return { values: [{ operationId: input.tasks[0].operation.id, value }] };
+    } });
+  const value = result.groups[0].changes.values[0].value;
+  assert.equal(value.text, citation, "the echoed existing citation is not treated as a new addition");
+  assert.equal(result.groups[0].metadata.referenceEvidence[0].refId, record.refId);
+});
+
+test("a web insert still fails when its single line is only the existing citation", async context => {
+  const { createHash } = require("node:crypto");
+  const url = "https://ched.example.org/memo-fail";
+  const content = "CHED memorandum on responsible AI use and GAD policy.";
+  const record = { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title: "CHED memo", url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" };
+  const runOperationUpdate = stubWebRecords(context, record);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const existing = "Existing. 2024. Book. Press.";
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: `<p>${existing}</p>` }] };
+  await assert.rejects(() => runOperationUpdate({ instruction: "find the memorandum online and use it as reference for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified memorandum as a new citation only." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text: existing, marks: [], sourceIds: [record.refId] } }] };
+    } }), /adds exactly 1 new citation line/);
+});
+
+test("a memorandum-only request with no citation insert clears the web flag instead of failing the target guard", async context => {
+  const runOperationUpdate = stubWebRecords(context);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  let valueRules = "";
+  const result = await runOperationUpdate({ instruction: "find the memorandum online", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "Content Area");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add responsible AI use to the topic." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueRules = args.syllabusPrompt;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: "Orientation with responsible AI use" }] };
+    } });
+  assert.doesNotMatch(valueRules, /explicitly authorizes ONLINE reference additions/);
+  assert.equal(result.groups.length, 1, "the authorized content edit still produces a proposal");
+});
