@@ -1,8 +1,8 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `96c306f2` (includes `3c5927ae`, `c3d4f11f`,
-`ce7be477`, `e681b33d`)
+Deployed HEAD for this receipt: `4bbde238` (includes `3c5927ae`, `c3d4f11f`,
+`ce7be477`, `e681b33d`, `cebb9530`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -135,7 +135,9 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
 - `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
-- The full 12-file focused set: **263/263, 0 failures**
+- `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
+  (including 4 new authorized-path guard tests)
+- Broad guard regression (18 files): **374/374, 0 failures**
 - ESLint on changed files: clean.
 
 ## 5. Cleanup
@@ -179,7 +181,9 @@ call, not a synthetic `complete`: `scope-1` reported
 The budget is shared: `replan-1` went from `9/32` on the main pass to `22/32`
 after the re-plan. Week 1 stays `partial` in all six runs with the same two
 gaps (`u1`, `u2`, `requested_topic_uncited`); no citation was invented, and
-rows with sources carry the catalog URLs. `excl-2` carried `targetSection` + `linkedUpdates` and left three blank topic
+rows with sources carry the catalog URLs.
+
+`excl-2` carried `targetSection` + `linkedUpdates` and left three blank topic
 cells unrepaired, so no re-plan could run. Rechecks after the report
 (`f20fa515cf768906a80ecd74`, `408a41174a7623b0ca47eddd`) had no blank rows and
 repaired normally. Local validation of the `excl-2` proposal returns
@@ -187,7 +191,18 @@ repaired normally. Local validation of the `excl-2` proposal returns
 and `findBlankGeneratedCells` detects exactly those three. So the blank-cell gap
 is real when it occurs and apply would write the blanks, but it is intermittent
 (1 occurrence in 3 relevant samples), not a proven consequence of the
-repaired-topic re-plan. No guard was added.
+repaired-topic re-plan. Guard added in `cebb9530`/`4bbde238`
+(`guardRegeneratedLearningPlanCells`): running it on the stored `excl-2`
+proposal now fails closed with
+
+> `EMPTY_GENERATED_CELL`: Generated Learning Plan row 2 has an empty required
+> cell "content_area" (empty required cells cannot be saved); nothing changed.
+> Retry generation.
+
+Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
+`417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
+live; the stored artifact is the direct proof. The focused blank-cell file is
+17/17 and the 18-file regression set is 374/374.
 
 ### Theme confinement samples after `ce7be477`
 

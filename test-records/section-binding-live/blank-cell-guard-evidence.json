@@ -1,0 +1,37 @@
+{
+  "commit": "4bbde238",
+  "liveRecheckCommit": "cebb9530",
+  "guard": "guardRegeneratedLearningPlanCells",
+  "artifact": {
+    "jobId": "8670ed027e87795ead2005ff",
+    "proposalId": "prop_c1a6ce75ae4f7ab2e7884898",
+    "blankRows": [2, 11, 12],
+    "blankField": "content_area",
+    "validationBefore": { "valid": true, "errors": [] },
+    "candidateBefore": { "blankRows": [2, 11, 12] },
+    "guardResult": {
+      "reasonCode": "EMPTY_GENERATED_CELL",
+      "message": "Generated Learning Plan row 2 has an empty required cell \"content_area\" (empty required cells cannot be saved); nothing changed. Retry generation."
+    }
+  },
+  "liveRechecks": [
+    {
+      "jobId": "8c518562b9a5105eb46bf081",
+      "proposalId": "prop_196fbf87e2fa5e47c5db8afc",
+      "repaired": [],
+      "blankRows": []
+    },
+    {
+      "jobId": "417d4f4cdb491b62610ed589",
+      "proposalId": "prop_e495557e88a0b1321c718582",
+      "repaired": [
+        "Filled 7 generated cell(s): learning_plan.1.desired_learning_outcomes, learning_plan.1.content_area, learning_plan.8.desired_learning_outcomes, learning_plan.10.desired_learning_outcomes, learning_plan.10.content_area, learning_plan.11.desired_learning_outcomes, learning_plan.11.content_area."
+      ],
+      "blankRows": []
+    }
+  ],
+  "tests": {
+    "focused": "17/17",
+    "broad": "374/374"
+  }
+}
