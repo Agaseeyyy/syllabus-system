@@ -191,6 +191,27 @@ test("production-shaped authorization.fields cannot re-enable model-authored ref
   assert.match(prompt, /"week":/);
 });
 
+test("replace prompt shows the saved row without references or row metadata", () => {
+  const savedRow = {
+    _rowId: "r1",
+    week: "Week 1",
+    topic: "Saved topic",
+    outcomes: "Saved outcome",
+    references: "REF-1",
+  };
+  const prompt = buildReplaceRowPrompt({
+    targetSection: "learning_plan", rowIndex: 0, loop: LOOP, existingRow: savedRow,
+  });
+  assert.match(prompt, /Saved topic/);
+  assert.match(prompt, /Saved outcome/);
+  assert.match(prompt, /Week 1/);
+  assert.doesNotMatch(prompt, /\(no saved content\)/);
+  assert.doesNotMatch(prompt, /REF-1/);
+  assert.doesNotMatch(prompt, /"references":/);
+  assert.doesNotMatch(prompt, /_rowId/);
+  assert.match(prompt, /Do not emit the references column/);
+});
+
 test("whole-row REPLACE always keeps a saved non-blank reference", () => {
   const contents = { learning_plan: [
     { _rowId: "r1", week: "Week 1", topic: "A", outcomes: "O1", references: "REF-1" },

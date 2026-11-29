@@ -620,6 +620,17 @@ function buildReplaceRowPrompt({
   // that set cannot express "may edit citations". References is unconditionally
   // server-owned here; the merger keeps the saved value byte-for-byte.
   const fieldNames = regenerateFieldNames(loop);
+  // readOnlyValueOf renders arrays and strings only, so hand it a one-row array.
+  // Limit the row to the same fields as the output shape: references and row
+  // metadata (_rowId, diagnostics, ...) must never reach the model.
+  const contextRow = existingRow && typeof existingRow === "object" && !Array.isArray(existingRow)
+    ? Object.fromEntries(
+        fieldNames
+          .filter(name => existingRow[name] !== undefined)
+          .map(name => [name, existingRow[name]]),
+      )
+    : null;
+  const usableContext = contextRow && Object.keys(contextRow).length > 0 ? [contextRow] : null;
   return buildDeltaPrompt({
     heading: `TASK: REPLACE ONE ROW — row ${rowIndex + 1} of "${targetSection}".`,
     outputShape: `{"row":{\n${shapeLinesOf(fieldNames)}\n  }}`,
@@ -633,7 +644,7 @@ function buildReplaceRowPrompt({
     ],
     authorizationSummary,
     instruction,
-    existingValue: existingRow,
+    existingValue: usableContext,
     course,
     constraints,
   });
