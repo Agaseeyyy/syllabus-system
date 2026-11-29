@@ -132,15 +132,28 @@ export function AICopilotPanel({
   // steps, so the progress surface never claims work the backend did not report.
   const activeStepName = generationProgress?.current ?? null;
   const liveSteps: ProcessingStep[] =
-    generationProgress?.steps.map((name) => ({
-      label: prettifyChunk(name),
-      status: generationProgress.done.includes(name)
-        ? "done"
-        : name === activeStepName ? "active" : "pending",
-      ...(generationProgress.detail && name === activeStepName
-        ? { description: generationProgress.detail }
-        : {}),
-    })) ?? [];
+    generationProgress?.steps.map((name) => {
+      const notes = [...new Set(
+        (generationProgress.detailHistory ?? [])
+          .filter(entry => entry.step === name)
+          .map(entry => entry.detail),
+      )];
+      // Older poll payloads may not carry history yet: the active detail is
+      // still available for the current step.
+      if (!notes.length && name === activeStepName && generationProgress.detail) {
+        notes.push(generationProgress.detail);
+      }
+      return {
+        label: prettifyChunk(name),
+        status: generationProgress.done.includes(name)
+          ? "done"
+          : name === activeStepName ? "active" : "pending",
+        ...(notes.length ? { notes } : {}),
+        ...(generationProgress.detail && name === activeStepName
+          ? { description: generationProgress.detail }
+          : {}),
+      };
+    }) ?? [];
   const hasLiveStatus = liveSteps.length > 0;
   const currentStepIndex = activeStepName
     ? generationProgress?.steps.indexOf(activeStepName) ?? -1

@@ -406,6 +406,16 @@ async function runSplitSectionGeneration({
   let lastPublishedCurrent;
   let lastPublishedDetail = null;
   let hasPublishedProgress = false;
+  const DETAIL_HISTORY_LIMIT = 20;
+  const detailHistory = [];
+  const rememberDetail = (step, detail) => {
+    if (!step || !detail) return;
+    if (detailHistory.some(entry => entry.step === step && entry.detail === detail)) return;
+    detailHistory.push({ step, detail });
+    if (detailHistory.length > DETAIL_HISTORY_LIMIT) {
+      detailHistory.splice(0, detailHistory.length - DETAIL_HISTORY_LIMIT);
+    }
+  };
   const emitProgress = (detail, stepName = null) => {
     try {
       const current = sectionKeys.find(key => !doneKeys.includes(key)) ?? null;
@@ -419,7 +429,9 @@ async function runSplitSectionGeneration({
       lastPublishedCurrent = current;
       lastPublishedDetail = resolved;
       hasPublishedProgress = true;
-      onProgress?.({ steps: sectionKeys, done: [...doneKeys], current, total: sectionKeys.length, detail: resolved });
+      rememberDetail(current, resolved);
+      onProgress?.({ steps: sectionKeys, done: [...doneKeys], current, total: sectionKeys.length, detail: resolved,
+        detailHistory: [...detailHistory] });
     } catch (_) {}
   };
   const outcomes = await runSectionPasses(

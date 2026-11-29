@@ -402,7 +402,7 @@ test("full generation keeps active-step progress details across transitions", as
       onProgress: (entry) => progress.push(entry) });
     assert.ok(progress.length > 0, "progress was emitted");
     for (const entry of progress) {
-      assert.deepEqual(Object.keys(entry).sort(), ["current", "detail", "done", "steps", "total"]);
+      assert.deepEqual(Object.keys(entry).sort(), ["current", "detail", "detailHistory", "done", "steps", "total"]);
       assert.ok(entry.steps.includes("learning_plan"), "the five-step contract still carries learning_plan");
       assert.equal(entry.total, entry.steps.length);
       assert.ok(Array.isArray(entry.done));
@@ -432,6 +432,15 @@ test("full generation keeps active-step progress details across transitions", as
     assert.ok(assessmentEntries.length > 0, "assessment became current");
     assert.ok(assessmentEntries.every(entry => entry.detail === "Generating assessment tasks"),
       "the later step gets its own default detail when it becomes current");
+
+    const history = progress.at(-1).detailHistory;
+    assert.ok(Array.isArray(history), "detailHistory is carried on every payload");
+    for (const entry of progress) assert.deepEqual(entry.detailHistory, history.slice(0, entry.detailHistory.length));
+    const pairs = history.map(entry => `${entry.step}:${entry.detail}`);
+    for (const detail of planDetails) assert.ok(pairs.includes(`learning_plan:${detail}`), `history keeps ${detail}`);
+    assert.ok(pairs.includes("assessment:Generating assessment tasks"), "history keeps a later step's narration");
+    assert.equal(new Set(pairs).size, pairs.length, "exact step/detail pairs are not duplicated");
+    assert.ok(history.length <= 20, "history is bounded to 20 entries");
     assert.equal(result.plan.length, 1, "the generation itself is unchanged");
     assert.equal(result.plan[0].materials, "Workstation");
   } finally {

@@ -307,6 +307,8 @@ export type GenerationProgress = {
   total: number;
   /** Optional narration for the active step only; null clears stale work. */
   detail?: string | null;
+  /** Bounded per-step narration history so completed steps stay inspectable. */
+  detailHistory?: Array<{ step: string; detail: string }>;
 };
 
 // One pipeline decision event from the backend job history — what the

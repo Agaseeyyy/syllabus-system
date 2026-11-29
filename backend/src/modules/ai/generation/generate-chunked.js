@@ -156,6 +156,18 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   let lastPublishedCurrent;
   let lastPublishedDetail = null;
   let hasPublishedProgress = false;
+  // Bounded narration history so a completed step can be inspected after its
+  // single `detail` has moved on. Exact duplicates are not recorded twice.
+  const DETAIL_HISTORY_LIMIT = 20;
+  const detailHistory = [];
+  const rememberDetail = (step, detail) => {
+    if (!step || !detail) return;
+    if (detailHistory.some(entry => entry.step === step && entry.detail === detail)) return;
+    detailHistory.push({ step, detail });
+    if (detailHistory.length > DETAIL_HISTORY_LIMIT) {
+      detailHistory.splice(0, detailHistory.length - DETAIL_HISTORY_LIMIT);
+    }
+  };
   const emitProgress = (detail, stepName = null) => {
     try {
       const current = stepNames.find((name) => !doneSet.has(name)) ?? null;
@@ -167,12 +179,14 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       lastPublishedCurrent = current;
       lastPublishedDetail = resolved;
       hasPublishedProgress = true;
+      rememberDetail(current, resolved);
       onProgress?.({
         steps: stepNames,
         done: stepNames.filter((name) => doneSet.has(name)),
         current,
         total: chunks.length,
         detail: resolved,
+        detailHistory: [...detailHistory],
       });
     } catch (_) {}
   };

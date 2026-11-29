@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Bot, Workflow } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { CheckCircle2, Loader2, Bot, Workflow, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/utils/utils";
 import { Progress } from "@/shared/components/ui/progress";
 
@@ -10,6 +10,8 @@ export interface ProcessingStep {
   description?: string;
   /** Explicit state for callers whose completion order differs from index order. */
   status?: "done" | "active" | "pending";
+  /** Narration lines kept after a step finishes, shown in an expanded panel. */
+  notes?: string[];
 }
 
 export interface ProcessingStepProgressProps {
@@ -37,6 +39,8 @@ export function ProcessingStepProgress({
 }: ProcessingStepProgressProps) {
   const [internalStep, setInternalStep] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [explicitExpansion, setExplicitExpansion] = useState<Record<string, boolean>>({});
+  const actionsId = useId();
 
   const hasSteps = steps.length > 0;
   const isControlled = controlledStep !== undefined;
@@ -134,12 +138,42 @@ export function ProcessingStepProgress({
               const status = actionStatuses[idx];
               const isActive = status === "active";
               const isDone = status === "done";
+              const notes = step.notes ?? [];
+              const canExpand = notes.length > 0;
+              // Active rows start expanded. An explicit toggle (including a
+              // collapse) is remembered, so a newly active step auto-expands
+              // unless this row was explicitly closed before.
+              const isExpanded = Object.hasOwn(explicitExpansion, step.label)
+                ? explicitExpansion[step.label]
+                : isActive;
+              const notesId = `${actionsId}-notes-${idx}`;
+              const icon = (
+                <span className="relative z-10 mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-card">
+                  {isDone ? (
+                    <CheckCircle2 className="size-3.5 text-success" aria-hidden />
+                  ) : isActive ? (
+                    <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden />
+                  ) : (
+                    <span className="size-3 rounded-full border border-muted-foreground/40" aria-hidden />
+                  )}
+                </span>
+              );
+              const labelRow = (
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate">{step.label}</span>
+                    <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                      {isDone ? "completed" : isActive ? "in progress" : "queued"}
+                    </span>
+                  </div>
+                </div>
+              );
               return (
                 <li
-                  key={idx}
+                  key={step.label || idx}
                   aria-current={isActive ? "step" : undefined}
                   className={cn(
-                    "relative flex gap-2.5 text-xs transition-colors",
+                    "relative text-xs transition-colors",
                     isDone && "text-muted-foreground",
                     isActive && "text-foreground font-medium",
                     status === "pending" && "text-muted-foreground/50",
@@ -151,33 +185,49 @@ export function ProcessingStepProgress({
                       className="absolute left-1.75 top-4 -bottom-2.5 w-px bg-border"
                     />
                   ) : null}
-                  <span className="relative z-10 mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-card">
-                    {isDone ? (
-                      <CheckCircle2 className="size-3.5 text-success" aria-hidden />
-                    ) : isActive ? (
-                      <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden />
-                    ) : (
-                      <span className="size-3 rounded-full border border-muted-foreground/40" aria-hidden />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 truncate">{step.label}</span>
-                      <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                        {isDone ? "completed" : isActive ? "in progress" : "queued"}
-                      </span>
+                  {canExpand ? (
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={notesId}
+                      onClick={() => setExplicitExpansion(previous => ({
+                        ...previous,
+                        [step.label]: !isExpanded,
+                      }))}
+                      className="flex w-full min-w-0 items-start gap-2.5 rounded-md py-0.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {icon}
+                      {labelRow}
+                      {isExpanded ? (
+                        <ChevronDown className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      ) : (
+                        <ChevronRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      )}
+                    </button>
+                  ) : (
+                    <div className="flex w-full min-w-0 items-start gap-2.5 py-0.5">
+                      {icon}
+                      {labelRow}
                     </div>
-                    {isActive && step.description ? (
-                      <div className="mt-1 flex items-start gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-1.5">
-                        <span aria-hidden className="shrink-0 font-mono text-xs text-primary">
-                          &gt;
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-mono text-xs font-normal leading-snug text-muted-foreground">
-                          {step.description}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
+                  )}
+                  {canExpand ? (
+                    <div
+                      id={notesId}
+                      hidden={!isExpanded}
+                      className="ml-6 mt-1 space-y-1 rounded-md border border-border/70 bg-muted/50 px-2 py-1.5"
+                    >
+                      {notes.map((note, noteIndex) => (
+                        <div key={noteIndex} className="flex items-start gap-1.5">
+                          <span aria-hidden className="shrink-0 font-mono text-xs text-primary">
+                            &gt;
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-mono text-xs font-normal leading-snug text-muted-foreground">
+                            {note}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
