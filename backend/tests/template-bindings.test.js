@@ -155,7 +155,7 @@ test("creation seeds editable Prepared By from assigned instructors with bold na
     { name: "Ben Reyes", title: null },
   ] } };
   const result = applyCourseMetadataToContents({}, structure, metadata, { seedPreparedBy: true });
-  assert.equal(result.prepared_by, "<p><strong>ANA &amp; CRUZ</strong></p><p>ASSISTANT PROFESSOR &lt;II&gt;</p><p><strong>BEN REYES</strong></p>");
+  assert.equal(result.prepared_by, "<p><strong>ANA &amp; CRUZ</strong></p><p>Assistant Professor &lt;II&gt;</p><p></p><p><strong>BEN REYES</strong></p>");
   assert.equal(structure.variables[0].locked, false);
   assert.equal(structure.variables[0].valueSource, "user");
 });
@@ -165,32 +165,45 @@ test("post-nominal credentials are appended to instructor names in signatories",
     { name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false, richText: true },
     { name: "instructor_names", binding: "course.instructors.names", valueSource: "course" },
   ], loops: [] };
-  const render = (credentials) => applyCourseMetadataToContents(
+  const render = (instructors) => applyCourseMetadataToContents(
     {},
     structure,
-    { programCourse: { instructors: [
-      { name: "Jose P. Laurel", credentials, title: "Assistant Professor IV" },
-    ] } },
+    { programCourse: { instructors } },
     { seedPreparedBy: true },
   );
 
-  // Stored without commas; the renderer supplies them.
-  const single = render("MIT");
+  // Stored without commas; the renderer supplies them. The position keeps its
+  // authored casing under the uppercase name.
+  const single = render([
+    { name: "Jose P. Laurel", credentials: "MIT", title: "Instructor I" },
+  ]);
   assert.equal(
     single.prepared_by,
-    "<p><strong>JOSE P. LAUREL, MIT</strong></p><p>ASSISTANT PROFESSOR IV</p>",
+    "<p><strong>JOSE P. LAUREL, MIT</strong></p><p>Instructor I</p>",
   );
   assert.equal(single.instructor_names, "Jose P. Laurel, MIT");
 
   // Multiple credentials are comma-separated, and legacy values with a comma
   // already in them normalize to the same output.
   assert.equal(
-    render("MIT PhD").instructor_names,
+    render([{ name: "Jose P. Laurel", credentials: "MIT PhD" }]).instructor_names,
     "Jose P. Laurel, MIT, PhD",
   );
   assert.equal(
-    render("MIT, PhD").instructor_names,
+    render([{ name: "Jose P. Laurel", credentials: "MIT, PhD" }]).instructor_names,
     "Jose P. Laurel, MIT, PhD",
+  );
+
+  // One blank paragraph separates signatory blocks so a second instructor does
+  // not run into the first instructor's designation.
+  const multiple = render([
+    { name: "Jose P. Laurel", credentials: "MIT", title: "Instructor I" },
+    { name: "Andres B. Bonifacio", credentials: "PhD", title: "Assistant Professor III" },
+  ]);
+  assert.equal(
+    multiple.prepared_by,
+    "<p><strong>JOSE P. LAUREL, MIT</strong></p><p>Instructor I</p><p></p>" +
+      "<p><strong>ANDRES B. BONIFACIO, PhD</strong></p><p>Assistant Professor III</p>",
   );
 });
 

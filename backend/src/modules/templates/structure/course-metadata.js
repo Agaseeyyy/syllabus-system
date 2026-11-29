@@ -81,14 +81,23 @@ const META_BY_BINDING = {
 // Description and contact email prefer uploaded wording. Other bound academic
 // metadata comes from the course/placement records, even when those are empty.
 
-function instructorDisplayName(instructor) {
-  const name = String(instructor?.name ?? "").trim();
-  // Credentials are stored as a plain list; commas belong to the rendering.
-  const credentials = String(instructor?.credentials ?? "")
+// Credentials are stored as a plain list; commas belong to the rendering.
+function instructorCredentials(instructor) {
+  return String(instructor?.credentials ?? "")
     .split(/[\s,]+/)
     .filter(Boolean)
     .join(", ");
-  return [name, credentials].filter(Boolean).join(", ");
+}
+
+function instructorDisplayName(instructor) {
+  const name = String(instructor?.name ?? "").trim();
+  return [name, instructorCredentials(instructor)].filter(Boolean).join(", ");
+}
+
+// Signatories uppercase the name but keep the credential casing ("PhD", "MIT").
+function instructorSignatoryName(instructor) {
+  const name = String(instructor?.name ?? "").trim().toUpperCase();
+  return [name, instructorCredentials(instructor)].filter(Boolean).join(", ");
 }
 
 function valueForMetaBinding(binding, meta) {
@@ -167,9 +176,12 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
     if (options.seedPreparedBy && isEmpty && !v.locked && v.valueSource === "user" && v.binding === "sign_off" &&
       (v.source?.signatoryRole === "prepared" || v.name === "prepared_by")) {
       const instructors = meta?.programCourse?.instructors ?? meta?.course?.instructors ?? [];
+      // One signatory block per instructor: bold uppercase name with
+      // post-nominals, the stored position below it, and an empty paragraph
+      // between blocks when more than one instructor is assigned.
       next[v.name] = instructors.filter(instructor => String(instructor.name ?? "").trim()).map(instructor =>
-        formatMetadataParagraph(instructorDisplayName(instructor).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
-      ).join("");
+        formatMetadataParagraph(instructorSignatoryName(instructor), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "")),
+      ).join("<p></p>");
       continue;
     }
 
