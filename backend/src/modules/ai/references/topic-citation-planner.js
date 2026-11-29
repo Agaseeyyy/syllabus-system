@@ -2507,12 +2507,19 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // selector used (derived from the target section's week-row count). Comparing
   // it with a bibliography-only base is the false positive this guard reported.
   const totalLimit = effectiveCitationLimit({ referenceLimit, weekScope, weekRowCount });
+  // requestedCount counts NEW sources. Catalog `additions` excludes verified
+  // web lines, so add the web lines the pre-edit cell did not already hold.
+  // Without the prior-cell split a two-source web request reported
+  // requested_addition_count_unmet even when both verified lines were present.
+  const priorReferenceLines = new Set(Array.isArray(options.priorReferenceLines) ? options.priorReferenceLines : []);
+  const webAdditions = selectedWebSources.filter(source => !priorReferenceLines.has(source.renderedCitation)).length;
+  const addedSourceCount = additions.length + webAdditions;
   summary.policyGaps = [
     ...(finalLines.length > totalLimit ? ["total_limit_exceeded"] : []),
     ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
     ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
     ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),
-    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && addedSourceCount < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
   ];
   if (summary.policyGaps.length) {
     try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}

@@ -1922,8 +1922,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
-        ...(requestedConcepts.length ? { requestedConcepts } : {}),
-        // The trial is one row, but the cap must scale to the TARGET section's
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),        // The trial is one row, but the cap must scale to the TARGET section's
         // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
         // this, adding a third citation to a ~29-entry registry falsely trips
         // total_limit_exceeded on the single-row finalization pass.
@@ -1932,6 +1931,9 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // accounting must not count retained non-book pages from other rows.
         referenceText: catalogReferenceText,
         renderedReferenceText: referenceText, sourceMembership: independentWeeklySources ? "weekly" : "bibliography",
+        // The request count compares NEW additions. The pre-edit cell separates
+        // retained web lines from lines this operation actually adds.
+        priorReferenceLines: priorLines,
         // Only lines with a resolved catalog record reach the planner. Retained
         // lines without one are excluded above, so no null book can reach the
         // planner's author/chunk loading (topic-citation-planner :311/:832).
