@@ -1,0 +1,797 @@
+{
+  "groups": {
+    "local": [
+      {
+        "traces": [
+          {
+            "file": "1795575113022-428969-e7d65ff3.json",
+            "attempt": 1,
+            "elapsedMs": 12317,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 14394,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [],
+            "topLevelRefCount": 14,
+            "unmappedCount": 7,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575122023-428969-e7a19bba.json",
+            "attempt": 2,
+            "elapsedMs": 8993,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 9565,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "topLevelRefCount": 14,
+            "unmappedCount": 5,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 10,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      },
+      {
+        "traces": [
+          {
+            "file": "1795575159834-428969-2755d845.json",
+            "attempt": 1,
+            "elapsedMs": 10862,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 10739,
+            "filledCount": 12,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "topLevelRefCount": 4,
+            "unmappedCount": 11,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575172109-428969-868ad752.json",
+            "attempt": 2,
+            "elapsedMs": 12267,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 15026,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [],
+            "topLevelRefCount": 14,
+            "unmappedCount": 5,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      },
+      {
+        "traces": [
+          {
+            "file": "1795575204599-428969-d2ccd410.json",
+            "attempt": 1,
+            "elapsedMs": 10379,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 9600,
+            "filledCount": 12,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "topLevelRefCount": 4,
+            "unmappedCount": 7,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 10,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575214558-428969-1864cb6a.json",
+            "attempt": 2,
+            "elapsedMs": 9953,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 11425,
+            "filledCount": 13,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [],
+            "topLevelRefCount": 13,
+            "unmappedCount": 6,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_assessment_tasks": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      }
+    ],
+    "prod": [
+      {
+        "traces": [
+          {
+            "file": "1795575380512-2151811-9f8f1401.json",
+            "attempt": 1,
+            "elapsedMs": 15017,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 9995,
+            "filledCount": 12,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "topLevelRefCount": 4,
+            "unmappedCount": 6,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575396487-2151811-5660bd51.json",
+            "attempt": 2,
+            "elapsedMs": 15972,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 9586,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "topLevelRefCount": 14,
+            "unmappedCount": 4,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 10,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      },
+      {
+        "traces": [
+          {
+            "file": "1795575420558-2151811-a4689d1c.json",
+            "attempt": 1,
+            "elapsedMs": 9963,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 10648,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "topLevelRefCount": 14,
+            "unmappedCount": 5,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575438537-2151811-b05341c7.json",
+            "attempt": 2,
+            "elapsedMs": 17975,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 15250,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [],
+            "topLevelRefCount": 14,
+            "unmappedCount": 5,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      },
+      {
+        "traces": [
+          {
+            "file": "1795575466359-2151811-91e3001c.json",
+            "attempt": 1,
+            "elapsedMs": 13808,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 10255,
+            "filledCount": 12,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description"
+            ],
+            "topLevelRefCount": 13,
+            "unmappedCount": 8,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 0,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          },
+          {
+            "file": "1795575477740-2151811-c42e1f59.json",
+            "attempt": 2,
+            "elapsedMs": 11377,
+            "finishReason": "stop",
+            "error": null,
+            "responseChars": 15037,
+            "filledCount": 14,
+            "filled": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "consultation_hours",
+              "instructor_email",
+              "course_description",
+              "suggested_additional_references",
+              "prepared_by"
+            ],
+            "cqi": [
+              {
+                "name": "course_assessment_measures",
+                "filled": false,
+                "chars": 0
+              },
+              {
+                "name": "continuous_quality_improvement_measures",
+                "filled": false,
+                "chars": 0
+              }
+            ],
+            "inlineRefs": [],
+            "topLevelRefCount": 14,
+            "unmappedCount": 5,
+            "cqiInUnmapped": [],
+            "loopRows": {
+              "program_outcomes": 6,
+              "course_outcomes": 7,
+              "course_outline": 12,
+              "alignment_summary_assessment": 0,
+              "learning_plan": 12,
+              "course_requirements": 2,
+              "grading_system": 4
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "params": {
+      "temperature": {
+        "local": 0.1,
+        "prod": 0.1,
+        "equal": true
+      },
+      "maxOutputTokens": {
+        "local": 80000,
+        "prod": 80000,
+        "equal": true
+      },
+      "stream": {
+        "local": true,
+        "prod": true,
+        "equal": true
+      },
+      "maxRetries": {
+        "local": null,
+        "prod": null,
+        "equal": true
+      },
+      "timeoutMs": {
+        "local": 180000,
+        "prod": 180000,
+        "equal": true
+      },
+      "nodeEnv": {
+        "local": null,
+        "prod": null,
+        "equal": true
+      }
+    },
+    "model": {
+      "local": {
+        "modelId": "deepseek-v4-1-flash-1017",
+        "baseUrl": "https://api.mistral.ai/v1",
+        "provider": "mistral.chat"
+      },
+      "prod": {
+        "modelId": "deepseek-v4-1-flash-1017",
+        "baseUrl": "https://api.mistral.ai/v1",
+        "provider": "mistral.chat"
+      },
+      "equal": true
+    },
+    "baseUrl": {
+      "local": "https://api.mistral.ai/v1",
+      "prod": "https://api.mistral.ai/v1",
+      "equal": true
+    },
+    "systemPrompt": {
+      "localSha256": "d7f21d6b4690c02dad0b8c40f435dbd94d3c4bf1f6def0d787edeaaf98e2a7c2",
+      "prodSha256": "d7f21d6b4690c02dad0b8c40f435dbd94d3c4bf1f6def0d787edeaaf98e2a7c2",
+      "equal": true,
+      "localChars": 5501,
+      "prodChars": 5501
+    },
+    "hashes": {
+      "rawTextSha256": {
+        "local": "5946a0bc6873c8434daff97a61e4eb1a9d2544c6025a4af645979a6803b65c44",
+        "prod": "5946a0bc6873c8434daff97a61e4eb1a9d2544c6025a4af645979a6803b65c44",
+        "equal": true
+      },
+      "sourceBlocksSha256": {
+        "local": "f07bc9c22b607e7a3209ce39836f4cc72eccfa53f53c2a1a01185481d49d6335",
+        "prod": "f07bc9c22b607e7a3209ce39836f4cc72eccfa53f53c2a1a01185481d49d6335",
+        "equal": true
+      },
+      "structureSha256": {
+        "local": "f9385b4dd07881a8ce9302e9f34cd02f4abedea40b4a85c07c2dab667492e1ea",
+        "prod": "b98a43dcd62f5ff5a8d1990a9f4fd675dd94c65b8a7945cf5f65abbe6575b5d0",
+        "equal": false
+      },
+      "structureSortedSha256": {
+        "local": "2bc45d71ba21feb913054c62fa6eadc8c26290a4462ad3b52dce78e1651818a8",
+        "prod": "522be4b43494171ef30a86b3a57e51997980510783498e3392af8de0a239389f",
+        "equal": false
+      }
+    },
+    "prompt": {
+      "equal": false,
+      "localChars": 169631,
+      "prodChars": 169354,
+      "localSha256": "fd88bee9d577999426bb65477652042396ee8a847265e42c2d726bc8d949c380",
+      "prodSha256": "be40058f68cfa063e2a41db75e6d6b535b60c1f05854529f9832a5edfa7a2a7c",
+      "firstDifferenceAt": 165,
+      "localContext": "me\": \"course_title\",\n      \"label\": \"Course Title\",\n      \"binding\": \"course_title\",\n      \"semantic\": {\n        \"id\": \"6bf6494e-9de3-4e2b-bba9-103dfda048d6\",\n        \"role\": \"generic\",\n        \"confirmed\": true\n      },\n      \"valueSource\": \"course\",\n      \"sourceKind\": \"paragraph\",\n      \"sectionTitle\": \"SYLLABUS\"\n    },\n    {\n      \"na",
+      "prodContext": "me\": \"course_title\",\n      \"label\": \"Course Title\",\n      \"binding\": \"course_title\",\n      \"semantic\": {\n        \"id\": \"179573ff-2a39-44a3-94fa-39e1f585ab7f\",\n        \"role\": \"generic\",\n        \"confirmed\": true\n      },\n      \"valueSource\": \"course\",\n      \"sourceKind\": \"paragraph\",\n      \"sectionTitle\": \"SYLLABUS\"\n    },\n    {\n      \"na"
+    }
+  }
+}

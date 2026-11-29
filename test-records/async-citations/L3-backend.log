@@ -1,0 +1,139 @@
+[0mGET /api/v1/syllabus/async145_fill_L3 [32m200 [0m165.993 ms - 162354[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m288.712 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m58.122 ms - 317[0m
+[llm-client] ttfb=847ms
+[llm-client] total=1189ms chunks=41
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m25.800 ms - 317[0m
+[llm-client] ttfb=1561ms
+[llm-client] total=1897ms chunks=37
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["course_assessment_measures","continuous_quality_improvement_measures","course_outcomes","learning_plan"],"regenerateKeys":["course_assessment_measures","continuous_quality_improvement_measures"],"fillMissingKeys":["course_outcomes","learning_plan"],"fillFieldKeys":{},"scopeKeys":[],"requestedConcepts":["ASSESSME","MEASURES"],"sdgRequest":false}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m62.363 ms - 317[0m
+[llm-client] ttfb=1267ms
+[llm-client] total=1268ms chunks=2
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m25.364 ms - 317[0m
+[llm-client] ttfb=1250ms
+[llm-client] total=1366ms chunks=15
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m43.178 ms - 618[0m
+[llm-client] ttfb=1447ms
+[llm-client] total=1685ms chunks=42
+[ai/catalog-tool] subject gate rejected query (best similarity 33%): "MySQL relational database design and SQL queries"
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m2394.272 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m443.565 ms - 618[0m
+[llm-client] ttfb=1427ms
+[llm-client] total=1608ms chunks=10
+[ai/references] course relevance excluded 26/30 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m27.275 ms - 618[0m
+[llm-client] ttfb=1317ms
+[llm-client] total=1529ms chunks=10
+[ai/references] course relevance excluded 22/27 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m26.844 ms - 618[0m
+[llm-client] ttfb=1363ms
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m39.257 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m28.476 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m30.239 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m23.974 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m29.960 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m36.923 ms - 618[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m31.401 ms - 618[0m
+[llm-client] total=15824ms chunks=1261
+[week1-orientation] week1_repaired: 'learning_plan' Week 1 repaired (empty, missing-orientation); orientation preserved, later weeks untouched.
+[ai/generation] Week-1 orientation guard: {"repaired":[{"plan":"learning_plan","week1Index":0,"reasons":["empty","missing-orientation"],"explicitEvidence":false}],"issues":[]}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title"}
+[ai/generation] proposal drop no_sections_generated {"section":"semester_academic_year"}
+[ai/generation] proposal drop no_sections_generated {"section":"degree_program"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_code"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title_2"}
+[ai/generation] proposal drop no_sections_generated {"section":"credit_units"}
+[ai/generation] proposal drop no_sections_generated {"section":"sdg_focus"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lec"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lab"}
+[ai/generation] proposal drop no_sections_generated {"section":"prerequisites"}
+[ai/generation] proposal drop no_sections_generated {"section":"consultation_hours"}
+[ai/generation] proposal drop no_sections_generated {"section":"instructor_email"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_description"}
+[ai/generation] proposal drop no_sections_generated {"section":"suggested_additional_references"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_computation"}
+[ai/generation] proposal drop no_sections_generated {"section":"prepared_by"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_chair_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"dean_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outline"}
+[ai/generation] proposal drop no_sections_generated {"section":"alignment_assessment_tasks"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_requirements"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_system"}
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m118.734 ms - 1258[0m
+[llm-client] ttfb=1316ms
+[llm-client] total=1922ms chunks=33
+[ai.service] counterpart adjudication returned no usable pair (5 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m202 [0m27.139 ms - 1258[0m
+[llm-client] ttfb=1103ms
+[llm-client] total=1116ms chunks=5
+[ai.service] mention adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m171.702 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m76.788 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m628.699 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m436.413 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m548.275 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m68.751 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m39.086 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m75.778 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m121.343 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m85.843 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m491.740 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m360.909 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m54.134 ms - 164625[0m
+[llm-client] ttfb=1887ms
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m117.761 ms - 164625[0m
+[llm-client] ttfb=3580ms
+[llm-client] total=3854ms chunks=151
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m27.418 ms - 164625[0m
+[llm-client] total=5398ms chunks=135
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m45.254 ms - 164625[0m
+[llm-client] ttfb=2579ms
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m43.989 ms - 164625[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m36.666 ms - 164625[0m
+[llm-client] total=4887ms chunks=179
+[llm-client] ttfb=5342ms
+[llm-client] ttfb=638ms
+[llm-client] total=754ms chunks=9
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m62.708 ms - 164625[0m
+[llm-client] total=8053ms chunks=241
+[llm-client] ttfb=432ms
+[llm-client] total=524ms chunks=10
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m30.987 ms - 164625[0m
+[llm-client] ttfb=1231ms
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m32.264 ms - 164625[0m
+[llm-client] total=3137ms chunks=185
+[llm-client] ttfb=544ms
+[llm-client] total=605ms chunks=13
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m26.179 ms - 165198[0m
+[llm-client] ttfb=628ms
+[llm-client] total=1791ms chunks=98
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m35.302 ms - 165198[0m
+[llm-client] ttfb=667ms
+[llm-client] total=1366ms chunks=77
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m1631.889 ms - 165198[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m127.284 ms - 165198[0m
+[llm-client] ttfb=971ms
+[llm-client] total=1687ms chunks=63
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m34.634 ms - 165198[0m
+[llm-client] ttfb=1316ms
+[llm-client] total=2058ms chunks=69
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m36.766 ms - 165198[0m
+[llm-client] ttfb=657ms
+[llm-client] total=702ms chunks=11
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=917ms
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m49.621 ms - 165198[0m
+[llm-client] total=1605ms chunks=87
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m109.051 ms - 165198[0m
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m32.014 ms - 165198[0m
+[llm-client] ttfb=1052ms
+[llm-client] total=1833ms chunks=97
+[0mGET /api/v1/ai/generate-syllabus/bc1a19871b600f62123b0008 [32m200 [0m28.666 ms - 314775[0m

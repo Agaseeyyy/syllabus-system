@@ -3,7 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildScheduleFit, rewriteWeekCell } = require("../src/modules/ai/generation/schedule-fit");
+const { buildScheduleFit, rewriteWeekCell, careTargetsFor } = require("../src/modules/ai/generation/schedule-fit");
+const { validateProposal } = require("../src/modules/ai/generation/proposal-service");
 
 const structure = {
   variables: [],
@@ -133,5 +134,143 @@ test("fit refuses a mismatched outline", () => {
   mismatched.course_outline[0].week_range = "<p><span>Weeks 1 – 2</span></p>";
   mismatched.course_outline[1].week_range = "<p><span>Weeks 3 – 8</span></p>";
   assert.throws(() => buildScheduleFit({ currentContents: mismatched, structure, termWeeks: 19 }), /row-for-row/);
+});
+
+// ---------------------------------------------------------------------------
+// Explicit CARE normalization (schedule_fit request flag). The fixtures below
+// mirror the 12-row learning plan of the live 19-week draft: CARE at Week 9 and
+// Week 18 (fresh) / Week 19 (already complete).
+// ---------------------------------------------------------------------------
+
+const FRESH_WEEKS = [
+  "Week 1", "Week 2 – 3", "Week 4", "Week 5 – 6", "Week 7 – 8", "Week 9",
+  "Week 10 - 11", "Week 12", "Week 13 – 14", "Week 15 – 16", "Week 17", "Week 18",
+];
+// Unchanged rows keep their original (byte-identical) week cell; only the
+// five rows that move are rewritten into the canonical "Weeks a – b" form.
+const ALIGNED_WEEKS = [
+  "Week 1", "Week 2 – 3", "Week 4", "Week 5 – 6", "Weeks 7 – 9", "Week 10",
+  "Weeks 11 – 12", "Week 13", "Weeks 14 – 15", "Weeks 16 – 17", "Week 18", "Week 19",
+];
+
+function draftFrom(weeks, careRows, courseOutline = weeks) {
+  const care = new Set(careRows);
+  return {
+    learning_plan: weeks.map((week, index) => ({
+      _rowId: `p${index + 1}`,
+      time_frame_contact_hours: `<p><span>${week}</span></p>`,
+      content_area: care.has(index + 1) ? "<p><span>CARE WEEK</span></p>" : `Topic ${index + 1} &amp; rich <b>content</b>`,
+      assessment_tasks: `<p>Midterm exam evidence row ${index + 1}</p>`,
+      references: `REF-${index + 1}`,
+    })),
+    course_outline: courseOutline.map((week, index) => ({
+      week_range: `<p><span>${week}</span></p>`,
+      learning_content: care.has(index + 1) ? "<p><span>CARE WEEK</span></p>" : `Topic ${index + 1} &amp; rich <b>content</b>`,
+    })),
+  };
+}
+
+function weekText(value) {
+  return String(value).replace(/<[^>]*>/g, "");
+}
+
+function assertContentPreserved(before, fit) {
+  for (const [section, field] of [["learning_plan", "time_frame_contact_hours"], ["course_outline", "week_range"]]) {
+    const group = fit.groups.find(candidate => candidate.targetSection === section);
+    assert.equal(group.changes.length, before[section].length);
+    group.changes.forEach((row, index) => {
+      assert.deepEqual({ ...row, [field]: before[section][index][field] }, before[section][index]);
+    });
+  }
+}
+
+function assertProposalValid(before, fit) {
+  const validation = validateProposal({ groups: fit.groups }, before, { structure, constraintGroups: true });
+  assert.deepEqual(validation.errors, []);
+  assert.equal(validation.valid, true);
+}
+
+test("care target follows the settings-derived midterm formula", () => {
+  assert.deepEqual(careTargetsFor(18), [10, 18]);
+  assert.deepEqual(careTargetsFor(19), [10, 19]);
+  assert.deepEqual(careTargetsFor(20), [11, 20]);
+});
+
+test("normalizeCare relayouts a fresh 18/19 draft to CARE 10/19", () => {
+  const contents = draftFrom(FRESH_WEEKS, [6, 12]);
+  const before = structuredClone(contents);
+  const fit = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: true });
+
+  assert.equal(fit.unchanged, false);
+  assert.equal(fit.outlineKey, "course_outline");
+  assert.deepEqual(fit.constraints, { termWeeks: 19, careWeeks: [10, 19] });
+  assert.deepEqual(fit.planRows.map(row => weekText(row.time_frame_contact_hours)), ALIGNED_WEEKS);
+  assert.deepEqual(fit.outlineRows.map(row => weekText(row.week_range)), ALIGNED_WEEKS);
+  assert.equal(fit.groups.length, 2);
+  assert.deepEqual(fit.groups[0].metadata.scheduleFit.careTargets, [10, 19]);
+  assert.equal(fit.groups[0].metadata.scheduleFit.careRelayout.shrunkRow, null);
+  assertContentPreserved(before, fit);
+  assertProposalValid(before, fit);
+  assert.deepEqual(contents, before, "caller contents must not be mutated");
+});
+
+test("normalizeCare relays out an already-complete 19/19 draft (CARE 9/19)", () => {
+  const weeks = [...FRESH_WEEKS];
+  weeks[10] = "Weeks 17 – 18";
+  weeks[11] = "Week 19";
+  const contents = draftFrom(weeks, [6, 12]);
+  const before = structuredClone(contents);
+  const fit = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: true });
+
+  assert.deepEqual(fit.constraints.careWeeks, [10, 19]);
+  assert.deepEqual(fit.planRows.map(row => weekText(row.time_frame_contact_hours)), ALIGNED_WEEKS);
+  // The only shrinking row is the final topic (Weeks 17 – 18 -> Week 18).
+  assert.equal(fit.groups[0].metadata.scheduleFit.careRelayout.shrunkRow, 11);
+  assertContentPreserved(before, fit);
+  assertProposalValid(before, fit);
+});
+
+test("normalizeCare is a no-op when CARE is already at Weeks 10 and 19", () => {
+  const aligned = buildScheduleFit({
+    currentContents: draftFrom(FRESH_WEEKS, [6, 12]), structure, termWeeks: 19, normalizeCare: true,
+  });
+  const contents = {
+    learning_plan: aligned.planRows,
+    course_outline: aligned.outlineRows,
+  };
+  const fit = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: true });
+  assert.equal(fit.unchanged, true);
+  assert.deepEqual(fit.groups, []);
+  assert.deepEqual(fit.planRows, contents.learning_plan);
+  assert.deepEqual(fit.outlineRows, contents.course_outline);
+});
+
+test("normalizeCare fails closed on unexpected CARE layouts without a partial proposal", () => {
+  const variants = [
+    [draftFrom(FRESH_WEEKS, [5, 6, 12]), /exactly two CARE rows/],
+    [draftFrom(FRESH_WEEKS, []), /exactly two CARE rows/],
+  ];
+  const lateWeeks = ["Week 1", "Week 2 – 3", "Week 4", "Week 5 – 6", "Weeks 7 – 9", "Week 10",
+    "Week 11", "Week 12", "Week 13 – 14", "Weeks 15 – 16", "Week 17 – 18", "Week 19"];
+  variants.push([draftFrom(lateWeeks, [7, 12]), /after the standard Week 10/]);
+  const outOfReach = ["Week 1", "Week 2 – 3", "Week 4", "Week 5 – 6", "Week 7 – 8", "Week 9",
+    "Week 10 - 11", "Week 12", "Week 13 – 14", "Week 15", "Week 16", "Week 17"];
+  variants.push([draftFrom(outOfReach, [6, 12]), /cannot be reached by shifting/]);
+
+  for (const [contents, pattern] of variants) {
+    const before = structuredClone(contents);
+    assert.throws(() => buildScheduleFit({
+      currentContents: contents, structure, termWeeks: 19, normalizeCare: true,
+    }), pattern);
+    assert.deepEqual(contents, before);
+  }
+});
+
+test("normalizeCare=false keeps the legacy fit byte-identical", () => {
+  const contents = draftFrom(FRESH_WEEKS, [6, 12]);
+  const legacy = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19 });
+  const off = buildScheduleFit({ currentContents: contents, structure, termWeeks: 19, normalizeCare: false });
+  assert.deepEqual(off, legacy);
+  assert.deepEqual(off.constraints.careWeeks, [9, 19]);
 });
 

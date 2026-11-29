@@ -1,0 +1,107 @@
+[
+  {
+    "at": "2026-11-25T17:54:12.077Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-25T17:54:24.253Z",
+    "type": "phase_timing",
+    "message": "phase=plan route=fill ms=12220"
+  },
+  {
+    "at": "2026-11-25T17:55:21.068Z",
+    "type": "phase_timing",
+    "message": "phase=sections route=fill ms=56670"
+  },
+  {
+    "at": "2026-11-25T17:55:21.376Z",
+    "type": "citation_proposals",
+    "message": "Assisted fill proposed source bindings for 1 learning plan(s), 12 in-scope row(s), against 60 retained catalog record(s) (transport ok). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no in-scope row and 11 block(s) did not account"
+  },
+  {
+    "at": "2026-11-25T17:56:05.255Z",
+    "type": "citation_timing",
+    "message": "Week-level judge batches (§143): 9 staged week(s) replayed in waves of up to 3 in 15956ms; assessor peak 2 in flight, 8/32 calls. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-25T17:56:05.256Z",
+    "type": "citation_reuse",
+    "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 36622ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+  },
+  {
+    "at": "2026-11-25T17:56:05.352Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Getting the Most out of Node.js Frameworks\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.352Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.352Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 2 – 3: \"JavaScript to TypeScript in Node.js\" matched on \"node.js\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.389Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.389Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Teachers as AI Developers\" matched on \"http\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.389Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Pro react 16\" matched on \"routing\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:56:05.492Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 10 short content item(s) - 3 distinct record(s), 10 pair(s), 1"
+  },
+  {
+    "at": "2026-11-25T17:56:05.492Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 9 still-empty week(s) searched, 44 top-ranked candidate(s) replayed through the existing reviewer in 36622ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-25T17:56:05.492Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 4 still-empty week(s), 6 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-25T17:56:05.492Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 27808ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-25T17:56:05.492Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 8 complete, 0 partial, 2 without support, 2 uncovered component(s). Searches: 0 campus, 0 backup; 54 evidence pair(s). Assessment calls: 8/32; elapsed 41s/240s."
+  },
+  {
+    "at": "2026-11-25T17:56:05.556Z",
+    "type": "phase_timing",
+    "message": "phase=citations route=fill ms=44179"
+  },
+  {
+    "at": "2026-11-25T17:56:05.894Z",
+    "type": "phase_timing",
+    "message": "phase=review route=fill ms=338"
+  },
+  {
+    "at": "2026-11-25T17:56:07.807Z",
+    "type": "phase_timing",
+    "message": "phase=assemble route=fill ms=1912"
+  },
+  {
+    "at": "2026-11-25T17:56:07.808Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

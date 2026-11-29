@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-28T21:24:43.890Z",
+  "source": "dae_p2_e2",
+  "clones": [
+    {
+      "tag": "fresh",
+      "cloneId": "cmx0x3cdu0000bfsevj6vj8lh",
+      "academicYear": "qa-v6-fresh-20261128212329",
+      "deletedProposals": 1,
+      "deleted": true
+    },
+    {
+      "tag": "choice",
+      "cloneId": "cmx0x3cg20001bfsepkah87hd",
+      "academicYear": "qa-v6-choice-20261128212329",
+      "deletedProposals": 0,
+      "deleted": true
+    }
+  ],
+  "sourceBefore": {
+    "id": "dae_p2_e2",
+    "courseCode": "ITA 315",
+    "academicYear": "2302-2303",
+    "updatedAt": "2026-11-24T22:18:31.083Z",
+    "contentsHash": "5abb96e8e453a8b69e4dc000e2b77d2e4a1f0f8430ee904511c94a8e30357944",
+    "learningPlanRows": 13,
+    "outlineRows": 13,
+    "proposalCount": 1
+  },
+  "sourceAfter": {
+    "id": "dae_p2_e2",
+    "courseCode": "ITA 315",
+    "academicYear": "2302-2303",
+    "updatedAt": "2026-11-24T22:18:31.083Z",
+    "contentsHash": "5abb96e8e453a8b69e4dc000e2b77d2e4a1f0f8430ee904511c94a8e30357944",
+    "learningPlanRows": 13,
+    "outlineRows": 13,
+    "proposalCount": 1
+  },
+  "sourceUnchanged": true,
+  "residualQaV6Clones": 0
+}

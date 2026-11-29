@@ -15,7 +15,8 @@
 const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS, MAX_SOURCES_PER_WEEK, ORACLE_BASIS } = require("./constants");
 const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
-const { createCitationAssessmentRun, MAX_CONCURRENT_CITATION_CALLS } = require("./citation-assessment-run");
+const { createCitationAssessmentRun, judgeConcurrency } = require("./citation-assessment-run");
+const { rescuePolicy, createRescueBudget, relaxedAllowed, policyMode } = require("./rescue-policy");
 const {
   CITATION_MAPPING_VERSION,
   CITATION_POLICY_VERSION,
@@ -24,6 +25,7 @@ const {
   courseContextFingerprint,
   citationCellHash,
   validateRowMapping,
+  rowStatusFromCoverage,
 } = require("./topic-citation-bindings");
 const { composeCatalogCitation } = require("./catalog-format");
 const { humanizeReferenceEntries } = require("./reference-humanizer");
@@ -38,8 +40,13 @@ const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
+const { containsAuthorizedConcept } = require("../generation/requested-concepts");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
+// v6 — a week may carry at most this many instructor-named required units.
+// Bounded so per-unit coverage reuses the existing judge allowance rather than
+// adding an unbounded second sweep.
+const MAX_REQUIRED_UNITS = 8;
 
 // Ordinary discovery assesses one strongest excerpt from at most three books
 // per stage. Explicitly selected sources retain their corroboration contract.
@@ -128,6 +135,9 @@ function weekGapEnv(name, fallback, { integer = false } = {}) {
 // judged differently — they are simply not described in the diagnostics.
 const WEEK_GAP_DIAG_MAX_WEEKS = 3;
 const WEEK_GAP_DIAG_MAX_ENTRIES = 5;
+// Discovery (not judging) runs at most this many weeks in flight. Judge waves
+// keep their own existing AI_JUDGE_CONCURRENCY bound and are untouched.
+const WEEK_GAP_DISCOVERY_CONCURRENCY = 4;
 // §69 — a staged book is only "not judged" when the SHARED allowance/cap
 // actually stopped the replay, never because of the old one-candidate rule.
 const WEEK_GAP_NOT_JUDGED_REASON = "assessment_budget_exhausted";
@@ -345,7 +355,7 @@ function buildEvidenceForBook(book, chunks = [], phrase = "") {
 // still scope the search and the review, but they are not independently
 // required citations; the block heading and its searchable lines become one
 // required topic. Row identity, topic hash and annotation keys stay server-owned.
-function weekRequirement(requirement) {
+function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   if (!requirement.topics.length) return requirement;
   const lines = [...new Set(requirement.topics.map(topic => topic.text))];
   const authoredUnits = [requirement.headingContext, ...lines].filter(Boolean);
@@ -359,6 +369,16 @@ function weekRequirement(requirement) {
   const subtopicPhrases = authoredUnits.length > 1
     ? [...new Set(authoredUnits)].filter(unit => contentTokens(unit).length >= 2)
     : [];
+  // v6 — only units that carry an instructor-named concept are independently
+  // required. Exact `containsAuthorizedConcept` normalization (no token
+  // overlap), deduped and bounded. With no requested concepts the topic shape
+  // stays exactly as v5: no `requiredUnits` key and no extra judge calls.
+  const requiredUnits = requestedConcepts.length
+    ? [...new Set(authoredUnits)]
+      .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
+      .slice(0, MAX_REQUIRED_UNITS)
+      .map((text, index) => ({ id: `u${index + 1}`, text }))
+    : [];
   return {
     ...requirement,
     topics: [{
@@ -368,6 +388,7 @@ function weekRequirement(requirement) {
       annotationKey: requirement.topics[0].annotationKey,
       annotationKeys: [...new Set(requirement.topics.map(topic => topic.annotationKey).filter(Boolean))],
       subtopicPhrases,
+      ...(requiredUnits.length ? { requiredUnits } : {}),
       components: [{ id: "t1:c1", phrase: scope, inherited: false }],
     }],
   };
@@ -504,9 +525,23 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // the strict assessor still decides which of them actually supports a week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
   const exclusiveBooks = options.exclusiveBooks === true;
+  // §150 — the instructor's selected catalog records are passed separately from
+  // `options.selectedBooks` (which is the scoped week-add's MODEL proposal pool,
+  // a different contract: overloading it would disable priority assessment and
+  // catalog-assisted rounds). Both carry the same ids, so the predicate below
+  // stays the single exclusivity rule for EVERY candidate pool, including the
+  // week-gap and relaxed rescue pools.
+  const exclusiveBookIds = new Set([
+    ...priorityBookIds,
+    ...(Array.isArray(options.exclusiveSelectedBooks) ? options.exclusiveSelectedBooks.map(book => book?.id).filter(Boolean) : []),
+  ]);
+  const bookAllowedBySelection = book => !exclusiveBooks || exclusiveBookIds.has(book?.id);
   const { unifiedRescue = false, referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
+  // v6 — instructor-named concepts are supplied by the caller (derived once
+  // from the instruction). Empty/absent keeps the v5 planning shape exactly.
+  const requestedConcepts = Array.isArray(options.requestedConcepts) ? options.requestedConcepts : [];
   // §115 — TEMPORARY kill-switch. Default "false" is byte-identical to §114:
   // the term-claim helper is never called, marked or emitted. "true" relaxes
   // ONLY the evidence floor for still-empty LP weeks, after every normal round.
@@ -543,7 +578,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // so the ambiguous-topic model call is skipped entirely.
   if (!weekScope) await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
   signal?.throwIfAborted();
-  const active = (weekScope ? writableRequirements.map(weekRequirement) : writableRequirements)
+  const active = (weekScope ? writableRequirements.map(item => weekRequirement(item, { requestedConcepts })) : writableRequirements)
     .filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
   for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
     try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
@@ -570,12 +605,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       : { OR: [{ rawData: { path: ["doi"], equals: id.slice(2) } }, { sourceUrls: { array_contains: [`https://doi.org/${id.slice(2)}`] } }] }) }, include: { authors: true } });
     bibliographyBooks = bibliographyBooks.filter(book => book.title && sourceTags.some(tag => book.sourceTags?.includes(tag)));
   }
-  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && (!exclusiveBooks || priorityBookIds.has(book.id)));
+  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && bookAllowedBySelection(book));
 
   const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
       contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
-      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
+      supported: [], sawCandidate: false, sawUnavailable: false, sawInvalidDecision: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
       proposalStages: new Set(), proposedUnjudged: false,
       assessedEvidence: new Set(),
       assessedBooksByStage: new Map(),
@@ -636,6 +671,29 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     };
   };
 
+  // One case shape shared by the week verdict and the v6 per-unit coverage
+  // check. The judge criteria, scope option and quote guard stay untouched.
+  const judgeCase = (phrase, evidenceRecord, book, requirement, topic) => {
+    // §117 — data only: where retrieved text came from. This is appended to the
+    // reviewer's bookContext, NEVER to the §112 criteria, the verdict schema,
+    // the quote guard or the cap. Local chunks have no provenance field, so the
+    // ordinary catalog path stays byte-identical.
+    const oracleNote = book.kind === "web" || !evidenceRecord.provenance ? "" :
+      `\nExternal evidence: ${evidenceRecord.provenance.sourceUrl ?? "unknown"} (${evidenceRecord.provenance.method ?? "external"}, ${evidenceRecord.provenance.license ?? "license unknown"}, retrieved ${evidenceRecord.provenance.retrievedAt ?? "unknown"}, identity ${evidenceRecord.provenance.matchedIdentity?.via ?? "unknown"}=${evidenceRecord.provenance.matchedIdentity?.value ?? "unknown"}).`;
+    return {
+      topic: phrase,
+      parentTopic: topic.text,
+      headingContext: requirement.headingContext,
+      evidence: evidenceRecord.text,
+      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
+        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
+      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
+      bookContext: (book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
+        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000)) + oracleNote,
+      evidenceBasis: evidenceRecord.basis,
+    };
+  };
+
   // Frozen decision reuse: identical (component, evidence) judged once per
   // request regardless of which row or topic asks (plan §E).
   const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
@@ -672,27 +730,47 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       return decision;
     }
     if (!callModel) return { verdict: "unavailable", reason: "model_unavailable" };
-    // §117 — data only: where retrieved text came from. This is appended to the
-    // reviewer's bookContext, NEVER to the §112 criteria, the verdict schema,
-    // the quote guard or the cap. Local chunks have no provenance field, so the
-    // ordinary catalog path stays byte-identical.
-    const oracleNote = book.kind === "web" || !evidenceRecord.provenance ? "" :
-      `\nExternal evidence: ${evidenceRecord.provenance.sourceUrl ?? "unknown"} (${evidenceRecord.provenance.method ?? "external"}, ${evidenceRecord.provenance.license ?? "license unknown"}, retrieved ${evidenceRecord.provenance.retrievedAt ?? "unknown"}, identity ${evidenceRecord.provenance.matchedIdentity?.via ?? "unknown"}=${evidenceRecord.provenance.matchedIdentity?.value ?? "unknown"}).`;
     // Cache the pending decision too: concurrent rows cannot rejudge it.
-    const pending = assessmentRun.assess({
-      topic: phrase,
-      parentTopic: topic.text,
-      headingContext: requirement.headingContext,
-      evidence: evidenceRecord.text,
-      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
-        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
-      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
-      bookContext: (book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
-        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000)) + oracleNote,
-      evidenceBasis: evidenceRecord.basis,
-    }, callModel, { scope: weekScope ? "week" : "component" }).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
+    const pending = assessmentRun.assess(judgeCase(phrase, evidenceRecord, book, requirement, topic),
+      callModel, { scope: weekScope ? "week" : "component" })
+      .then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
     decisionCache.set(key, pending);
     return pending;
+  };
+
+  // v6 — required-unit coverage. Each instructor-named authored unit is judged
+  // independently against the SAME supported evidence pool, with the existing
+  // component-scope judge (`termGate: false` is the assessment run's fixed
+  // contract) and the same request-wide allowance/decision cache. No second
+  // retrieval sweep, no word-overlap heuristic and no altered judge criteria.
+  // Every required unit is re-judged, including a single-unit week whose text
+  // equals the component phrase: the week verdict accepts a partial coverage
+  // relation, which cannot establish the whole unit under component scope.
+  const assessRequiredUnit = async (item, unit) => {
+    if (!item.supported.length) return { status: "unsupported", evidenceId: null };
+    if (!callModel) return { status: "unavailable", evidenceId: null };
+    let sawUnsupported = false;
+    let sawUnavailable = false;
+    for (const support of item.supported) {
+      const evidenceRecord = support.evidenceRecord;
+      const book = support.book ?? support.webSource?.record;
+      if (!book) { sawUnavailable = true; continue; }
+      const key = fingerprint([POLICY_VERSION, courseSubject, item.requirement.rowContext, item.requirement.topicHash,
+        item.requirement.headingContext, item.topic.text, unit.text, "required_unit", "component",
+        book.kind === "web" ? webRecordFingerprint(book) : catalogSourceFingerprint(book), evidenceRecord]);
+      let pending = decisionCache.get(key);
+      if (!pending) {
+        pending = assessmentRun.assess(judgeCase(unit.text, evidenceRecord, book, item.requirement, item.topic),
+          callModel, { scope: "component" });
+        decisionCache.set(key, pending);
+      }
+      const decision = await pending;
+      signal?.throwIfAborted();
+      if (decision?.verdict === "supported") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
+      if (decision?.verdict === "unavailable") sawUnavailable = true;
+      else sawUnsupported = true;
+    }
+    return { status: sawUnsupported ? "unsupported" : sawUnavailable ? "unavailable" : "unsupported", evidenceId: null };
   };
 
   const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0,
@@ -744,7 +822,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     const candidate = verdict === "unavailable"
       ? { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
         componentId: item.component.id, phrase: item.component.phrase, verdict,
-        reason: `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
+        reason: decision.reason === "invalid_decision"
+          ? `judge returned a decision outside the schema; only the schema fields were allowed`
+          : `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
       : { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
         componentId: item.component.id, phrase: item.component.phrase, verdict,
         evidence: { basis: persistedBasis(support.evidenceRecord.basis), text: support.evidenceRecord.text.slice(0, 600),
@@ -768,7 +848,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     const stageKey = stageTags.join(",");
     if (stageContexts.has(stageKey)) return stageContexts.get(stageKey);
     const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
-    const pool = (retained?.candidates ?? []).filter(book => !exclusiveBooks || priorityBookIds.has(book.id));
+    const pool = (retained?.candidates ?? []).filter(bookAllowedBySelection);
     if (!pool.length) emptyPoolStages.add(stageKey);
     const chunksByBookId = retained?.chunksByBookId ?? new Map();
     // Identity must be the same record the rest of the request fingerprints, so
@@ -948,7 +1028,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         }
         return;
       }
-      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, next, decision, "unavailable"); return; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true;
+        recordSuitability(item, next, decision, "unavailable"); return; }
       recordSuitability(item, next, decision, suitabilityOfDecision(decision));
     };
     let queued = pending.filter(item => item.queue.length);
@@ -977,7 +1059,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             // §113 — the relaxed pass queues every staged case in one wave so
             // the shared scheduler batches them into ONE judge call per week.
             // §66/§70 keep the wave-of-2 overlap contract byte-identical.
-            const waveSize = batchWave ? item.queue.length : Math.min(MAX_CONCURRENT_CITATION_CALLS, item.queue.length);
+            // §138 Phase 1 — the wave follows the configured judge concurrency
+            // (AI_JUDGE_CONCURRENCY, 1..4, default 3). The scheduler still owns
+            // the atomic 32-call/4-minute allowance and degrades to sequential
+            // on 429/timeout, so no week is lost.
+            const waveSize = batchWave ? item.queue.length : Math.min(judgeConcurrency(), item.queue.length);
             const wave = Array.from({ length: waveSize }, () => assessNextRound(item));
             results.push(...await Promise.allSettled(wave));
           }
@@ -1157,7 +1243,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
             return;
           }
-          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
+          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+            if (decision.reason === "invalid_decision") item.sawInvalidDecision = true;
+            recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
           recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
         }));
         const failure = results.find(result => result.status === "rejected");
@@ -1211,7 +1299,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //   1. Set REFERENCE_WEEK_GAP_DISCOVERY=false (or any cap to 0) and restart
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
-  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
+  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [], discoveryElapsedMs: 0, discoveryConcurrency: 0 };
   // §115 — candidate pools seen by the normal evidence rounds, kept only when
   // the flag is on. The term-claim pass runs LAST (after the legacy sweep), so a
   // normal verified citation always wins over an assumed one.
@@ -1233,8 +1321,32 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // a caller mislabels its path. Everything below (top-K, caps, timeouts, the
   // evidence gate and the §76 selector) is unchanged.
   const noSelectionWeekAdd = options.noSelectionWeekAdd === true && !exclusiveBooks && priorityBookIds.size === 0;
-  const weekGapApplicable = (catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd;
-  if (weekScope && weekGapApplicable && !annotationTransportMissing &&
+  // §149 ablation: week-gap was the NECESSARY introducer of every non-selected
+  // citation in exclusive full/auto runs (S2 was clean; S3 introduced 6-7, S4
+  // added more). Exclusivity is an output contract: an empty week is an honest
+  // refusal when the selected books have no supporting evidence. Gate the entire
+  // rescue chain off for exclusive runs; the pool predicate below is the
+  // fail-closed backstop if any other caller re-enables it.
+  const weekGapApplicable = !exclusiveBooks && ((catalogAssisted && !options.selectedBooks) || noSelectionWeekAdd);
+  // §138 Phase 1 — one route-agnostic decision and ONE wall budget shared by
+  // the week-gap and relaxed phases. `legacy` is inert: enabled with an
+  // infinite cap, so every Math.min() below reduces to the pre-existing
+  // per-phase caps and no new event or output appears. Adaptive skips the
+  // chain when there is no LP/references need or no uncovered week.
+  const rescueMode = policyMode();
+  const inScopeWeekKeys = new Set(writableRequirements.map(item => item.rowIndex));
+  const coveredWeekKeys = new Set([...componentResults.values()]
+    .filter(item => item.supported.length > 0).map(item => item.requirement.rowIndex));
+  const uncoveredRescueWeeks = [...inScopeWeekKeys].filter(key => !coveredWeekKeys.has(key)).length;
+  const rescueDecision = rescuePolicy({
+    lpInScope: weekScope && weekGapApplicable,
+    referencesInScope: Boolean(referencesField),
+    scopeWeeks: inScopeWeekKeys.size,
+    uncoveredWeeks: uncoveredRescueWeeks,
+    mode: rescueMode,
+  });
+  const rescueBudget = createRescueBudget({ totalMs: rescueDecision.combinedWallCapMs });
+  if (rescueDecision.enabled && weekScope && weekGapApplicable && !annotationTransportMissing &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
     const configuredMaxWeeks = weekGapEnv("WEEK_GAP_MAX_WEEKS", 3, { integer: true });
     // §114 — scale the COVERAGE, never the machinery. A fill-missing job scopes
@@ -1299,14 +1411,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (!gapWeeks.length && !stagingShortfallWeeks.length) {
         weekGapDiscovery.skippedReason = "no_eligible_weeks";
       } else {
-        const startedAt = Date.now();
+        const discoveryStartedAt = Date.now();
         const gapRounds = [];
-        for (const item of gapWeeks.slice(0, maxWeeks)) {
-          signal?.throwIfAborted();
-          const remaining = totalBudgetMs - (Date.now() - startedAt);
-          if (remaining <= 0) { weekGapDiscovery.skippedReason = "total_budget_exhausted"; break; }
-          const callBudget = Math.min(timeoutMs, remaining);
-          weekGapDiscovery.weeksAttempted++;
+        const eligible = gapWeeks.slice(0, maxWeeks);
+        // One worker owns discovery AND all prep for a single week. Weeks are
+        // admitted in bounded waves; the settled results are consumed in INPUT
+        // order so counters, diagnostics and replay rounds stay deterministic.
+        const discoverWeek = async (item, callBudget) => {
           let timer = null;
           let result = null;
           try {
@@ -1324,26 +1435,24 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             signal?.throwIfAborted();
           } catch (error) {
             if (error?.name === "AbortError") throw error;
-            if (String(error?.message).includes("timeout")) {
-              weekGapDiscovery.timeouts++;
-              weekGapDiscovery.skippedReason = "per_call_timeout";
-            }
+            if (String(error?.message).includes("timeout")) return { timeout: true };
             // A failed search is not evidence the catalog is empty. Leave the
             // week's existing honest gap untouched and keep the run alive.
-            continue;
+            return { failed: true };
           } finally {
             if (timer) clearTimeout(timer);
           }
           // Identical eligibility, evidence and ranking rules as every other
           // round — a discovered record earns no exemption and no shortcut.
           const pool = (result?.candidates ?? []).filter(candidate => candidate?.id &&
+            bookAllowedBySelection(candidate) &&
             sourceTags.some(tag => candidate.sourceTags?.includes(tag)) &&
             bookMeetsCitationPolicy(candidate, options.citationPolicy) &&
             (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(candidate))) &&
             ![...(options.bibliographyByLine?.values() ?? [])].some(resolved => resolved.id !== candidate.id &&
               catalogCitationIds(resolved).some(id => catalogCitationIds(candidate).includes(id))) &&
             !(options.selectedBooks && generalTitles.has(candidate.title.trim().toLowerCase())));
-          if (!pool.length) continue;
+          if (!pool.length) return {};
           // §79 — the replay must judge the SAME full evidence set as the
           // selected phase. Discovery snapshots are sometimes citation-shaped
           // (no description/TOC); merge the verified catalog record by id
@@ -1379,8 +1488,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           stageContexts.set(stageKey, { stageKey, stageTags: [stageKey], pool, bundleFor,
             assessedForStage: targetItem => targetItem.assessedBooksByStage.get(stageKey) ?? new Set() });
           const ranked = pool.map(candidate => bundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, topK);
-          if (!ranked.length) continue;
-          weekGapDiscovery.candidatesAdded += ranked.length;
+          if (!ranked.length) return {};
           // §68/§69 — describe the staged set here, but fill judged/notJudged
           // only AFTER the replay: a staged book is "not judged" solely when the
           // shared allowance/cap actually skipped it. Nothing here is fed back
@@ -1400,26 +1508,78 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             judged: [],
             notJudged: [],
           };
-          const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
-          if (keepWeek) weekGapDiscovery.weeks.push(weekEntry);
-          gapRounds.push({ item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length,
-            weekEntry: keepWeek ? weekEntry : null });
-        }
-        for (const round of gapRounds) {
+          return {
+            candidatesAdded: ranked.length,
+            weekEntry,
+            round: { item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length, weekEntry: null },
+          };
+        };
+
+        for (let offset = 0; offset < eligible.length;) {
           signal?.throwIfAborted();
+          // §138 — clamp to the remaining COMBINED rescue allowance as well as
+          // the phase cap. Legacy's budget is infinite, so this is identical to
+          // the original `totalBudgetMs - elapsed` there.
+          const remaining = Math.min(totalBudgetMs - (Date.now() - discoveryStartedAt), rescueBudget.remainingMs);
+          if (remaining <= 0) { weekGapDiscovery.skippedReason = "total_budget_exhausted"; break; }
+          // A wave never starts more calls than the wall allowance can pay for
+          // at one full per-call timeout. Below one timeout it degrades to a
+          // single call rather than launching work that is certain to abort.
+          const affordable = Math.max(1, Math.floor(remaining / timeoutMs));
+          const waveSize = Math.min(WEEK_GAP_DISCOVERY_CONCURRENCY, affordable, eligible.length - offset);
+          const callBudget = Math.min(timeoutMs, remaining);
+          const wave = eligible.slice(offset, offset + waveSize);
+          weekGapDiscovery.weeksAttempted += wave.length;
+          const settled = await Promise.allSettled(wave.map(item => discoverWeek(item, callBudget)));
+          for (const settledResult of settled) {
+            if (settledResult.status === "rejected") throw settledResult.reason;
+            const work = settledResult.value;
+            if (work.timeout) {
+              weekGapDiscovery.timeouts++;
+              weekGapDiscovery.skippedReason = "per_call_timeout";
+            }
+            if (!work.round) continue;
+            const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
+            weekGapDiscovery.candidatesAdded += work.candidatesAdded;
+            if (keepWeek) weekGapDiscovery.weeks.push(work.weekEntry);
+            gapRounds.push({ ...work.round, weekEntry: keepWeek ? work.weekEntry : null });
+          }
+          offset += wave.length;
+        }
+        weekGapDiscovery.discoveryElapsedMs = Date.now() - discoveryStartedAt;
+        weekGapDiscovery.discoveryConcurrency = WEEK_GAP_DISCOVERY_CONCURRENCY;
+        // §143 — bounded WEEK-level judge batches. The old loop awaited one
+        // staged week at a time, so the assessor's 3-slot scheduler saw only one
+        // case per week and stayed at peak 1. Weeks are now admitted in waves
+        // of up to AI_JUDGE_CONCURRENCY (1 restores the exact legacy sequence);
+        // each week keeps its own stage, fixed record, eligibility and verdicts.
+        // The scheduler still reserves all 32 calls / 4 minutes atomically and
+        // degrades to one slot on 429/timeout; no week is dropped.
+        const markWeekSkipped = (round, reason) => {
+          weekGapDiscovery.skippedReason = reason;
+          if (!round.weekEntry) return;
+          round.weekEntry.skippedReason = reason;
+          round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
+            .map(entry => ({ bookId: entry.bookId, title: entry.title }));
+          if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
+        };
+        const weeksPerWave = judgeConcurrency();
+        weekGapDiscovery.weekConcurrency = weeksPerWave;
+        const runWeekGapRound = async round => {
+          signal?.throwIfAborted();
+          // §138 — the combined wall cap also governs the replay judge time,
+          // not just discovery call starts. Legacy's budget is infinite here.
+          if (rescueBudget.remainingMs <= 0) {
+            markWeekSkipped(round, "total_budget_exhausted");
+            return "stop_total";
+          }
           if (assessmentExhausted()) {
             const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
             round.item.budgetExhausted = true;
             round.item.budgetExhaustionReason = reason;
             round.item.retrievalStatus.truncated = true;
-            weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
-            if (round.weekEntry) {
-              round.weekEntry.skippedReason = "assessment_budget_exhausted";
-              round.weekEntry.notJudged = round.weekEntry.staged.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES)
-                .map(entry => ({ bookId: entry.bookId, title: entry.title }));
-              if (round.weekEntry.notJudged.length) round.weekEntry.notJudgedReason = WEEK_GAP_NOT_JUDGED_REASON;
-            }
-            break;
+            markWeekSkipped(round, "assessment_budget_exhausted");
+            return "stop_assessment";
           }
           // §69 — hand the FULL staged set to the week-gap replay; the round
           // keeps its own limit/per-week isolation and uses the same assessor.
@@ -1441,10 +1601,30 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               round.weekEntry.notJudgedReason = !round.item.budgetExhausted && round.item.supported.length >= MAX_SOURCES_PER_WEEK
                 ? WEEK_GAP_SOURCE_CAP_REASON : WEEK_GAP_NOT_JUDGED_REASON;
             }
-            if (round.item.budgetExhausted && !weekGapDiscovery.skippedReason) weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
           }
+          return "continue";
+        };
+        const weekBatchStartedAt = Date.now();
+        for (let offset = 0; offset < gapRounds.length; offset += weeksPerWave) {
+          const wave = gapRounds.slice(offset, offset + weeksPerWave);
+          // allSettled keeps completion order out of the result contract; the
+          // wave is consumed in INPUT order below, so diagnostics, the first
+          // failure and skippedReason stay deterministic.
+          const settled = await Promise.allSettled(wave.map(round => runWeekGapRound(round)));
+          let stop = false;
+          for (const [index, result] of settled.entries()) {
+            if (result.status === "rejected") throw result.reason;
+            const round = wave[index];
+            if (result.value !== "continue") stop = true;
+            if (round.weekEntry && round.item.budgetExhausted && !weekGapDiscovery.skippedReason) weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
+          }
+          if (stop) break;
         }
-        weekGapDiscovery.elapsedMs = Date.now() - startedAt;
+        weekGapDiscovery.weekBatchElapsedMs = Date.now() - weekBatchStartedAt;
+        try {
+          onEvent?.("citation_timing", `Week-level judge batches (§143): ${gapRounds.length} staged week(s) replayed in waves of up to ${weeksPerWave} in ${weekGapDiscovery.weekBatchElapsedMs}ms; assessor peak ${assessmentRun.stats.peakInFlight} in flight, ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls} calls${assessmentRun.stats.degraded ? ", degraded to 1" : ""}. No judge criterion, cap or verdict class changed.`);
+        } catch (_) {}
+        weekGapDiscovery.elapsedMs = Date.now() - discoveryStartedAt;
 
         // ---- §113 adaptive relaxed second-pass discovery -----------------
         // A week that STILL has zero supported citations after every existing
@@ -1462,9 +1642,21 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const relaxedTotalBudgetMs = weekGapEnv("RELAXED_SECOND_PASS_TOTAL_BUDGET_MS", 20000, { integer: true });
         // The §66 total budget still governs the whole fallback phase: if it
         // already ran out, no relaxed pass may reopen the searches.
+        const combinedRelaxedGate = relaxedAllowed({ budget: rescueBudget, weekGapElapsedMs: weekGapDiscovery.elapsedMs,
+          weekGapStoppedReason: weekGapDiscovery.skippedReason, mode: rescueMode });
+        // Adaptive mode stops honestly instead of silently truncating: week-gap
+        // diagnostics already carry the full record, and this says why relaxed
+        // did not run. Legacy emits nothing new.
+        if (rescueMode === "adaptive" && !combinedRelaxedGate && String(relaxedFlag).toLowerCase() !== "false" &&
+          weekGapDiscovery.enabled && relaxedMaxWeeks && relaxedTotalBudgetMs) {
+          try {
+            onEvent?.("citation_reuse", `Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap ${weekGapDiscovery.elapsedMs}ms of ${rescueBudget.capMs}ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed.`);
+          } catch (_) {}
+        }
         if (String(relaxedFlag).toLowerCase() !== "false" && relaxedMaxWeeks && relaxedTotalBudgetMs &&
-          totalBudgetMs - (Date.now() - startedAt) > 0 &&
-          weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted()) {
+          totalBudgetMs - (Date.now() - discoveryStartedAt) > 0 &&
+          weekGapDiscovery.skippedReason !== "total_budget_exhausted" && !assessmentExhausted() &&
+          combinedRelaxedGate) {
           const stillEmpty = [...gapWeeks, ...stagingShortfallWeeks].filter(item => !item.supported.length && item.sawCandidate &&
             !item.budgetExhausted && !item.sawUnavailable && !item.retrievalStatus.unavailable &&
             !item.retrievalStatus.truncated && !item.policyBlocked);
@@ -1477,7 +1669,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             for (const item of stillEmpty.slice(0, relaxedMaxWeeks)) {
               signal?.throwIfAborted();
               if (assessmentExhausted()) { relaxedSecondPass.skippedReason = "assessment_budget_exhausted"; break; }
-              const relaxedRemaining = relaxedTotalBudgetMs - (Date.now() - relaxedStartedAt);
+              const relaxedRemaining = Math.min(relaxedTotalBudgetMs - (Date.now() - relaxedStartedAt), rescueBudget.remainingMs);
               if (relaxedRemaining <= 0) { relaxedSecondPass.skippedReason = "total_budget_exhausted"; break; }
               const relaxedCallBudget = Math.min(timeoutMs, relaxedRemaining);
               const weekRef = weekGapWeekRef(item.requirement);
@@ -1523,6 +1715,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               } finally { if (timer) clearTimeout(timer); }
               // Identical identity/policy/exclusion filters as every other round.
               const pool = (result?.candidates ?? []).filter(candidate => candidate?.id &&
+                bookAllowedBySelection(candidate) &&
                 sourceTags.some(tag => candidate.sourceTags?.includes(tag)) &&
                 bookMeetsCitationPolicy(candidate, options.citationPolicy) &&
                 (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(candidate))) &&
@@ -1644,7 +1837,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         if (phase === "retained") searchStats.retainedComponents++;
         if (phase === "shared") searchStats.sharedComponents++;
       }
-      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true; }
     };
     const firstRound = [];
     let firstRoundError = null;
@@ -1723,8 +1917,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
             options.catalogEvidence?.retain({ query, contextQuery, courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor, result });
           }
-          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(book => priorityBookIds.has(book.id));
-          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && (!exclusiveBooks || priorityBookIds.has(book.id)))];
+          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(bookAllowedBySelection);
+          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && bookAllowedBySelection(book))];
         }
         if (assumeContextEnabled) for (const item of cohort) {
           const result = discoveries.get(searchKey(item));
@@ -1840,7 +2034,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const byId = new Map();
         const remember = book => {
           if (!book?.id || !book.title) return;
-          if (exclusiveBooks && !priorityBookIds.has(book.id)) return;
+          if (!bookAllowedBySelection(book)) return;
           byId.set(book.id, book);
         };
         (retainedForOracle?.candidates ?? []).forEach(remember);
@@ -1980,10 +2174,29 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       const decision = await decide(item.component.phrase, evidenceRecord, record, item.requirement, item.topic);
       if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; item.retrievalStatus.truncated = true; }
       if (decision.verdict === "supported") item.supported.push({ webSource, evidenceRecord, decision });
-      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true; }
+      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true;
+        if (decision.reason === "invalid_decision") item.sawInvalidDecision = true; }
     }));
   }
   signal?.throwIfAborted();
+
+  // v6 — decide every required unit before the mapping is serialized, once per
+  // (unit, supported evidence) and through the shared allowance/cache. A topic
+  // with no required units adds no work at all.
+  const requiredUnitCoverage = new Map();
+  if (weekScope) {
+    const checks = [];
+    for (const item of componentResults.values()) {
+      const units = item.topic?.requiredUnits ?? [];
+      if (!units.length) continue;
+      const statuses = new Map();
+      requiredUnitCoverage.set(item.component, statuses);
+      for (const unit of units) {
+        checks.push(assessRequiredUnit(item, unit).then(status => statuses.set(unit.id, status)));
+      }
+    }
+    await Promise.all(checks);
+  }
 
   const mappings = [];
   // §66 diagnostics are attached only on the enabled path; the disabled/caps-0
@@ -2011,7 +2224,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
           continue;
         }
-        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        const { supported, sawCandidate, sawUnavailable, sawInvalidDecision, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
         retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
         retrievalStatus.truncated ||= componentRetrieval.truncated;
         retrievalStatus.unavailable ||= componentRetrieval.unavailable;
@@ -2059,10 +2272,22 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           if (!assessed.has(book.id)) assessed.set(book.id, { book, edges: [] });
           assessed.get(book.id).edges.push({ rowIndex: requirement.rowIndex, componentId: component.id });
           }
+          // v6 — a required unit with no supported record under component scope
+          // is a named gap. The component keeps every assignment and citation;
+          // only status/gaps/review metadata change.
+          const unitStatuses = requiredUnitCoverage.get(component);
+          for (const unit of topic.requiredUnits ?? []) {
+            const unitStatus = unitStatuses?.get(unit.id);
+            if (!unitStatus || unitStatus.status === "covered") continue;
+            gaps.push({ componentId: component.id, unitId: unit.id, phrase: unit.text,
+              status: unitStatus.status, reason: "requested_topic_uncited" });
+          }
         } else {
           // Outcomes stay distinct (plan §E): assessed-and-refused is
           // unsupported; a provider/model failure or an absent candidate pool
-          // is unavailable and proves nothing about the catalog. The gap label
+          // is unavailable and proves nothing about the catalog. §136 keeps a
+          // judge that returned a schema-invalid decision distinct from a real
+          // outage (`judge_decision_invalid` vs `provider_unavailable`). The gap label
           // reads component-local state only — a sibling's failed path or
           // shortlist overflow never relabels this component. Budget
           // exhaustion names whether calls or time ran out; shortlist overflow
@@ -2085,7 +2310,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             componentId: component.id,
             phrase: component.phrase,
             status: unavailable ? "unavailable" : "unsupported",
-            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : truncatedWithoutRescueJudgment ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? (sawInvalidDecision ? "judge_decision_invalid" : "provider_unavailable") : componentRetrieval.unavailable ? "retrieval_unavailable" : truncatedWithoutRescueJudgment ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
           });
         }
       }
@@ -2120,7 +2345,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       topicHash: requirement.topicHash,
       topicText: requirement.topicText,
       classification: requirement.classification,
-      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource }) => ({ id, text, hash, components,
+      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource, requiredUnits }) => ({ id, text, hash, components,
+        ...(requiredUnits?.length ? { requiredUnits } : {}),
         ...(purpose ? { purpose } : {}), ...(purposeSource ? { purposeSource } : {}), ...(relationship ? { relationship } : {}) })),
       sources: selectedSources,
       evidence: [...evidenceRecords.values()],
@@ -2196,12 +2422,36 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         generalReadingAssessment: general.assessment });
       mapping.evidence.push(general.evidence);
     }
-    for (const component of mapping.topics.flatMap(topic => topic.components)) {
-      if (!mapping.assignments.some(edge => edge.componentId === component.id) && !mapping.gaps.some(gap => gap.componentId === component.id)) {
+    const assignedComponentIds = new Set(mapping.assignments.map(edge => edge.componentId));
+    const survivingEvidenceIds = new Set(mapping.assignments.map(edge => edge.evidenceId));
+    // v6 — selection can remove the last source of a component. A unit gap is
+    // only valid on a covered component, so those unit gaps collapse back into
+    // the ordinary whole-component gap below.
+    mapping.gaps = mapping.gaps.filter(gap => !gap.unitId || assignedComponentIds.has(gap.componentId));
+    for (const topic of mapping.topics) {
+      for (const component of topic.components) {
+        if (!assignedComponentIds.has(component.id)) continue;
+        const coverage = requiredUnitCoverage.get(component);
+        for (const unit of topic.requiredUnits ?? []) {
+          const unitStatus = coverage?.get(unit.id);
+          if (unitStatus?.status !== "covered" || survivingEvidenceIds.has(unitStatus.evidenceId)) continue;
+          // The record that established this unit was refused by final
+          // selection, so the remaining mapping no longer supports it. Keep the
+          // honest gap instead of claiming complete coverage.
+          if (mapping.gaps.some(gap => gap.componentId === component.id && gap.unitId === unit.id)) continue;
+          mapping.gaps.push({ componentId: component.id, unitId: unit.id, phrase: unit.text,
+            status: "unsupported", reason: "requested_topic_uncited" });
+        }
+      }
+    }
+    for (const topic of mapping.topics) {
+      for (const component of topic.components) {
+        if (assignedComponentIds.has(component.id)) continue;
+        if (mapping.gaps.some(gap => gap.componentId === component.id && !gap.unitId)) continue;
         mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "bibliography_constraint" });
       }
     }
-    mapping.status = !mapping.gaps.length ? "complete" : mapping.assignments.length ? "partial" : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+    mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
     mapping.renderedCitations = mapping.sources.map(source => sourceRegistry.get(source.sourceId));
     const cell = joinReferenceLines(mapping.renderedCitations);
     mapping.citationCellHash = citationCellHash(cell);

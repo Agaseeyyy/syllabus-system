@@ -1,0 +1,65 @@
+{
+  "commit": "0a5606b1",
+  "behaviorCommit": "d9fd2327",
+  "before": {
+    "run": "schema-live-3",
+    "jobId": "2f3cc2db8749b8c68318c092",
+    "proposalId": "prop_b8be62a18651e8430e1dfefd",
+    "repairedCells": 3,
+    "citationPasses": 2,
+    "assessmentCalls": ["10/32", "17/32"],
+    "reviewMs": 22125,
+    "citationsMs": 34902,
+    "totalMs": 86232
+  },
+  "after": [
+    {
+      "run": "precite-2",
+      "jobId": "82f0a26cfd7df53d934a25e4",
+      "proposalId": "prop_7aa17cde864ea7d5ba40ab02",
+      "repairedCells": 3,
+      "citationPasses": 1,
+      "assessmentCalls": ["20/32"],
+      "reviewMs": 102,
+      "citationsMs": 60409,
+      "totalMs": 84314
+    },
+    {
+      "run": "precite-3",
+      "jobId": "40221482d47c864d7a61714f",
+      "proposalId": "prop_eb66339419787a90561fba61",
+      "repairedCells": 6,
+      "citationPasses": 1,
+      "assessmentCalls": ["12/32"],
+      "reviewMs": 171,
+      "citationsMs": 47975,
+      "totalMs": 84076
+    },
+    {
+      "run": "precite-final",
+      "jobId": "ca6156bbf2a58c5c58022c1e",
+      "proposalId": "prop_4a6b9658185f809703f41f5c",
+      "repairedCells": 5,
+      "citationPasses": 1,
+      "assessmentCalls": ["20/32"],
+      "reviewMs": 241,
+      "citationsMs": 62812,
+      "totalMs": 97715
+    }
+  ],
+  "output": {
+    "week1BothThemes": true,
+    "mapping": "partial",
+    "gaps": ["u1:unsupported", "u2:unsupported"],
+    "blankRows": 0
+  },
+  "eventOrder": "repaired before citation_plan",
+  "removed": [
+    "backend/src/modules/ai/generation/repaired-topic-citation-replan.js",
+    "backend/tests/ai-repaired-topic-citation-replan.test.js"
+  ],
+  "tests": {
+    "emptyCellFocused": "17/17",
+    "broad": "376/376"
+  }
+}

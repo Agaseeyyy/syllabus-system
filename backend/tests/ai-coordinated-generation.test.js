@@ -355,3 +355,97 @@ test("mixed additional-reference full generation selects a view after assignment
     else delete require.cache[generationPath];
   }
 });
+
+test("full generation keeps active-step progress details across transitions", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const field = (name, role) => ({ name, locked: false, valueSource: "user", semantic: { role, confirmed: true } });
+  const structure = { variables: [
+    { name: "section_vi", locked: false, valueSource: "user", semantic: { role: "references", confirmed: true } },
+    { name: "rubric", locked: false, valueSource: "user", semantic: { role: "rubric", confirmed: true } },
+  ], loops: [{ name: "plan", valueSource: "user", minRows: 1, semantic: { role: "learning_plan", confirmed: true }, fields: [
+    field("when", "week_range"), field("content", "learning_content"), field("outcome", "learning_outcome"),
+    field("tasks", "assessment"), field("materials", "resources"), field("activities", "learning_activity"),
+    field("readings", "references"),
+  ] }] };
+  const stubs = {
+    "./output-quality": { ...require("../src/modules/ai/generation/output-quality"), findRubricStructureErrors: () => [] },
+    "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+    "../llm/llm-call": { generateChunkWithRetry: async (options) => {
+      const key = options.schemaOptions.includeKeys[0];
+      if (key === "rubric") return { rubric: "Hardware lab rubric" };
+      const fields = options.structure.loops[0].fields.map(item => item.name);
+      if (fields.includes("content")) {
+        return options.zodSchema.parse({ plan: [{ when: "Week 1", content: "CPU", outcome: "Explain CPU", tasks: "Lab", _sdgIds: "[]" }] });
+      }
+      return options.zodSchema.parse({ plan: [{ _blockKey: "block_1", materials: "Workstation", activities: "Inspect CPU" }] });
+    } },
+    "./reference-postprocess": { planSectionReferenceCitations: async (result) => {
+      if (result.plan?.[0]) result.plan[0].readings = "Author. 2025. CPU. Press.";
+      return null;
+    } },
+    "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+  };
+  const originalLoad = Module._load;
+  const cached = require.cache[generationPath];
+  try {
+    Module._load = function (request, parent, ...args) {
+      return parent?.filename === generationPath && Object.hasOwn(stubs, request)
+        ? stubs[request]
+        : originalLoad.call(this, request, parent, ...args);
+    };
+    delete require.cache[generationPath];
+    const { generateFullChunked } = require(generationPath);
+    Module._load = originalLoad;
+    const progress = [];
+    const result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+      contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 },
+      onProgress: (entry) => progress.push(entry) });
+    assert.ok(progress.length > 0, "progress was emitted");
+    for (const entry of progress) {
+      assert.deepEqual(Object.keys(entry).sort(), ["current", "detail", "detailHistory", "done", "steps", "total"]);
+      assert.ok(entry.steps.includes("learning_plan"), "the five-step contract still carries learning_plan");
+      assert.equal(entry.total, entry.steps.length);
+      assert.ok(Array.isArray(entry.done));
+    }
+    const details = progress.map(entry => entry.detail);
+    assert.ok(details.includes("Drafting weekly topics and schedule"), "scheduled-blocks narration");
+    assert.ok(details.includes("Reviewing library evidence"), "citation-review narration");
+    assert.ok(details.includes("Rendering weekly plan details"), "detail-render narration");
+    for (const entry of progress) {
+      if (entry.current) {
+        assert.ok(entry.detail, `the active step "${entry.current}" always publishes a detail`);
+      }
+    }
+    const planDetails = new Set([
+      "Drafting weekly topics and schedule",
+      "Reviewing library evidence",
+      "Rendering weekly plan details",
+    ]);
+    // The references sibling finishes while learning_plan is current. Its
+    // post-merge progress call must not blank the plan's explicit narration.
+    assert.ok(progress.some((entry, index) =>
+      entry.current === "learning_plan" && planDetails.has(entry.detail) &&
+      progress[index + 1]?.current === "learning_plan" &&
+      progress[index + 1]?.detail === entry.detail),
+    "a sibling merge preserves the active plan detail");
+    const assessmentEntries = progress.filter(entry => entry.current === "assessment");
+    assert.ok(assessmentEntries.length > 0, "assessment became current");
+    assert.ok(assessmentEntries.every(entry => entry.detail === "Generating assessment tasks"),
+      "the later step gets its own default detail when it becomes current");
+
+    const history = progress.at(-1).detailHistory;
+    assert.ok(Array.isArray(history), "detailHistory is carried on every payload");
+    for (const entry of progress) assert.deepEqual(entry.detailHistory, history.slice(0, entry.detailHistory.length));
+    const pairs = history.map(entry => `${entry.step}:${entry.detail}`);
+    for (const detail of planDetails) assert.ok(pairs.includes(`learning_plan:${detail}`), `history keeps ${detail}`);
+    assert.ok(pairs.includes("assessment:Generating assessment tasks"), "history keeps a later step's narration");
+    assert.equal(new Set(pairs).size, pairs.length, "exact step/detail pairs are not duplicated");
+    assert.ok(history.length <= 20, "history is bounded to 20 entries");
+    assert.equal(result.plan.length, 1, "the generation itself is unchanged");
+    assert.equal(result.plan[0].materials, "Workstation");
+  } finally {
+    Module._load = originalLoad;
+    if (cached) require.cache[generationPath] = cached;
+    else delete require.cache[generationPath];
+  }
+});

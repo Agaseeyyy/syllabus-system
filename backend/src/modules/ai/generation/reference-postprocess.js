@@ -8,9 +8,11 @@
 // are identical.
 
 const { repairReferencesFromCatalog, parseCatalogEntries, joinReferenceLines } = require("../references");
+const { weekSpanFrom } = require("./delta-validator");
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
+const { extractRequestedConcepts } = require("./requested-concepts");
 const {
   canonicalizeBooksList,
   canonicalizePlainTextReferences,
@@ -378,6 +380,89 @@ function normalizeGateDiagnostics(value) {
   return entries;
 }
 
+// §151 — consolidated per-week override question for a full/auto exclusive run.
+// The general exclusive flow has no explicit per-week request, so the ordinary
+// `unsupported_selection` card never appears: unsupported weeks are simply
+// empty. This question is derived ONLY from the evidence review already stored
+// on the proposal's reference rows: a selected book must have been judged on
+// that row (`suitableReadings`) and found not suitable. Catalog candidates the
+// instructor never selected can never become a target, and a supported row is
+// never offered for an override.
+const OVERRIDE_TARGETS_MAX = 12;
+
+function weekLabelFromTimeFrame(value) {
+  const text = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const match = text.match(/\bweeks?\s*\d+(?:\s*[-–]\s*\d+)?\b/i);
+  if (match) return match[0].replace(/\s*[-–]\s*/g, "-");
+  return text.slice(0, 48);
+}
+
+// §151 — resolve the answered target's week label against the ROWS AS
+// GENERATED in this run. Row indices are not stable when the model regenerates
+// an empty draft; the week label is the identity the instructor answered.
+function scopedRowsFromOverrideWeek({ week = "", rows = [], weekField = "" } = {}) {
+  const match = String(week).replace(/<[^>]*>/g, " ").match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?\b/i);
+  if (!match || !weekField) return [];
+  const start = Number(match[1]);
+  const end = Number(match[2] ?? match[1]);
+  return rows.flatMap((row, index) => {
+    const span = weekSpanFrom(row?.[weekField]);
+    return span && span.start <= end && start <= span.end ? [index] : [];
+  });
+}
+
+function buildSelectedBookOverrideQuestion({ groups = [], selectedBooks = [], exclusiveBooks = false } = {}) {
+  if (!exclusiveBooks || !Array.isArray(selectedBooks) || !selectedBooks.length) return null;
+  const selected = new Map();
+  for (const book of selectedBooks) {
+    if (!book?.id || selected.has(book.id)) continue;
+    selected.set(book.id, book.title ? decodeMessageEntities(String(book.title).trim()) : null);
+  }
+  if (!selected.size) return null;
+  const targets = [];
+  const supported = new Set();
+  for (const group of groups) {
+    const review = group?.metadata?.referenceReview;
+    if (!Array.isArray(review)) continue;
+    const mappings = Array.isArray(group?.metadata?.referenceMapping) ? group.metadata.referenceMapping : [];
+    const changes = Array.isArray(group?.changes) ? group.changes : [];
+    for (const row of review) {
+      const rowIndex = Number(row?.rowIndex);
+      if (!Number.isInteger(rowIndex) || rowIndex < 0) continue;
+      const mapping = mappings.find(item => Number(item?.rowIndex) === rowIndex);
+      for (const source of mapping?.sources ?? []) {
+        if (source?.bookId && selected.has(source.bookId)) supported.add(source.bookId);
+      }
+      const flagged = new Map();
+      for (const reading of Array.isArray(row.suitableReadings) ? row.suitableReadings : []) {
+        const id = reading?.sourceId;
+        if (!selected.has(id) || flagged.has(id)) continue;
+        if (!["not_suitable", "unavailable"].includes(reading.verdict)) continue;
+        flagged.set(id, reading.title ? decodeMessageEntities(String(reading.title).trim()) : selected.get(id) || id);
+      }
+      if (!flagged.size || targets.some(target => target.rowIndex === rowIndex)) continue;
+      const timeFrame = changes[rowIndex]?.time_frame ?? mapping?.time_frame ?? "";
+      const week = weekLabelFromTimeFrame(timeFrame) || `Row ${rowIndex + 1}`;
+      targets.push({ rowIndex, week, bookIds: [...flagged.keys()], titles: Object.fromEntries(flagged) });
+      if (targets.length >= OVERRIDE_TARGETS_MAX) break;
+    }
+    if (targets.length >= OVERRIDE_TARGETS_MAX) break;
+  }
+  if (!targets.length) return null;
+  const bookIds = [...new Set(targets.flatMap(target => target.bookIds))];
+  return {
+    kind: "unsupported_selection",
+    bookIds,
+    supportedBookIds: [...supported],
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles: Object.fromEntries(targets.flatMap(target => Object.entries(target.titles))),
+    lines: [],
+    selectionSource: "instructor",
+    targets,
+  };
+}
+
 function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [], gateDiagnostics = [], selectionSource = "instructor" } = {}) {
   const gateReasons = normalizeGateDiagnostics(gateDiagnostics);
   const supportedBookIds = [...new Set(sources.map(source => source?.bookId).filter(Boolean))];
@@ -664,7 +749,7 @@ function mergeUnsupportedSelectionQuestions(questions) {
  */
 function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitations = [], priorCitations = [], cellLines = [] }) {
   const { extractCatalogLinkId } = require("../references/citation-matching");
-  const { citationCellHash } = require("../references/topic-citation-bindings");
+  const { citationCellHash, isUnitGap, rowStatusFromCoverage } = require("../references/topic-citation-bindings");
   const requestedIds = new Set([...requestedCitations, ...priorCitations]
     .map(line => extractCatalogLinkId(line)).filter(Boolean));
   // The operations engine appends the model's ORIGINAL line text, so the
@@ -696,7 +781,7 @@ function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitation
     mapping.suitableReadings = mapping.suitableReadings.filter(reading => keptIds.has(reading.sourceId));
   }
   const covered = new Set(mapping.assignments.map(edge => edge.componentId));
-  const recorded = new Set((mapping.gaps ?? []).map(gap => gap.componentId));
+  const recorded = new Set((mapping.gaps ?? []).filter(gap => !isUnitGap(gap)).map(gap => gap.componentId));
   for (const topic of mapping.topics ?? []) {
     for (const component of topic.components ?? []) {
       if (covered.has(component.id) || recorded.has(component.id)) continue;
@@ -705,10 +790,11 @@ function capOverMatchedMapping({ mapping, expectedSourceCount, requestedCitation
       recorded.add(component.id);
     }
   }
-  mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
-  mapping.status = !mapping.gaps.length ? "complete"
-    : mapping.assignments.length ? "partial"
-      : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+  // v6 — a whole-component gap is still dropped when the component is covered.
+  // A per-unit gap is not: it survives on its covered component (conservative:
+  // this path cannot re-judge the unit) so the row cannot flip back to complete.
+  mapping.gaps = mapping.gaps.filter(gap => isUnitGap(gap) ? covered.has(gap.componentId) : !covered.has(gap.componentId));
+  mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
   const cellCitations = kept.map(entry => rawById.get(entry.source.citationId) ?? entry.citation);
   mapping.sources = kept.map(entry => entry.source);
   mapping.renderedCitations = kept.map(entry => entry.citation);
@@ -794,7 +880,7 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   const { citationLinesFromReferenceText, matchesFormattedCitation, extractCatalogLinkId } = require("../references/citation-matching");
   const { composeCatalogCitation } = require("../references/catalog-format");
   const { catalogCitationIds } = require("../references/citation-registry");
-  const { validateRowMapping, citationCellHash, aggregateCoverage, catalogSourceFingerprint } = require("../references/topic-citation-bindings");
+  const { validateRowMapping, citationCellHash, aggregateCoverage, catalogSourceFingerprint, isUnitGap } = require("../references/topic-citation-bindings");
 
   // Prior content is the cell's pre-edit citation lines — always present in
   // currentContents even though the client strips the server-owned mapping.
@@ -907,13 +993,20 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   patched.renderedCell = cell;
   patched.citationCellHash = citationCellHash(cell);
   const { covered, uncovered } = aggregateCoverage(patched);
-  patched.gaps = (patched.gaps ?? []).filter(gap => covered.includes(gap.componentId));
+  const coveredComponents = new Set(covered);
+  // v6 — keep a per-unit gap on its covered component: this repair path adds
+  // prior sources, it never re-judges required-unit coverage, so dropping the
+  // gap would silently restore `complete`. A whole-component gap still follows
+  // the component's coverage exactly.
+  patched.gaps = (patched.gaps ?? []).filter(gap => isUnitGap(gap)
+    ? coveredComponents.has(gap.componentId) : !coveredComponents.has(gap.componentId));
   for (const id of uncovered) {
-    if (patched.gaps.some(gap => gap.componentId === id)) continue;
+    if (patched.gaps.some(gap => gap.componentId === id && !isUnitGap(gap))) continue;
     patched.gaps.push({ componentId: id, phrase: components.find(item => item.id === id)?.phrase ?? id,
       status: "unsupported", reason: "prior_source_retained_after_downgrade" });
   }
-  patched.status = !patched.gaps.length ? "complete" : assignments.length ? "partial" : "unavailable";
+  patched.status = !patched.gaps.length ? "complete" : patched.gaps.some(isUnitGap) ? "partial"
+    : assignments.length ? "partial" : "unavailable";
   const validated = validateRowMapping(patched);
   return validated.ok ? validated.mapping : null;
 }
@@ -975,14 +1068,24 @@ function deriveEmptyInstructionSegmentRows({ columns, planRows = [], currentRows
   });
 }
 
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null, emptyInstructionSegment = false, fillMissingSegment = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, planKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, selectedBooks = [], yearFloor: explicitYearFloor, scopedRowIndices = null, overrideWeek = null, emptyInstructionSegment = false, fillMissingSegment = false, requestedConcepts: explicitRequestedConcepts = null } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  // v6 — the instructor's authoritative concepts are derived once here (or
+  // supplied by a caller that already derived them) and carried into the week
+  // requirement. An empty/absent option keeps the v5 planning shape.
+  const requestedConcepts = Array.isArray(explicitRequestedConcepts)
+    ? explicitRequestedConcepts : extractRequestedConcepts(instruction);
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  // `planKeys` narrows which learning-plan loops are re-planned independently
+  // of `allowedKeys`, which also controls which reference sections may be
+  // written. The scoped repaired-topic pass needs both: only repaired loops,
+  // but the bibliography section their new citations belong to.
   const planLoops = entries.filter((entry) =>
     entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
     (!allowedKeys || allowedKeys.includes(entry.name)) &&
+    (!planKeys || planKeys.includes(entry.name)) &&
     Array.isArray(result?.[entry.name]) && result[entry.name].length > 0 &&
     Boolean(learningPlanColumnRoles(entry).topicField) && Boolean(learningPlanColumnRoles(entry).referencesField) &&
     (!allowedFields || !allowedFields[entry.name]?.length || allowedFields[entry.name].includes(learningPlanColumnRoles(entry).referencesField)),
@@ -1088,7 +1191,10 @@ async function planSectionReferenceCitations(result, structure, { course = null,
     // bound whether its instruction is literally empty (§103) or a fill-empty
     // prose facet (§108 card). Scope only decides WHICH weeks; the rescue chain
     // itself is shared. Guard is learning-plan-only.
-    const explicitScopedRows = scopedRowIndices?.[loop.name];
+    const overrideScopedRows = overrideWeek
+      ? scopedRowsFromOverrideWeek({ week: overrideWeek, rows: working[loop.name], weekField: columns.weekField })
+      : [];
+    const explicitScopedRows = overrideScopedRows.length ? overrideScopedRows : scopedRowIndices?.[loop.name];
     const effectiveScopedRows = Array.isArray(explicitScopedRows) && explicitScopedRows.length
       ? explicitScopedRows
       : (emptyInstructionSegment || fillMissingSegment) && loop.semantic?.role === "learning_plan" &&
@@ -1116,6 +1222,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       {
         requirements,
         citationScope: "week",
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),
         ...(effectiveScopedRows
           // Named weeks (or the §102 derived empty-row scope) bind the planner
           // to those rows only (live B4: unscoped planning swapped citations in
@@ -1147,7 +1254,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         catalogEvidence,
         ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         ...(priorityBookIds.length ? { priorityBookIds } : {}),
-        ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
+        ...(exclusiveBooks ? { exclusiveBooks: true, exclusiveSelectedBooks: selectedBooks } : {}),
         // §77 B / §114: only a named/scoped week add (or the derived empty-row
         // scope from §103/§108) on the non-catalog-assisted path opts into the
         // shared week-gap -> sweep -> §113 chain; full passes keep their flow.
@@ -1313,6 +1420,67 @@ function composeCellWithRetained(catalogCitations, keptIndices, selectedBooks, s
     .join("\n");
 }
 
+/**
+ * §150 — the canonical exclusive guard for STRING reference sections. Shared by
+ * the operations finalizer and the fresh-generation output boundary so both
+ * enforce the same contract: every NEW line must resolve to an instructor-
+ * selected record; prior and identity-preserving restyled lines are retained.
+ * No identity logic of its own — formatting, registry resolution and refusal
+ * copy all come from the helpers the two paths already use.
+ */
+async function assertExclusiveReferenceSections({ structure, candidate, currentContents, permittedBooks = [], citationRequest = null, onEvent = null }) {
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const { matchesFormattedCitation, parseCatalogEntries, citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { formatCatalogBooks } = require("../references/catalog-format");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const permitted = (permittedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest ?? null));
+  const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  for (const entry of entries) {
+    const isReferenceSection = entry.resourceContent !== "tools" &&
+      (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
+    if (!isReferenceSection || typeof candidate?.[entry.name] !== "string") continue;
+    const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
+    const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
+    const additions = candidateLines.filter(line => !previousLines.has(line));
+    if (!additions.length) continue;
+    // An identity-preserving restyle rewrites a prior source's presentation, so
+    // the restyled line differs by string without being a new catalog identity.
+    // Resolve both sides once through the canonical registry and keep every
+    // line the section already cited, mirroring the weekly-cell guard.
+    let isPriorLine = () => false;
+    let resolution = null;
+    if (previousLines.size) {
+      const { resolveCitationRegistry } = require("../references/citation-registry");
+      resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
+      const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
+      isPriorLine = line => {
+        const book = resolution.byLine.get(line);
+        return Boolean(book && priorIds.has(book.id));
+      };
+    }
+    const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
+    if (!refusedLine) continue;
+    // Name the refused line and, when the server can resolve it, the catalog
+    // record it belongs to; the permitted set is the selected records that
+    // passed the citation policy.
+    const resolved = resolution?.byLine?.get(refusedLine);
+    const reason = resolved
+      ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
+      : "its identity could not be resolved to an instructor-selected catalog record";
+    const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+    const permittedText = permittedTitles
+      ? `The instructor-selected books are ${permittedTitles}. `
+      : "No instructor-selected books are eligible for the requested source types. ";
+    const error = new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
+      `${permittedText}No content was changed.`, 422);
+    error.reasonCode = "EXCLUSIVE_BOOKS_NEW_REFERENCE";
+    error.data = { section: entry.name, citation: refusedLine, bookId: resolved?.id ?? null };
+    try { onEvent?.("guard_rejected", error.message); } catch (_) {}
+    throw error;
+  }
+}
+
 // Scoped operations may assess only the citation cells they actually change.
 // Do not replace requested sources or widen an operation into a section edit.
 async function finalizeScopedCitationGroups(groups, currentContents, structure, options = {}) {
@@ -1323,12 +1491,18 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
   const { citationLinesFromReferenceText } = require("../references/citation-matching");
-  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint } = require("../references/topic-citation-bindings");
+  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint, isUnitGap, rowStatusFromCoverage } = require("../references/topic-citation-bindings");
   const { AppError } = require("../../../shared/utils/AppError");
+  const overrideTargetIds = new Set(Array.isArray(options.overrideTarget?.bookIds) ? options.overrideTarget.bookIds : []);
+  const overrideRequestIds = new Set(Array.isArray(options.overrideEvidenceForBookIds) ? options.overrideEvidenceForBookIds : []);
   let candidate = structuredClone(currentContents ?? {});
   for (const group of groups) candidate = applyGroupToContents({ contents: candidate, group, structure }).updatedContents;
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
   const independentWeeklySources = allowsIndependentWeeklySources(structure);
+  // v6 — same authoritative concepts as the section planner. Derived here when
+  // the caller did not already supply them; absent/empty keeps v5 behavior.
+  const requestedConcepts = Array.isArray(options.requestedConcepts)
+    ? options.requestedConcepts : extractRequestedConcepts(options.instruction);
   const referenceText = entries.filter(entry => entry.resourceContent !== "tools" &&
     (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
     .flatMap(entry => typeof candidate[entry.name] === "string" ? citationLinesFromReferenceText(candidate[entry.name]) : []).join("\n");
@@ -1339,51 +1513,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   // present before the edit are retained regardless (exclusivity never deletes
   // authored content), matching the reference-only postprocessor guard.
   if (options.exclusiveBooks) {
-    const { bookMeetsCitationPolicy } = require("../references/citation-policy");
-    const { matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
-    const { formatCatalogBooks } = require("../references/catalog-format");
-    const permitted = (options.priorityBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, options.citationRequest ?? null));
-    const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
-    for (const entry of entries) {
-      const isReferenceSection = entry.resourceContent !== "tools" &&
-        (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
-      if (!isReferenceSection || typeof candidate[entry.name] !== "string") continue;
-      const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
-      const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
-      const additions = candidateLines.filter(line => !previousLines.has(line));
-      if (!additions.length) continue;
-      // An identity-preserving restyle rewrites a prior source's presentation, so
-      // the restyled line differs by string without being a new catalog identity.
-      // Resolve both sides once through the canonical registry and keep every
-      // line the section already cited, mirroring the weekly-cell guard.
-      let isPriorLine = () => false;
-      let resolution = null;
-      if (previousLines.size) {
-        const { resolveCitationRegistry } = require("../references/citation-registry");
-        resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
-        const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
-        isPriorLine = line => {
-          const book = resolution.byLine.get(line);
-          return Boolean(book && priorIds.has(book.id));
-        };
-      }
-      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line))) {
-        // Name the refused line and, when the server can resolve it, the
-        // catalog record it belongs to; the permitted set is the selected
-        // records that passed the citation policy.
-        const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
-        const resolved = resolution?.byLine?.get(refusedLine);
-        const reason = resolved
-          ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
-          : "its identity could not be resolved to an instructor-selected catalog record";
-        const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
-        const permittedText = permittedTitles
-          ? `The instructor-selected books are ${permittedTitles}. `
-          : "No instructor-selected books are eligible for the requested source types. ";
-        throw new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
-          `${permittedText}No content was changed.`, 422);
-      }
-    }
+    await assertExclusiveReferenceSections({ structure, candidate, currentContents,
+      permittedBooks: options.priorityBooks, citationRequest: options.citationRequest, onEvent: options.onEvent });
   }
   const courseSubject = options.course ? { title: options.course.title, code: options.course.courseCode, description: options.course.description } : null;
   const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
@@ -1423,6 +1554,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
     if (entry?.semantic?.role !== "learning_plan") continue;
     const columns = learningPlanColumnRoles(entry);
     if (!columns.referencesField || !columns.topicField || !Array.isArray(candidate[entry.name])) continue;
+    // §151 — the answered week's row is re-gated even when the planner cached
+    // its mapping: it is the row the instructor explicitly overrode.
+    const overrideScopedRows = options.overrideWeek
+      ? scopedRowsFromOverrideWeek({ week: options.overrideWeek, rows: candidate[entry.name] ?? [], weekField: columns.weekField })
+      : [];
     // Formatting-only groups never cite, so there is nothing to plan. An EMPTY
     // operation list is not formatting-only: `every` on [] is vacuously true,
     // and a group whose operations were already removed would skip the partial
@@ -1454,12 +1590,21 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       }
       const plan = requirementsByPlan.get(entry.name);
       const assignmentKey = fingerprint([rowIndex, policy]);
-      if (plan.mappings.has(assignmentKey)) {
+      if (plan.mappings.has(assignmentKey) && !overrideScopedRows.includes(rowIndex)) {
         const mapping = plan.mappings.get(assignmentKey);
         if (mapping) mappings.push(mapping);
         continue;
       }
       let citations = citationLinesFromReferenceText(cell);
+      if (overrideScopedRows.includes(rowIndex) && overrideTargetIds.size) {
+        const { composeCatalogCitation } = require("../references/catalog-format");
+        for (const book of options.priorityBooks ?? []) {
+          if (!overrideTargetIds.has(book.id) || !overrideRequestIds.has(book.id)) continue;
+          const line = composeCatalogCitation(book);
+          if (line && !citations.some(citation => citation === line ||
+            citationLinesFromReferenceText(citation).includes(line))) citations.push(line);
+        }
+      }
       const previousBinding = validateRowMapping(previous?._referenceMapping);
       const previousSources = previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
         previousBinding.mapping.topicField === columns.topicField && citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash
@@ -1777,6 +1922,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
+        ...(requestedConcepts.length ? { requestedConcepts } : {}),
         // The trial is one row, but the cap must scale to the TARGET section's
         // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
         // this, adding a third citation to a ~29-entry registry falsely trips
@@ -1919,22 +2065,24 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // planner's own gap reason when it recorded one, otherwise by the count
         // shortfall.
         const covered = new Set(mapping.assignments.map(assignment => assignment.componentId));
-        const gapReason = mapping.gaps?.find(gap => !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
-        mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
-        const recorded = new Set(mapping.gaps.map(gap => gap.componentId));
+        const gapReason = mapping.gaps?.find(gap => !isUnitGap(gap) && !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
+        // v6 — keep a unit gap on its covered component; only a whole-component
+        // gap is stale when the component is covered.
+        mapping.gaps = mapping.gaps.filter(gap => isUnitGap(gap) ? covered.has(gap.componentId) : !covered.has(gap.componentId));
+        const recorded = new Set(mapping.gaps.filter(gap => !isUnitGap(gap)).map(gap => gap.componentId));
         for (const topic of mapping.topics) {
           for (const component of topic.components) {
             if (covered.has(component.id) || recorded.has(component.id)) continue;
             mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unsupported", reason: gapReason });
           }
         }
-        // A row the planner called complete is still complete for the evidence
-        // it selected; the shortfall is recorded as the question, not by
-        // re-labelling coverage the planner verified. Any other status is
-        // derived from the gap list as usual.
-        mapping.status = mapping.status === "complete" ? "complete"
-          : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable"
-            : mapping.assignments.length ? "partial" : "unsupported";
+        // A row the planner called complete is still complete only when this
+        // rebuild leaves no gap; the shortfall is recorded as the question, not
+        // by re-labelling coverage the planner verified. Existing assignments
+        // always make the row `partial`, including when a surviving unit gap is
+        // `unavailable`; `unavailable`/`unsupported` describe a row with no
+        // assignments.
+        mapping.status = rowStatusFromCoverage({ gaps: mapping.gaps, assignments: mapping.assignments });
         partialQuestions.push({ rowIndex, question: partialQuestion });
         try {
           options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
@@ -2103,11 +2251,14 @@ module.exports = {
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
   citationCourseSubjectFrom,
+  deriveEmptyInstructionSegmentRows,
   countReferenceEntries,
   trimReferenceEntries,
+  capOverMatchedMapping,
   planSectionReferenceCitations,
   liftReferenceMetadata,
   finalizeScopedCitationGroups,
+  assertExclusiveReferenceSections,
   decodeMessageEntities,
   messagePlainText,
   isPlaceholderReferenceValue,
@@ -2117,6 +2268,8 @@ module.exports = {
   describeRefusalRow,
   selectedTitleFor,
   buildUnsupportedSelectionQuestion,
+  buildSelectedBookOverrideQuestion,
+  scopedRowsFromOverrideWeek,
   zeroMatchQuestionBooks,
   clarificationEventText,
   mergeUnsupportedSelectionQuestions,

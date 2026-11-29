@@ -558,6 +558,15 @@ async function resolveAiUpdateClarification(req, res, next) {
   try {
     const { id, proposalId } = req.params;
     const option = req.body?.option ?? req.body?.resolvedOption ?? "exclude";
+    // §151 — per-week answers name their exact target so other weeks stay
+    // answerable (and a different week can never inherit this override).
+    const rawTarget = req.body?.target;
+    const target = rawTarget && typeof rawTarget === "object" && Number.isInteger(rawTarget.rowIndex) &&
+      rawTarget.rowIndex >= 0 && Array.isArray(rawTarget.bookIds) && rawTarget.bookIds.length &&
+      rawTarget.bookIds.every(bookId => typeof bookId === "string" && bookId.trim())
+      ? { rowIndex: rawTarget.rowIndex, bookIds: [...new Set(rawTarget.bookIds.map(bookId => bookId.trim()))],
+        ...(typeof rawTarget.week === "string" ? { week: rawTarget.week.slice(0, 80) } : {}) }
+      : null;
     const { ClarificationOptionSchema } = require("@syllabus-system/shared");
     const parsed = ClarificationOptionSchema.safeParse(option);
     if (!parsed.success) {
@@ -567,7 +576,7 @@ async function resolveAiUpdateClarification(req, res, next) {
       throw error;
     }
     const { resolveAiUpdateClarification: resolveService } = require("./services/ai-update-apply.service");
-    const result = await resolveService({ syllabusId: id, proposalId, user: req.user, option: parsed.data });
+    const result = await resolveService({ syllabusId: id, proposalId, user: req.user, option: parsed.data, target });
     return res.status(200).json(result);
   } catch (err) {
     next(err);

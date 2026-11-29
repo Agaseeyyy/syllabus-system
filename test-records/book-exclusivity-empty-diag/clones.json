@@ -1,0 +1,31 @@
+{
+  "source": {
+    "id": "cmwyup06w0002x9senft5wi4n",
+    "ay": "2027-2028",
+    "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+    "updatedAt": "2026-11-27T10:40:49.976Z"
+  },
+  "clones": {
+    "EXCLDIAG-R1": {
+      "id": "cmwyvvlta0000xnsems9n48im",
+      "courseId": "cmu5o0akv0004zmseg8nziufj",
+      "curriculumId": "cmu5o0a8q0000zmse4o8n6hzf",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    },
+    "EXCLDIAG-R2": {
+      "id": "cmwyvvlvl0001xnsem5uyea4y",
+      "courseId": "cmu5o0akv0004zmseg8nziufj",
+      "curriculumId": "cmu5o0a8q0000zmse4o8n6hzf",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    },
+    "EXCLDIAG-R3": {
+      "id": "cmwyvvlwy0002xnsec69ls4yk",
+      "courseId": "cmu5o0akv0004zmseg8nziufj",
+      "curriculumId": "cmu5o0a8q0000zmse4o8n6hzf",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    }
+  }
+}

@@ -52,7 +52,7 @@ const PLAN_ROWS = (count = 4) => Array.from({ length: count }, (_, index) => ({
 // A. Route flag -> postprocessor option. The §108 card's prose is not the gate;
 // the fillMissing facet is. Capture the exact planner options for both routes.
 // ---------------------------------------------------------------------------
-async function capturePlanOptions({ instruction, fillMissingSegment = false, emptyInstructionSegment = false, rows = PLAN_ROWS() }) {
+async function capturePlanOptions({ instruction, fillMissingSegment = false, emptyInstructionSegment = false, rows = PLAN_ROWS(), ...extra }) {
   const structure = STRUCTURE();
   const result = { references: "", learning_plan: rows.map(row => ({ ...row })) };
   const currentContents = { references: "", learning_plan: rows };
@@ -66,7 +66,7 @@ async function capturePlanOptions({ instruction, fillMissingSegment = false, emp
   } };
   try {
     await planSectionReferenceCitations(result, structure, { currentContents, allowedKeys: ["learning_plan"],
-      instruction, citationRequest: defaultCitationRequest(), fillMissingSegment, emptyInstructionSegment });
+      instruction, citationRequest: defaultCitationRequest(), fillMissingSegment, emptyInstructionSegment, ...extra });
     return captured;
   } finally {
     if (cached) require.cache[plannerPath] = cached;
@@ -260,4 +260,18 @@ test("§114: the §112 criteria string stays byte-identical", () => {
   const source = require("node:fs").readFileSync(require.resolve("../src/modules/ai/references/evaluate-topic-evidence"), "utf8");
   assert.match(source, /A compound week scope is judged as one unit, but a single source need not cover every listed concept/);
   assert.match(source, /Broader field adjacency is not concept overlap, and a one- or two-word discipline overlap is not a shared constituent concept\./);
+});
+
+test("§150: the full/auto postprocessor forwards instructor-selected books to the planner", async () => {
+  const selected = [{ id: "selected_1" }, { id: "selected_2" }];
+  const opts = await capturePlanOptions({
+    instruction: "Regenerate the learning plan with references.",
+    exclusiveBooks: true,
+    priorityBookIds: selected.map(book => book.id),
+    selectedBooks: selected,
+  });
+  assert.equal(opts.exclusiveBooks, true, "exclusivity reaches the planner");
+  assert.deepEqual(opts.exclusiveSelectedBooks, selected, "the instructor's records are passed as a distinct option");
+  assert.equal(opts.selectedBooks, undefined, "the week-add proposal-pool contract is not overloaded");
+  assert.equal(opts.noSelectionWeekAdd, false, "no week-add scope on the full path");
 });

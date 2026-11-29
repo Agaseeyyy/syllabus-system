@@ -1,0 +1,273 @@
+{
+  "tag": "L2",
+  "clone": "citation_progress_L2",
+  "jobId": "0c21e10acfbdcf3f817f724c",
+  "status": "done",
+  "wallMs": 103156,
+  "polls": 89,
+  "distinctProgressStates": 10,
+  "distinctCurrents": [
+    null,
+    "section",
+    "Planning citations",
+    "Searching catalog",
+    "Week 2 – 3",
+    "Week 5 – 6",
+    "Week 7 – 8",
+    "Week 10 - 11",
+    "Weeks 17 – 18"
+  ],
+  "phases": {
+    "plan": 9509,
+    "sections": 25064,
+    "citations": 65415,
+    "review": 139,
+    "assemble": 1975
+  },
+  "coverage": {
+    "weekRows": 12,
+    "mappingCount": 10,
+    "complete": 9,
+    "partial": 0,
+    "unavailable": 1,
+    "unsupported": 0,
+    "assumptionEntries": 0
+  },
+  "judgeCalls": [
+    {
+      "at": "2026-11-25T19:56:32.496Z",
+      "type": "citation_reuse",
+      "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 39151ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+    },
+    {
+      "at": "2026-11-25T19:56:57.349Z",
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 4 still-empty week(s), 7 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "at": "2026-11-25T19:56:57.349Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 5 campus, 4 backup; 76 evidence pair(s). Assessment calls: 14/32; elapsed 42s/240s."
+    }
+  ],
+  "weekGap": {
+    "enabled": true,
+    "weeksAttempted": 10,
+    "candidatesAdded": 49,
+    "elapsedMs": 39151,
+    "timeouts": 0,
+    "skippedReason": null,
+    "weeks": [
+      {
+        "weekRef": "Week 1",
+        "topicSnippet": "Course Overview and Pre-Assessment; objectives (VMG/VMGO)",
+        "query": "Course Overview and Pre-Assessment; objectives (VMG/VMGO)",
+        "staged": [
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "year": 2022,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu7buf5d02dc7q8k93genn5f",
+            "title": "Software for computer networks and web servers",
+            "year": 2026,
+            "source": "OPEN_ALEX",
+            "similarity": 0.6404287409910255
+          },
+          {
+            "bookId": "cmuirbmiw05ecae8krvmcxg0z",
+            "title": "Building Better Interfaces for Remote Autonomous Systems",
+            "year": 2021,
+            "source": "OPEN_ALEX"
+          },
+          {
+            "bookId": "cmtugrzdl00on3w8kjr5wjmbi",
+            "title": "Teachers as AI Developers",
+            "year": 2026,
+            "source": "OPEN_ALEX"
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "verdict": "unsupported",
+            "reason": "React app architecture and project setup do not teach course orientation, VMG/VMGO, grading policies, or pre-assessment; only broad web-dev adjacency."
+          },
+          {
+            "bookId": "cmu7buf5d02dc7q8k93genn5f",
+            "title": "Software for computer networks and web servers",
+            "verdict": "unsupported",
+            "reason": "Assessment-tools workshop is about teacher monitoring materials, not course orientation, institutional VMG/VMGO, grading policies, or pre-assessment of students."
+          },
+          {
+            "bookId": "cmuirbmiw05ecae8krvmcxg0z",
+            "title": "Building Better Interfaces for Remote Autonomous Systems",
+            "verdict": "unsupported",
+            "reason": "User-centered design for operation-center interfaces has no connection to course orientation, VMG/VMGO, grading policies, or pre-assessment."
+          },
+          {
+            "bookId": "cmtugrzdl00on3w8kjr5wjmbi",
+            "title": "Teachers as AI Developers",
+            "verdict": "unsupported",
+            "reason": "Teachers as AI developers is broad educational-technology adjacency; it does not teach course orientation, institutional VMG/VMGO, grading policies, or pre-assessment."
+          }
+        ],
+        "notJudged": []
+      },
+      {
+        "weekRef": "Week 2 – 3",
+        "topicSnippet": "Node.js Fundamentals; Node.js architecture (Event Loop, Non-blocking I/O); Installing Node.js & npm; Creating first Node.js application; Usi",
+        "query": "Node.js Fundamentals; Node.js architecture (Event Loop, Non-blocking I/O); Installing Node.js & npm; Creating first Node.js application; Using CommonJS modules (require, module.exports)",
+        "staged": [
+          {
+            "bookId": "cmtsgcs9g008lcz8kyksga4lj",
+            "title": "Fundamentals of web technology",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.42848131490644703
+          },
+          {
+            "bookId": "cmu1kmcn401vnf18k1ea9fkp0",
+            "title": "Internet and web technologies",
+            "year": 2024,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.3605874894298702
+          },
+          {
+            "bookId": "cmtsgcrkm0032cz8kz792qoil",
+            "title": "Full stack development with spring boot and react",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.35366726066644105
+          },
+          {
+            "bookId": "cmu1iwuqe015g9g8kwnbzqjju",
+            "title": "Pro react 16",
+            "year": 2019,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.4512277957850117
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmtsgcs9g008lcz8kyksga4lj",
+            "title": "Fundamentals of web technology",
+            "verdict": "unsupported",
+            "reason": "General web technology and JavaScript basics do not evidence Node.js architecture, Event Loop, npm installation, first Node app, or CommonJS modules."
+          },
+          {
+            "bookId": "cmu1kmcn401vnf18k1ea9fkp0",
+            "title": "Internet and web technologies",
+            "verdict": "unsupported",
+            "reason": "Internet protocols and web application development are broad-field adjacency; no Node.js, Event Loop, npm, or CommonJS constituent concept is evidenced."
+          },
+          {
+            "bookId": "cmtsgcrkm0032cz8kz792qoil",
+            "title": "Full stack development with spring boot and react",
+            "verdict": "unsupported",
+            "reason": "Spring Boot backend setup is a different technology; it does not evidence Node.js architecture, Event Loop, npm, first Node app, or CommonJS modules."
+          },
+          {
+            "bookId": "cmu1iwuqe015g9g8kwnbzqjju",
+            "title": "Pro react 16",
+            "verdict": "unsupported",
+            "reason": "React client-side application development is broad-field adjacency; no Node.js architecture, npm installation, or CommonJS module concept is evidenced."
+          },
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "verdict": "unsupported",
+            "reason": "Catalog title names React production architecture only; no Node.js Event Loop, npm installation, first Node app, or CommonJS modules are evidenced."
+          }
+        ],
+        "notJudged": []
+      },
+      {
+        "weekRef": "Week 4",
+        "topicSnippet": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+        "query": "Express.js Fundamentals; What is Express.js; Creating an Express server; Handling HTTP requests and responses; Routing basics",
+        "staged": [
+          {
+            "bookId": "cmtsgcs9g008lcz8kyksga4lj",
+            "title": "Fundamentals of web technology",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.46607558758972445
+          },
+          {
+            "bookId": "cmu1iwuqe015g9g8kwnbzqjju",
+            "title": "Pro react 16",
+            "year": 2019,
+            "source": "CSPC_LIBRARY"
+          },
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "year": 2022,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.4518793368699343
+          },
+          {
+            "bookId": "cmw8g51zc005njmse36xiksub",
+            "title": "3G handy guide",
+            "year": 2020,
+            "source": "CSPC_LIBRARY",
+            "similarity": 0.45072572667517896
+          },
+          {
+            "bookId": "cmuvx31vs0h3ipy8k053eflx1",
+            "title": "Getting the Most out of Node.js Frameworks",
+            "year": 2022,
+            "source": "OPEN_ALEX",
+            "similarity": 0.5011624390997327
+          }
+        ],
+        "judged": [
+          {
+            "bookId": "cmtsgcs9g008lcz8kyksga4lj",
+            "title": "Fundamentals of web technology",
+            "verdict": "unsupported",
+            "reason": "General web technology and JavaScript basics do not evidence Express.js, creating an Express server, HTTP request/response handling, or routing."
+          },
+          {
+            "bookId": "cmu1iwuqe015g9g8kwnbzqjju",
+            "title": "Pro react 16",
+            "verdict": "unsupported",
+            "reason": "React book covers client-side URL routing, not Express server routing, HTTP request handling, or creating an Express server. Only broad web-development adjacency; no Express constituent concept evidenced."
+          },
+          {
+            "bookId": "cmu1j145x01939g8kh8ly6jfx",
+            "title": "React application architecture for production",
+            "verdict": "unsupported",
+            "reason": "React/Next.js production architecture; API mocking and integration are client-side concerns, not Express server creation, HTTP request/response handling, or Express routing basics."
+          },
+          {
+            "bookId": "cmw8g51zc005njmse36xiksub",
+            "title": "3G handy guide",
+            "verdict": "unsupported",
+            "reason": "General web development guide (HTML, CSS, JavaScript, web API overview). No Express.js, Express server creation, HTTP request/response handling, or routing basics taught."
+          },
+          {
+            "bookId": "cmuvx31vs0h3ipy8k053eflx1",
+            "title": "Getting the Most out of Node.js Frameworks",
+            "verdict": "unsupported",
+            "reason": "Node.js framework survey covering Polymer, Aurelia, Svelte, Meteor; no Express.js fundamentals, Express server creation, HTTP handling, or routing basics evidenced."
+          }
+        ],
+        "notJudged": []
+      }
+    ],
+    "weekConcurrency": 4,
+    "weekBatchElapsedMs": 17192
+  },
+  "failed": null
+}

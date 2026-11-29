@@ -1,0 +1,98 @@
+[
+  {
+    "i": 0,
+    "week": "Week 1",
+    "topic": "Course Overview and Pre-Assessment",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 1,
+    "week": "Week 2 – 3",
+    "topic": "Node.js Fundamentals Node.js architecture (Event Loop, Non-blocking I/O) Installing Node.js &amp; npm Creating first Node.js application Using CommonJS modules (require, module.exports )",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 2,
+    "week": "Week 4",
+    "topic": "Express.js Fundamentals What is Express.js Creating an Express server Handling HTTP requests and responses Routing basics",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 3,
+    "week": "Week 5 – 6",
+    "topic": "Advanced Routing &amp; Middleware Route parameters and query strings Middleware concepts Built-in and custom middleware Error handling middleware",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 4,
+    "week": "Week 7 – 8",
+    "topic": "Introduction to EJS Templating What is EJS EJS syntax (&lt;%= %&gt;, &lt;% %&gt;) Passing data to views Layouts and partials",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 5,
+    "week": "Week 9",
+    "topic": "CARE WEEK",
+    "care": true,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 6,
+    "week": "Week 10 - 11",
+    "topic": "P roject Structure &amp; MVC Pattern MVC architecture in Node.js Folder structure (routes, controllers, models, views) Separating concerns using modules",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 7,
+    "week": "Week 12",
+    "topic": "Digital Accessibility, Ethics and E-Portfolio Construction WCAG web accessibility practices E-portfolio construction and professional reflection",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 8,
+    "week": "Week 13 – 14",
+    "topic": "MySQL Integration using mysql2 MySQL overview Installing mysql2 Database connection and pooling Environment variables",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 9,
+    "week": "Week 15 – 16",
+    "topic": "E-Portfolio Construction and Professional Reflection Accessible portfolio pages Self-directed learning and development planning",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 10,
+    "week": "Weeks 17 – 18",
+    "topic": "Final Integration of Course Lessons Web standards and accessibility Database-backed portfolio implementation",
+    "care": false,
+    "refsLen": 0,
+    "refs": ""
+  },
+  {
+    "i": 11,
+    "week": "Week 19",
+    "topic": "CARE WEEK",
+    "care": true,
+    "refsLen": 0,
+    "refs": ""
+  }
+]

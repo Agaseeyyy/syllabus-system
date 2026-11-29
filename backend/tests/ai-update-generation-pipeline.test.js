@@ -42,6 +42,22 @@ function scriptOutputs(values, options = {}) {
   provider.strategy = options.strategy ?? null;
 }
 
+// CitationRequestSchema is strict: every constraint is required and unknown
+// keys are rejected. Scripted provider output for citation extraction must be a
+// complete request, not a generation payload.
+function citationRequestOutput(overrides = {}) {
+  return JSON.stringify({
+    allowedSourceTags: ["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"],
+    excludedBookIds: [],
+    excludedTitles: [],
+    yearFloor: null,
+    requestedCount: null,
+    countMode: null,
+    generalReadingTitles: [],
+    ...overrides,
+  });
+}
+
 // Deliberately rejected payloads log their head through console.warn; the
 // diagnostics are noise in a run that expects rejection.
 let diagnosticsSilenced = false;
@@ -456,11 +472,18 @@ function appendInstruction(quantity, topics) {
 
 test("Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence", async () => {
   const names = ["desired_learning_outcomes", "content_area", "resources_materials", "teaching_and_learning_activities", "assessment_tasks", "references", "time_frame_and_contact_hours"];
-  const row = (week, topic) => ({ ...Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : "Python practice"])), _sdgIds: "[]" });
+  // learning_outcome is a rich-text role: saved values are HTML. The unchanged-
+  // regeneration guard compares normalized content, so a plain-text fixture
+  // would look like a rewrite on round-trip.
+  const row = (week, topic) => ({ ...Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : name === "desired_learning_outcomes" ? "<p>Python practice</p>" : "Python practice"])), _sdgIds: "[]" });
   const original = [row(1, "Orientation"), row(2, "Algorithms"), row(9, "CARE"), row(10, "Functions"), row(19, "Legacy material")];
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
-  draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "references", "week_range"][index], confirmed: true } })) };
+  // The synthetic rows put "Python practice" in every text column. A
+  // references-role column would require grounded catalog citations for every
+  // added row; citation grounding has its own coverage in RF01/RF02, so this
+  // fixture keeps the column as free text rather than declaring non-citations.
+  draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "generic", "week_range"][index], confirmed: true } })) };
   delete draft.contents.table_instruction;
   draft.contents.learning_plan = require("../src/modules/sdg").resolveTopicSdgs({ learning_plan: original }, draft.template.structure, [], draft.id).contents.learning_plan;
   original.splice(0, original.length, ...structuredClone(draft.contents.learning_plan));
@@ -671,9 +694,22 @@ test("imported rubric: semantic target resolution and delta apply preserve repea
   } finally { db.restore(); }
 });
 
-test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async () => {
+test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async (context) => {
   const original = '<p>Tools</p><ul><li>Python</li></ul><p>References</p><ul><li>Existing reference</li></ul><p>Keep footer</p>';
   const citations = ["Author. 2025. Graph Algorithms. Publisher.", "Author. 2025. Dynamic Programming. Publisher.", "Author. 2025. Data Structures. Publisher."];
+  // The apply-time policy check resolves each new bibliography line back to a
+  // catalog record. Stand in for the database read with the same records the
+  // fake lookup tool returned, so this fixture never reaches a live catalog.
+  const catalogBooks = citations.map((citation, index) => ({
+    id: `ref${index + 1}`,
+    title: ["Graph Algorithms", "Dynamic Programming", "Data Structures"][index],
+    publishYear: 2025,
+    publisher: "Publisher",
+    authors: [{ name: "Author" }],
+    sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: [],
+  }));
+  context.mock.method(require("../src/modules/book-lookup"), "resolveCatalogCandidates", async () => catalogBooks);
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
   draft.template.structure.variables.push({ name: "references", semantic: { id: "11d12d32-45e1-5c44-a822-42607f4889ce", role: "references", confirmed: true }, binding: "references", type: "richtext" });
@@ -681,10 +717,13 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
   useDraft(draft);
   const db = withDb(draft);
   try {
-    scriptOutputs([JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] }, toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
+    // Citation extraction runs before the reference generation call. Its answer
+    // is a complete, current-schema request; the refIds payload belongs to the
+    // generation call, which follows it.
+    scriptOutputs([citationRequestOutput(), JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] }, toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
     const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "references", instruction: "Add at least 3 more references. Do not rewrite existing content." }));
     assert.deepEqual(provider.calls[0].tools, {});
-    assert.match(provider.calls[2].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
+    assert.match(provider.calls[3].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
     assert.equal(provider.lookupQueries.length, 1, "stop searching once the requested number of unique references is available");
     assert.ok(draft.contents.table_instruction.some((row) => row.topic === provider.lookupQueries[0]), "search one existing course topic, not a compound title and description");
     const group = generated.proposal.groups[0];
@@ -692,9 +731,9 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
     const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
     assert.equal(applied.contents.references, original.replace("<li>Existing reference</li>", `<li>Existing reference</li>${citations.map((citation) => `<li>${citation}</li>`).join("")}`));
     useDraft(db.state);
-    scriptOutputs([JSON.stringify({ citations })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] } });
+    scriptOutputs([citationRequestOutput()], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /fewer than 3 new verified references/);
-    assert.equal(provider.calls.length, 2);
+    assert.equal(provider.calls.length, 3, "scope resolution, verification and citation-request extraction before the empty catalog rejects");
     assert.ok(provider.lookupQueries.length <= 5, "catalog shortage searches remain bounded");
   } finally { db.restore(); }
 });
@@ -1975,3 +2014,112 @@ test("AUTO-08: Auto + week binding keeps its deterministic bounded route (no new
   } finally { db.restore(); resetClarificationFlags(); }
 });
 
+test("AUTO-09: Auto + a named Learning Plan outranks a multi-key classifier route, no SECTION_CHOICE", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "GAD policy and Responsible Use of AI" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  // Live e6920a51e9ac626154915544: the classifier routed three keys while the
+  // instruction literally named the Learning Plan (the synthetic template's
+  // learning-plan loop is table_instruction).
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction", "course_outcomes"],
+    effectiveBinding: { basis: "named_section", keys: ["table_instruction"], ambiguous: false },
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: true,
+      instruction: "Create the learning plan. For Week 1, explicitly include GAD policy and Responsible Use of AI as topics.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /Which section/.test(e.message)), false,
+      "the deterministic named binding must not raise the neutral section_choice");
+    assert.ok(result.proposal);
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["table_instruction"],
+      "the classifier's course_outcomes guess is not part of the narrowed route");
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("AUTO-10: Auto + two instructor-named sections still asks the neutral section_choice", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: ["table_instruction", "course_outcomes"],
+    effectiveBinding: { basis: "named_section", keys: ["table_instruction"], ambiguous: false },
+  });
+  const instruction = "Rewrite the learning plan and course outcomes.";
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: true, instruction,
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.reasonCode, "SECTION_CHOICE");
+        assert.deepEqual(err.clarificationAction.options.map(option => option.key), ["table_instruction", "course_outcomes"]);
+        assert.equal(err.clarificationAction.instruction, instruction);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 0, "the ask still happens before any generation call");
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+
+// §138 Phase 2 — A/B-guarded fill split. Off by default; this test opts in
+// with inline env only and verifies authorization, additivity and group shape.
+test("§140: split fill issues one authorized pass per section and keeps the proposal group shape", async () => {
+  const draft = createDraft();
+  draft.contents.table_instruction[0] = { ...draft.contents.table_instruction[0], topic: "" };
+  draft.contents.notes = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  const previousSplit = process.env.AI_SECTION_SPLIT;
+  process.env.AI_SECTION_SPLIT = "true";
+  const keys = ["table_instruction", "notes"];
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_sections", scopeKeys: [], sectionKeys: keys,
+    fillMissingRequested: true, preserveExplicit: true, fillMissingKeys: keys,
+    regenerateKeys: [], referenceActions: [],
+  });
+  scriptOutputs([
+    { table_instruction: draft.contents.table_instruction.map((row, index) => index === 0
+      ? { ...row, topic: "Orientation and laboratory safety" } : row) },
+    { notes: "<p>Added consultation note.</p>" },
+  ], { asObject: true, scope: false,
+    strategy: { coverage: "selection", targets: [{ phrase: "empty cells", keys }], action: "edit",
+      referenceActions: [], fillMissingRequested: true, preserveExplicit: true,
+      existingContentPolicy: "preserve_existing", confidence: 0.99 } });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: keys,
+      instruction: "Fill every empty cell in the learning plan, outcomes and notes. Keep existing content.",
+    }));
+    const sectionCalls = provider.calls.filter(call => call.schemaOptions?.mode === "segment");
+    assert.equal(sectionCalls.length, keys.length, "one generation call per section");
+    assert.ok(sectionCalls.every(call => Array.isArray(call.schemaOptions.includeKeys) && call.schemaOptions.includeKeys.length === 1),
+      "each pass is restricted to its own section");
+    assert.deepEqual(sectionCalls.map(call => call.schemaOptions.includeKeys[0]), keys, "input order preserved");
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection).sort(), [...keys].sort(), "proposal group set unchanged");
+    // The blank Week-1 topic is filled by the generator; every other populated
+    // cell must survive verbatim (additivity).
+    assert.deepEqual(result.suggestion.table_instruction.slice(1).map(row => row.topic),
+      draft.contents.table_instruction.slice(1).map(row => row.topic), "additivity: populated cells preserved");
+    assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");
+  } finally {
+    db.restore();
+    resetClarificationFlags();
+    if (previousSplit === undefined) delete process.env.AI_SECTION_SPLIT;
+    else process.env.AI_SECTION_SPLIT = previousSplit;
+  }
+});

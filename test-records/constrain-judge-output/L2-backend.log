@@ -1,0 +1,79 @@
+
+[0mGET /api/v1/syllabus/constrain136_L2_fillauto [32m200 [0m223.418 ms - 170581[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m372.244 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m89.161 ms - 317[0m
+[llm-client] ttfb=1655ms
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":[],"requestedConcepts":[],"sdgRequest":false}
+[ai.service] ownership drift ["learning_plan:bounded_ops->routed_bulk"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m14.555 ms - 317[0m
+[llm-client] ttfb=1354ms
+[ai.service] fresh-generation exclusions narrowed {"opsOwned":["learning_plan"],"emitted":[],"multiEngine":false}
+[llm-client] ttfb=925ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m17.366 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m15.928 ms - 390[0m
+[llm-client] ttfb=9093ms
+[ai/catalog-tool] subject gate rejected query (best similarity 33%): "MySQL relational database design and SQL queries"
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m1800.555 ms - 390[0m
+[llm-client] ttfb=1884ms
+[ai/references] course relevance excluded 19/27 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m17.267 ms - 390[0m
+[llm-client] ttfb=1289ms
+[ai/references] course relevance excluded 38/43 catalog candidates
+[llm-client] ttfb=2861ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m20.323 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m9.317 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m10.570 ms - 390[0m
+[ai.service (section path)] instruction-bleed scrub: removed 1 sub-bullet(s) with instruction-only vocabulary from learning_plan
+[week1-orientation] week1_repaired: 'learning_plan' Week 1 repaired (empty, missing-orientation); orientation preserved, later weeks untouched.
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m25.483 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m14.339 ms - 390[0m
+[llm-client] ttfb=3715ms
+[llm-client] ttfb=1188ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m28.060 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m9.641 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m87.369 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m27.691 ms - 390[0m
+[llm-client] ttfb=2827ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m32.681 ms - 390[0m
+[llm-client] ttfb=4413ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [33m401 [0m13.078 ms - 24[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m13.995 ms - 390[0m
+[llm-client] ttfb=1776ms
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=2454ms
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m15.805 ms - 390[0m
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m189.266 ms - 390[0m
+[llm-client] ttfb=2023ms
+[ai/generation] Week-1 orientation guard: {"repaired":[{"plan":"learning_plan","week1Index":0,"reasons":["empty","missing-orientation"],"explicitEvidence":true}],"issues":[]}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title"}
+[ai/generation] proposal drop no_sections_generated {"section":"semester_academic_year"}
+[ai/generation] proposal drop no_sections_generated {"section":"degree_program"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_code"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_title_2"}
+[ai/generation] proposal drop no_sections_generated {"section":"credit_units"}
+[ai/generation] proposal drop no_sections_generated {"section":"sdg_focus"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lec"}
+[ai/generation] proposal drop no_sections_generated {"section":"contact_hours_lab"}
+[ai/generation] proposal drop no_sections_generated {"section":"prerequisites"}
+[ai/generation] proposal drop no_sections_generated {"section":"consultation_hours"}
+[ai/generation] proposal drop no_sections_generated {"section":"instructor_email"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_description"}
+[ai/generation] proposal drop no_sections_generated {"section":"suggested_additional_references"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_computation"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_assessment_measures"}
+[ai/generation] proposal drop no_sections_generated {"section":"continuous_quality_improvement_measures"}
+[ai/generation] proposal drop no_sections_generated {"section":"prepared_by"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_chair_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"dean_name"}
+[ai/generation] proposal drop no_sections_generated {"section":"program_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outcomes"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_outline"}
+[ai/generation] proposal drop no_sections_generated {"section":"alignment_assessment_tasks"}
+[ai/generation] proposal drop no_sections_generated {"section":"course_requirements"}
+[ai/generation] proposal drop no_sections_generated {"section":"grading_system"}
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m202 [0m37.178 ms - 6006[0m
+[llm-client] ttfb=530ms
+[llm-client] ttfb=1407ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/336270f80b0d0381ee5bd7b1 [32m200 [0m21.580 ms - 331966[0m

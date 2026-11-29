@@ -1,0 +1,37 @@
+{
+  "cloneId": "cmx0ueb4u000081sea24ooyy0",
+  "jobId": "54d4e3e8bc7c7bc38ae1284f",
+  "polls": 12,
+  "terminal": "done",
+  "proposalId": "prop_a63c6110d34c54f736c0d375",
+  "eventCounts": {
+    "model": 1,
+    "citation_selection": 1,
+    "phase_timing": 5,
+    "citation_reuse": 2,
+    "evidence_oracle_diagnostics": 1,
+    "citation_timing": 1,
+    "citation_plan": 1,
+    "repaired": 1,
+    "done": 1
+  },
+  "week1": {
+    "week": "Week 1",
+    "topics": [
+      "Course Orientation",
+      "Institutional vision, mission, goals and objectives (VMG/VMGO)",
+      "Course overview, requirements, grading system and classroom policies",
+      "Gender and Development (GAD) policy and gender-responsive, inclusive research practices",
+      "Responsible Use of AI in research and academic integrity"
+    ],
+    "outcomes": [
+      "Recognize the institutional vision, mission, goals and objectives and their bearing on the research course.",
+      "Describe the course requirements, grading system and classroom policies.",
+      "Explain the Gender and Development (GAD) policy and its implications for gender-responsive and inclusive research practices.",
+      "Identify the principles of responsible AI use in academic research and scholarly writing."
+    ]
+  },
+  "requiredUnits": null,
+  "mapping": null,
+  "review": null
+}

@@ -5,6 +5,9 @@ const assert = require("node:assert/strict");
 
 const {
   activeLoopsFor,
+  findPartialRowDefects,
+  stripAllEmptyRows,
+  isEmptyStr,
   findUndeclaredWeekRows,
   findScheduleContiguityDefects,
   findRowDefects,
@@ -276,4 +279,18 @@ test("a whole-schedule gap reaches the chunk retry before the strict schedule bu
   }
   assert.equal(planCalls, 2, "the gapped whole schedule is retried once before the strict build");
   assert.match(prompts[1], /SCHEDULE ORDER DEFECTS/);
+});
+
+test("numeric-only rows are content, not empty", () => {
+  assert.equal(isEmptyStr(null), true);
+  assert.equal(isEmptyStr(undefined), true);
+  assert.equal(isEmptyStr("  "), true);
+  assert.equal(isEmptyStr(0), false);
+  assert.equal(isEmptyStr(25), false);
+  const loop = { name: "weights", fields: ["score", "label"], preserveEmptyRows: false };
+  const result = { weights: [{ score: 25, label: "" }, { score: 75, label: "" }] };
+  stripAllEmptyRows(result, [loop]);
+  assert.equal(result.weights.length, 2, "numeric-only rows are not stripped");
+  assert.deepEqual(findPartialRowDefects(result, [loop]), [],
+    "one blank text cell beside a numeric value is not a mostly-empty row");
 });

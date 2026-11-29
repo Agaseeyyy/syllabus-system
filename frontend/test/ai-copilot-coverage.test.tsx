@@ -43,7 +43,7 @@ describe("AICopilotPanel term coverage", () => {
           action: {
             label: "Adjust schedule",
             instruction: "Add a row for Week 19 about a practical application of the course topics.",
-            request: { kind: "schedule_fit", termWeeks: 19 },
+            request: { kind: "schedule_fit", termWeeks: 19, normalizeCare: true },
           },
         }]}
       />,
@@ -55,7 +55,7 @@ describe("AICopilotPanel term coverage", () => {
     const expected = "Add a row for Week 19 about a practical application of the course topics.";
     expect(onInstruction).toHaveBeenCalledWith(expected);
     expect(onGenerate).toHaveBeenCalledWith(expected, {
-      structuredRequest: { kind: "schedule_fit", termWeeks: 19 },
+      structuredRequest: { kind: "schedule_fit", termWeeks: 19, normalizeCare: true },
       ignoreSelection: true,
     });
   });

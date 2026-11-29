@@ -23,9 +23,45 @@ function authorNames(value) {
   return typeof value === "string" ? value : "";
 }
 
+const PRIVATE_HOST_SUFFIXES = [".localhost", ".local", ".internal", ".home.arpa"];
+function isPrivateHostname(hostname) {
+  const host = String(hostname ?? "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (host === "localhost" || host === "::1" || host === "0:0:0:0:0:0:0:1") return true;
+  if (PRIVATE_HOST_SUFFIXES.some(suffix => host.endsWith(suffix))) return true;
+  const octets = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!octets) return false;
+  const [a, b] = octets.slice(1).map(Number);
+  return a === 0 || a === 10 || a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127);
+}
+
 function firstSourceUrl(value) {
   if (!Array.isArray(value)) return undefined;
-  return value.find((url) => /biblionumber=\d+/.test(url)) ?? value.find(Boolean);
+  // Same public-link rule as ai/references/catalog-format.js. A stored
+  // localhost Koha URL is an ingestion artifact, not a citable locator.
+  const candidates = value.flatMap(raw => {
+    try {
+      const parsed = new URL(String(raw));
+      return /^https?:$/.test(parsed.protocol) && !isPrivateHostname(parsed.hostname) ? [{ raw: String(raw), parsed }] : [];
+    } catch {
+      return [];
+    }
+  });
+  // Some records carry the identifier in the path rather than the query
+  // string, so inspect both; the public-host preference still uses the query.
+  const biblio = candidates.filter(candidate =>
+    /(?:^|[?&/])biblionumber=\d+/i.test(`${candidate.parsed.pathname}${candidate.parsed.search}`));
+  const preferred = biblio.find(candidate =>
+    candidate.parsed.protocol === "https:" &&
+    candidate.parsed.hostname.toLowerCase() === "library.cspc.edu.ph" &&
+    /^\/cgi-bin\/koha\/opac-detail\.pl$/i.test(candidate.parsed.pathname) &&
+    /(?:^|[?&])biblionumber=\d+/i.test(candidate.parsed.search));
+  const fallback = biblio.find(candidate => candidate.parsed.protocol === "https:") ?? biblio[0];
+  return (preferred ?? fallback)?.raw;
 }
 
 function rawDataDoi(value) {

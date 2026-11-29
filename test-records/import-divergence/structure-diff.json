@@ -1,0 +1,500 @@
+{
+  "variables": [
+    {
+      "label": "course_title",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"6bf6494e-9de3-4e2b-bba9-103dfda048d6\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"179573ff-2a39-44a3-94fa-39e1f585ab7f\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "semester_academic_year",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"dd2e7083-2b2e-4db0-afd9-3681a98be732\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"aa2e904a-7662-4adb-9cdc-1c0113c66de6\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "degree_program",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"1db47a52-b27d-4ff8-8640-72af220f6ce0\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"7a5e2d40-ea62-474b-8dc2-c7778e31cffa\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "course_code",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"41591a36-e199-4c2d-9593-ed7c0a219c1c\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"60a6378d-2cda-41e1-8605-a9c340087986\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "course_title_2",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"272565b1-8aea-42cc-880f-db3a3184adab\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"221aa64b-3252-4b54-a137-d1fffc7cfcc4\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "credit_units",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"30bb6e82-b446-4df4-8e57-3deb694d71ec\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"acb9764c-bbc7-47ef-9368-7717e71eb69b\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "sdg_focus",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "label",
+          "local": "\"SDG Focus\"",
+          "prod": "\"SDG/S Focus\""
+        },
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"2da3b2a5-1dcb-4e2a-8920-ce687774f350\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"0a372361-12f4-4fdd-8724-5efd5fa233a5\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "contact_hours_lec",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "label",
+          "local": "\"Contact Hours LEC\"",
+          "prod": "\"Contact Hours for LEC\""
+        },
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"f6792c8a-d8cf-42bc-8b60-978babcb3177\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"3448c492-1c13-4a5a-a9cf-47dbdbc9a724\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "contact_hours_lab",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "label",
+          "local": "\"Contact Hours LAB\"",
+          "prod": "\"Contact Hours for LAB\""
+        },
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"666b26c0-e7bb-45ac-afc8-306b8eec983b\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"923cc9b1-8fc4-40f5-93e0-ab1ada72bb16\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "prerequisites",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"9d21907e-8d7e-4bae-8ce6-fa15c3633a62\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"84b19d1e-cccb-4fa6-b0ab-44c7043e7b96\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "consultation_hours",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"34c165ea-8229-49dd-964f-8c309a158d72\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"e3779dcb-50ba-4392-8d62-0f512f232354\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "instructor_email",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"b51aced1-a895-4838-b527-e2a6ac5aa060\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"73c97c8f-a86f-4a0c-8f03-09ba936c93a2\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "course_description",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"08f25f52-1531-48de-9c37-1fc440b8c1bb\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"f1f899df-b6db-40db-a5b8-fe87bec124df\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "suggested_additional_references",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"66a7ffc1-4a46-432c-85f7-68e98bcc7e91\",\"role\":\"references\",\"confirmed\":true}",
+          "prod": "{\"id\":\"38c4b118-9934-4d2a-9e5c-974fd3b6be6c\",\"role\":\"references\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "course_assessment_measures",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"74979898-6441-425d-8678-97c3c2915fe1\",\"role\":\"rubric\",\"confirmed\":true}",
+          "prod": "{\"id\":\"aea2530c-f7a7-4d3e-ba63-aebc7001e650\",\"role\":\"rubric\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "continuous_quality_improvement_measures",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"4a65c2b0-d720-48fa-b4ab-9280e36c3aba\",\"role\":\"cqi_measures\",\"confirmed\":true}",
+          "prod": "{\"id\":\"4478eca8-1049-4fa6-ad94-245667a0f1ae\",\"role\":\"cqi_measures\",\"confirmed\":true}"
+        }
+      ]
+    },
+    {
+      "label": "prepared_by",
+      "equal": false,
+      "diffCount": 1,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"c4b43eae-4768-4b39-a419-e281181108f2\",\"role\":\"generic\",\"confirmed\":true}",
+          "prod": "{\"id\":\"3ad5ef37-a5dd-4e96-872a-cbc5e749a6d7\",\"role\":\"generic\",\"confirmed\":true}"
+        }
+      ]
+    }
+  ],
+  "loops": [
+    {
+      "label": "program_outcomes",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"495e4919-2e98-44bd-a668-ef5809265115\",\"role\":\"program_outcomes\",\"confirmed\":true}",
+          "prod": "{\"id\":\"e17c992c-0341-4a9e-95a0-03cd1c0a0d74\",\"role\":\"program_outcomes\",\"confirmed\":true}"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"program_outcome\",\"label\":\"Program Outcomes\",\"binding\":\"program_outcomes\",\"semantic\":{\"id\":\"c95b2a7f-9a90-43f8-ad25-e9b1d6ae747c\",\"role\":\"program_outcome\",\"confirmed\":true},\"valueSource\":\"program\",\"locked\":true}",
+          "prod": "[{\"name\":\"program_outcome\",\"label\":\"Program Outcomes\",\"binding\":\"program_outcomes\",\"semantic\":{\"id\":\"fad61aa9-3739-45be-889c-5a9ff5f3f683\",\"role\":\"program_outcome\",\"confirmed\":true},\"valueSource\":\"program\",\"locked\":true}"
+        }
+      ]
+    },
+    {
+      "label": "course_outcomes",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"3d6fef8d-6895-4b70-bfb1-7346feafe773\",\"role\":\"course_outcomes\",\"confirmed\":true}",
+          "prod": "{\"id\":\"7a0252e4-f013-4537-9697-22baa9b02e1d\",\"role\":\"course_outcomes\",\"confirmed\":true}"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"course_outcome\",\"label\":\"Course Outcomes\",\"binding\":\"course_outcomes\",\"semantic\":{\"id\":\"6c563ab1-018d-4283-bcc1-0810a9bdec3f\",\"role\":\"course_outcome\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{\"nam",
+          "prod": "[{\"name\":\"course_outcome\",\"label\":\"Course Outcomes\",\"binding\":\"course_outcomes\",\"semantic\":{\"id\":\"409ddef7-2970-4ed2-a5e7-5b272f2b40c7\",\"role\":\"course_outcome\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{\"nam"
+        }
+      ]
+    },
+    {
+      "label": "course_outline",
+      "equal": false,
+      "diffCount": 3,
+      "diffs": [
+        {
+          "key": "label",
+          "local": "\"Course Outline\"",
+          "prod": "\"Course Outline And Timeframe\""
+        },
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"61a60590-e20c-425b-a61c-32f4090c041a\",\"role\":\"course_outline\",\"confirmed\":true}",
+          "prod": "{\"id\":\"ad651f03-242e-4bab-8ac5-b5a34fb67dea\",\"role\":\"course_outline\",\"confirmed\":true}"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"week_range\",\"label\":\"Week\",\"binding\":\"week_range\",\"semantic\":{\"id\":\"2d588f74-1e99-447a-8a60-ce070a21edb8\",\"role\":\"week_range\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{\"name\":\"learning_content\",\"l",
+          "prod": "[{\"name\":\"week_range\",\"label\":\"Week\",\"binding\":\"week_range\",\"semantic\":{\"id\":\"57e69f23-4647-4526-ba78-8d2a47f8a273\",\"role\":\"week_range\",\"confirmed\":true},\"locked\":false},{\"name\":\"learning_content\",\"label\":\"Course Content"
+        }
+      ]
+    },
+    {
+      "label": "alignment_assessment_tasks",
+      "equal": false,
+      "diffCount": 9,
+      "diffs": [
+        {
+          "key": "name",
+          "local": "\"alignment_assessment_tasks\"",
+          "prod": "null"
+        },
+        {
+          "key": "label",
+          "local": "\"Alignment Of Course Outcomes With Summary Assessment Tasks\"",
+          "prod": "null"
+        },
+        {
+          "key": "binding",
+          "local": "\"constructive_alignment\"",
+          "prod": "null"
+        },
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"8960d803-430e-439d-802a-ca8f2008ed0a\",\"role\":\"alignment\",\"confirmed\":true}",
+          "prod": "null"
+        },
+        {
+          "key": "sectionTitle",
+          "local": "\"IV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS\"",
+          "prod": "null"
+        },
+        {
+          "key": "exampleRows",
+          "local": "[{\"details\":\"Present the completed system design following appropriate software engineering principles, coding standards, documentation standards, and relevant IT best practices.\",\"course_objective\":\"Apply appropriate IT",
+          "prod": "null"
+        },
+        {
+          "key": "maxRows",
+          "local": "40",
+          "prod": "null"
+        },
+        {
+          "key": "referenceOnly",
+          "local": "false",
+          "prod": "null"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"course_objective\",\"label\":\"Course Objectives\",\"binding\":\"course_outcomes\",\"semantic\":{\"id\":\"bec52fbd-bdd3-4c0a-ad9e-e8706905c9e3\",\"role\":\"course_outcome\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{",
+          "prod": "null"
+        }
+      ]
+    },
+    {
+      "label": "learning_plan",
+      "equal": false,
+      "diffCount": 3,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"c462176b-84da-4c39-8071-95514d394576\",\"role\":\"learning_plan\",\"confirmed\":true}",
+          "prod": "{\"id\":\"81a3b03b-4b24-4a0b-9967-e57f9ff594f3\",\"role\":\"learning_plan\",\"confirmed\":true}"
+        },
+        {
+          "key": "exampleRows",
+          "local": "[{\"references\":\"Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  \",\"time_frame\":\"Week 1\",\"content_area\":\"Course OrientationCapstone Project 2 Guidelines and Deliverables\",\"asse",
+          "prod": "[{\"references\":\"Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  \",\"content_area\":\"Course OrientationCapstone Project 2 Guidelines and Deliverables\",\"assessment_tasks\":\"Attenda"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"desired_learning_outcomes\",\"label\":\"Desired Learning Outcomes\",\"binding\":\"learning_outcome\",\"semantic\":{\"id\":\"0264f90f-22e6-4253-9873-f8b78afeb547\",\"role\":\"learning_outcome\",\"confirmed\":true},\"valueSource\":\"use",
+          "prod": "[{\"name\":\"desired_learning_outcomes\",\"label\":\"Desired Learning Outcomes\",\"binding\":\"learning_outcome\",\"semantic\":{\"id\":\"8984e214-33b2-44e3-93d5-b45527d85f52\",\"role\":\"learning_outcome\",\"confirmed\":true},\"locked\":false},{\""
+        }
+      ]
+    },
+    {
+      "label": "course_requirements",
+      "equal": false,
+      "diffCount": 3,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"e782a85d-93ae-482f-ba2c-38f6637d4853\",\"role\":\"course_requirements\",\"confirmed\":true}",
+          "prod": "{\"id\":\"67560d7b-3657-4d12-a5f4-678326eefc0d\",\"role\":\"course_requirements\",\"confirmed\":true}"
+        },
+        {
+          "key": "exampleRows",
+          "local": "[{\"time_frame\":\"August to October \",\"project_tasks\":\"Midterm Project: 100% Working Project Output: This is the complete capstone project output that is functional and demonstrates the core goals and objectives, with only",
+          "prod": "[{\"time_frame\":\"August to October \",\"grading_period\":\"Midterm\",\"project_product_performance_tasks\":\"Midterm Project: 100% Working Project Output: This is the complete capstone project output that is functional and demons"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"grading_period\",\"label\":\"Grading Period\",\"binding\":\"requirement_period\",\"semantic\":{\"id\":\"cf9b5457-bd14-46a3-becd-8919d18a9974\",\"role\":\"requirement_period\",\"confirmed\":true},\"valueSource\":\"calendar\",\"locked\":tr",
+          "prod": "[{\"name\":\"grading_period\",\"label\":\"Grading Period\",\"binding\":\"requirement_period\",\"semantic\":{\"id\":\"7689aa04-7355-4778-96b9-bdf6e07f785f\",\"role\":\"requirement_period\",\"confirmed\":true},\"valueSource\":\"calendar\",\"locked\":tr"
+        }
+      ]
+    },
+    {
+      "label": "grading_system",
+      "equal": false,
+      "diffCount": 2,
+      "diffs": [
+        {
+          "key": "semantic",
+          "local": "{\"id\":\"da61538b-912d-45eb-86da-4f5f5edd8658\",\"role\":\"grading_system\",\"confirmed\":true}",
+          "prod": "{\"id\":\"a511d696-33d0-4221-a5d2-c4c8868af853\",\"role\":\"grading_system\",\"confirmed\":true}"
+        },
+        {
+          "key": "fields",
+          "local": "[{\"name\":\"criteria\",\"label\":\"Criteria\",\"binding\":\"grading_criteria\",\"semantic\":{\"id\":\"78538c2d-54f1-40b4-8aa0-f66198102dbd\",\"role\":\"grading_criteria\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{\"name\":\"percen",
+          "prod": "[{\"name\":\"criteria\",\"label\":\"Criteria\",\"binding\":\"grading_criteria\",\"semantic\":{\"id\":\"8eae3a78-605f-43fa-b347-d91604bc4758\",\"role\":\"grading_criteria\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{\"name\":\"percen"
+        }
+      ]
+    },
+    {
+      "label": "alignment_summary_assessment",
+      "equal": false,
+      "diffCount": 9,
+      "diffs": [
+        {
+          "key": "name",
+          "local": "null",
+          "prod": "\"alignment_summary_assessment\""
+        },
+        {
+          "key": "label",
+          "local": "null",
+          "prod": "\"Alignment Of Course Outcomes With Summary Assessment Tasks\""
+        },
+        {
+          "key": "binding",
+          "local": "null",
+          "prod": "\"constructive_alignment\""
+        },
+        {
+          "key": "semantic",
+          "local": "null",
+          "prod": "{\"id\":\"c33df5c2-c1f1-44d0-8af8-dccb827017e3\",\"role\":\"alignment\",\"confirmed\":true}"
+        },
+        {
+          "key": "sectionTitle",
+          "local": "null",
+          "prod": "\"IV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS\""
+        },
+        {
+          "key": "exampleRows",
+          "local": "null",
+          "prod": "[{\"details\":\"Present the completed system design following appropriate software engineering principles, coding standards, documentation standards, and relevant IT best practices.\",\"course_objective\":\"Apply appropriate IT"
+        },
+        {
+          "key": "maxRows",
+          "local": "null",
+          "prod": "40"
+        },
+        {
+          "key": "referenceOnly",
+          "local": "null",
+          "prod": "false"
+        },
+        {
+          "key": "fields",
+          "local": "null",
+          "prod": "[{\"name\":\"course_objective\",\"label\":\"Course Objectives\",\"binding\":\"course_outcomes\",\"semantic\":{\"id\":\"8ff225ae-b0b5-4e0d-8ce2-6edcbe920e66\",\"role\":\"course_outcome\",\"confirmed\":true},\"valueSource\":\"user\",\"locked\":false},{"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "variableNamesEqual": true,
+    "variableMetadataEqualIgnoringSemanticIds": false,
+    "loopNames": {
+      "local": [
+        "program_outcomes",
+        "course_outcomes",
+        "course_outline",
+        "alignment_assessment_tasks",
+        "learning_plan",
+        "course_requirements",
+        "grading_system"
+      ],
+      "prod": [
+        "program_outcomes",
+        "course_outcomes",
+        "course_outline",
+        "alignment_summary_assessment",
+        "learning_plan",
+        "course_requirements",
+        "grading_system"
+      ]
+    },
+    "loopMetadataEqualIgnoringSemanticIds": false,
+    "cqiCamVariablesEqual": true,
+    "cqiCamLocal": [
+      {
+        "name": "course_assessment_measures",
+        "label": "IX. COURSE ASSESSMENT MEASURES",
+        "binding": "user_input",
+        "semantic": {
+          "id": "74979898-6441-425d-8678-97c3c2915fe1",
+          "role": "rubric",
+          "confirmed": true
+        },
+        "sourceKind": "region",
+        "sectionTitle": "IX. COURSE ASSESSMENT MEASURES"
+      }
+    ],
+    "cqiCamProd": [
+      {
+        "name": "course_assessment_measures",
+        "label": "IX. COURSE ASSESSMENT MEASURES",
+        "binding": "user_input",
+        "semantic": {
+          "id": "aea2530c-f7a7-4d3e-ba63-aebc7001e650",
+          "role": "rubric",
+          "confirmed": true
+        },
+        "sourceKind": "region",
+        "sectionTitle": "IX. COURSE ASSESSMENT MEASURES"
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "at": "2026-11-25T12:27:11.297Z",
+  "requestShape": [
+    {
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "assessor_decisions",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "decisions": {
+                "maxItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 0
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "supported",
+                        "unsupported"
+                      ]
+                    },
+                    "quote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 600
+                    },
+                    "sameInstructionalMeaning": {
+                      "type": "boolean"
+                    },
+                    "substantiveCoverage": {
+                      "type": "boolean"
+                    },
+                    "coverageRelation": {
+                      "type": "string",
+                      "enum": [
+                        "full_component",
+                        "partial_component",
+                        "related_only",
+                        "none"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 350
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "verdict",
+                    "sameInstructionalMeaning",
+                    "substantiveCoverage",
+                    "coverageRelation",
+                    "reason",
+                    "quote"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "decisions"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "reasoning_effort": "none"
+    }
+  ],
+  "providerDecisionKeys": [
+    "id",
+    "verdict",
+    "quote",
+    "sameInstructionalMeaning",
+    "substantiveCoverage",
+    "coverageRelation",
+    "reason"
+  ],
+  "providerDecisionSummary": {
+    "verdict": "supported",
+    "relation": "partial_component"
+  },
+  "evaluatorResults": [
+    {
+      "verdict": "supported",
+      "quote": "This chapter explains how processors and memory work together on the motherboard, including CPU scheduling and storage devices."
+    }
+  ],
+  "masked": true
+}

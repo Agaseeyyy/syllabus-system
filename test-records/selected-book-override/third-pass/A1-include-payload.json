@@ -1,0 +1,139 @@
+{
+  "syllabusId": "cmwyysu010000x9se151ovr1",
+  "mode": "segment",
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "auto": false,
+  "instruction": "Add HTML to the Week 6 references in the Learning Plan only. Do not change any other week.",
+  "withBookLookup": true,
+  "exclusiveBooks": true,
+  "selectedBookIds": [
+    "cmuvx29is090ypy8kdjd11e3u"
+  ],
+  "overrideEvidenceForBookIds": [
+    "cmuvx29is090ypy8kdjd11e3u"
+  ],
+  "overrideTarget": {
+    "rowIndex": 3,
+    "bookIds": [
+      "cmuvx29is090ypy8kdjd11e3u"
+    ],
+    "week": "Week 6"
+  },
+  "requestId": "excl151-include-1795795432184",
+  "baseUpdatedAt": "2026-11-27T15:56:58.767Z",
+  "standardsRevision": "7d4ad3f435b7b5bd210ebdec662345595f8e7d85b2802f623b62d3837a4abd98",
+  "currentContents": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(4) Quality Education; (10) Reduced Inequalities",
+    "course_code": "IT 101",
+    "prepared_by": "<p><strong>AGASSI BUSTARGA</strong></p><p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "course_title": "<p><strong>INTRODUCTION TO COMPUTING</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG4\",\"SDG10\"]",
+    "learning_plan": [
+      {
+        "_rowId": "7c4eca44-de70-4aec-88f3-ba2f0c21d9d6",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "",
+        "content_area": "",
+        "assessment_tasks": "",
+        "resources_materials": "",
+        "desired_learning_outcomes": "",
+        "teaching_learning_activities": ""
+      }
+    ],
+    "prerequisites": "CS 101, ITEC 321/W29 QA101s",
+    "course_outline": [
+      {
+        "week_range": "",
+        "learning_content": ""
+      }
+    ],
+    "course_title_2": "Introduction to Computing",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "grading_system": [
+      {
+        "criteria": "<strong>Class Standing</strong>",
+        "percentage": "<p style=\"text-align:center\">40%</p>"
+      },
+      {
+        "criteria": "<strong>Examination</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>Project</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "",
+        "course_indicator": ""
+      }
+    ],
+    "instructor_email": "agbustarga@my.cspc.edu.ph, qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Function effectively as a member or leader of a development team recognizing the different roles within a team to accomplish a common goal.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Performs effectively in project teams by fulfilling assigned roles, contributing to collective deliverables, and practicing shared accountability.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(4) Quality Education; (10) Reduced Inequalities\",\"ids\":[\"SDG4\",\"SDG10\"]}",
+    "contact_hours_lab": "3",
+    "contact_hours_lec": "2",
+    "consultation_hours": "",
+    "course_description": "<p>This course provides a comprehensive overview of the computing discipline, computing history, professional roles, ACM recommendations, and key computer system components (hardware organization, architecture, binary/data representation, and operating system concepts). It introduces networking principles, Internet protocols, cybersecurity threats, malware awareness, safe computing practices, and ethical digital citizenship. Students develop computational thinking skills through problem analysis, pseudocode formulation, and flowcharting. Modern software engineering tools are introduced, including modern IDEs (VS Code), version control concepts (Git), AI prompt engineering tools, and HTML5/CSS web development standards. Students demonstrate applied competency by designing and constructing a functional, accessible web-based e-portfolio showcasing work samples, local heritage/technology needs, and professional reflections.</p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.40) + Midterm Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.40) + Final Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y EXCL151-R1",
+    "alignment_assessment_tasks": [
+      {
+        "details": "",
+        "course_objective": "",
+        "summative_assessment_task": ""
+      }
+    ],
+    "course_assessment_measures": "",
+    "suggested_additional_references": "",
+    "continuous_quality_improvement_measures": ""
+  }
+}

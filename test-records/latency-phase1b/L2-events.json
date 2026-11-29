@@ -1,0 +1,92 @@
+[
+  {
+    "at": "2026-11-25T17:31:40.902Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-25T17:31:50.408Z",
+    "type": "phase_timing",
+    "message": "phase=plan route=fill ms=9513"
+  },
+  {
+    "at": "2026-11-25T17:32:27.133Z",
+    "type": "phase_timing",
+    "message": "phase=sections route=fill ms=36689"
+  },
+  {
+    "at": "2026-11-25T17:33:11.831Z",
+    "type": "citation_timing",
+    "message": "Week-level judge batches (§143): 10 staged week(s) replayed in waves of up to 3 in 21138ms; assessor peak 2 in flight, 9/32 calls. No judge criterion, cap or verdict class changed."
+  },
+  {
+    "at": "2026-11-25T17:33:11.832Z",
+    "type": "citation_reuse",
+    "message": "Adaptive citation rescue (§138): relaxed second pass skipped — combined week-gap+relaxed wall allowance exhausted or >=80% consumed after week-gap 43138ms of 45000ms. Week-gap diagnostics are unchanged; no judge criterion, cap or verdict changed."
+  },
+  {
+    "at": "2026-11-25T17:33:29.615Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Desarrollo de soluciones Web: JavaScript, Node.js, Express, MySQL\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:33:29.615Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Teachers as AI Developers\" matched on \"http\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:33:29.615Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 4: \"Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan\" matched on \"express\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:33:29.654Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 7 – 8: \"Learn enough HTML, CSS and layout to be dangerous\" matched on \"templating\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T17:33:29.696Z",
+    "type": "citation_reuse",
+    "message": "Tried 8 retained and 7 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-25T17:33:29.696Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 10 still-empty week(s) searched, 49 top-ranked candidate(s) replayed through the existing reviewer in 43138ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-25T17:33:29.696Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 3 still-empty week(s), 4 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-25T17:33:29.696Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 5631ms wall time; assessment model calls: 39727ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 7 summing 18896ms path time (title 6486ms, vector 11838ms, descriptio"
+  },
+  {
+    "at": "2026-11-25T17:33:29.696Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 4 campus, 3 backup; 70 evidence pair(s). Assessment calls: 16/32; elapsed 39s/240s."
+  },
+  {
+    "at": "2026-11-25T17:33:29.724Z",
+    "type": "phase_timing",
+    "message": "phase=citations route=fill ms=62506"
+  },
+  {
+    "at": "2026-11-25T17:33:29.932Z",
+    "type": "phase_timing",
+    "message": "phase=review route=fill ms=208"
+  },
+  {
+    "at": "2026-11-25T17:33:33.103Z",
+    "type": "phase_timing",
+    "message": "phase=assemble route=fill ms=3170"
+  },
+  {
+    "at": "2026-11-25T17:33:33.103Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

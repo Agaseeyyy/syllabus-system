@@ -205,6 +205,35 @@ function sectionChoiceLabel(section) {
   return identifier.replace(/\b\w/g, character => character.toUpperCase()) || String(section?.key ?? "section");
 }
 
+// §73 — the week-choice card names its peer sections and states the
+// consequence. The learning plan owns the detailed week row; the outline is a
+// summary projection whose linked update is offered after the edit (it is not
+// written by this rerun). So the detail choice leads as the recommendation and
+// the label says the projection can follow, rather than pretending both are
+// identical or that this rerun silently writes both.
+const SECTION_CHOICE_PRIORITY = new Map([["learning_plan", 0], ["course_outline", 1]]);
+function orderSectionChoices(candidates) {
+  return [...candidates].sort((left, right) =>
+    (SECTION_CHOICE_PRIORITY.get(left.key) ?? 2) - (SECTION_CHOICE_PRIORITY.get(right.key) ?? 2));
+}
+function withDefiniteArticle(label) {
+  return /^the\b/i.test(label) ? label : `the ${label}`;
+}
+function sectionChoiceList(labels) {
+  const named = labels.map(withDefiniteArticle);
+  if (named.length <= 1) return named[0] ?? "the section";
+  if (named.length === 2) return `${named[0]} and ${named[1]}`;
+  return `${named.slice(0, -1).join(", ")}, and ${named.at(-1)}`;
+}
+function sectionChoiceOptions(candidates) {
+  const hasOutline = candidates.some(candidate => candidate.key === "course_outline");
+  return candidates.map(candidate => ({
+    key: candidate.key,
+    label: `${candidate.label} only${candidate.key === "learning_plan" && hasOutline ? " (outline can sync)" : ""}`,
+    ...(candidate.key === "learning_plan" ? { recommended: true } : {}),
+  }));
+}
+
 // Does the instructor's own phrase name this section? Used to tell an explicit
 // target ("the course outline") from a guess the classifier made for a request
 // that only cites weeks or content ("add a row after week 4").
@@ -309,6 +338,44 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
     return { basis: "week_selected", keys: [selected[0].key], ambiguous: false, candidates };
   }
   return { basis: "week_ambiguous", keys: candidates.map(candidate => candidate.key), ambiguous: true, candidates };
+}
+
+/**
+ * §85 — Auto-mode routing precedence. `effectiveBinding` is the instructor's own
+ * word-level target; the classifier's key list is a guess. When the instruction
+ * names exactly ONE section, that section outranks a multi-key classifier route:
+ * narrow the single route the resolved strategy actually executes. The helper
+ * never invents a route for a strategy that owns none, never narrows a compound
+ * request that names more than one section, and never adds a key the classifier
+ * did not route — those keep the neutral section_choice ask.
+ *
+ * Pure and role-driven: read the binding, the strategy role, the route it owns,
+ * and the instruction's own section names. Returns the narrowed strategy shape
+ * or null when the existing multi-key behavior must stand.
+ */
+function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure } = {}) {
+  const binding = requestStrategy?.effectiveBinding;
+  if (binding?.basis !== "named_section") return null;
+  const boundKeys = unique(binding.keys ?? []);
+  if (boundKeys.length !== 1) return null;
+  const [key] = boundKeys;
+  const routeField = requestStrategy.strategy === "regenerate_sections" ? "sectionKeys"
+    : requestStrategy.strategy === "operations" ? "scopeKeys"
+      : null;
+  if (!routeField) return null;
+  const route = requestStrategy[routeField] ?? [];
+  if (route.length <= 1 || !route.includes(key)) return null;
+  const named = unique(editableEntries(structure)
+    .filter(entry => instructionNamesSection(instruction, {
+      key: entry.name,
+      label: entry.label ?? entry.title ?? entry.name,
+      semanticRole: entry.semantic?.confirmed ? entry.semantic.role : null,
+    }))
+    .map(entry => entry.name));
+  // "learning plan and course outline" is a genuine two-section request even
+  // though the dedicated Learning Plan spelling currently owns effectiveBinding.
+  if (named.length !== 1 || named[0] !== key) return null;
+  return { ...requestStrategy, [routeField]: [key] };
 }
 
 // §80/M8 — a deterministic, section-level rewrite verb is a routing fact, not
@@ -650,13 +717,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       const weekPhrase = refs.length
         ? refs.map(ref => ref.start === ref.end ? `Week ${ref.start}` : `Weeks ${ref.start}-${ref.end}`).join(", ")
         : "That week";
-      const message = `${weekPhrase} exists in more than one section. Which did you mean?`;
+      const candidates = orderSectionChoices(binding.candidates);
+      const message = `${weekPhrase} appears in ${sectionChoiceList(candidates.map(candidate => candidate.label))}. Which should I update?`;
       return clarification(message, {
         clarificationKind: "section_choice",
         clarificationAction: {
           type: "section_choice",
           instruction: instruction ?? null,
-          options: binding.candidates.map(candidate => ({ ...candidate })),
+          options: sectionChoiceOptions(candidates),
           message,
         },
         reasonCode: "SECTION_CHOICE",
@@ -1331,6 +1399,7 @@ module.exports = {
   extractWeekReferences,
   outOfTermWeekReference,
   resolveInstructionBinding,
+  narrowAutoRouteToNamedBinding,
   sectionChoiceLabel,
   resolveSectionOwnership,
   planEngineSplit,

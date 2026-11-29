@@ -34,7 +34,6 @@ const { isAcademicTopic } = require("../references/plan-topics");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { createDocumentContext } = require("./document-context");
 const { buildScheduledBlocks, validateOutlineSchedule, projectScheduledOutline } = require("./scheduled-blocks");
-const { enforceWeek1Orientation } = require("./week1-orientation-guard");
 const { createCatalogEvidenceStore } = require("../references/catalog-evidence-store");
 const { parseDraftAnnotations, resolveDraftAnnotations, indexRetainedSources, CONTENT_PURPOSES } = require("../references/proposed-bindings");
 const { bookMeetsCitationPolicy } = require("../references/citation-policy");
@@ -42,6 +41,7 @@ const { formatCatalogBooksWithEvidence } = require("../references/catalog-format
 const { CATALOG_SOURCE_TAGS } = require("../references/constants");
 const { z } = require("zod");
 const { renderAdditionalReferenceViews } = require("./additional-reference-view");
+const { runSectionPasses, sectionConcurrency } = require("./run-section-passes");
 
 // Parallel attempts get a shorter TTFB deadline: a sibling-hang means the
 // relay queues concurrent requests, so degrade instead of waiting.
@@ -139,10 +139,55 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((chunk) => chunk.name);
   const doneSet = new Set();
-  const emitProgress = () => {
+  // Friendly, bounded labels for the work inside each top-level step. These
+  // are narration only: the five steps, ordering and percentage are unchanged.
+  const CHUNK_DETAILS = {
+    [CHUNK_NAMES.METADATA]: "Preparing course details",
+    [CHUNK_NAMES.OUTCOMES]: "Generating course and program outcomes",
+    [CHUNK_NAMES.LEARNING_PLAN]: "Drafting weekly topics and schedule",
+    [CHUNK_NAMES.OUTLINE]: "Projecting the course outline",
+    [CHUNK_NAMES.ASSESSMENT]: "Generating assessment tasks",
+    [CHUNK_NAMES.REFERENCES]: "Verifying library references",
+  };
+  // A detail is narration for the ACTIVE step only. A parallel sibling that is
+  // not current stays silent; when the active step changes, the transition
+  // publishes that step's own default even if its chunk started long ago.
+  // no-argument calls preserve the current detail instead of blanking it.
+  let lastPublishedCurrent;
+  let lastPublishedDetail = null;
+  let hasPublishedProgress = false;
+  // Bounded narration history so a completed step can be inspected after its
+  // single `detail` has moved on. Exact duplicates are not recorded twice.
+  const DETAIL_HISTORY_LIMIT = 20;
+  const detailHistory = [];
+  const rememberDetail = (step, detail) => {
+    if (!step || !detail) return;
+    if (detailHistory.some(entry => entry.step === step && entry.detail === detail)) return;
+    detailHistory.push({ step, detail });
+    if (detailHistory.length > DETAIL_HISTORY_LIMIT) {
+      detailHistory.splice(0, detailHistory.length - DETAIL_HISTORY_LIMIT);
+    }
+  };
+  const emitProgress = (detail, stepName = null) => {
     try {
       const current = stepNames.find((name) => !doneSet.has(name)) ?? null;
-      onProgress?.({ steps: stepNames, done: stepNames.filter((name) => doneSet.has(name)), current, total: chunks.length });
+      if (stepName != null && stepName !== current) return;
+      const transitioned = !hasPublishedProgress || current !== lastPublishedCurrent;
+      const resolved = detail === undefined
+        ? (transitioned ? CHUNK_DETAILS[current] ?? null : lastPublishedDetail)
+        : detail;
+      lastPublishedCurrent = current;
+      lastPublishedDetail = resolved;
+      hasPublishedProgress = true;
+      rememberDetail(current, resolved);
+      onProgress?.({
+        steps: stepNames,
+        done: stepNames.filter((name) => doneSet.has(name)),
+        current,
+        total: chunks.length,
+        detail: resolved,
+        detailHistory: [...detailHistory],
+      });
     } catch (_) {}
   };
   const toolTextsByChunk = {};
@@ -310,6 +355,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // parallel tiers stay race-free.
   const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null, verifyTopics = null, subjectTopicLines = null,
     chunkStructure = structure, stagePrompt = "", stageLabel = chunk.name } = {}) => {
+    const detailStep = stageLabel === "learning_plan_detail" ? CHUNK_NAMES.LEARNING_PLAN : chunk.name;
+    const detailText = stageLabel === "learning_plan_detail" ? "Rendering weekly plan details"
+      : stageLabel === "scheduled_blocks" ? "Drafting weekly topics and schedule"
+        : CHUNK_DETAILS[chunk.name];
+    if (detailText) emitProgress(detailText, detailStep);
     if (chunk.name === CHUNK_NAMES.OUTLINE) {
       const projected = chunk.keys.map(key => [key, projectScheduledOutline(entryByName.get(key), scheduledBlocks,
         basePromptArgs.currentContents?.[key], lockedFields?.[key])]);
@@ -474,7 +524,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // mostly-empty ("partial") rows, or rows of a week-based loop that name no
     // week; retry once with explicit feedback naming the defective loops/rows,
     // then strip all-empty rows as a last resort.
-    const isAllEmptyRow = (row) => Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => typeof v !== "string" || v.trim() === "");
+    // Numbers/booleans are content; only null/undefined/blank strings are empty.
+    const isBlankValue = (v) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+    const isAllEmptyRow = (row) => Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => isBlankValue(v));
     const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => isAllEmptyRow(row));
     const stripAllEmptyRowsFrom = (obj) => {
       for (const key of chunk.keys) {
@@ -756,6 +808,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // sequentially for the rest of this job.
   const parallelStrike = { hit: false };
   const thinkingChunks = resolveThinkingChunks();
+  // §138 Phase 2: one bounded executor for every chunk wave. 1 is the byte-
+  // inert legacy sequential path (no TTFB override, no parallel flag), 2 is
+  // the default, 3 is the ceiling.
+  const sectionCap = sectionConcurrency();
 
   // Merge completed siblings immediately. Only concurrent TTFB failures get
   // a sequential fallback; other errors already exhausted their retry budget.
@@ -765,40 +821,53 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       onMerged?.(tier[0]);
       return;
     }
+    if (sectionCap === 1) {
+      // Legacy sequential: same context accumulation, solo TTFB deadline, and
+      // no `parallel` flag on runChunk — byte-inert with the pre-executor path.
+      for (const chunk of tier) {
+        mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
+        onMerged?.(chunk);
+      }
+      return;
+    }
     setTtfbTimeoutOverride(PARALLEL_TTFB_MS);
     try {
       const tierContext = { ...accumulatedContext };
-      const pairs = await Promise.all(
-        tier.map(async (chunk) => {
-          try {
-            const result = await runChunk(chunk, tierContext, { parallel: true });
-            mergeChunk(chunk, result);
+      // Results come back input-ordered; the onSettle hook merges each chunk
+      // as it completes so live accumulation and onPartial stay unchanged.
+      const outcomes = await runSectionPasses(
+        tier.map((chunk) => ({ id: chunk.name, label: chunk.name, run: () => runChunk(chunk, tierContext, { parallel: true }) })),
+        {
+          concurrency: sectionCap,
+          signal,
+          settle: "all",
+          parallelStrike,
+          degradeOnTtfb: true,
+          route: "full",
+          onEvent: (type, message) => emitEvent(type, message),
+          onSettle: (entry) => {
+            if (entry.status !== "fulfilled") return;
+            const chunk = tier[entry.index];
+            mergeChunk(chunk, entry.value);
             onMerged?.(chunk);
-            return [chunk, null];
-          } catch (err) {
-            // Keep the sibling alive before deciding whether this failure
-            // qualifies for the sequential timeout fallback.
-            return [chunk, err];
-          }
-        }),
+          },
+        },
       );
       // Parallel attempts are done: restore the solo deadline before any
       // sequential reruns below (degraded chunks deserve the full window).
       setTtfbTimeoutOverride(null);
-      const failedChunks = [];
-      for (const [chunk, chunkResult] of pairs) {
-        if (chunkResult instanceof Error) failedChunks.push(chunk);
-      }
-      if (failedChunks.length > 0) {
+      const failed = outcomes.filter((outcome) => outcome.status === "rejected");
+      if (failed.length > 0) {
         // The inner call already exhausted validation/provider retries. Only
         // concurrent TTFB failures have a different recovery strategy here.
-        const unrecoverable = pairs.find(([, error]) => error instanceof Error && !/LLM TTFB timeout/i.test(String(error.message)));
+        const unrecoverable = failed.find((outcome) => !/LLM TTFB timeout/i.test(String(outcome.reason?.message)));
         if (unrecoverable || !parallelStrike.hit) {
-          throw unrecoverable?.[1] ?? pairs.find(([, error]) => error instanceof Error)[1];
+          throw unrecoverable?.reason ?? failed[0].reason;
         }
-        console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failedChunks.map((c) => c.name).join(", ")} failed on concurrent TTFB timeout)`);
+        console.warn(`[ai/generate-chunked] parallel tier degraded to sequential (${failed.map((outcome) => tier[outcome.index].name).join(", ")} failed on concurrent TTFB timeout)`);
         emitEvent("degraded", "The provider responded slowly to concurrent requests. Switched to sequential generation for reliability.");
-        for (const chunk of failedChunks) {
+        for (const outcome of failed) {
+          const chunk = tier[outcome.index];
           mergeChunk(chunk, await runChunk(chunk, accumulatedContext));
           onMerged?.(chunk);
         }
@@ -823,6 +892,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // else stays sequential, as does any tier with two tool-carrying chunks
   // (the shared lookup budget cannot race).
   const isTier1Parallel =
+    sectionCap > 1 &&
     tier1.length === 2 &&
     tier1[0].name === CHUNK_NAMES.METADATA &&
     tier1[1].name === CHUNK_NAMES.OUTCOMES &&
@@ -903,17 +973,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (referencesField) for (const row of mergedResult[key] ?? []) row[referencesField] = "";
     }
     if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked", basePromptArgs.requestedConcepts);
-    // §121 — the Week-1/standards topic rewrite is authoritative final-row
-    // content. Apply it BEFORE scheduled blocks and citation planning so the
-    // planner judges the topic text the proposal will actually ship, instead
-    // of binding citations to a topic the final rows never carry. Gated by the
-    // caller that owns proposal persistence; other direct callers (including
-    // focused engine tests) keep their historic generation-only behavior.
-    if (basePromptArgs.enforceWeek1BeforePlanning) {
-      const week1 = enforceWeek1Orientation({ suggestion: mergedResult, structure,
-        courseDescription: basePromptArgs.courseDescription, instruction: basePromptArgs.instruction, onEvent: emitEvent });
-      mergedResult = week1.suggestion;
-    }
     // Validate the draft's proposals before its blocks become canonical: one
     // unclassified build supplies the content of record the annotations must
     // account for, then the classified rebuild is what the whole rest of the
@@ -959,12 +1018,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       mergedResult[key] = humanizeReferenceEntries(mergedResult[key]);
     }
   }
+  // The longest stretch of the learning-plan step is the per-week library
+  // review. Narrate it while it runs; the detail-chunk start below replaces
+  // this message with "Rendering weekly plan details".
+  emitProgress("Reviewing library evidence", CHUNK_NAMES.LEARNING_PLAN);
   await planSectionReferenceCitations(mergedResult, structure, {
     signal, assessmentRun, catalogEvidence, scheduledBlocks, citationPlans,
     catalogAssisted: blocksMayLookup, proposedBindingsByPlan, declaredBindingsByPlan, annotationTransport: scheduledAnnotationTransport,
     priorityBookIds: [...priorityBookIds], exclusiveBooks, yearFloor: referenceYearFloor,
     course: { title: courseSubject.title, courseCode: courseSubject.code, description: courseSubject.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
+    ...(basePromptArgs.requestedConcepts?.length ? { requestedConcepts: basePromptArgs.requestedConcepts } : {}),
     citationRequest: basePromptArgs.citationRequest, referenceEvidenceByKey,
     callModel: generateOnce, onEvent: emitEvent,
   });
@@ -1078,6 +1142,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     validationOnly: true,
     course: { title: courseSubject?.title, courseCode: courseSubject?.code, description: courseSubject?.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
+    ...(basePromptArgs.requestedConcepts?.length ? { requestedConcepts: basePromptArgs.requestedConcepts } : {}),
     citationRequest: basePromptArgs.citationRequest,
     referenceEvidenceByKey,
     callModel: generateOnce, onEvent: emitEvent,

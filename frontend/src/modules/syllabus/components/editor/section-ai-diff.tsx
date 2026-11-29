@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { richTextReviewUnits } from "@syllabus-system/shared";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
@@ -10,6 +10,7 @@ import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepp
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { fixedLoopEntryLabel } from "@/shared/utils/section-pagination";
 import { getRowCompletedCount } from "@/modules/syllabus/utils/syllabus-section";
+import { findLoopRowIndexForWeek } from "@/modules/syllabus/utils/loop-row-focus";
 import {
   anchorCellText,
   AnchorContextBlock,
@@ -26,7 +27,7 @@ import {
   type LoopPreviewColumn,
 } from "@/modules/syllabus/utils/ai-suggestion-preview";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { EditableSyllabusSection, LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/types/ai";
 import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
@@ -54,6 +55,8 @@ export type SectionAiDiffProps = {
   authorizedNodeIds?: string[];
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
+  focusRequest?: LoopRowFocusRequest;
+  onFocusRequestHandled?: (nonce: number) => void;
 };
 
 export function SectionAiDiff(props: SectionAiDiffProps) {
@@ -140,6 +143,8 @@ function SectionContentDiff({
   authorizedNodeIds,
   viewMode,
   onViewModeChange,
+  focusRequest,
+  onFocusRequestHandled,
   linkedReview,
 }: SectionAiDiffProps) {
   const pendingRows = Array.isArray(pending) ? pending : [];
@@ -152,6 +157,50 @@ function SectionContentDiff({
 
   const rowCount = Math.max(pendingRows.length, existingRows.length);
   const safeIndex = rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
+
+  const [appliedFocusNonce, setAppliedFocusNonce] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<{ row: number; nonce: number } | null>(null);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const focusedStepperRef = useRef<HTMLDivElement | null>(null);
+  const focusedGridRowRef = useRef<HTMLTableRowElement | null>(null);
+
+  // The card's View week action targets a row in the pending suggestion, not in
+  // the saved draft: while a proposal is open this diff replaces the editor, so
+  // the request must page this review surface rather than PaginatedLoopFields.
+  if (
+    focusRequest &&
+    focusRequest.sectionId === section.id &&
+    focusRequest.nonce !== appliedFocusNonce
+  ) {
+    const resolvedIndex = findLoopRowIndexForWeek({
+      rows: pendingRows,
+      fields: section.kind === "loop" ? section.fields : [],
+      week: focusRequest.week,
+      fallbackIndex: focusRequest.rowIndex,
+    });
+    setAppliedFocusNonce(focusRequest.nonce);
+    setRowIndex(resolvedIndex);
+    setHighlight({ row: resolvedIndex, nonce: focusRequest.nonce });
+  }
+
+  useEffect(() => {
+    if (!focusRequest || focusRequest.sectionId !== section.id) return;
+    if (focusRequest.nonce !== appliedFocusNonce) return;
+    if (handledFocusNonceRef.current === focusRequest.nonce) return;
+    handledFocusNonceRef.current = focusRequest.nonce;
+    const target = activeViewMode === "grid" ? focusedGridRowRef.current : focusedStepperRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    onFocusRequestHandled?.(focusRequest.nonce);
+  }, [activeViewMode, appliedFocusNonce, focusRequest, onFocusRequestHandled, safeIndex, section.id]);
+
+  useEffect(() => {
+    if (highlight === null) return;
+    const timer = window.setTimeout(() => setHighlight(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
+
+  const highlightRow = highlight?.row === safeIndex;
+
   const reviewFieldHint = fieldReviewDisabledHint;
   const reviewField = onReviewField;
   const reviewCell = (index: number, field: string, includeRow = false) => {
@@ -353,9 +402,17 @@ function SectionContentDiff({
           disabled={disabled}
           fieldReviewDisabledHint={reviewFieldHint}
           reviewedFields={reviewedFields}
+          highlightRowIndex={highlight?.row ?? null}
+          focusRowRef={focusedGridRowRef}
         />
       ) : (
-        <div className="@container w-full">
+        <div
+          ref={(node) => {
+            focusedStepperRef.current = node;
+          }}
+          data-loop-focus-highlight={highlightRow ? "true" : undefined}
+          className="@container w-full rounded-lg transition-shadow"
+        >
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
             {(loopPreviewColumns ?? []).map((column) => {
             const existingValue = String(existingRow?.[column.name] ?? "").trim();

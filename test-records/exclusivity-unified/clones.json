@@ -1,0 +1,34 @@
+{
+  "source": {
+    "id": "cmwyup06w0002x9senft5wi4n",
+    "ay": "2027-2028",
+    "updatedAt": "2026-11-27T10:40:49.976Z",
+    "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1"
+  },
+  "clones": {
+    "R1": {
+      "id": "cmwyysnmj0000jysesqvul445",
+      "ay": "EXCL150-R1",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    },
+    "R2": {
+      "id": "cmwyysnnq0001jyseeznkgl50",
+      "ay": "EXCL150-R2",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    },
+    "R3": {
+      "id": "cmwyysnoi0002jysez3sl2sgk",
+      "ay": "EXCL150-R3",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    },
+    "R4": {
+      "id": "cmwyysnp90003jysetjtmgd9m",
+      "ay": "EXCL150-R4",
+      "contentsHash": "857b905f2e684fcd177441e55ed74bce2a46cfc6d1fc8be873b82558e168a0f1",
+      "lpRows": 1
+    }
+  }
+}

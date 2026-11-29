@@ -1,0 +1,61 @@
+{
+  "label": "L1",
+  "base": "http://127.0.0.1:5001",
+  "clone": "latency140_full_clone",
+  "instruction": "",
+  "mode": "full",
+  "auto": true,
+  "includeKeys": null,
+  "jobId": "e7ff3468a360b6c82e13e868",
+  "proposalId": null,
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T14:53:54.334Z",
+      "type": "failed",
+      "message": "AI output failed validation: selections.0.bookIds.5 — Invalid option: expected one of \"cmu1noivn08a5f18k26nkho3l\"|\"cmtsgcs5z007qcz8kixu99svm\"|\"cmtj8vpbe00rg5v8kc9fc95si\"|\"cmtj8vpxz00rk5v8ka4sbn5wc\"|\"cmtsgcrh2002ecz8kncyhuk4t\"|\"cmtsgcrxi005rcz8kmsvunwsb\"|\"cmtsgcs8e008bcz8kreagjch0\"|\"cmtj8llq300bc5v8k"
+    }
+  ],
+  "proposalCount": 0,
+  "groupsDetail": [],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "",
+      "topic": "",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": null,
+  "perWeekMapping": [],
+  "citationEvents": [
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 131 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 1 block(s) did not account for every con"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 28 proposed source/exercise pair(s) from 10 content item(s) in the draft's own catalog lookups (24 component(s) supported; 2 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 3 short content item(s) - 3 distinct record(s), 3 pair(s), "
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 23299ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 2 still-empty week(s), 3 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 42240ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 46 evidence pair(s). Assessment calls: 13/32; elapsed 52s/240s."
+    }
+  ]
+}

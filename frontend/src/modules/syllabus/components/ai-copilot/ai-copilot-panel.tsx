@@ -15,9 +15,13 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui
 
 import { GenerationStatus } from "./generation-status";
 import { ClarificationCard } from "./clarification-card";
+import { SelectedBookOverrideCard } from "./selected-book-override-card";
 import { CopilotReadyBanner } from "./copilot-ready-banner";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
-import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
+import {
+  ProcessingStepProgress,
+  type ProcessingStep,
+} from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
 // Backend chunk names → what the generator is actually doing. Unknown names
@@ -66,6 +70,10 @@ export function AICopilotPanel({
   clarification,
   resolvedClarificationKeys,
   onAnswerClarification,
+  selectedBookOverride,
+  resolvedOverrideKeys,
+  onAnswerSelectedBookOverride,
+  onViewSelectedBookTarget,
   terminalClarification,
   onResolveTerminalClarification,
   failureMessage,
@@ -122,12 +130,49 @@ export function AICopilotPanel({
   // Real backend progress when available (controlled mode). Before the first
   // status arrives the panel says "Thinking" instead of narrating invented
   // steps, so the progress surface never claims work the backend did not report.
-  const liveSteps =
-    generationProgress?.steps.map((name) => ({ label: prettifyChunk(name) })) ?? [];
+  const activeStepName = generationProgress?.current ?? null;
+  const activeStepIndex = activeStepName
+    ? generationProgress?.steps.indexOf(activeStepName) ?? -1
+    : -1;
+  // A later chunk can finish early (references is prepared while the plan and
+  // assessment still run). The run card is sequential, so a step stays queued
+  // until every step before it has finished and its own turn is reached.
+  const completedThrough = activeStepIndex >= 0
+    ? activeStepIndex
+    : generationProgress?.steps.length ?? 0;
+  const liveSteps: ProcessingStep[] =
+    generationProgress?.steps.map((name, index) => {
+      const notes = [...new Set(
+        (generationProgress.detailHistory ?? [])
+          .filter(entry => entry.step === name)
+          .map(entry => entry.detail),
+      )];
+      // Older poll payloads may not carry history yet: the active detail is
+      // still available for the current step.
+      if (!notes.length && name === activeStepName && generationProgress.detail) {
+        notes.push(generationProgress.detail);
+      }
+      return {
+        label: prettifyChunk(name),
+        status: name === activeStepName
+          ? "active"
+          : index < completedThrough && generationProgress.done.includes(name)
+            ? "done" : "pending",
+        ...(notes.length ? { notes } : {}),
+        ...(generationProgress.detail && name === activeStepName
+          ? { description: generationProgress.detail }
+          : {}),
+      };
+    }) ?? [];
   const hasLiveStatus = liveSteps.length > 0;
+  const currentStepIndex = activeStepName
+    ? generationProgress?.steps.indexOf(activeStepName) ?? -1
+    : -1;
   const liveActiveStep =
     generationProgress && hasLiveStatus
-      ? Math.min(generationProgress.done.length, liveSteps.length - 1)
+      ? currentStepIndex >= 0
+        ? currentStepIndex
+        : Math.min(generationProgress.done.length, liveSteps.length - 1)
       : undefined;
 
   function handleQuickPrompt(prompt: string) {
@@ -348,7 +393,14 @@ export function AICopilotPanel({
             </ScrollArea>
 
             <div className="flex shrink-0 flex-col gap-2 border-t pt-2.5">
-              {clarification && onAnswerClarification ? (
+              {selectedBookOverride && onAnswerSelectedBookOverride ? (
+                <SelectedBookOverrideCard
+                  question={selectedBookOverride}
+                  resolvedKeys={resolvedOverrideKeys}
+                  onAnswer={onAnswerSelectedBookOverride}
+                  onViewTarget={onViewSelectedBookTarget}
+                />
+              ) : clarification && onAnswerClarification ? (
                 <ClarificationCard
                   question={clarification}
                   resolvedKeys={resolvedClarificationKeys}
@@ -377,7 +429,7 @@ export function AICopilotPanel({
 
               {busy ? (
                 <ProcessingStepProgress
-                  variant="banner"
+                  variant="actions"
                   title={
                     hasLiveStatus
                       ? scoped

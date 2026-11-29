@@ -1,0 +1,155 @@
+[
+  {
+    "tag": "R1",
+    "label": "full/auto + 4 books + exclusive",
+    "cloneId": "cmwyysnmj0000jysesqvul445",
+    "mode": "full",
+    "exclusiveBooks": true,
+    "instruction": "",
+    "jobId": "d0fbc2cae129068980d5e441",
+    "proposalId": "prop_11099397bf47784a6f4005a3",
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "groups": 9,
+    "targetSections": [
+      "suggested_additional_references",
+      "course_assessment_measures",
+      "continuous_quality_improvement_measures",
+      "course_outcomes",
+      "course_outline",
+      "alignment_assessment_tasks",
+      "learning_plan",
+      "course_requirements",
+      "grading_system"
+    ],
+    "selectedCited": [
+      "cmtt1clbe00o94k8kmizzjohh",
+      "cmuvx29is090ypy8kdjd11e3u",
+      "cmv475i8a03k21h8kq8xtl6cm"
+    ],
+    "nonSelectedCited": [],
+    "nonSelectedCount": 0,
+    "suggestedNonSelectedLines": [],
+    "lpRows": 13,
+    "lpRowsWithRefs": 2,
+    "blankCoreCells": [],
+    "exclusivityEvents": [
+      {
+        "at": "2026-11-27T12:38:02.009Z",
+        "type": "citation_selection",
+        "message": "Exclusive books ON: effective exclusiveBooks=true; selectedBookIds=[cmtt1clbe00o94k8kmizzjohh, cmu7buf1s02cc7q8k8pdo6472, cmuvx29is090ypy8kdjd11e3u, cmv475i8a03k21h8kq8xtl6cm]."
+      }
+    ],
+    "repairEvents": [],
+    "searchStats": [],
+    "polls": 14
+  },
+  {
+    "tag": "R2",
+    "label": "LP-only exclusive regression",
+    "cloneId": "cmwyysnnq0001jyseeznkgl50",
+    "mode": "segment",
+    "exclusiveBooks": true,
+    "instruction": "Add supported citations for each week of the learning plan.",
+    "jobId": "7926168ab60a4db145997878",
+    "proposalId": "prop_44d26a937cb3b751207b3783",
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "groups": 1,
+    "targetSections": [
+      "learning_plan"
+    ],
+    "selectedCited": [
+      "cmv475i8a03k21h8kq8xtl6cm",
+      "cmuvx29is090ypy8kdjd11e3u"
+    ],
+    "nonSelectedCited": [],
+    "nonSelectedCount": 0,
+    "suggestedNonSelectedLines": [],
+    "lpRows": 13,
+    "lpRowsWithRefs": 4,
+    "blankCoreCells": [],
+    "exclusivityEvents": [
+      {
+        "at": "2026-11-27T12:39:16.282Z",
+        "type": "citation_selection",
+        "message": "Exclusive books ON: effective exclusiveBooks=true; selectedBookIds=[cmtt1clbe00o94k8kmizzjohh, cmu7buf1s02cc7q8k8pdo6472, cmuvx29is090ypy8kdjd11e3u, cmv475i8a03k21h8kq8xtl6cm]."
+      }
+    ],
+    "repairEvents": [],
+    "searchStats": [],
+    "polls": 9
+  },
+  {
+    "tag": "R3",
+    "label": "LP-only control, exclusive false",
+    "cloneId": "cmwyysnoi0002jysez3sl2sgk",
+    "mode": "segment",
+    "exclusiveBooks": false,
+    "instruction": "Add supported citations for each week of the learning plan.",
+    "jobId": "5b312afe6c070617b3cd6601",
+    "proposalId": null,
+    "terminal": "failed",
+    "reasonCode": "EMPTY_GENERATED_CELL",
+    "error": "Generated Learning Plan row 9 has an empty required cell \"desired_learning_outcomes\" (empty required cells cannot be saved); nothing changed. Retry generation.",
+    "groups": 0,
+    "targetSections": [],
+    "selectedCited": [],
+    "nonSelectedCited": [],
+    "nonSelectedCount": 0,
+    "suggestedNonSelectedLines": [],
+    "lpRows": 0,
+    "lpRowsWithRefs": 0,
+    "blankCoreCells": [],
+    "exclusivityEvents": [
+      {
+        "at": "2026-11-27T12:40:03.470Z",
+        "type": "citation_selection",
+        "message": "Exclusive books OFF: effective exclusiveBooks=false; selectedBookIds=[cmtt1clbe00o94k8kmizzjohh, cmu7buf1s02cc7q8k8pdo6472, cmuvx29is090ypy8kdjd11e3u, cmv475i8a03k21h8kq8xtl6cm]."
+      }
+    ],
+    "repairEvents": [],
+    "searchStats": [],
+    "polls": 11
+  },
+  {
+    "tag": "R4",
+    "label": "empty-draft LP-only, empty instruction",
+    "cloneId": "cmwyysnp90003jysetjtmgd9m",
+    "mode": "segment",
+    "exclusiveBooks": true,
+    "instruction": "",
+    "jobId": "04a5e8752e9e3fb7f0a8c4bf",
+    "proposalId": "prop_2ef7aef4039250328a6a1c29",
+    "terminal": "done",
+    "reasonCode": null,
+    "error": "",
+    "groups": 1,
+    "targetSections": [
+      "learning_plan"
+    ],
+    "selectedCited": [
+      "cmv475i8a03k21h8kq8xtl6cm",
+      "cmtt1clbe00o94k8kmizzjohh",
+      "cmuvx29is090ypy8kdjd11e3u"
+    ],
+    "nonSelectedCited": [],
+    "nonSelectedCount": 0,
+    "suggestedNonSelectedLines": [],
+    "lpRows": 12,
+    "lpRowsWithRefs": 3,
+    "blankCoreCells": [],
+    "exclusivityEvents": [
+      {
+        "at": "2026-11-27T12:40:57.754Z",
+        "type": "citation_selection",
+        "message": "Exclusive books ON: effective exclusiveBooks=true; selectedBookIds=[cmtt1clbe00o94k8kmizzjohh, cmu7buf1s02cc7q8k8pdo6472, cmuvx29is090ypy8kdjd11e3u, cmv475i8a03k21h8kq8xtl6cm]."
+      }
+    ],
+    "repairEvents": [],
+    "searchStats": [],
+    "polls": 8
+  }
+]

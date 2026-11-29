@@ -24,6 +24,7 @@ import type {
   GenerationProgress,
   LinkedUpdateFinding,
   ReplaceContentConfirm,
+  SelectedBookOverrideTarget,
   SyllabusAiSuggestion,
   TerminalClarification,
   TerminalClarificationChoice,
@@ -111,6 +112,9 @@ export function useDraftSyllabusAi({
   // proposal already excludes that book. Tracked per question id so a new run
   // starts with a clean question surface.
   const [resolvedClarificationKeys, setResolvedClarificationKeys] = useState<string[]>([]);
+  // §151 — per-week override answers are independent; one answered target must
+  // not hide the other weeks of the consolidated question.
+  const [resolvedOverrideKeys, setResolvedOverrideKeys] = useState<string[]>([]);
   // The job error in full: event messages are summarised for the progress log,
   // and a failure reason cut at a fixed width reads as a broken sentence.
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
@@ -231,6 +235,8 @@ export function useDraftSyllabusAi({
         selectedBookIds?: string[];
         /** §49: ids the instructor knowingly includes without evidence support. */
         overrideEvidenceForBookIds?: string[];
+        /** §151: exact answered target for a per-week override. */
+        overrideTarget?: Pick<SelectedBookOverrideTarget, "rowIndex" | "bookIds" | "week">;
       },
     ): Promise<boolean> => {
       if (syllabi.selectedProgramOutcomes.length === 0) {
@@ -256,6 +262,7 @@ export function useDraftSyllabusAi({
       proposalRef.current = null;
       setLinkedUpdates([]);
       setResolvedClarificationKeys([]);
+      setResolvedOverrideKeys([]);
 
       // 1. DRAIN & FLUSH SAVE COORDINATION BEFORE GENERATION
       // Route through the shared autosave flush (single-flight) so background
@@ -357,6 +364,7 @@ export function useDraftSyllabusAi({
         // Only an answered include_anyway card can produce a non-empty list;
         // the server re-validates it against that pending proposal's bookIds.
         overrideEvidenceForBookIds: runOptions?.overrideEvidenceForBookIds,
+        overrideTarget: runOptions?.overrideTarget,
         isRevision: runOptions?.isRevision,
         revisionSourceId: runOptions?.revisionSourceId,
         standardsRevision: syllabi.standardsRevision ?? undefined,
@@ -662,6 +670,65 @@ export function useDraftSyllabusAi({
     }
     void runGenerate(instruction, { selectedBookIds: bookIds });
   }, [runGenerate, syllabi.id, latestRequest]);
+
+  /**
+   * §151 — per-week answer from the consolidated exclusive-run question. Each
+   * button addresses exactly one backend target (week row + book set): the
+   * acknowledgement is persisted on that target only, and an include_anyway
+   * follow-up carries an overrideTarget so the server can reject any wider
+   * request. The other weeks stay unanswered and unchanged.
+   */
+  const answerSelectedBookOverride = useCallback((
+    option: ClarificationOption,
+    target: SelectedBookOverrideTarget,
+    question?: AiClarification,
+  ) => {
+    const key = `${target.rowIndex}|${[...target.bookIds].sort().join("|")}`;
+    const titles = target.bookIds.map(id => target.titles?.[id] ?? question?.titles?.[id] ?? id);
+    setResolvedOverrideKeys(prev => prev.includes(key) ? prev : [...prev, key]);
+
+    if (option === "exclude") {
+      const proposalId = proposalRef.current?.proposalId;
+      if (proposalId) {
+        void resolveClarification({ syllabusId: syllabi.id, proposalId, option, target }).then((result) => {
+          if (!result.ok) {
+            setResolvedOverrideKeys(prev => prev.filter(entry => entry !== key));
+            toast.error(result.error || "Could not save your answer. Please try again.");
+          }
+        });
+      }
+      toast.message("This week stays excluded. You can apply the proposal directly.");
+      return;
+    }
+
+    const isIncludeAnyway = option === "include_anyway";
+    const week = target.week || `Week ${target.rowIndex + 1}`;
+    const instruction = isIncludeAnyway
+      ? `Add ${titles.join(", ")} to the ${week} references in the Learning Plan only (row ${target.rowIndex + 1}). Do not change any other week.`
+      : `Add ${titles.join(", ")} to the Suggested Additional References section.`;
+    setFullDraftInstruction(instruction);
+    void (async () => {
+      const proposalId = proposalRef.current?.proposalId;
+      if (proposalId) {
+        const result = await resolveClarification({ syllabusId: syllabi.id, proposalId, option, target });
+        if (!result.ok) {
+          setResolvedOverrideKeys(prev => prev.filter(entry => entry !== key));
+          toast.error(result.error || "Could not save your answer. Please try again.");
+          return;
+        }
+      }
+      void runGenerate(instruction, {
+        selectedBookIds: target.bookIds,
+        ...(isIncludeAnyway
+          ? {
+            includeKeys: ["learning_plan"],
+            overrideEvidenceForBookIds: target.bookIds,
+            overrideTarget: { rowIndex: target.rowIndex, bookIds: target.bookIds, week: target.week },
+          }
+          : {}),
+      });
+    })();
+  }, [runGenerate, syllabi.id]);
 
   /**
    * PROMPT-ONLY clarification choice (handoff §50). Each choice is a NEW
@@ -1131,6 +1198,8 @@ export function useDraftSyllabusAi({
     dismissLinkedUpdate: (finding: LinkedUpdateFinding) => setLinkedUpdates(list => list.filter(entry => entry !== finding)),
     resolvedClarificationKeys,
     answerClarification,
+    resolvedOverrideKeys,
+    answerSelectedBookOverride,
     clarificationPrompt,
     terminalClarification,
     resolveTerminalClarification,

@@ -17,21 +17,21 @@ import {
 afterEach(cleanup);
 
 const instruction = "reword the topic for week 3";
-const message = "Week 3 exists in more than one section. Which did you mean?";
+const message = "Week 3 appears in the Learning Plan and the Course Outline. Which should I update?";
 const action: SectionChoiceAction = {
   type: "section_choice",
   instruction,
   message,
   options: [
-    { key: "course_outline", label: "Course Outline" },
-    { key: "learning_plan", label: "Learning Plan" },
+    { key: "learning_plan", label: "Learning Plan only (outline can sync)", recommended: true },
+    { key: "course_outline", label: "Course Outline only" },
   ],
 };
 const clarification: TerminalClarification = { kind: "section_choice", action };
 const failedEvent = { at: "2026-11-21T00:00:00Z", type: "failed" as const, message };
 
 describe("§73 neutral section_choice card", () => {
-  it("renders one clarification card with both section options and no red failure or progress", () => {
+  it("names both sections and shows the consequence of each choice", () => {
     render(
       <GenerationStatus
         events={[failedEvent]}
@@ -47,8 +47,9 @@ describe("§73 neutral section_choice card", () => {
     expect(alerts).toHaveLength(1);
     expect(alerts[0].textContent).toContain("Clarification needed:");
     expect(alerts[0].textContent).toContain(message);
-    expect(screen.getByRole("button", { name: "Course Outline" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Learning Plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Learning Plan only (outline can sync)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Course Outline only" })).toBeTruthy();
+    expect(screen.getByText("Recommended")).toBeTruthy();
     expect(screen.getByRole("group", { name: /choose the section/i })).toBeTruthy();
     // The generic failure/progress surfaces are gone in the same frame.
     expect(screen.queryByRole("status")).toBeNull();
@@ -67,14 +68,14 @@ describe("§73 neutral section_choice card", () => {
         failureMessage={message}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Course Outline" }));
-    fireEvent.click(screen.getByRole("button", { name: "Learning Plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning Plan only (outline can sync)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Course Outline only" }));
     expect(onResolve).toHaveBeenCalledTimes(2);
     expect(onResolve.mock.calls.map(([choice]) => choice.kind === "section_choice"
       ? { kind: choice.kind, intent: choice.intent, optionKey: choice.optionKey }
       : null)).toEqual([
-      { kind: "section_choice", intent: "select_section", optionKey: "course_outline" },
       { kind: "section_choice", intent: "select_section", optionKey: "learning_plan" },
+      { kind: "section_choice", intent: "select_section", optionKey: "course_outline" },
     ]);
   });
 });
@@ -125,6 +126,18 @@ describe("§73 section_choice rerun semantics", () => {
     }, "latest request");
     expect(rerun.instruction).toBe("latest request");
     expect(rerun.runOptions).toEqual({ includeKeys: ["learning_plan"] });
+  });
+
+  it("the recommended Learning Plan choice reruns the same instruction and books, bounded to that one section", () => {
+    const recommended = action.options.find(option => option.recommended);
+    expect(recommended?.key).toBe("learning_plan");
+    const rerun = buildTerminalClarificationRerun({
+      kind: "section_choice", intent: "select_section", action, optionKey: recommended!.key,
+    }, null);
+    expect(rerun.instruction).toBe(instruction);
+    expect(rerun.runOptions).toEqual({ includeKeys: ["learning_plan"] });
+    // No "both" scope is invented: the rerun never includes the outline.
+    expect(rerun.runOptions.includeKeys ?? []).not.toContain("course_outline");
   });
 
   it("is a known terminal clarification only with usable options", () => {

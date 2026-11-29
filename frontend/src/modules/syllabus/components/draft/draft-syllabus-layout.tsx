@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 
 import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
@@ -30,6 +30,8 @@ import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
+import type { SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
+import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 import { DraftStandardsSelections } from "./draft-standards-selections";
@@ -94,10 +96,18 @@ export function DraftSyllabusLayout({
     progressBySection,
     overallProgress,
     incompleteSections,
+    navigateToSection,
   } = useDraftSyllabusNavigation(syllabi, watchedContents);
   const [currentUpdatedAt, setCurrentUpdatedAt] = useState<string>(
     syllabi.updatedAt ?? "",
   );
+  const [loopFocusRequest, setLoopFocusRequest] = useState<LoopRowFocusRequest | null>(null);
+  const loopFocusNonceRef = useRef(0);
+  // One-shot navigation: consume the request after the editor scrolled to it so
+  // leaving and re-entering the Learning Plan does not jump back to that week.
+  const handleLoopFocusRequestHandled = useCallback((nonce: number) => {
+    setLoopFocusRequest((current) => (current?.nonce === nonce ? null : current));
+  }, []);
   // No trusted concurrency baseline (e.g. the transient fallback draft after a
   // backend outage): block content writes until canonical data can be fetched.
   const canPersist = Boolean(currentUpdatedAt);
@@ -147,6 +157,41 @@ export function DraftSyllabusLayout({
     lockedFields: syllabi.template.lockedFields,
     initialSectionId,
   });
+
+  /**
+   * Navigation-only shortcut from the SAM unsupported-books card: reveal the
+   * exact week row in the editable learning plan. It never answers the
+   * clarification and never writes to the draft.
+   */
+  const handleViewSelectedBookTarget = (target: SelectedBookOverrideTarget) => {
+    const learningPlanLoop = (syllabi.template.structure.loops ?? []).find(
+      (loop) => loop.semantic?.confirmed && loop.semantic.role === "learning_plan",
+    );
+    const learningPlanSection =
+      sections.find((section) => section.kind === "loop" && section.id === "learning_plan") ??
+      (learningPlanLoop
+        ? sections.find((section) => section.kind === "loop" && section.id === learningPlanLoop.name)
+        : undefined);
+    const learningPlanId = learningPlanSection?.id ?? learningPlanLoop?.name;
+    const learningPlanDocSection =
+      docSections.find((section) => section.loops.some((loop) => loop.name === learningPlanId)) ??
+      docSections.find((section) =>
+        section.loops.some((loop) => loop.semantic?.confirmed && loop.semantic.role === "learning_plan"),
+      );
+
+    if (learningPlanSection) navigateToSection(learningPlanSection.id);
+    if (learningPlanDocSection) handleSelectDocSection(learningPlanDocSection.id);
+    if (!isWideLayout && (learningPlanSection || learningPlanDocSection)) setIsAiPanelOpen(false);
+
+    if (!learningPlanSection) return;
+    loopFocusNonceRef.current += 1;
+    setLoopFocusRequest({
+      sectionId: learningPlanSection.id,
+      week: target.week,
+      rowIndex: target.rowIndex,
+      nonce: loopFocusNonceRef.current,
+    });
+  };
 
   const ai = useDraftSyllabusAi({
     syllabi,
@@ -235,7 +280,15 @@ export function DraftSyllabusLayout({
   };
 
   const copilotProps = {
-    ...buildDraftCopilotProps({ ai, sections, activeSection, syllabi, contents: watchedContents, termWeeks }),
+    ...buildDraftCopilotProps({
+      ai,
+      sections,
+      activeSection,
+      syllabi,
+      contents: watchedContents,
+      termWeeks,
+      onViewSelectedBookTarget: handleViewSelectedBookTarget,
+    }),
     courseSdgSuggestions: (
       <CourseSdgSuggestions syllabi={syllabi} form={form} disabled={effectiveReadOnly}
         onReview={(ids) => { setSuggestedSdgIds(ids); setSelectionsOpen(true); }} />
@@ -377,6 +430,8 @@ export function DraftSyllabusLayout({
                 isApplyingSuggestion={ai.isApplyingSuggestion}
                 isGenerating={ai.isGenerating}
                 proposal={ai.currentProposal}
+                loopFocusRequest={loopFocusRequest}
+                onLoopFocusRequestHandled={handleLoopFocusRequestHandled}
                 assistantTrigger={aiEnabled ? mobileAssistantTrigger : undefined}
                 canGoPrevious={canGoPrevious}
                 canGoNext={canGoNext}

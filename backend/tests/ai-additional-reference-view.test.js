@@ -35,7 +35,7 @@ test("additional views select an assessed subset and preserve mixed categories w
   assert.ok(events.some(([, message]) => message.includes(`1/${KOHA_MIN_CITES} identified campus books`)));
 });
 
-test("additional view rejects invented or duplicate IDs and extra renderer output before mutation", async () => {
+test("strict guard rejects invented or duplicate IDs and extra renderer output before mutation", async () => {
   const book = { id: "cpu", title: "CPU", sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
   for (const selection of [
     { selections: [{ key: "additional", bookIds: ["invented"] }] },
@@ -47,20 +47,20 @@ test("additional view rejects invented or duplicate IDs and extra renderer outpu
     const evidence = {};
     await assert.rejects(renderAdditionalReferenceViews({ keys: ["additional"], result, structure: { variables: [] },
       citationPlans: new Map([["plan", { selectedBooks: [book], mappings: [] }]]), referenceEvidenceByKey: evidence,
-      callModel: async () => selection,
+      guardEnv: "strict", callModel: async () => selection,
     }));
     assert.deepEqual(result, { additional: "", plan: [] });
     assert.deepEqual(evidence, {});
   }
 });
 
-test("additional selection enforces combined unique book limits without counting institutional entries", async () => {
+test("strict guard enforces combined unique book limits without counting institutional entries", async () => {
   const books = Array.from({ length: 16 }, (_, index) => ({ id: `b-${index}`, title: `Computing volume ${index}`, publisher: "Campus Press",
     publishYear: 2026, authors: [], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] }));
   const result = { first: "", second: "" };
   const evidence = {};
   await assert.rejects(renderAdditionalReferenceViews({ keys: ["first", "second"], result, structure: { variables: [] },
-    citationPlans: new Map([["plan", { selectedBooks: books, mappings: [] }]]), referenceEvidenceByKey: evidence,
+    citationPlans: new Map([["plan", { selectedBooks: books, mappings: [] }]]), referenceEvidenceByKey: evidence, guardEnv: "strict",
     callModel: async () => ({ selections: [{ key: "first", bookIds: books.slice(0, 8).map(book => book.id) },
       { key: "second", bookIds: books.slice(8).map(book => book.id) }] }),
   }), /combined additional-reference views exceed/);
@@ -77,12 +77,12 @@ test("additional selection enforces combined unique book limits without counting
   assert.equal(evidence.first.length, 15);
 });
 
-test("additional selection rejects a sixth supplementary book and never drops authored entries", async () => {
+test("strict guard rejects a sixth supplementary book and never drops authored entries", async () => {
   const books = Array.from({ length: 6 }, (_, index) => ({ id: `s-${index}`, title: `Methods volume ${index}`, sourceTags: ["OAPEN"], sourceUrls: [] }));
   const result = { additional: "<h4>Tools</h4><p>Zotero</p>" };
   const before = structuredClone(result);
   await assert.rejects(renderAdditionalReferenceViews({ keys: ["additional"], result, structure: { variables: [] },
-    citationPlans: new Map([["plan", { selectedBooks: books, mappings: [] }]]), referenceEvidenceByKey: {},
+    citationPlans: new Map([["plan", { selectedBooks: books, mappings: [] }]]), referenceEvidenceByKey: {}, guardEnv: "strict",
     callModel: async () => ({ selections: [{ key: "additional", bookIds: books.map(book => book.id) }] }),
   }), /exceeds the book limits/);
   assert.deepEqual(result, before);

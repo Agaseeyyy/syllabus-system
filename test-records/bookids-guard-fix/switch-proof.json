@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-25T16:07:16.219Z",
+  "strict": {
+    "guardValue": "strict",
+    "threw": "AI output failed validation: selections.0.bookIds.0 — Invalid input: expected \"allowed-book\"",
+    "guardEvents": [],
+    "resultUnchanged": true
+  },
+  "tolerant": {
+    "guardValue": "(unset)",
+    "threw": null,
+    "guardEvents": [
+      "book_selection_guard: dropped 1 unrecognized/extra book id(s)"
+    ],
+    "resultUnchanged": true
+  },
+  "verdict": "switch proven live"
+}

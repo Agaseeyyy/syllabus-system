@@ -27,7 +27,12 @@ import {
 } from "./draft-section-helpers";
 
 import { groupManagedSignatoryVariables, type TemplateDocumentSection } from "@/modules/templates";
-import type { EditableSyllabusSection, EditableVariableSection, EditableLoopSection } from "@/modules/syllabus/types/editor";
+import type {
+  EditableSyllabusSection,
+  EditableVariableSection,
+  EditableLoopSection,
+  LoopRowFocusRequest,
+} from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
@@ -46,6 +51,8 @@ export function DraftSyllabusLayoutContent({
   isApplyingSuggestion,
   isGenerating,
   proposal,
+  loopFocusRequest,
+  onLoopFocusRequestHandled,
   assistantTrigger,
   canGoPrevious,
   canGoNext,
@@ -77,6 +84,8 @@ export function DraftSyllabusLayoutContent({
   isApplyingSuggestion?: boolean;
   isGenerating?: boolean;
   proposal?: AiUpdateProposal | null;
+  loopFocusRequest?: LoopRowFocusRequest | null;
+  onLoopFocusRequestHandled?: (nonce: number) => void;
   assistantTrigger?: React.ReactNode;
   canGoPrevious: boolean;
   canGoNext: boolean;
@@ -342,6 +351,10 @@ export function DraftSyllabusLayoutContent({
                           lockedByName={lockedBy}
                           isSingleTableSection={isSingleTableSection}
                           hideTitle={isRedundant}
+                          focusRequest={
+                            loopFocusRequest?.sectionId === l.name ? loopFocusRequest : undefined
+                          }
+                          onFocusRequestHandled={onLoopFocusRequestHandled}
                         />
                       </div>
                     );

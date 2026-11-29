@@ -40,8 +40,18 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
   if (types.includes("repaired")) {
     return "The system restores references from the campus library catalog…";
   }
-  if (types.includes("grounding_gap")) {
-    return "The system checks each reference against the campus library catalog…";
+  const latestGroundingGap = [...events].reverse().find(
+    (event) => event.type === "grounding_gap",
+  );
+  if (latestGroundingGap) {
+    // Events are newest-last. Narrate the newest per-week gap so the long
+    // evidence-oracle window shows movement instead of one static sentence.
+    const message = String(latestGroundingGap.message ?? "")
+      .replace(/^Evidence oracle:\s*/i, "")
+      .trim();
+    return message
+      ? `Checking library evidence: ${message}`
+      : "The system checks each reference against the campus library catalog…";
   }
   const chunkDone = new Set(
     events.filter((e) => e.type === "chunk_done").map((e) => e.message),
@@ -81,7 +91,7 @@ function TerminalClarificationChoices({
   // terminal surface (progress, red failure) is rendered alongside it.
   if (kind === "section_choice" && action.type === "section_choice") {
     return (
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose the section that contains this week">
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose the section SAM should update">
         {action.options.map(option => (
           <Button
             key={option.key}
@@ -89,9 +99,18 @@ function TerminalClarificationChoices({
             size="sm"
             disabled={disabled}
             className="h-auto min-h-7 shrink whitespace-normal text-left"
+            aria-label={option.label}
             onClick={() => onResolve({ kind, intent: "select_section", action, optionKey: option.key })}
           >
-            {option.label}
+            <span>{option.label}</span>
+            {option.recommended ? (
+              <span
+                aria-hidden
+                className="ml-1.5 rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-xs font-medium leading-none text-primary"
+              >
+                Recommended
+              </span>
+            ) : null}
           </Button>
         ))}
       </div>

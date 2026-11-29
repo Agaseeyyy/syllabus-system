@@ -2,6 +2,7 @@
 
 const { z } = require("zod");
 const { getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
+const { learningPlanColumnRoles } = require("../../templates");
 const { stripCitationWorkingState } = require("../references/plan-topics");
 const {
   ROW_TYPE_FIELD,
@@ -37,15 +38,54 @@ function deltaFieldNames(loop) {
   ];
 }
 
-function rowShapeOf(fieldNames) {
+// The references column of a loop row is server-owned: weekly citations are
+// planned by the citation path, and on a full-section regenerate the merger
+// restores each saved row's citation. Declared through a confirmed semantic
+// role or a binding first; a plain semantic role is the fallback for loops that
+// declare the role without confirming it.
+function referencesFieldNameOf(loop) {
+  return learningPlanColumnRoles(loop).referencesField
+    ?? (loop?.fields ?? []).find(
+      (field) => typeof field !== "string" && field?.semantic?.role === "references",
+    )?.name
+    ?? null;
+}
+
+// APPEND has no saved bibliography, while REGENERATE and REPLACE keep saved
+// citations through the merger: requiring a non-empty references cell forces
+// fabrication or burns retry budget. authorization.fields cannot express a
+// citation-specific grant, so REPLACE never asks for the column either.
+// APPEND's role lookup stays exactly as in 9740db09; the regenerate helper also
+// accepts a loop that declares the references role without confirming it.
+function appendFieldNames(loop) {
+  const referencesField = learningPlanColumnRoles(loop).referencesField;
+  return deltaFieldNames(loop).filter(name => name !== referencesField);
+}
+
+function regenerateFieldNames(loop) {
+  const referencesField = referencesFieldNameOf(loop);
+  const names = deltaFieldNames(loop);
+  return referencesField ? names.filter(name => name !== referencesField) : names;
+}
+
+function rowShapeOf(fieldNames, { optionalFields = [] } = {}) {
+  const optional = new Set(optionalFields);
   const rowShape = {};
   for (const name of fieldNames) {
-    rowShape[name] = name === ROW_TYPE_FIELD
-      ? z.enum([NORMAL_WEEK_ROW_TYPE, CARE_WEEK_ROW_TYPE], {
-          errorMap: () => ({
-            message: `"${ROW_TYPE_FIELD}" must be "${NORMAL_WEEK_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`,
-          }),
-        })
+    if (name === ROW_TYPE_FIELD) {
+      const rowType = z.enum([NORMAL_WEEK_ROW_TYPE, CARE_WEEK_ROW_TYPE], {
+        errorMap: () => ({
+          message: `"${ROW_TYPE_FIELD}" must be "${NORMAL_WEEK_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`,
+        }),
+      });
+      rowShape[name] = optional.has(name) ? rowType.optional() : rowType;
+      continue;
+    }
+    // An optional field is server-owned: omitted OR empty both mean "keep the
+    // saved value". Wrapping the required min(1) string in .optional() would
+    // still reject an explicit empty cell and burn a repair retry.
+    rowShape[name] = optional.has(name)
+      ? z.string().optional()
       : z.string({
           required_error: `Each new row must carry "${name}".`,
         }).min(1, `Each new row must carry a non-empty "${name}".`);
@@ -64,7 +104,7 @@ function shapeLinesOf(fieldNames) {
  * array floor is the instructor's stated quantity — never a template default.
  */
 function buildAppendDeltaSchema(loop, { minimumAdditions = 1 } = {}) {
-  const fieldNames = deltaFieldNames(loop);
+  const fieldNames = appendFieldNames(loop);
   if (fieldNames.length === 0) {
     throw new Error(`Section "${loop?.name ?? "?"}" has no editable template fields.`);
   }
@@ -80,14 +120,23 @@ function buildAppendDeltaSchema(loop, { minimumAdditions = 1 } = {}) {
     .strict();
 }
 
-/** `{ row: {...} }` — one identified row replaced, all template fields present. */
+/**
+ * `{ row: {...} }` — one identified row replaced. The caller passes only the
+ * editable fields, so references may be in the shape; it stays optional so a
+ * non-compliant empty cell is parsed rather than retried. The prompt never
+ * asks for it and the merger always restores the saved citation.
+ */
 function buildReplaceRowDeltaSchema(loop) {
   const fieldNames = deltaFieldNames(loop);
   if (fieldNames.length === 0) {
     throw new Error(`Section "${loop?.name ?? "?"}" has no editable template fields.`);
   }
+  const referencesField = referencesFieldNameOf(loop);
+  const optionalFields = referencesField && fieldNames.includes(referencesField)
+    ? [referencesField]
+    : [];
   return z
-    .object({ row: z.object(rowShapeOf(fieldNames)).strict() })
+    .object({ row: z.object(rowShapeOf(fieldNames, { optionalFields })).strict() })
     .strict();
 }
 
@@ -109,17 +158,24 @@ function buildCellsDeltaSchema(fieldNames) {
   return z.object({ patch: z.object(patch).strict() }).strict();
 }
 
-/** `{ rows: [...] }` — an authorized whole-section rewrite, no coercion. */
+/**
+ * `{ rows: [...] }` — an authorized whole-section rewrite, no coercion. Only
+ * the teaching cells are required; references is optional because the merger
+ * restores saved citations per row. The model is never asked to write it.
+ */
 function buildRowsDeltaSchema(loop, { minimumAdditions = 1 } = {}) {
-  const fieldNames = deltaFieldNames(loop);
+  const fieldNames = regenerateFieldNames(loop);
   if (fieldNames.length === 0) {
     throw new Error(`Section "${loop?.name ?? "?"}" has no editable template fields.`);
   }
+  const referencesField = referencesFieldNameOf(loop);
+  const optionalFields = referencesField ? [referencesField] : [];
+  const shapeNames = [...fieldNames, ...optionalFields];
   const floor = Math.max(1, Number(minimumAdditions) || 1);
   return z
     .object({
       rows: z
-        .array(z.object(rowShapeOf(fieldNames)).strict(), {
+        .array(z.object(rowShapeOf(shapeNames, { optionalFields })).strict(), {
           required_error: 'Section output must be an object with a "rows" array.',
         })
         .min(floor, `At least ${floor} row(s) required.`),
@@ -334,8 +390,10 @@ function buildReferencesPrompt({
   });
 }
 
-function fieldGuideOf(loop) {
+function fieldGuideOf(loop, allowedNames = null) {
+  const allowed = allowedNames ? new Set(allowedNames) : null;
   return (loop?.fields ?? [])
+    .filter((f) => !allowed || allowed.has(typeof f === "string" ? f : f?.name))
     .map((f) => {
       const name = typeof f === "string" ? f : f?.name;
       const label = fieldLabel(f);
@@ -401,7 +459,7 @@ function buildDeltaPrompt({
   course = {},
   constraints = {},
 }) {
-  const guide = fieldNames ? fieldGuideOf(loop) : "";
+  const guide = fieldNames ? fieldGuideOf(loop, fieldNames) : "";
   const parts = [
     heading,
     "",
@@ -441,7 +499,7 @@ function buildAppendPrompt({
   constraints = {},
   authorizationSummary = null,
 }) {
-  const fieldNames = deltaFieldNames(loop);
+  const fieldNames = appendFieldNames(loop);
   const floor = Math.max(1, Number(minimumAdditions) || 1);
   return buildDeltaPrompt({
     heading: `TASK: APPEND ONLY — add new rows to the "${targetSection}" section.`,
@@ -558,20 +616,35 @@ function buildReplaceRowPrompt({
   constraints = {},
   authorizationSummary,
 }) {
-  const fieldNames = deltaFieldNames(loop);
+  // edit-scope always lists every editable column in authorization.fields, so
+  // that set cannot express "may edit citations". References is unconditionally
+  // server-owned here; the merger keeps the saved value byte-for-byte.
+  const fieldNames = regenerateFieldNames(loop);
+  // readOnlyValueOf renders arrays and strings only, so hand it a one-row array.
+  // Limit the row to the same fields as the output shape: references and row
+  // metadata (_rowId, diagnostics, ...) must never reach the model.
+  const contextRow = existingRow && typeof existingRow === "object" && !Array.isArray(existingRow)
+    ? Object.fromEntries(
+        fieldNames
+          .filter(name => existingRow[name] !== undefined)
+          .map(name => [name, existingRow[name]]),
+      )
+    : null;
+  const usableContext = contextRow && Object.keys(contextRow).length > 0 ? [contextRow] : null;
   return buildDeltaPrompt({
     heading: `TASK: REPLACE ONE ROW — row ${rowIndex + 1} of "${targetSection}".`,
     outputShape: `{"row":{\n${shapeLinesOf(fieldNames)}\n  }}`,
     hardRules: [
       "Return the complete replacement row and nothing else.",
-      "Every template field must be present, non-empty, and free of HTML markup.",
+      "Every field in the shape above must be present, non-empty, and free of HTML markup.",
       "No other row may be added, removed or mentioned.",
-      `Field meanings (names are opaque storage keys): ${JSON.stringify((loop.fields ?? []).map(field => ({ name: field.name, label: field.label, role: field.semantic?.role ?? "generic" })))}`,
+      `Field meanings (names are opaque storage keys): ${JSON.stringify((loop.fields ?? []).filter(field => fieldNames.includes(field.name)).map(field => ({ name: field.name, label: field.label, role: field.semantic?.role ?? "generic" })))}`,
       "Map replacement values using these confirmed field meanings and the existing row. A row's position is not its week; never put a week label in an outcome field or shift values between fields.",
+      "Do not emit the references column — saved citations are owned by the server and are carried over to the replacement row.",
     ],
     authorizationSummary,
     instruction,
-    existingValue: existingRow,
+    existingValue: usableContext,
     course,
     constraints,
   });
@@ -588,7 +661,7 @@ function buildSectionRewritePrompt({
   constraints = {},
   authorizationSummary,
 }) {
-  const fieldNames = loop ? deltaFieldNames(loop) : [];
+  const fieldNames = loop ? regenerateFieldNames(loop) : [];
   return buildDeltaPrompt({
     heading: `TASK: REWRITE THE SECTION — regenerate the content of "${targetSection}" only.`,
     outputShape: isText ? '{"text":"..."}' : `{"rows":[{\n${shapeLinesOf(fieldNames)}\n  }]}`,
@@ -600,6 +673,7 @@ function buildSectionRewritePrompt({
         : 'Return the complete new section rows in "rows" — every row the section should hold.',
       "No other section, heading or key may appear in the answer.",
       "Ground every row in the course context; do not invent institutional facts.",
+      ...(isText ? [] : ["Do not emit the references column — saved citations are carried over to each row by the server."]),
     ],
     authorizationSummary,
     instruction,

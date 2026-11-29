@@ -1,0 +1,77 @@
+[
+  {
+    "at": "2026-11-25T14:51:50.153Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider mistral.chat)"
+  },
+  {
+    "at": "2026-11-25T14:51:50.386Z",
+    "type": "phase_timing",
+    "message": "phase=plan route=full ms=262"
+  },
+  {
+    "at": "2026-11-25T14:52:03.872Z",
+    "type": "chunk_done",
+    "message": "Generated \"outcomes\" in 13s."
+  },
+  {
+    "at": "2026-11-25T14:53:00.115Z",
+    "type": "chunk_done",
+    "message": "Generated \"scheduled_blocks\" in 56s (10 library lookups)."
+  },
+  {
+    "at": "2026-11-25T14:53:00.134Z",
+    "type": "week1_repaired",
+    "message": "'learning_plan' Week 1 repaired (unsupported-intro); orientation preserved, later weeks untouched."
+  },
+  {
+    "at": "2026-11-25T14:53:00.294Z",
+    "type": "citation_proposals",
+    "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 131 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 1 block(s) did not account for every con"
+  },
+  {
+    "at": "2026-11-25T14:53:52.174Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 15: \"Software Engineering Made Easy\" matched on \"engineering\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:53:52.174Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 15: \"Software design\" matched on \"tools\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:53:52.174Z",
+    "type": "grounding_gap",
+    "message": "Assumed-context match for Week 15: \"Introduction to software engineering\" matched on \"engineering\" (evidence floor relaxed)."
+  },
+  {
+    "at": "2026-11-25T14:53:52.275Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 28 proposed source/exercise pair(s) from 10 content item(s) in the draft's own catalog lookups (24 component(s) supported; 2 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 3 short content item(s) - 3 distinct record(s), 3 pair(s), "
+  },
+  {
+    "at": "2026-11-25T14:53:52.275Z",
+    "type": "citation_reuse",
+    "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 23299ms; 0 timeout(s). No prompt, policy or grading rule changed."
+  },
+  {
+    "at": "2026-11-25T14:53:52.275Z",
+    "type": "citation_reuse",
+    "message": "Assumed-context term claims (§115, env-gated): 2 still-empty week(s), 3 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+  },
+  {
+    "at": "2026-11-25T14:53:52.275Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 42240ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-25T14:53:52.275Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 10 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 46 evidence pair(s). Assessment calls: 13/32; elapsed 52s/240s."
+  },
+  {
+    "at": "2026-11-25T14:53:54.334Z",
+    "type": "failed",
+    "message": "AI output failed validation: selections.0.bookIds.5 — Invalid option: expected one of \"cmu1noivn08a5f18k26nkho3l\"|\"cmtsgcs5z007qcz8kixu99svm\"|\"cmtj8vpbe00rg5v8kc9fc95si\"|\"cmtj8vpxz00rk5v8ka4sbn5wc\"|\"cmtsgcrh2002ecz8kncyhuk4t\"|\"cmtsgcrxi005rcz8kmsvunwsb\"|\"cmtsgcs8e008bcz8kreagjch0\"|\"cmtj8llq300bc5v8k"
+  }
+]

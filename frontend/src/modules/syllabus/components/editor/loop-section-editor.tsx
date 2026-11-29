@@ -12,6 +12,7 @@ import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";
+import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { LoopEditorProps, SectionAiBindings, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
@@ -28,6 +29,8 @@ type LoopSectionEditorProps = LoopEditorProps & {
   hideTitle?: boolean;
   readOnly?: boolean;
   choiceCatalogs?: SyllabusChoiceCatalog[];
+  focusRequest?: LoopRowFocusRequest;
+  onFocusRequestHandled?: (nonce: number) => void;
 };
 
 export function LoopSectionEditor({
@@ -41,6 +44,8 @@ export function LoopSectionEditor({
   hideTitle = false,
   readOnly = false,
   choiceCatalogs,
+  focusRequest,
+  onFocusRequestHandled,
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
@@ -169,6 +174,8 @@ export function LoopSectionEditor({
           linkedReview={sectionAi.linkedReview}
           reviewedFields={sectionAi.reviewedFields}
           operations={sectionAi.operations}
+          focusRequest={focusRequest}
+          onFocusRequestHandled={onFocusRequestHandled}
         />
       ) : isSingleFieldLoop ? (
         <ListLoopFields
@@ -196,6 +203,8 @@ export function LoopSectionEditor({
           extraControls={lockFieldsToggle}
           choiceCatalogs={choiceCatalogs}
           choiceDisabled={readOnly || isLockedByOther}
+          focusRequest={focusRequest}
+          onFocusRequestHandled={onFocusRequestHandled}
         />
       ) : (
         <SingleLoopObjectFields

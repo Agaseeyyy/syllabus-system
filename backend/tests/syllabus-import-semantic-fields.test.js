@@ -360,6 +360,28 @@ test("database values replace incorrect imported academic metadata while descrip
   assert.equal(empty.text, "Catalog description");
 });
 
+test("imports do not backfill authored sections from a prior syllabus draft", () => {
+  const fields = { variables: [
+    { name: "assessment_measures", binding: "user_input" },
+    { name: "cqi", binding: "cqi_measures" },
+  ], loops: [] };
+  const metadata = { course: { title: "Web Systems 3" }, latestContents: {
+    assessment_measures: "<p>Prior draft rubric</p>", cqi: "<p>Prior draft CQI</p>",
+  } };
+  const options = { overwriteMetadata: true, preserveDocumentContent: true };
+  const defaultReuse = applyCourseMetadataToContents({}, fields, metadata, options);
+  assert.equal(defaultReuse.assessment_measures, "<p>Prior draft rubric</p>");
+  assert.equal(defaultReuse.cqi, "<p>Prior draft CQI</p>");
+  const importResult = applyCourseMetadataToContents({ assessment_measures: "", cqi: "" }, fields, metadata, {
+    ...options, reuseLatestContents: false,
+  });
+  assert.equal(importResult.assessment_measures, "");
+  assert.equal(importResult.cqi, "");
+  assert.equal(applyCourseMetadataToContents({ assessment_measures: "<p>Uploaded rubric</p>" }, fields, metadata, {
+    ...options, reuseLatestContents: false,
+  }).assessment_measures, "<p>Uploaded rubric</p>");
+});
+
 test("imported instructor email takes priority and empty email falls back to assigned instructors", () => {
   const fields = { variables: [{ name: "contact", binding: "instructor_email" }], loops: [] };
   const metadata = { programCourse: { instructors: [{ email: "assigned@example.com" }] } };

@@ -7,7 +7,6 @@ const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { citationLinesFromReferenceText, joinReferenceLines } = require("../references/citation-matching");
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
-const { enforceWeek1Orientation } = require("./week1-orientation-guard");
 const { NO_CHANGE_MESSAGE } = require("./no-op");
 
 // Named, machine-readable reasons for every group this builder drops. The
@@ -168,8 +167,14 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
         console.warn(`[ai/generation] preserved ${section}[${index}].${field.name} from baseline after a blank regeneration value (§78/M8).`);
       } else if (!baseline || typeof baseline !== "object") {
         // No saved row behind this generated row: a blank core cell cannot be
-        // repaired from a trusted source. Fail loud rather than blank it.
-        throw new AppError(`A generated row for ${section} came back with empty required cells; nothing changed. Retry generation.`, 422);
+        // repaired from a trusted source. Name the exact cell and log it always
+        // so a transient model omission is diagnosable from the server log.
+        const message = `Generated ${section} row ${index + 1} has an empty required cell "${field.name}" (empty required cells cannot be saved); nothing changed. Retry generation.`;
+        console.warn(`[ai/generation] empty generated cell: ${message}`);
+        const error = new AppError(message, 422);
+        error.reasonCode = "EMPTY_GENERATED_CELL";
+        error.data = { section, rowIndex: index, field: field.name };
+        throw error;
       }
       // Both baseline and generated cell blank: legitimate (e.g. care week).
     }
@@ -192,22 +197,90 @@ function verifyCoreCellOccupancy({ changes = [], baselineRows = [], fields = [],
   return changes;
 }
 
-// Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, courseDescription = "", week1 = null, signal, ...context }) {
-  signal?.throwIfAborted();
-  // Week-1 orientation is enforced at the single choke point shared by the
-  // chunked/full, single-section and multi-section paths, before the proposal
-  // is persisted. §121 — callers that plan citations run this BEFORE the
-  // planner (so mappings bind the text the shipped rows carry) and pass the
-  // result here; a caller that has not done so still gets the historic
-  // behavior. Only Week-1 learning-plan rows (and the two-column outline
-  // projection) may change.
-  const week1Result = week1 ?? enforceWeek1Orientation({ suggestion, structure, courseDescription, instruction });
-  suggestion = week1Result.suggestion;
-  const week1Report = week1Result.report;
-  if (week1Report.repaired.length || week1Report.issues.length) {
-    console.warn(`[ai/generation] Week-1 orientation guard: ${JSON.stringify(week1Report)}`);
+/**
+ * §150 — fail-closed exclusivity at the fresh-generation persistence boundary.
+ * The full/auto path used to persist straight through with no exclusive check:
+ * §149's boundary probe saw 14 NEW non-selected reference lines reach the
+ * proposal. Every reference-bearing section is covered here — free-text ones
+ * through the shared canonical guard, and weekly LP cells through the same
+ * registry/mapping helpers the planner finalizer uses. Prior and restyled lines
+ * stay; only NEW non-selected identities are refused with a named-line 422.
+ */
+async function assertExclusiveFreshGenerationOutput({ structure, suggestion, groups = [], currentContents, permittedBooks = [], citationRequest = null, referenceEvidenceByKey = {}, exclusiveBooks = false, onEvent = null }) {
+  if (!exclusiveBooks) return;
+  const { assertExclusiveReferenceSections, quoteRefusalLine, formatPermittedTitles, selectedTitleFor } = require("./reference-postprocess");
+  const candidate = { ...suggestion };
+  for (const group of groups) candidate[group.targetSection] = group.changes;
+  await assertExclusiveReferenceSections({ structure, candidate, currentContents, permittedBooks, citationRequest, onEvent });
+
+  const { learningPlanColumnRoles } = require("../../templates");
+  const { citationLinesFromReferenceText, matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
+  const { formatCatalogBooks } = require("../references/catalog-format");
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const { resolveCitationRegistry } = require("../references/citation-registry");
+  const { validateRowMapping } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const permitted = (permittedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest ?? null));
+  const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+  const permittedIds = new Set(permitted.map(book => book.id));
+  const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+  const permittedText = permittedTitles
+    ? `The instructor-selected books are ${permittedTitles}. `
+    : "No instructor-selected books are eligible for the requested source types. ";
+  for (const entry of structure?.loops ?? []) {
+    const { referencesField } = learningPlanColumnRoles(entry);
+    if (!referencesField || !Array.isArray(candidate[entry.name])) continue;
+    const rows = candidate[entry.name];
+    const savedRows = Array.isArray(currentContents?.[entry.name]) ? currentContents[entry.name] : [];
+    const allLines = [...new Set([
+      ...rows.flatMap(row => citationLinesFromReferenceText(row?.[referencesField])),
+      ...savedRows.flatMap(row => citationLinesFromReferenceText(row?.[referencesField])),
+    ])];
+    if (!allLines.length) continue;
+    const evidence = [...Object.values(referenceEvidenceByKey ?? {}).flat(), ...savedRows.flatMap(row => {
+      const checked = validateRowMapping(row?._referenceMapping);
+      if (!checked.ok) return [];
+      return checked.mapping.sources.flatMap((source, index) => source.kind === "web" ? [] :
+        [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }]);
+    })];
+    // An identity-resolution outage must not quietly accept unknown lines.
+    let registry;
+    try { registry = await resolveCitationRegistry(allLines.join("\n"), [], undefined, evidence); }
+    catch (_) { registry = { byLine: new Map() }; }
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      if (!row || typeof row !== "object") continue;
+      const previous = row._rowId
+        ? savedRows.find(item => item?._rowId === row._rowId) ?? savedRows[index]
+        : savedRows[index];
+      const previousLines = new Set(citationLinesFromReferenceText(previous?.[referencesField]));
+      const priorIds = new Set([...previousLines].map(line => registry.byLine.get(line)?.id).filter(Boolean));
+      for (const line of citationLinesFromReferenceText(row[referencesField])) {
+        if (previousLines.has(line)) continue;
+        const book = registry.byLine.get(line);
+        if (selectedEntries.some(record => matchesFormattedCitation(line, record))) continue;
+        if (book && (permittedIds.has(book.id) || priorIds.has(book.id))) continue;
+        const reason = book && !permittedIds.has(book.id)
+          ? `it resolves to ${selectedTitleFor(book)}, which is not in the instructor-selected books`
+          : "its identity could not be resolved to an instructor-selected catalog record";
+        const error = new AppError(`The new reference ${quoteRefusalLine(line)} in "${entry.name}" row ${index + 1} was refused because ${reason}. ` +
+          `${permittedText}No content was changed.`, 422);
+        error.reasonCode = "EXCLUSIVE_BOOKS_NEW_REFERENCE";
+        error.data = { section: entry.name, rowIndex: index, field: referencesField, citation: line, bookId: book?.id ?? null };
+        try { onEvent?.("guard_rejected", error.message); } catch (_) {}
+        throw error;
+      }
+    }
   }
+}
+
+// Full-generation review uses the same durable baseline and apply path as edits.
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
+  signal?.throwIfAborted();
+  // Week 1 is proposal content, never a deterministic rewrite target. The old
+  // Week-1 guard also re-projected two-column outlines after repairing the
+  // plan; that automatic Week-1 outline sync went with the guard. Outline
+  // changes now come from generation or the linked-update path.
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
@@ -266,11 +339,22 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const referenceMapping = isLoop && Array.isArray(generated)
       ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...remapRowId(row.referenceMapping) }] : [])
       : [];
-    const referenceReview = referenceMapping.length
-      ? referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }))
-      : (isLoop && Array.isArray(generated)
-        ? generated.flatMap((row, rowIndex) => row.referenceReview ? [{ rowIndex, ...remapRowId(row.referenceReview) }] : [])
-        : []);
+    const mappingReview = referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }));
+    // A repaired row whose scoped re-plan failed carries only a fallback
+    // review, while other rows in the same section still have mappings. The
+    // mapping-derived review is authoritative for its own row; append the
+    // fallback reviews for rows that have no mapping, deduped by rowIndex.
+    const mappedRowIndices = new Set(mappingReview.map(review => review.rowIndex));
+    const fallbackReview = isLoop && Array.isArray(generated)
+      ? generated.flatMap((row, rowIndex) => row.referenceReview && !row.referenceMapping && !mappedRowIndices.has(rowIndex)
+        ? [{ rowIndex, ...remapRowId(row.referenceReview) }]
+        : [])
+      : [];
+    const referenceReview = mappingReview.length === 0
+      ? fallbackReview
+      : fallbackReview.length
+        ? [...mappingReview, ...fallbackReview].sort((left, right) => left.rowIndex - right.rowIndex)
+        : mappingReview;
     // Generation scope is derived from the template, so a model answering one
     // section often echoes the others back verbatim. An echo is not a
     // suggestion: keeping it fills the review with sections that show no change
@@ -298,10 +382,6 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
-        // Week-1 repair is recorded on the section that was repaired so the
-        // instructor and the live job trace can see exactly which rule fired.
-        ...(week1Report.repaired.find(item => item.plan === entry.name)
-          ? { week1Orientation: week1Report.repaired.find(item => item.plan === entry.name) } : {}),
         // §66 per-run discovery diagnostics; absent on the kill-switch path.
         ...(Array.isArray(generated) ? generated.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {} : {}),
       },
@@ -365,6 +445,17 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   if (new Set(ownedSections).size !== ownedSections.length) {
     throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
   }
+  await assertExclusiveFreshGenerationOutput({ structure, suggestion, groups: merged, currentContents,
+    permittedBooks: priorityBooks, citationRequest, referenceEvidenceByKey, exclusiveBooks, onEvent });
+  // §151 — only the full/auto exclusive path opts in. The persisted group
+  // metadata carries the one consolidated question, so it survives reload;
+  // per-target answers are written back to the same group by the PATCH route.
+  if (attachSelectedBookOverride && exclusiveBooks) {
+    const { buildSelectedBookOverrideQuestion } = require("./reference-postprocess");
+    const question = buildSelectedBookOverrideQuestion({ groups: merged, selectedBooks: priorityBooks, exclusiveBooks });
+    const owner = merged.find(group => Array.isArray(group?.metadata?.referenceReview) && !group.metadata?.clarification);
+    if (question && owner) owner.metadata = { ...owner.metadata, clarification: question };
+  }
   const finalized = merged.map((group, index) => ({ ...group, id: `group_${index + 1}` }));
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,
@@ -379,6 +470,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
 
 module.exports = {
   persistFreshGenerationProposal, mergeRegeneratedRow, verifyCoreCellOccupancy,
+  assertExclusiveFreshGenerationOutput,
   isBlankCell, requestsExplicitRemoval, retainExistingCitationLines,
   effectiveExcludeSections, DROP_REASONS,
 };

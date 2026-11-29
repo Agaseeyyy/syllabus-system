@@ -324,7 +324,7 @@ function buildJsonShapeGuide(structure, options) {
         // §98: topic-outcome cells are line-separated by the model; the server
         // renders them as an ordered list. Other roles keep the generic hint.
         const formatHint = field.semantic.role === "learning_outcome"
-          ? " — one measurable outcome per line, no manual numbering or list markup; the server renders the ordered list"
+          ? " — REQUIRED on every row; one measurable outcome per line, no manual numbering or list markup; the server renders the ordered list"
           : "";
         lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})${formatHint}`);
       }
@@ -409,12 +409,24 @@ function buildZodSchema(structure, options) {
     const { minItems, maxItems } = getLoopArrayBounds(loop, options);
     const uniqueFields = loopFieldNames(loop);
     const rowShape = Object.fromEntries(
-      uniqueFields.map((fieldName) => [
-        fieldName,
-        fieldName === ROW_TYPE_FIELD
-          ? z.enum([NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE])
-          : z.string().describe(loop.fields.find(field => field.name === fieldName)?.semantic?.role || fieldName),
-      ]),
+      uniqueFields.map((fieldName) => {
+        const field = loop.fields.find(entry => entry.name === fieldName);
+        const role = field?.semantic?.role;
+        if (fieldName === ROW_TYPE_FIELD) {
+          return [fieldName, z.enum([NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE])];
+        }
+        let fieldSchema = z.string();
+        // The persistence guard already requires a non-blank topic and week.
+        // Enforce the same contract at the generation schema boundary so a
+        // model omission is rejected before citation planning instead of
+        // becoming a schema-valid empty cell that only fails later.
+        if (role === "learning_content" || role === "week_range") {
+          fieldSchema = fieldSchema
+            .min(1, `"${fieldName}" cannot be empty.`)
+            .regex(/\S/, `"${fieldName}" must contain non-whitespace text.`);
+        }
+        return [fieldName, fieldSchema.describe(role || fieldName)];
+      }),
     );
     if (getTopicContentField(loop)) rowShape[TOPIC_SDG_IDS] = z.string().describe("JSON array of relevant allowedCourseSdgs catalog IDs; use [] when none apply. Do not include SDG annotations in topic text.");
     let arr = z.array(z.object(rowShape));

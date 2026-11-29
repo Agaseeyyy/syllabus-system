@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type Ref } from "react";
 import { Controller } from "react-hook-form";
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 
@@ -23,6 +23,8 @@ type PaginatedLoopGridProps = LoopRowsProps & {
   atRowCap: boolean;
   visibleFieldNames?: string[];
   activeRowIndex?: number;
+  focusRowRef?: Ref<HTMLTableRowElement>;
+  highlightRowIndex?: number | null;
 };
 
 // The all-rows table view of a loop section. It owns its own cell-editing state
@@ -38,6 +40,8 @@ export function PaginatedLoopGrid({
   atRowCap,
   visibleFieldNames,
   activeRowIndex,
+  focusRowRef,
+  highlightRowIndex,
   choiceCatalogs = [],
   choiceDisabled = false,
 }: PaginatedLoopGridProps) {
@@ -92,7 +96,9 @@ export function PaginatedLoopGrid({
               return (
                 <TableRow
                   key={`row-${rowIndex}`}
+                  ref={rowIndex === activeRowIndex ? focusRowRef : undefined}
                   data-state={rowIndex === activeRowIndex ? "selected" : undefined}
+                  data-loop-focus-highlight={rowIndex === highlightRowIndex ? "true" : undefined}
                   aria-current={rowIndex === activeRowIndex ? "true" : undefined}
                   className="group/row"
                 >

@@ -11,6 +11,7 @@ import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot"
 import { computeCopilotWarnings } from "@/modules/syllabus/utils/copilot-warnings";
 import type { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import type { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
+import type { SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
 type DraftAiApi = ReturnType<typeof useDraftSyllabusAi>;
@@ -27,6 +28,7 @@ export function buildDraftCopilotProps({
   syllabi,
   contents,
   termWeeks,
+  onViewSelectedBookTarget,
 }: {
   ai: DraftAiApi;
   sections: DraftNavigation["sections"];
@@ -34,6 +36,7 @@ export function buildDraftCopilotProps({
   syllabi: SyllabusDraft;
   contents: SyllabusDraft["contents"];
   termWeeks?: number;
+  onViewSelectedBookTarget?: (target: SelectedBookOverrideTarget) => void;
 }) {
   const eligibleSections = sections.filter(isAiCopilotEligibleSection);
   // Label the scope options with the same document-section title the sidebar
@@ -80,6 +83,16 @@ export function buildDraftCopilotProps({
       const question = ai.currentProposal?.clarification;
       if (question) ai.answerClarification(option, bookIds, question);
     },
+    // §151 — the consolidated per-week question replaces the single card;
+    // each answer is scoped to its own row and book set.
+    selectedBookOverride: ai.currentProposal?.clarification?.targets?.length
+      ? ai.currentProposal.clarification
+      : undefined,
+    resolvedOverrideKeys: ai.resolvedOverrideKeys,
+    onAnswerSelectedBookOverride: (option: ClarificationOption, target: SelectedBookOverrideTarget) => {
+      ai.answerSelectedBookOverride(option, target, ai.currentProposal?.clarification);
+    },
+    onViewSelectedBookTarget,
     failureMessage: ai.failureMessage,
     reasonCode: ai.generationReasonCode,
     latestRequest: ai.latestRequest,

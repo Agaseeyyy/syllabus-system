@@ -567,7 +567,11 @@ function createProposal({
       // Facets this request could not deliver, carried with the review so the
     // instructor sees an incomplete proposal as incomplete.
     unfulfilledFacets: unfulfilledFacets?.length ? unfulfilledFacets : undefined,
-    clarification: clarification ?? undefined,
+    // A question attached to group metadata must also travel at proposal level:
+    // the generation job returns this in-memory object, while a reload reads the
+    // DB through fromRecord (which derives the same field). Without this, the
+    // live review card is missing until the instructor reloads (§151).
+    clarification: clarification ?? clarificationFromGroups(proposalGroups),
 
   // Compatibility maximum: authoritative value is now per group. Kept as the
     // highest version present so a client that has not adopted per-group
@@ -825,8 +829,50 @@ function toRecord(proposal) {
 // renderer rather than trusting arbitrary persisted data.
 const CLARIFICATION_OPTIONS = Object.freeze(ClarificationOptionSchema.options);
 
+// §151 — target-scoped override contract. A target is a (week row, selected
+// book ids) pair already judged by the proposal's own evidence review. It is
+// never derived from the request, so a caller cannot widen the gate by naming
+// another week, another book, or "all weeks".
+function sameBookIds(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+  const ids = new Set(left);
+  return ids.size === right.length && right.every(id => ids.has(id));
+}
+
+function normalizeOverrideTargets(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(target => target && typeof target === "object" &&
+    Number.isInteger(target.rowIndex) && target.rowIndex >= 0 &&
+    Array.isArray(target.bookIds) && target.bookIds.length > 0 &&
+    target.bookIds.every(id => typeof id === "string" && id))
+    .slice(0, 12)
+    .map(({ rowIndex, week, bookIds, titles }) => ({
+      rowIndex,
+      week: typeof week === "string" ? week : "",
+      bookIds: [...bookIds],
+      titles: titles && typeof titles === "object" && !Array.isArray(titles)
+        ? Object.fromEntries(Object.entries(titles).filter(([id, title]) => typeof id === "string" && typeof title === "string"))
+        : {},
+    }));
+}
+
+function normalizeOverrideAnswers(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(answer => answer && typeof answer === "object" &&
+    Number.isInteger(answer.rowIndex) && answer.rowIndex >= 0 &&
+    Array.isArray(answer.bookIds) && answer.bookIds.every(id => typeof id === "string" && id) &&
+    CLARIFICATION_OPTIONS.includes(answer.option))
+    .slice(0, 12)
+    .map(({ rowIndex, bookIds, option, resolvedAt }) => ({ rowIndex, bookIds: [...bookIds], option,
+      resolvedAt: typeof resolvedAt === "string" ? resolvedAt : null }));
+}
+
 function clarificationFromGroups(groups) {
   if (!Array.isArray(groups)) return undefined;
+  // §152 P3 — a per-week target question is more specific than a set-level
+  // question and must survive a reload even when a prior group carries the
+  // set-level question first. Keep today's first-valid order as the fallback.
+  let fallbackQuestion;
   for (const group of groups) {
     const question = group?.metadata?.clarification;
     if (!question || typeof question !== "object") continue;
@@ -853,7 +899,7 @@ function clarificationFromGroups(groups) {
         ["bookId", "basis", "reason"].every(key => typeof entry[key] === "string" && entry[key]))
         .slice(0, 12).map(({ bookId, basis, reason }) => ({ bookId, basis, reason }))
       : [];
-    return {
+    const normalized = {
       kind: "unsupported_selection",
       bookIds: [...question.bookIds],
       supportedBookIds: [...question.supportedBookIds],
@@ -866,9 +912,19 @@ function clarificationFromGroups(groups) {
       // question names model candidates and must not be rendered as "selected".
       ...(question.selectionSource === "candidate" || question.noInstructorSelection === true
         ? { selectionSource: "candidate", noInstructorSelection: true } : {}),
+      ...(() => {
+        const targets = normalizeOverrideTargets(question.targets);
+        const answers = normalizeOverrideAnswers(question.answers);
+        return {
+          ...(targets.length ? { targets } : {}),
+          ...(answers.length ? { answers } : {}),
+        };
+      })(),
     };
+    if (normalized.targets?.length) return normalized;
+    fallbackQuestion ??= normalized;
   }
-  return undefined;
+  return fallbackQuestion;
 }
 
 function fromRecord(record) {
@@ -1028,7 +1084,7 @@ async function demoteProposalToSuperseded(proposalId) {
  * creates a new proposal with fresh group metadata, so its question is
  * unanswered by construction.
  */
-async function resolveProposalClarification({ syllabusId, proposalId, actorId, option = "exclude" }) {
+async function resolveProposalClarification({ syllabusId, proposalId, actorId, option = "exclude", target = null }) {
   if (!proposalId) throw new AppError("Missing proposal id.", 400);
   const parsedOption = ClarificationOptionSchema.safeParse(option);
   if (!parsedOption.success) {
@@ -1049,6 +1105,13 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId, o
   const groups = typeof existing.groups === "string" ? JSON.parse(existing.groups) : existing.groups;
   if (!Array.isArray(groups)) throw new AppError("Malformed AI update proposal.", 500);
   let answered = false;
+  let targetAnswered = false;
+  const normalizedTarget = target ? normalizeOverrideTargets([target])[0] : null;
+  if (target && !normalizedTarget) {
+    const error = new AppError("That override target is not a valid answered target.", 400);
+    error.data = { reasonCode: "OVERRIDE_OUT_OF_SCOPE" };
+    throw error;
+  }
   const nextGroups = groups.map(group => {
     const question = group?.metadata?.clarification;
     if (!question || question.resolved === true) return group;
@@ -1056,6 +1119,21 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId, o
       const error = new AppError(`That answer was not offered by this question.`, 400);
       error.data = { reasonCode: "CLARIFICATION_OPTION_NOT_OFFERED", option: resolvedOption, options: question.options };
       throw error;
+    }
+    // §151 — a per-target answer is recorded on the SAME consolidated question.
+    // The question stays pending for the other weeks, and only the exact named
+    // (row, books) pair can later lift the evidence gate.
+    if (normalizedTarget) {
+      const targets = normalizeOverrideTargets(question.targets);
+      const match = targets.find(item => item.rowIndex === normalizedTarget.rowIndex &&
+        sameBookIds(item.bookIds, normalizedTarget.bookIds));
+      if (!match) return group;
+      const answers = normalizeOverrideAnswers(question.answers)
+        .filter(item => !(item.rowIndex === normalizedTarget.rowIndex && sameBookIds(item.bookIds, normalizedTarget.bookIds)));
+      answers.push({ rowIndex: match.rowIndex, bookIds: [...match.bookIds], option: resolvedOption, resolvedAt: new Date().toISOString() });
+      answered = true;
+      targetAnswered = true;
+      return { ...group, metadata: { ...group.metadata, clarification: { ...question, targets, answers } } };
     }
     answered = true;
     return {
@@ -1071,6 +1149,11 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId, o
       },
     };
   });
+  if (normalizedTarget && !targetAnswered) {
+    const error = new AppError("That target was not offered by this proposal's question.", 400);
+    error.data = { reasonCode: "OVERRIDE_OUT_OF_SCOPE" };
+    throw error;
+  }
   if (answered) {
     await prisma.syllabusAiUpdate.update({
       where,
@@ -1082,10 +1165,10 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId, o
   const memory = proposalsMemoryStore.get(proposalId);
   if (memory) {
     memory.groups = nextGroups;
-    memory.clarification = undefined;
+    memory.clarification = targetAnswered ? clarificationFromGroups(nextGroups) : undefined;
     proposalsMemoryStore.set(proposalId, memory);
   }
-  return { proposalId, resolved: true };
+  return { proposalId, resolved: !targetAnswered, ...(targetAnswered ? { targetResolved: true } : {}) };
 }
 
 /**
@@ -1096,7 +1179,7 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId, o
  * current pending proposal of THIS draft and THIS instructor.
  *
  * @returns {{proposalId: string, bookIds: string[], resolved: boolean,
- *   resolvedOption: string|null, options: string[]}|null}
+ *   resolvedOption: string|null, options: string[], targets: object[], answers: object[]}|null}
  */
 async function getPendingClarificationForSyllabus({ syllabusId, actorId }) {
   if (!syllabusId) return null;
@@ -1118,6 +1201,10 @@ async function getPendingClarificationForSyllabus({ syllabusId, actorId }) {
         resolved: question.resolved === true,
         resolvedOption: question.resolvedOption ?? null,
         options: Array.isArray(question.options) ? [...question.options] : [],
+        // §151 — raw persisted targets/answers, never the UI-filtered shape.
+        // The override validator matches the request against these exactly.
+        targets: normalizeOverrideTargets(question.targets),
+        answers: normalizeOverrideAnswers(question.answers),
       };
     }
   }
@@ -1152,4 +1239,7 @@ module.exports = {
   demoteProposalToSuperseded,
   resolveProposalClarification,
   getPendingClarificationForSyllabus,
+  // Exposed as a test seam: target-question precedence over a set-level
+  // question is pure hydration order and must be regression-testable.
+  clarificationFromGroups,
 };

@@ -19,6 +19,7 @@ test.after(() => { assert.deepEqual(violations, [], `offline fixtures reached a 
 const {
   ORACLE_ENV_KEYS, DEFAULTS, isOracleEnabled, resolveIdentity, identityGate, identityGateGoogle,
   isThinRecord, lineMentions, createEvidenceOracle, writeCache, readCache,
+  TITLE_OVERLAP_THRESHOLD, distinctiveTokens, titleIdentityMatch, identityFingerprint, sanitizeSourceUrl,
 } = require("../src/modules/ai/references/evidence-oracle");
 const { ORACLE_BASIS } = require("../src/modules/ai/references/constants");
 const { withOracleProvenance } = require("../src/modules/ai/references/evidence-bundle");
@@ -103,6 +104,113 @@ test("isThinRecord: description-only is thin; ToC or real chunks are not", () =>
 });
 
 // ---------------------------------------------------------------------------
+// §126 D1 — DOI rungs must gate on the external record's TITLE, not only recid.
+// ---------------------------------------------------------------------------
+const FS_TITLE = "Full-Stack Web Development: A Comprehensive Guide by Mrs. Swathi Kotturu, Dr. V. Veerabhadram, Mrs. Kiranmai Vanaparthi, Dr. A. Manikandan";
+const FS_SHORT_TITLE = "Full-Stack Web Development: A Comprehensive Guide";
+const DB_TITLE = "Databases and SQL: From 0 to 100";
+const RECORD_CLIENT = { $queryRaw: async () => [{ nextIndex: 0 }], $executeRaw: async () => {} };
+
+function zenodoRecord({ id, doi, conceptDoi, title, creators }) {
+  return JSON.stringify({ id, doi, conceptdoi: conceptDoi, access_right: "open",
+    metadata: { title, creators: creators.map(name => ({ name })), license: { id: "cc-by-4.0" } }, files: [] });
+}
+const fsRecord = () => zenodoRecord({ id: 17797671, doi: "10.5281/zenodo.17797671",
+  conceptDoi: "10.5281/zenodo.17797670", title: FS_TITLE, creators: ["Indo-continental Academic Publishers"] });
+const dbRecord = (title = DB_TITLE) => zenodoRecord({ id: 19880169, doi: "10.5281/zenodo.19880169",
+  conceptDoi: "10.5281/zenodo.19880168", title, creators: ["Siadati, Saman"] });
+
+test("D1 threshold: ≥0.6 of the shorter title's distinctive tokens separates wrong-book DOI from known-good deposits", () => {
+  assert.equal(TITLE_OVERLAP_THRESHOLD, 0.6);
+  // PASS 1 — catalog short title is fully contained in the deposit title.
+  const fs = titleIdentityMatch(FS_TITLE, FS_SHORT_TITLE, ["Indo-continental Academic Publishers"], ["Swathi Kotturu"]);
+  assert.equal(fs.ok, true);
+  assert.equal(fs.ratio, 1, "all 6 distinctive catalog tokens overlap");
+  assert.equal(fs.shorter, 6);
+  // PASS 2 — the book's own deposit (exact title, reordered author name).
+  assert.deepEqual([...distinctiveTokens(DB_TITLE)].sort(), ["100", "databas", "sql"]);
+  const db = titleIdentityMatch(DB_TITLE, DB_TITLE, ["Siadati, Saman"], ["Saman Siadati"]);
+  assert.equal(db.ok, true);
+  assert.equal(db.ratio, 1);
+  assert.equal(db.authorCorroborated, true);
+  // REJECT — valid Full-Stack DOI pair supplied for the Databases book (D1 live case).
+  const wrong = titleIdentityMatch(FS_TITLE, DB_TITLE, ["Indo-continental Academic Publishers"], ["Saman Siadati"]);
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.reason, "title_mismatch");
+  assert.equal(wrong.ratio, 0, "zero shared distinctive tokens");
+  // Missing/empty remote title is an explicit reject (anti-fabrication).
+  const missing = titleIdentityMatch("", DB_TITLE, [], ["Saman Siadati"]);
+  assert.equal(missing.ok, false);
+  assert.equal(missing.reason, "remote_title_missing");
+});
+
+async function zenodoCollect({ recordJson, title = DB_TITLE, dois = ["https://doi.org/10.5281/zenodo.19880169"] }) {
+  return withEnv({ EVIDENCE_ORACLE_ENABLED: "true", EVIDENCE_ORACLE_OPENLIBRARY: "false",
+    EVIDENCE_ORACLE_GOOGLE_BOOKS: "false", EVIDENCE_ORACLE_PUBLISHER: "false" }, async () => {
+    const oracle = createEvidenceOracle({ client: RECORD_CLIENT, fetchImpl: async () => response(recordJson) });
+    const catalogBook = { ...book({ sourceUrls: dois, rawData: { doi: dois[0].split("doi.org/")[1] } }), title };
+    return oracle.collect({ book: catalogBook, topic: "SQL SELECT statements", weekRef: "d1-gate" });
+  });
+}
+
+test("D1 Zenodo rung: cross-title DOI pair is identity_rejected/title_mismatch with 0 lines", async () => {
+  const result = await zenodoCollect({ recordJson: fsRecord(),
+    dois: ["https://doi.org/10.5281/zenodo.17797670", "https://doi.org/10.5281/zenodo.17797671"] });
+  assert.deepEqual(result.attempts.filter(a => a.source === "zenodo"), [{ source: "zenodo", status: "identity_rejected",
+    detail: "title_mismatch", titleReason: "title_mismatch", titleRatio: 0 }]);
+  assert.equal(result.records.length, 0);
+  assert.equal(result.fetches, 1, "record fetched, PDF fetch not spent on a wrong book");
+  assert.equal(result.skippedReason, "no_admissible_external_evidence");
+});
+
+test("D1 Zenodo rung: both known-good title cases pass the gate; missing remote title is rejected", async () => {
+  const shortCatalog = await zenodoCollect({ recordJson: fsRecord(), title: FS_SHORT_TITLE,
+    dois: ["https://doi.org/10.5281/zenodo.17797670", "https://doi.org/10.5281/zenodo.17797671"] });
+  assert.ok(shortCatalog.attempts.some(a => a.source === "zenodo" && a.status === "no_pdf"),
+    "Full-Stack record passes the title gate (no PDF in stub)");
+
+  const ownRecord = await zenodoCollect({ recordJson: dbRecord() });
+  assert.ok(ownRecord.attempts.some(a => a.source === "zenodo" && a.status === "no_pdf"),
+    "Databases record passes the title gate (no PDF in stub)");
+
+  const noTitle = await zenodoCollect({ recordJson: dbRecord("") });
+  assert.deepEqual(noTitle.attempts[0], { source: "zenodo", status: "identity_rejected",
+    detail: "title_mismatch", titleReason: "remote_title_missing", titleRatio: 0 });
+  assert.equal(noTitle.records.length, 0);
+});
+
+const LANDING_DOI = "https://doi.org/10.1000/abc";
+function landingHtml({ title = DB_TITLE, author = "Siadati, Saman" } = {}) {
+  return `<html><head><meta name="citation_title" content="${title}">` +
+    (author ? `<meta name="citation_author" content="${author}">` : "") +
+    `<title>${title}</title></head><body>DOI ${LANDING_DOI}</body></html>`;
+}
+async function landingCollect(html, title = DB_TITLE) {
+  return withEnv({ EVIDENCE_ORACLE_ENABLED: "true", EVIDENCE_ORACLE_OPENLIBRARY: "false",
+    EVIDENCE_ORACLE_GOOGLE_BOOKS: "false", EVIDENCE_ORACLE_PUBLISHER: "false" }, async () => {
+    const oracle = createEvidenceOracle({ client: RECORD_CLIENT, fetchImpl: async () => response(html) });
+    const catalogBook = { ...book({ sourceUrls: [LANDING_DOI], rawData: { doi: "10.1000/abc" } }), title };
+    return oracle.collect({ book: catalogBook, topic: "SQL SELECT statements", weekRef: "d1-landing" });
+  });
+}
+
+test("D1 fetchDoiLanding: wrong landing title rejected, matching title passes, missing title rejected", async () => {
+  const wrong = await landingCollect(landingHtml({ title: FS_TITLE, author: "Indo-continental Academic Publishers" }));
+  assert.deepEqual(wrong.attempts[0], { source: "doi_landing", status: "identity_rejected",
+    detail: "title_mismatch", titleReason: "title_mismatch", titleRatio: 0 });
+  assert.equal(wrong.records.length, 0);
+
+  const pass = await landingCollect(landingHtml());
+  assert.ok(pass.attempts.some(a => a.source === "doi_landing" && a.status === "no_pdf"),
+    "matching landing title passes the gate (no PDF link in stub)");
+
+  const noTitle = await landingCollect(`<html><body>DOI ${LANDING_DOI}</body></html>`);
+  assert.deepEqual(noTitle.attempts[0], { source: "doi_landing", status: "identity_rejected",
+    detail: "title_mismatch", titleReason: "remote_title_missing", titleRatio: 0 });
+  assert.equal(noTitle.records.length, 0);
+});
+
+// ---------------------------------------------------------------------------
 // Ladder, provenance, budgets
 // ---------------------------------------------------------------------------
 
@@ -161,6 +269,31 @@ test("budget accounting: per-week and global fetch caps stop the ladder", () => 
   assert.ok(result.skippedReason === "per_week_fetch_budget" || result.skippedReason === "global_fetch_budget");
   assert.deepEqual(oracle.stats().weekFetches, { "Week 4": 1 });
   assert.equal(oracle.stats().globalFetches, 1);
+}));
+
+test("D2: budget exhaustion is recorded before a disabled next rung (per-week and global)", () => withEnv({
+  EVIDENCE_ORACLE_ENABLED: "true", EVIDENCE_ORACLE_ZENODO: "false",
+  EVIDENCE_ORACLE_GOOGLE_BOOKS: "false", EVIDENCE_ORACLE_PUBLISHER: "false",
+  EVIDENCE_ORACLE_FETCHES_PER_WEEK: "1", EVIDENCE_ORACLE_GLOBAL_FETCH_BUDGET: "99",
+}, async () => {
+  const isbnBook = book({ sourceUrls: [], rawData: {}, isbn13: "9781119149224" });
+  const fetchImpl = async () => response(JSON.stringify({ hits: { hits: [] } }));
+  // (a) per-week exhausted after Open Library; google_books is the disabled next rung.
+  const perWeek = createEvidenceOracle({ client: RECORD_CLIENT, fetchImpl });
+  const a = await perWeek.collect({ book: isbnBook, topic: "SQL SELECT statements", weekRef: "d2-per-week" });
+  assert.equal(a.skippedReason, "per_week_fetch_budget");
+  assert.ok(a.attempts.some(attempt => attempt.source === "zenodo" && attempt.status === "disabled"),
+    "zenodo was disabled before the budget ran out");
+  assert.ok(a.attempts.some(attempt => attempt.source === "google_books" && attempt.status === "budget" && attempt.reason === "per_week_fetch_budget"),
+    "disabled next rung records the budget reason, not `disabled`");
+  assert.equal(a.attempts.some(attempt => attempt.source === "google_books" && attempt.status === "disabled"), false);
+  // (b) same, with the global cap exhausted first (override to 1 for this oracle).
+  const globalOracle = createEvidenceOracle({ client: RECORD_CLIENT, fetchImpl,
+    env: { ...process.env, EVIDENCE_ORACLE_GLOBAL_FETCH_BUDGET: "1" } });
+  await globalOracle.collect({ book: isbnBook, topic: "SQL SELECT statements", weekRef: "d2-warmup" });
+  const b = await globalOracle.collect({ book: isbnBook, topic: "SQL SELECT statements", weekRef: "d2-global" });
+  assert.equal(b.skippedReason, "global_fetch_budget");
+  assert.ok(b.attempts.some(attempt => attempt.source === "zenodo" && attempt.status === "budget" && attempt.reason === "global_fetch_budget"));
 }));
 
 // ---------------------------------------------------------------------------
@@ -239,4 +372,138 @@ test("§112 judge criteria stay byte-identical (no oracle file edits to the judg
     const text = fs.readFileSync(path.join(__dirname, `../src/modules/ai/references/${file}`), "utf8");
     assert.ok(!text.includes("assessmentRules") && !text.includes("systemPrompt"), `${file} must not own judge criteria`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// §129 — D1 key hygiene + D2 reasoned Google identity rejection.
+// FAKE_KEY is synthetic test material; no real credential is used or printed.
+// ---------------------------------------------------------------------------
+const FAKE_KEY = "AIza" + "TESTTESTTESTTEST";
+const GOOGLE_ENV = {
+  EVIDENCE_ORACLE_ENABLED: "true", EVIDENCE_ORACLE_ZENODO: "false",
+  EVIDENCE_ORACLE_OPENLIBRARY: "false", EVIDENCE_ORACLE_PUBLISHER: "false",
+  EVIDENCE_ORACLE_GOOGLE_BOOKS: "true", GOOGLE_BOOKS_API_KEY: FAKE_KEY,
+};
+const SNIPPET = "PHP and MySQL with Jon Duckett covers database queries and SQL statements";
+const googleBook = () => book({ sourceUrls: [], rawData: {}, isbn13: "9781119149224" });
+const googleVolume = (id = "v1", identifier = "9781119149224") => ({
+  id, searchInfo: { textSnippet: SNIPPET },
+  volumeInfo: { industryIdentifiers: [{ identifier }], title: "PHP & MySQL", authors: ["Jon Duckett"] },
+});
+function recordingClient() {
+  const executed = [];
+  const queried = [];
+  return {
+    executed, queried,
+    $queryRaw: async sql => {
+      const text = sql.strings.join("?");
+      queried.push(text);
+      return text.includes(`MAX("chunkIndex")`) ? [{ nextIndex: 0 }] : [];
+    },
+    $executeRaw: async sql => executed.push(`${sql.strings.join("?")}|${JSON.stringify(sql.values ?? [])}`),
+  };
+}
+
+test("sanitizeSourceUrl: every credential param removed (repeats, encoded names); benign params intact", () => {
+  const base = "https://www.googleapis.com/books/v1/volumes";
+  for (const name of ["key", "api_key", "apikey", "token", "access_token"]) {
+    const clean = sanitizeSourceUrl(`${base}?q=sql&${name}=SECRET&limit=3`);
+    assert.equal(clean, `${base}?q=sql&limit=3`, `${name} must be stripped`);
+    assert.equal(clean.includes("SECRET"), false);
+  }
+  assert.equal(sanitizeSourceUrl(`${base}?key=A&q=x&key=B&token=C&page=2`), `${base}?q=x&page=2`);
+  assert.equal(sanitizeSourceUrl(`${base}?k%65y=SECRET&Q=a%20b&nested=%26`), `${base}?Q=a%20b&nested=%26`);
+  assert.equal(sanitizeSourceUrl(`${base}?KEY=SECRET&Access_Token=X`), base);
+  assert.equal(sanitizeSourceUrl(`${base}?key=only`), base);
+  assert.equal(sanitizeSourceUrl(`${base}#frag`), `${base}#frag`);
+  assert.equal(sanitizeSourceUrl(null), null);
+});
+
+test("D1 Google rung: keyed URL only reaches ctx.get; provenance + book_chunk write are key-free", async () => {
+  const fetched = [];
+  const client = recordingClient();
+  const oracle = createEvidenceOracle({ client, env: GOOGLE_ENV,
+    fetchImpl: async url => { fetched.push(url); return response(JSON.stringify({ items: [googleVolume()] })); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements", weekRef: "hygiene" });
+  assert.equal(result.records.length, 1);
+  assert.equal(fetched.length, 1);
+  assert.equal(fetched[0].includes("key="), true, "the outbound call is the ONLY keyed boundary");
+  const prov = result.records[0].provenance;
+  assert.equal(prov.sourceUrl.includes("key="), false);
+  assert.equal(prov.sourceUrl.includes("AIza"), false);
+  assert.ok(prov.sourceUrl.includes("googleapis.com/books/v1/volumes?q=isbn%3A9781119149224"));
+  assert.ok(client.executed.some(sql => sql.includes("INSERT INTO book_chunk")), "a chunk row write was recorded");
+  const persisted = JSON.stringify({ attempts: result.attempts, records: result.records, prov,
+    executed: client.executed, queried: client.queried });
+  assert.equal(persisted.includes("AIza"), false, "no key token in any persisted payload or event");
+  assert.equal(persisted.includes("key="), false, "no key= in any persisted payload or event");
+});
+
+test("D1 error path: a transport error quoting the keyed URL is redacted in attempts", async () => {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env: GOOGLE_ENV,
+    fetchImpl: async () => { throw new Error(`HTTP 429 for https://www.googleapis.com/books/v1/volumes?q=isbn&key=${FAKE_KEY}`); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements" });
+  const attempt = result.attempts.find(entry => entry.source === "google_books");
+  assert.equal(attempt.status, "quota_unavailable");
+  assert.equal(attempt.detail.includes("AIza"), false);
+  assert.equal(attempt.detail.includes("key=AIza"), false, "credential value is masked");
+  assert.ok(attempt.detail.includes("key=<REDACTED>"), "masked key= form retained for readability");
+  assert.equal(JSON.stringify(result).includes("AIza"), false);
+});
+
+test("D1 cache read: a legacy keyed sourceUrl is sanitized before it reaches records", async () => {
+  const identity = resolveIdentity(googleBook());
+  const keyed = `https://www.googleapis.com/books/v1/volumes?q=isbn&key=${FAKE_KEY}`;
+  const pi = { oracle: true, oracleIdentity: identityFingerprint(identity),
+    prov: { basis: ORACLE_BASIS.GOOGLE_SNIPPET, method: "google_volumes",
+      retrievedAt: new Date(Date.now() - 1000).toISOString(), sourceUrl: keyed,
+      pageIdentity: { kind: "product_snippet", pageRef: null } } };
+  const client = { $queryRaw: async () => [{ content: SNIPPET, sourceUrl: keyed, pageIdentity: pi }], $executeRaw: async () => {} };
+  const oracle = createEvidenceOracle({ client, env: GOOGLE_ENV,
+    fetchImpl: async () => { throw new Error("cache hit must not fetch"); } });
+  const result = await oracle.collect({ book: googleBook(), topic: "database queries and SQL statements" });
+  assert.equal(result.fromCache, true);
+  assert.equal(result.records[0].provenance.sourceUrl.includes("key="), false);
+  assert.equal(JSON.stringify(result).includes("AIza"), false);
+});
+
+async function googleRun(items, env = GOOGLE_ENV) {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env,
+    fetchImpl: async () => response(JSON.stringify(items.length ? { items } : {})) });
+  return oracle.collect({ book: googleBook(), topic: "database queries and SQL statements", weekRef: "d2-google" });
+}
+
+test("D2 Google reason matrix: isbn_mismatch / no_volume / no_admissible_volumes / ok", async () => {
+  const wrongIsbn = await googleRun([googleVolume("wrong", "9780000000000")]);
+  assert.deepEqual(wrongIsbn.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "identity_rejected", detail: "isbn_mismatch",
+      reasons: ["isbn_mismatch"], rejected: 1, volumes: 1 });
+  assert.equal(wrongIsbn.records.length, 0);
+
+  const withoutIds = { id: "none", searchInfo: { textSnippet: SNIPPET }, volumeInfo: { title: "Some Other Book" } };
+  const noIds = await googleRun([withoutIds]);
+  assert.deepEqual(noIds.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "identity_rejected", detail: "no_volume",
+      reasons: ["no_volume"], rejected: 1, volumes: 1 });
+
+  const empty = await googleRun([]);
+  assert.deepEqual(empty.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "no_admissible_volumes", lines: 0, volumes: 0 });
+  assert.equal(empty.records.length, 0);
+
+  const pass = await googleRun([googleVolume("good", "9781119149224")]);
+  assert.deepEqual(pass.attempts.find(entry => entry.source === "google_books"),
+    { source: "google_books", status: "ok", lines: 1, volumes: 1 });
+  assert.equal(pass.records.length, 1);
+});
+
+test("D2 title+author volume mismatch is identity_rejected/title_mismatch", async () => {
+  const oracle = createEvidenceOracle({ client: recordingClient(), env: GOOGLE_ENV,
+    fetchImpl: async () => response(JSON.stringify({ items: [googleVolume()] })) });
+  const result = await oracle.collect({ book: book({ sourceUrls: [], rawData: {} }),
+    topic: "database queries and SQL statements", weekRef: "d2-title" });
+  const attempt = result.attempts.find(entry => entry.source === "google_books");
+  assert.equal(attempt.status, "identity_rejected");
+  assert.equal(attempt.detail, "title_mismatch");
+  assert.equal(result.records.length, 0);
 });

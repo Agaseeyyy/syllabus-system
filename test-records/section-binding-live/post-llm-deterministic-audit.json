@@ -1,0 +1,389 @@
+{
+  "commit": "4dd9ad79",
+  "predecessor": "ecc0de71",
+  "culprit": {
+    "step": "scrubInstructionBleed",
+    "originCommit": "bdbf1df9",
+    "allowlistCommit": "e1500335",
+    "fixCommit": "ecc0de71",
+    "behavior": "split on newlines only; one-line HTML treated as one unit; instruction words inclusive/learning blanked whole content_area/desired_learning_outcomes cells after Zod"
+  },
+  "steps": [
+    {
+      "name": "instruction_bleed_scrub",
+      "commits": [
+        "bdbf1df9",
+        "e1500335"
+      ],
+      "verdict": "culprit",
+      "fix": "ecc0de71"
+    },
+    {
+      "name": "blank_cell_repair",
+      "commits": [
+        "aa710596",
+        "1b9c4ee1",
+        "3e65585d"
+      ],
+      "verdict": "recovery",
+      "keep": true
+    },
+    {
+      "name": "stale_week1_handoff",
+      "commits": [
+        "d7c0e7a7"
+      ],
+      "verdict": "fixed_historical",
+      "keep": true
+    },
+    {
+      "name": "blank_topic_guard",
+      "commits": [
+        "cebb9530",
+        "4bbde238"
+      ],
+      "verdict": "fail_closed",
+      "keep": true
+    },
+    {
+      "name": "required_topic_week_schema",
+      "commits": [
+        "3d6e3d71"
+      ],
+      "verdict": "schema_boundary",
+      "keep": true
+    },
+    {
+      "name": "repair_before_citations",
+      "commits": [
+        "d9fd2327"
+      ],
+      "verdict": "latency_fix",
+      "keep": true
+    },
+    {
+      "name": "json_envelope_repair",
+      "commits": [
+        "6c7cd709"
+      ],
+      "verdict": "content_safe",
+      "keep": true
+    },
+    {
+      "name": "dlo_ordered_list",
+      "commits": [
+        "4010b0a4"
+      ],
+      "verdict": "content_safe",
+      "keep": true
+    },
+    {
+      "name": "reference_rubric_formatting",
+      "commits": [
+        "44b7f810",
+        "5db641d6"
+      ],
+      "verdict": "scope_limited",
+      "keep": true
+    },
+    {
+      "name": "row_quality_numeric_cells",
+      "commits": [
+        "b3fc10c9",
+        "82c19080"
+      ],
+      "verdict": "bug_fixed",
+      "fix": "4dd9ad79"
+    },
+    {
+      "name": "array_size_padding",
+      "commits": [
+        "parse-validate"
+      ],
+      "verdict": "potential_duplicate_last_row",
+      "liveTriggerObserved": false
+    },
+    {
+      "name": "empty_row_stripping",
+      "commits": [
+        "output-quality"
+      ],
+      "verdict": "bug_fixed",
+      "fix": "4dd9ad79"
+    }
+  ],
+  "numericFix": {
+    "issue": "isEmptyStr treated every non-string value as empty, so numeric-only rows triggered partial-row quality retries or were stripped",
+    "change": "only null/undefined/blank strings are empty; numbers and booleans are content",
+    "files": [
+      "backend/src/modules/ai/generation/output-quality.js",
+      "backend/src/modules/ai/generation/generate-chunked.js"
+    ],
+    "test": "backend/tests/ai-row-quality.test.js"
+  },
+  "liveAfter": {
+    "jobId": "b88ca3ab24f2bec5726c7ff5",
+    "proposalId": "prop_f952525b7f267e74c65103be",
+    "repairedCells": 0,
+    "citationPasses": 1,
+    "blankRows": 0,
+    "week1BothThemes": true,
+    "mapping": "partial",
+    "gaps": [
+      "u1:unsupported",
+      "u2:unsupported"
+    ],
+    "totalMs": 84358,
+    "reviewMs": 263
+  },
+  "tests": {
+    "broad": "396/396",
+    "crosscutting": "20/20",
+    "rowQuality": "15/15",
+    "emptyCell": "18/18",
+    "deltaReferences": "13/13"
+  },
+  "dloEarlierLayer": {
+    "schemaRequiresTopic": true,
+    "schemaRequiresWeek": true,
+    "schemaRequiresDlo": false,
+    "coercion": "missing/null DLO becomes \"\"",
+    "schemaAcceptsOmittedDlo": true,
+    "repairTarget": "learning_plan.<row>.desired_learning_outcomes",
+    "promptHardeningCommit": "713ae095",
+    "promptRule": "learning_outcome column is REQUIRED on every row",
+    "whyNotSchemaRequired": "a full schema retry costs more than the targeted one-cell repair",
+    "test": "backend/tests/ai-empty-generated-cell-repair.test.js: DLO omission boundary"
+  },
+  "liveAfterDloPrompt": [
+    {
+      "jobId": "c63912aaffe210d80962c6dc",
+      "proposalId": "prop_76907c90439cb8536a162d9e",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    },
+    {
+      "jobId": "ab6ed53409c85e3e8723beec",
+      "proposalId": "prop_104aea07d3d989211c668f8a",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    },
+    {
+      "jobId": "259195898bbb72581eb27c9c",
+      "proposalId": "prop_da084be87ae7d1b8e957bd9c",
+      "repairedCells": 0,
+      "dloRepairs": 0,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial"
+    }
+  ],
+  "deltaRowReferences": {
+    "commit": "9740db09",
+    "issue": "buildAppendDeltaSchema/buildAppendPrompt required a non-empty server-owned references cell for new learning-plan rows",
+    "effect": "model must invent a citation or spend MAX_REPAIR_ATTEMPTS retries",
+    "fix": "REFERENCES column excluded from APPEND only; new rows keep an empty references cell until citation planning",
+    "test": "backend/tests/ai-delta-references-boundary.test.js",
+    "open": "section_rows/replace_row still require references; excluding them needs preservation-aware REGENERATE merge"
+  },
+  "rowRegenerationReferences": {
+    "commit": "43fb554b",
+    "append": "references excluded from schema/prompt (9740db09)",
+    "regenerate": {
+      "schema": "references optional; prompt omits it",
+      "merge": "_rowId first; same-index fallback only when mapped week/topic matches; new rows do not inherit",
+      "modelProvided": "non-blank model reference accepted (tolerant parsing), saved value restored when model omits/blanks"
+    },
+    "replace": {
+      "schema": "references optional for tolerant parsing; prompt omits it",
+      "merge": "saved non-blank bibliography always wins; model MODEL-REF or empty ignored"
+    },
+    "test": "backend/tests/ai-delta-references-boundary.test.js",
+    "tests": {
+      "focused": "12/12",
+      "broad": "395/395"
+    }
+  },
+  "liveConfirmation": {
+    "commit": "43fb554b",
+    "runAt": "2026-11-29T12:59:34.735Z",
+    "source": "dae_p2_e2",
+    "model": "deepseek-v4-1-flash-1017",
+    "method": "real delta prompt/schema + live provider + real merger; no proposal applied",
+    "regenerate": {
+      "rows": 13,
+      "savedNonEmptyReferences": 9,
+      "preserved": 9,
+      "lost": 0,
+      "blanked": 0
+    },
+    "replace": {
+      "rowIndex": 4,
+      "savedNonEmptyReferences": 1,
+      "preserved": 1,
+      "lost": 0,
+      "blanked": 0
+    },
+    "sourceUnchanged": true,
+    "receipt": "row-references-live-confirmation.json"
+  },
+  "replacePromptContext": {
+    "commit": "0170fe2d",
+    "defect": "buildReplaceRowPrompt passed a single row object to readOnlyValueOf, which renders arrays/strings only, so CURRENT CONTENT said (no saved content)",
+    "fix": "project the saved row onto the output field names and pass a one-row array; references and _rowId excluded",
+    "tests": {
+      "focused": "13/13",
+      "broad": "396/396"
+    }
+  },
+  "weekGapParallelDiscovery": {
+    "commit": "7894505a",
+    "source": "dae_p2_e2",
+    "route": "fill",
+    "instruction": "Fill every empty cell in the learning plan. Keep existing content.",
+    "serial": {
+      "jobId": "ab42ea55b3dcd227e3ecfff0",
+      "citationsMs": 33796,
+      "weekGapMs": 32189,
+      "discoveryOnlyMs": 18247,
+      "judgeWaveMs": 13942
+    },
+    "parallel": {
+      "jobId": "f7aa88a9bb4681354702c832",
+      "citationsMs": 23712,
+      "weekGapMs": 22486,
+      "discoveryOnlyMs": 10196,
+      "judgeWaveMs": 12290
+    },
+    "delta": {
+      "citationsMs": -10084,
+      "citationsPercent": -29.84,
+      "discoveryOnlyMs": -8051,
+      "discoveryPercent": -44.13
+    },
+    "citationsIdentical": true,
+    "timeouts": 0,
+    "sourceUnchanged": true,
+    "residualQaV6Clones": 0,
+    "tests": {
+      "weekGapDiscovery": "32/32",
+      "focusedSevenFiles": "92/92",
+      "broadNineteenFiles": "396/396"
+    },
+    "receipt": "citation-weekgap-parallel-ab.json"
+  },
+  "generationProgressDetail": {
+    "commits": [
+      "8b56c685",
+      "d50c9424"
+    ],
+    "source": "cmwyup06w0002x9senft5wi4n",
+    "mode": "full",
+    "selectedBookIds": 6,
+    "transport": "2-second polling; no SSE",
+    "live": {
+      "beforeJob": "cf599c81e2045c0962f9fb54",
+      "afterJob": "b45fb4465910914a0ef7d157",
+      "assessmentBefore": null,
+      "assessmentAfter": "Generating assessment tasks",
+      "sectionsMs": 147836
+    },
+    "tests": {
+      "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
+      "broadNineteenFiles": "396/396",
+      "frontendTypecheck": "exit 0"
+    },
+    "sourceUnchanged": true,
+    "residualQaV6Clones": 0,
+    "receipt": "generation-progress-detail-live.json",
+    "ui": {
+      "commit": "9c0daeef",
+      "component": "processing-step-progress.tsx actions variant",
+      "usedBy": "ai-copilot-panel.tsx only",
+      "features": [
+        "workflow header",
+        "completed/total",
+        "status pill",
+        "elapsed",
+        "connector rail",
+        "active detail",
+        "queued rows",
+        "collapsible step history"
+      ],
+      "frontendTypecheck": "exit 0",
+      "frontendEslint": "clean",
+      "history": {
+        "commits": [
+          "6d1ea454",
+          "2eb9b4b5"
+        ],
+        "field": "detailHistory",
+        "limit": 20,
+        "deduplicated": true,
+        "collapsible": true,
+        "activeExpandedByDefault": true,
+        "liveJobId": "c9340ecfac5cee249e75aeef",
+        "liveProposalId": "prop_3fd21bc1cce7c8022870e9db",
+        "sectionsMs": 123660,
+        "historyEntries": [
+          {
+            "step": "outcomes",
+            "detail": "Generating course and program outcomes"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Drafting weekly topics and schedule"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Reviewing library evidence"
+          },
+          {
+            "step": "learning_plan",
+            "detail": "Rendering weekly plan details"
+          },
+          {
+            "step": "course_outline",
+            "detail": "Projecting the course outline"
+          },
+          {
+            "step": "assessment",
+            "detail": "Generating assessment tasks"
+          }
+        ],
+        "referencesNote": "references finished while assessment was current, so it has no displayed-step narration; status is still completed",
+        "tests": {
+          "component": "5/5",
+          "broadNineteenFiles": "396/396",
+          "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
+          "backendEslint": "clean",
+          "frontendEslint": "clean",
+          "frontendTypecheck": "exit 0",
+          "frontendFullSuite": "348/349; topic-sdgs.test.tsx is a pre-existing HEAD failure"
+        },
+        "sequentialDisplay": {
+          "commit": "ae446152",
+          "rule": "a later done step stays queued until every earlier step has finished",
+          "test": "frontend/test/ai-copilot-progress-order.test.tsx",
+          "liveStateCovered": {
+            "done": [
+              "outcomes",
+              "learning_plan",
+              "course_outline",
+              "references"
+            ],
+            "current": "assessment",
+            "referencesDisplay": "queued",
+            "header": "3/5 steps"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "cloneId": "cmx0uidl9000105senqm8dqst",
+  "jobId": "8dc9525a39e2a993cae5e824",
+  "polls": 1,
+  "terminal": "failed",
+  "reasonCode": "SECTION_CHOICE",
+  "clarificationKind": "section_choice",
+  "clarificationPrompt": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?",
+  "clarificationAction": {
+    "type": "section_choice",
+    "instruction": "Add GAD policy and Responsible Use of AI to Week 1 only. Do not change any other week.",
+    "options": [
+      {
+        "key": "learning_plan",
+        "label": "Learning Plan only (outline can sync)",
+        "recommended": true
+      },
+      {
+        "key": "course_outline",
+        "label": "Course Outline only"
+      }
+    ],
+    "message": "Week 1 appears in the Learning Plan and the Course Outline. Which should I update?"
+  },
+  "proposalId": null
+}

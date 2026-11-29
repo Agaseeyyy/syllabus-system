@@ -54,6 +54,7 @@ function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
       arm(controller);
       try {
         let firstByte = true;
+        let chunks = 0;
         for (;;) {
           const { done, value } = await reader.read();
           if (firstByte) {
@@ -66,9 +67,15 @@ function withStallWatchdog(res, reqTs = Date.now(), onFirstByte = null) {
           }
           if (done) {
             clearTimeout(timer);
+            // §138 Phase 1 — close the measured gap that forced §137 to
+            // extrapolate total LLM time from the TTFB/stream ratio. Only
+            // timing and a chunk COUNT are logged: no prompt/response content,
+            // so there are no secrets to mask here.
+            console.warn(`[llm-client] total=${Date.now() - reqTs}ms chunks=${chunks}`);
             controller.close();
             return;
           }
+          chunks++;
           arm(controller);
           controller.enqueue(value);
         }
@@ -229,4 +236,4 @@ async function getDatabaseConfiguredModel(modelOptions) {
   }, modelOptions);
 }
 
-module.exports = { getVercelModel, getDatabaseConfiguredModel, describeModel, setTtfbTimeoutOverride };
+module.exports = { getVercelModel, getDatabaseConfiguredModel, describeModel, setTtfbTimeoutOverride, withStallWatchdog };

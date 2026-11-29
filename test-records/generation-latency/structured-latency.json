@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-25T12:59:40.968Z",
+  "masked": true,
+  "note": "same case, ON then OFF; single call each; no URLs/keys/prompts stored",
+  "runs": [
+    {
+      "structuredOutput": true,
+      "ttfbMs": [
+        1803
+      ],
+      "totalMs": 2865,
+      "usage": [
+        {
+          "promptTokens": 1274,
+          "completionTokens": 90,
+          "totalTokens": 1364
+        }
+      ],
+      "verdicts": [
+        "supported"
+      ]
+    },
+    {
+      "structuredOutput": false,
+      "ttfbMs": [
+        2062
+      ],
+      "totalMs": 2334,
+      "usage": [
+        {
+          "promptTokens": 1274,
+          "completionTokens": 91,
+          "totalTokens": 1365
+        }
+      ],
+      "verdicts": [
+        "supported"
+      ]
+    }
+  ]
+}

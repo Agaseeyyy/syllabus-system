@@ -1,0 +1,493 @@
+{
+  "label": "PRE-C2-STRICT",
+  "base": "http://127.0.0.1:5001",
+  "clone": "bookguard141_full_clone",
+  "instruction": "",
+  "mode": "full",
+  "auto": true,
+  "includeKeys": null,
+  "jobId": "b3bc3c70c76581af75dbb2c4",
+  "proposalId": "prop_28938cd74de6c04a0fb8f382",
+  "status": "done",
+  "reasonCode": null,
+  "resultMessage": null,
+  "terminalEvents": [
+    {
+      "at": "2026-11-25T15:44:09.097Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalCount": 9,
+  "groupsDetail": [
+    {
+      "id": "group_1",
+      "target": "suggested_additional_references",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceEvidence"
+      ]
+    },
+    {
+      "id": "group_2",
+      "target": "course_assessment_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_3",
+      "target": "continuous_quality_improvement_measures",
+      "changeCount": 0,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_4",
+      "target": "course_outcomes",
+      "changeCount": 5,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_5",
+      "target": "course_outline",
+      "changeCount": 14,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_6",
+      "target": "alignment_assessment_tasks",
+      "changeCount": 5,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_7",
+      "target": "learning_plan",
+      "changeCount": 14,
+      "mappingCount": 12,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest",
+        "referenceReview",
+        "referenceMapping",
+        "weekGapDiscovery",
+        "relaxedSecondPass",
+        "assumeContext",
+        "searchStats"
+      ]
+    },
+    {
+      "id": "group_8",
+      "target": "course_requirements",
+      "changeCount": 2,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    },
+    {
+      "id": "group_9",
+      "target": "grading_system",
+      "changeCount": 4,
+      "mappingCount": 0,
+      "metadataKeys": [
+        "freshGeneration",
+        "contextReadKeys",
+        "citationRequest"
+      ]
+    }
+  ],
+  "beforeRows": [
+    {
+      "i": 0,
+      "week": "",
+      "topic": "",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "afterRows": [
+    {
+      "i": 0,
+      "week": "Week 1",
+      "topic": "Course Orientation Institutional vision, mission, goals and objectives (VMG/VMGO) Course overview, requirements, grading system and classroom policies E-portfolio project milestones and consultation s",
+      "care": false,
+      "refsLen": 639,
+      "refs": "Hannay, Jo Erskine. 2021. Benefit/Cost-Driven Software Development. Springer Nature. https://link.springer.com/content/pdf/10.1007/978-3-030-74218-8.pdf.\n\nAnna Lund Jepsen, Eva Riis. 2023. Project portfolio management:an organizational perspective. University of Southern Denmark Research Portal (University of Southern Denmark). https://portal.findresearcher.sdu.dk/da/publications/2da1ffb2-e843-474"
+    },
+    {
+      "i": 1,
+      "week": "Weeks 2-3",
+      "topic": "The Computing Discipline and Its History Scope of computing and its major subfields Historical milestones in computing Professional roles and career paths ACM recommendations for computing curricula S",
+      "care": false,
+      "refsLen": 147,
+      "refs": "Verma, Manoj. 2023. Introduction to computing. Random Publications LLP. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31949."
+    },
+    {
+      "i": 2,
+      "week": "Weeks 4-5",
+      "topic": "Computer System Components and Hardware Organization Processor, memory, and input/output devices Stored-program concept and hardware-software interface Basic computer architecture and system organizat",
+      "care": false,
+      "refsLen": 158,
+      "refs": "Ledin, Jim. 2020. Modern computer architecture and organization. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=12241."
+    },
+    {
+      "i": 3,
+      "week": "Week 6",
+      "topic": "Binary and Data Representation Number systems and base conversion Representing numbers, text, and media in binary Data formats and their system-level implications SDG Focus: (4) Quality Education; (9)",
+      "care": false,
+      "refsLen": 473,
+      "refs": "Jena, Sisir Kumar. 2022. C programming. CRC Press, an imprint of Taylor & Francis Group. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27995.\n\nMaynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.\n\n3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. ht"
+    },
+    {
+      "i": 4,
+      "week": "Week 7",
+      "topic": "Operating System Concepts Functions and types of operating systems File, memory, and process management tasks Software and hardware interaction SDG Focus: (4) Quality Education; (9) Industry, Innovati",
+      "care": false,
+      "refsLen": 192,
+      "refs": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+    },
+    {
+      "i": 5,
+      "week": "Week 8",
+      "topic": "Computational Thinking, Pseudocode, and Flowcharting Problem analysis and decomposition Pseudocode formulation Flowchart symbols and construction Documenting a solution design for a local heritage or ",
+      "care": false,
+      "refsLen": 476,
+      "refs": "Matthew Allen. 2023. Flowcharting: From Abstractionism to Algorithmics in Art and Architecture. gta Verlag eBooks. https://directory.doabooks.org/handle/20.500.12854/101795.\n\nSiegkas et al. 2025. 3D Research Challenges in Cultural Heritage V. Springer Nature. https://library.oapen.org/bitstream/20.500.12657/97019/1/9783031785900.pdf.\n\nSpallazzo et al. 2021. Digitally enhanced design. FrancoAngeli."
+    },
+    {
+      "i": 6,
+      "week": "Week 9",
+      "topic": "Integration of Computing Fundamentals Computing discipline, history, and professional roles Hardware organization and system components Binary and data representation Operating system concepts Computa",
+      "care": false,
+      "refsLen": 147,
+      "refs": "Verma, Manoj. 2023. Introduction to computing. Random Publications LLP. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31949."
+    },
+    {
+      "i": 7,
+      "week": "Week 10",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 8,
+      "week": "Weeks 11-12",
+      "topic": "Networking Principles and Internet Protocols Network types, topologies, and components Internet protocols and addressing Data transmission across networks SDG Focus: (4) Quality Education; (9) Industr",
+      "care": false,
+      "refsLen": 142,
+      "refs": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+    },
+    {
+      "i": 9,
+      "week": "Weeks 13-14",
+      "topic": "Cybersecurity, Malware Awareness, and Ethical Digital Citizenship Cybersecurity threats and malware categories Safe computing practices and protection strategies Ethical and legal issues in computing ",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 10,
+      "week": "Week 15",
+      "topic": "Software Engineering Tools, AI Prompt Engineering, and Accessibility Modern integrated development environments and version control concepts AI prompt engineering guidelines and responsible use Digita",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 11,
+      "week": "Weeks 16-17",
+      "topic": "Web Development Standards for the E-Portfolio Structuring content with web markup standards Presentation standards for readable and accessible pages Organizing work samples, local heritage content, an",
+      "care": false,
+      "refsLen": 0,
+      "refs": ""
+    },
+    {
+      "i": 12,
+      "week": "Week 18",
+      "topic": "Integration of Networking, Security, and Professional Practice Networking principles and Internet protocols Cybersecurity threats, malware awareness, and safe computing practices Ethical digital citiz",
+      "care": false,
+      "refsLen": 142,
+      "refs": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+    },
+    {
+      "i": 13,
+      "week": "Week 19",
+      "topic": "CARE WEEK",
+      "care": true,
+      "refsLen": 0,
+      "refs": ""
+    }
+  ],
+  "perWeekMapping": [
+    {
+      "rowIndex": 0,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Benefit/Cost-Driven Software Development",
+        "Project portfolio management:an organizational perspective",
+        "Research on Project, Programme and Portfolio Management"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Research on Project, Programme and Portfolio Management"
+        },
+        {
+          "basis": "catalog_title",
+          "text": "Project portfolio management:an organizational perspective"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "This open access book presents a set of basic techniques for estimating the benefit of IT development projects and portfolios. It also offers methods for monitoring how much of that estimated benefit is being achieved during projects. Readers can then use thes"
+        }
+      ]
+    },
+    {
+      "rowIndex": 1,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Introduction to computing"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "\"In a general way, we can define computing to mean any goal-oriented activity requiring, benefiting from, or creating computers. This is a very broad definition that comprises the development of computer hardware, the use of computer applications, and the deve"
+        }
+      ]
+    },
+    {
+      "rowIndex": 2,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Modern computer architecture and organization"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Modern computer architecture and organization: learn x86, ARM, and RISC-V architectures and the design of smartphones, PCs, and cloud servers\nIntroducing Computer Architecture – Digital Logic – Processor Elements – Computer System Components – Hardware-Softwar"
+        }
+      ]
+    },
+    {
+      "rowIndex": 3,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "C programming",
+        "Principles of computer science",
+        "Computer systems and networking technology"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction of computer -- History and generation of computer -- Basic organization and functional units of computer -- Conversion between different number systems -- Integer and floating number representation -- Language translator -- Computer networking sys"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction to the computer -- Number systems -- Problem solving through flowcharts and algorithms -- Introduction to C programming -- Constants, variables, and data types -- Operators and expressions -- Basic input/output -- Control structures -- Functions -"
+        },
+        {
+          "basis": "catalog_contents",
+          "text": "Introduction to computers and computer science -- Number systems, logic gates and logic circuits -- Operating system and computer architecture -- Data storage and data manipulation -- Algorithms and programming languages -- Data structures and databases. Table"
+        }
+      ]
+    },
+    {
+      "rowIndex": 4,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "The architecture of computer hardware, systems software, & networking"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "The architecture of computer hardware, systems software, & networking: an information technology approach\n\"The subject of this book is the architecture of computer systems. Computer architecture is about the structure and operation of digital computers and com"
+        }
+      ]
+    },
+    {
+      "rowIndex": 5,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Flowcharting: From Abstractionism to Algorithmics in Art and Architecture",
+        "3D Research Challenges in Cultural Heritage V",
+        "Digitally enhanced design"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_title",
+          "text": "Flowcharting: From Abstractionism to Algorithmics in Art and Architecture"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "This open access book presents a collection of papers focussing on 3D digitisation in the domain of cultural heritage. The use of data acquisition technologies in digitising cultural heritage holds great potential for preserving and disseminating the history o"
+        },
+        {
+          "basis": "catalog_description",
+          "text": "The book explores evolving perspectives on furniture, interior, spatial and architectural design, providing a multifaceted view of how the design discipline and practice deal with the complex and ever-evolving interplay between the physical and the digital rea"
+        }
+      ]
+    },
+    {
+      "rowIndex": 6,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Introduction to computing"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_contents",
+          "text": "Advance data structure -- Structure of programme -- Programming memory -- Input and output -- Programming language -- Ways of programming -- Learning model -- Applications.\n\"In a general way, we can define computing to mean any goal-oriented activity requiring"
+        }
+      ]
+    },
+    {
+      "rowIndex": 8,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Computer fundamentals"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers"
+        }
+      ]
+    },
+    {
+      "rowIndex": 9,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 10,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 11,
+      "status": "unsupported",
+      "reason": null,
+      "sources": [],
+      "gaps": [
+        "no_supported_evidence"
+      ],
+      "evidence": []
+    },
+    {
+      "rowIndex": 12,
+      "status": "complete",
+      "reason": null,
+      "sources": [
+        "Computer fundamentals"
+      ],
+      "gaps": [],
+      "evidence": [
+        {
+          "basis": "catalog_description",
+          "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers"
+        }
+      ]
+    }
+  ],
+  "citationEvents": [
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 71 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 12 block(s) did not account for every con"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 12 short content item(s) - 6 distinct record(s), 12 pair(s), 6"
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Week-gap targeted discovery (§66, bounded): 3 still-empty week(s) searched, 15 top-ranked candidate(s) replayed through the existing reviewer in 19703ms; 0 timeout(s). No prompt, policy or grading rule changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Adaptive relaxed second pass (§113): 3 still-empty week(s) given one deeper/lower-floor discovery, 5 additional judgeable candidate(s) replayed through the same reviewer in 20023ms; stopped: total_budget_exhausted. No judge criterion, cap or verdict class changed."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Assumed-context term claims (§115, env-gated): 2 still-empty week(s), 6 source(s) accepted by distinctive-term claim WITHOUT the §112 evidence judge; every one is marked assumed_context in the proposal diagnostics."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 22543ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 9 complete, 0 partial, 3 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 30 evidence pair(s). Assessment calls: 8/32; elapsed 44s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 16s."
+    },
+    {
+      "type": "phase_timing",
+      "message": "phase=section.assessment route=full ms=16029"
+    },
+    {
+      "type": "phase_timing",
+      "message": "phase=citations route=full ms=195"
+    }
+  ]
+}

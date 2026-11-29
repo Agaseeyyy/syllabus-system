@@ -92,10 +92,18 @@ export const CitationEvidenceSchema = z.object({
   contentHash: z.string().min(8), text: z.string().min(1), locator: z.string().max(8192).nullable(),
 }).strict();
 
+// v6 (no version bump): a week topic may name the authored units that carry an
+// explicitly requested instructor concept. Optional and bounded; a mapping
+// without it keeps the v5 shape and behavior exactly.
+export const CitationRequiredUnitSchema = z.object({
+  id: z.string().min(1), text: z.string().min(1),
+}).strict();
+
 export const CitationTopicSchema = z.object({
   id: z.string().min(1), text: z.string().min(1), hash: z.string().min(8),
   purpose: CitationContentPurposeSchema.optional(),
   purposeSource: z.enum(["model_annotation", "phrase_fallback", "conflict"]).optional(),
+  requiredUnits: z.array(CitationRequiredUnitSchema).max(8).optional(),
   components: z.array(z.object({
     id: z.string().min(1), phrase: z.string().min(1), inherited: z.boolean().optional(),
     sourceSpan: z.object({ lineIndex: z.number().int().min(0), text: z.string().min(1),
@@ -116,7 +124,11 @@ export const RowCitationMappingSchema = z.object({
   classification: z.enum(["instructional", "assessment", "administrative", "ambiguous"]),
   topics: z.array(CitationTopicSchema), sources: z.array(CitationSourceSchema), evidence: z.array(CitationEvidenceSchema),
   assignments: z.array(CitationAssignmentSchema),
-  gaps: z.array(z.object({ componentId: z.string().min(1), phrase: z.string().min(1), status: CitationComponentStatusSchema, reason: z.string().min(1) }).strict()),
+  gaps: z.array(z.object({ componentId: z.string().min(1), phrase: z.string().min(1), status: CitationComponentStatusSchema, reason: z.string().min(1),
+    // v6: which authored required unit is uncovered. Absent on an ordinary
+    // whole-component gap; allowed only on a covered component by the
+    // invariant validator, never on an uncovered one.
+    unitId: z.string().min(1).optional() }).strict()),
   status: CitationRowStatusSchema, citationCellHash: z.string().min(8), renderedCitations: z.array(z.string()), renderedCell: z.string().optional(),
   policyVersion: z.string().min(1), courseContextHash: z.string().nullable(),
   citationPolicy: CitationPolicySchema.optional(),

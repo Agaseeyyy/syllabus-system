@@ -1,0 +1,2 @@
+L3 submit 202 {"jobId":"29bf81afacc719351ef78ca1","status":"pending","standardsRevision":"8d659f8df11422517eeaeb20a89b78a8d25530c97a32f78e8fa394a8037102b5"}
+{"label":"L3","jobId":"29bf81afacc719351ef78ca1","proposalId":"prop_1584b33da4e46db4a109990f","status":"done","wallMs":126055,"phaseMs":["plan=13064","sections=34101","citations=71484","review=255","assemble=4837"],"weeks":10,"cited":9}

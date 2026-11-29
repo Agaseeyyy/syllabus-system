@@ -1,0 +1,143 @@
+{
+  "clone": "cmwyysu010000x9se151ovr1",
+  "jobId": "050e9235d8344bddf2d11e8d",
+  "status": "done",
+  "proposalId": "prop_4102b3db70e7bb9cc23beffa",
+  "selectedBookIds": [
+    "cmuvx29is090ypy8kdjd11e3u",
+    "cmv475i8a03k21h8kq8xtl6cm",
+    "cmu7buf1s02cc7q8k8pdo6472",
+    "cmtt1clbe00o94k8kmizzjohh"
+  ],
+  "question": {
+    "kind": "unsupported_selection",
+    "reason": "requested_addition_count_unmet",
+    "options": [
+      "exclude",
+      "move_to_additional",
+      "include_anyway"
+    ],
+    "selectionSource": "instructor",
+    "bookIds": [
+      "cmuvx29is090ypy8kdjd11e3u",
+      "cmu7buf1s02cc7q8k8pdo6472",
+      "cmv475i8a03k21h8kq8xtl6cm",
+      "cmtt1clbe00o94k8kmizzjohh"
+    ],
+    "targets": [
+      {
+        "rowIndex": 0,
+        "week": "Week 1",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u",
+          "cmu7buf1s02cc7q8k8pdo6472",
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML",
+          "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      },
+      {
+        "rowIndex": 1,
+        "week": "Weeks 2-3",
+        "bookIds": [
+          "cmtt1clbe00o94k8kmizzjohh",
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmtt1clbe00o94k8kmizzjohh": "JavaScript for Web Developers: Understanding the Basics",
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      {
+        "rowIndex": 2,
+        "week": "Weeks 4-5",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      {
+        "rowIndex": 3,
+        "week": "Weeks 6-7",
+        "bookIds": [
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      },
+      {
+        "rowIndex": 4,
+        "week": "Week 8",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u",
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML",
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      },
+      {
+        "rowIndex": 5,
+        "week": "Week 9",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      {
+        "rowIndex": 7,
+        "week": "Weeks 11-12",
+        "bookIds": [
+          "cmtt1clbe00o94k8kmizzjohh",
+          "cmu7buf1s02cc7q8k8pdo6472",
+          "cmuvx29is090ypy8kdjd11e3u",
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmtt1clbe00o94k8kmizzjohh": "JavaScript for Web Developers: Understanding the Basics",
+          "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+          "cmuvx29is090ypy8kdjd11e3u": "HTML",
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      },
+      {
+        "rowIndex": 9,
+        "week": "Weeks 15-16",
+        "bookIds": [
+          "cmuvx29is090ypy8kdjd11e3u"
+        ],
+        "titles": {
+          "cmuvx29is090ypy8kdjd11e3u": "HTML"
+        }
+      },
+      {
+        "rowIndex": 10,
+        "week": "Week 17",
+        "bookIds": [
+          "cmu7buf1s02cc7q8k8pdo6472",
+          "cmv475i8a03k21h8kq8xtl6cm"
+        ],
+        "titles": {
+          "cmu7buf1s02cc7q8k8pdo6472": "JavaScript",
+          "cmv475i8a03k21h8kq8xtl6cm": "Beginning Git and GitHub"
+        }
+      }
+    ],
+    "answers": []
+  },
+  "terminalEvents": [
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

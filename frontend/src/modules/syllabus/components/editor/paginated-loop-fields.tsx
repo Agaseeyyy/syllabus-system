@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
+import { findLoopRowIndexForWeek } from "@/modules/syllabus/utils/loop-row-focus";
 import {
   fixedLoopEntryLabel,
   getRowCompletedCount,
@@ -10,6 +11,7 @@ import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
 import { LoopRowFields } from "./loop-row-fields";
 import { PaginatedLoopGrid } from "./paginated-loop-grid";
+import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
 import {
   CARE_WEEK_FIELDS,
@@ -24,6 +26,9 @@ type PaginatedLoopFieldsProps = LoopRowsProps & {
   onViewModeChange?: (mode: "stepper" | "grid") => void;
   visibleFieldNames?: string[];
   extraControls?: ReactNode;
+  focusRequest?: LoopRowFocusRequest;
+  /** Called once the focus request has been scrolled into view, so the owner can consume it. */
+  onFocusRequestHandled?: (nonce: number) => void;
 };
 
 export function PaginatedLoopFields({
@@ -39,6 +44,8 @@ export function PaginatedLoopFields({
   extraControls,
   choiceCatalogs,
   choiceDisabled,
+  focusRequest,
+  onFocusRequestHandled,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [internalShowAll, setInternalShowAll] = useState(false);
@@ -51,7 +58,18 @@ export function PaginatedLoopFields({
     }
   };
   const panelRef = useRef<HTMLDivElement>(null);
+  const gridFocusRowRef = useRef<HTMLTableRowElement | null>(null);
   const skipScrollRef = useRef(true);
+  const lastScrolledPageRef = useRef<number | null>(null);
+  const handledFocusNonceRef = useRef<number | null>(null);
+  const [appliedFocusNonce, setAppliedFocusNonce] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<{ row: number; nonce: number } | null>(null);
+
+  useEffect(() => {
+    if (highlight === null) return;
+    const timer = window.setTimeout(() => setHighlight(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
 
   const [prevRowCount, setPrevRowCount] = useState(rows.length);
   if (prevRowCount !== rows.length) {
@@ -61,13 +79,54 @@ export function PaginatedLoopFields({
     );
   }
 
+  if (
+    focusRequest &&
+    focusRequest.sectionId === section.id &&
+    focusRequest.nonce !== appliedFocusNonce
+  ) {
+    setAppliedFocusNonce(focusRequest.nonce);
+    const resolvedIndex = findLoopRowIndexForWeek({
+      rows,
+      fields: section.fields,
+      week: focusRequest.week,
+      fallbackIndex: focusRequest.rowIndex,
+    });
+    setPageIndex(resolvedIndex);
+    setHighlight({ row: resolvedIndex, nonce: focusRequest.nonce });
+  }
+
   useEffect(() => {
-    if (skipScrollRef.current) {
+    const focusNonce =
+      focusRequest && focusRequest.sectionId === section.id ? focusRequest.nonce : null;
+    const isFocusScroll =
+      focusNonce !== null &&
+      focusNonce === appliedFocusNonce &&
+      handledFocusNonceRef.current !== focusNonce;
+
+    // A focus request scrolls even when the target is row 0 (page index did not
+    // change) and on first mount, where the ordinary initial page change is
+    // intentionally skipped. In grid view the stepper panel is not mounted, so
+    // scroll the highlighted table row itself instead.
+    if (isFocusScroll) {
       skipScrollRef.current = false;
+      handledFocusNonceRef.current = focusNonce;
+      lastScrolledPageRef.current = pageIndex;
+      const target = showAll ? gridFocusRowRef.current : panelRef.current;
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      onFocusRequestHandled?.(focusNonce);
       return;
     }
+
+    if (skipScrollRef.current) {
+      skipScrollRef.current = false;
+      lastScrolledPageRef.current = pageIndex;
+      return;
+    }
+    if (lastScrolledPageRef.current === pageIndex) return;
+
+    lastScrolledPageRef.current = pageIndex;
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [pageIndex]);
+  }, [appliedFocusNonce, focusRequest, onFocusRequestHandled, pageIndex, section.id, showAll]);
 
   if (rows.length === 0) {
     return (
@@ -130,9 +189,15 @@ export function PaginatedLoopFields({
           visibleFieldNames={visibleFieldNames}
           choiceCatalogs={choiceCatalogs}
           choiceDisabled={choiceDisabled}
+          focusRowRef={gridFocusRowRef}
+          highlightRowIndex={highlight?.row ?? null}
         />
       ) : (
-        <div ref={panelRef} className="flex flex-col gap-3.5 pt-1">
+        <div
+          ref={panelRef}
+          data-loop-focus-highlight={highlight?.row === safeIndex ? "true" : undefined}
+          className="flex flex-col gap-3.5 pt-1 rounded-lg transition-shadow"
+        >
           {section.supportsCareWeek ? (
             <CareWeekToggle
               control={control}

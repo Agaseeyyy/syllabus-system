@@ -14,7 +14,7 @@ const { extractRequestFacts } = require("../src/modules/ai/generation/request-fa
 const { resolveInterpretation } = require("../src/modules/ai/generation/request-interpretation");
 const { isFreeOfInstructionBleed } = require("../src/modules/ai/references/catalog-search-tool");
 const { scrubInstructionBleed } = require("../src/modules/ai/guard/instruction-scrub");
-const { getSyllabusPrompt, getRevisionPrompt } = require("../src/modules/ai/llm/prompts");
+const { getSyllabusPrompt, getRevisionPrompt, hasExplicitWeekExclusivity } = require("../src/modules/ai/llm/prompts");
 const { invalidPlanPrompt, resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
 const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 const { reprojectOutlineWeeks } = require("../src/modules/ai/generation/outline-reprojection");
@@ -40,6 +40,13 @@ test("concepts: explicit GAD / responsible-AI / natural phrasing are extracted w
   const natural = extractRequestedConcepts(NATURAL);
   assert.ok(natural.some(c => /gender-responsive/i.test(c)), JSON.stringify(natural));
   assert.ok(natural.some(c => /responsible ai practices/i.test(c)), JSON.stringify(natural));
+});
+
+test("concepts: trailing 'as topics' does not become part of the theme phrase", () => {
+  const instruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const concepts = extractRequestedConcepts(instruction);
+  assert.ok(concepts.some(c => /^Responsible Use of AI$/i.test(c)), JSON.stringify(concepts));
+  assert.equal(concepts.some(c => /\bas topics?$/i.test(c)), false, JSON.stringify(concepts));
 });
 
 test("concepts: a brand-new theme is recognized structurally (no hardcoded list)", () => {
@@ -90,6 +97,52 @@ test("scrubber: caller forwards authorized concepts to the row filter", () => {
   assert.doesNotMatch(result.learning_plan[1].content_area, /stellar/);
 });
 
+test("scrubber: one-line HTML drops only the bleed bullet, not the whole cell", () => {
+  const html = "<p><strong>Research Process</strong></p><ul><li>Research process phases</li><li>Perspectives on stellar navigation</li><li>Ethics and privacy</li></ul>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  const scrubbed = result.learning_plan[0].content_area;
+  assert.match(scrubbed, /Research process phases/);
+  assert.match(scrubbed, /Ethics and privacy/);
+  assert.match(scrubbed, /<li>Research process phases<\/li>/);
+  assert.doesNotMatch(scrubbed, /stellar/);
+});
+
+test("scrubber: block units are split without relying on newlines", () => {
+  const html = "<p>Research process phases</p><p>Perspectives on stellar navigation</p><p>Ethics and privacy</p>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  const scrubbed = result.learning_plan[0].content_area;
+  assert.match(scrubbed, /Research process phases/);
+  assert.match(scrubbed, /Ethics and privacy/);
+  assert.doesNotMatch(scrubbed, /stellar/);
+  assert.doesNotMatch(scrubbed, /<p>\s*<\/p>/);
+});
+
+test("scrubber: an all-bleed unit still empties the cell", () => {
+  const result = { learning_plan: [{ time_frame: "Week 1", content_area: "<p>Perspectives on stellar navigation</p>" }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  assert.equal(result.learning_plan[0].content_area, "");
+});
+
+test("scrubber: empty list wrappers are removed with the dropped bullet", () => {
+  const html = "<p>Research process phases</p><ul><li>Perspectives on stellar navigation</li></ul>";
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, GAD, COURSE_TEXT, "test", extractRequestedConcepts(GAD));
+  assert.equal(result.learning_plan[0].content_area, "<p>Research process phases</p>");
+});
+
+test("scrubber: generic syllabus words do not blank legitimate content", () => {
+  const instruction = "Create the learning plan for this course. Add measurable outcomes for inclusive research practices.";
+  const html = "<p><strong>Concept Paper</strong></p><ul><li>Consultation records and learning log review</li><li>Ethics, privacy, intellectual property and inclusive practice</li></ul>";
+  assert.equal(isFreeOfInstructionBleed("Consultation records and learning log review", instruction, COURSE_TEXT), true);
+  assert.equal(isFreeOfInstructionBleed("Ethics, privacy, intellectual property and inclusive practice", instruction, COURSE_TEXT), true);
+  const result = { learning_plan: [{ content_area: html }] };
+  scrubInstructionBleed(result, instruction, COURSE_TEXT, "test", extractRequestedConcepts(instruction));
+  assert.match(result.learning_plan[0].content_area, /learning log review/);
+  assert.match(result.learning_plan[0].content_area, /inclusive practice/);
+});
+
 // ---------------------------------------------------------------------------
 // Generation prompts — P0-1
 // ---------------------------------------------------------------------------
@@ -115,6 +168,40 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   const revision = getRevisionPrompt({ ...promptArgs(), requestedConcepts: extractRequestedConcepts(RAI) });
   assert.match(revision, /AUTHORIZED CROSS-CUTTING THEMES/);
   assert.match(revision, /responsible ai use/i);
+
+  const scopedInstruction = "For Week 1 only, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const scoped = getSyllabusPrompt({ ...promptArgs(), instruction: scopedInstruction,
+    requestedConcepts: extractRequestedConcepts(scopedInstruction) });
+  assert.match(scoped, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  assert.match(scoped, /do NOT add them to any other week/i);
+  assert.match(scoped, /a later week may keep theme wording that already existed/);
+  assert.match(scoped, /must not gain the new theme wording from this request/);
+  assert.doesNotMatch(scoped, /cell of each affected week/);
+  const inclusiveInstruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const inclusive = getSyllabusPrompt({ ...promptArgs(), instruction: inclusiveInstruction,
+    requestedConcepts: extractRequestedConcepts(inclusiveInstruction) });
+  assert.match(inclusive, /NAMED-WEEK TARGET/);
+  assert.match(inclusive, /Later weeks may also integrate it/);
+  assert.doesNotMatch(inclusive, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  assert.doesNotMatch(inclusive, /do NOT add them to any other week/i);
+  const broad = getSyllabusPrompt({ ...promptArgs(), instruction: "Integrate GAD policy across the course.",
+    requestedConcepts: extractRequestedConcepts("Integrate GAD policy across the course.") });
+  assert.match(broad, /NAMED-WEEK TARGET/);
+  assert.doesNotMatch(broad, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  const scopedRevision = getRevisionPrompt({ ...promptArgs(), instruction: scopedInstruction,
+    requestedConcepts: extractRequestedConcepts(scopedInstruction) });
+  assert.match(scopedRevision, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  const inclusiveRevision = getRevisionPrompt({ ...promptArgs(), instruction: inclusiveInstruction,
+    requestedConcepts: extractRequestedConcepts(inclusiveInstruction) });
+  assert.doesNotMatch(inclusiveRevision, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+});
+
+test("week exclusivity is detected only from explicit instruction wording", () => {
+  assert.equal(hasExplicitWeekExclusivity("For Week 1, explicitly include GAD and Responsible Use of AI."), false);
+  assert.equal(hasExplicitWeekExclusivity("For Week 1 only, explicitly include GAD and Responsible Use of AI."), true);
+  assert.equal(hasExplicitWeekExclusivity("Add GAD and Responsible Use of AI to Week 1 only. Do not change any other week."), true);
+  assert.equal(hasExplicitWeekExclusivity("Integrate GAD across the course."), false);
+  assert.equal(hasExplicitWeekExclusivity("Use only academic sources for Week 1."), false);
 });
 
 // ---------------------------------------------------------------------------

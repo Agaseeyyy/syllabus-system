@@ -1,0 +1,10 @@
+{
+  "prompt": "Create the learning plan for this course. For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics. Add measurable outcomes for gender-responsive and inclusive research practices and for responsible AI use. Use a formal academic tone and concise topic phrasing.",
+  "finalHeaderSamples": 4,
+  "finalHeaderClean": 2,
+  "postCe7Clean": 3,
+  "postCe7Samples": 8,
+  "conclusion": "The prompt asks for Week 1 exclusivity but is not strictly obeyed; the true 'only' operations path is strict 4/4.",
+  "policySupersededBy": "149f47b6",
+  "policyNote": "Under the chosen policy a non-exclusive named week is a target; later integration is allowed and is no longer a defect. This file records the pre-policy prompt behavior."
+}

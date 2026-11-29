@@ -81,8 +81,8 @@ function scheduleWarning(
     ...(actionable ? {
       action: {
         label: "Adjust schedule",
-        instruction: `Adjust only the existing topics in the ${describeList(labels)} so the schedule covers Weeks 1 to ${coverage.termWeeks}. Do not add new topics; divide, combine, or shift the existing topics as needed.`,
-        request: { kind: "schedule_fit", termWeeks: coverage.termWeeks },
+        instruction: `Adjust only the existing topics in the ${describeList(labels)} so the schedule covers Weeks 1 to ${coverage.termWeeks} and the CARE weeks sit at Weeks ${midtermCareWeek(coverage.termWeeks)} and ${coverage.termWeeks}; shift week ranges only, do not change content or add rows.`,
+        request: { kind: "schedule_fit", termWeeks: coverage.termWeeks, normalizeCare: true },
       },
     } : {}),
   };
@@ -93,6 +93,11 @@ function describeWeeks(weeks: number[]): string {
   if (weeks.length === 2) return `Weeks ${weeks[0]} and ${weeks[1]}`;
   const rest = weeks.length - 2;
   return `Weeks ${weeks[0]}, ${weeks[1]} and ${rest} other${rest === 1 ? "" : "s"}`;
+}
+
+/** Mirrors the institutional CARE target in prompts.js:506 / careTargetsFor(). */
+function midtermCareWeek(termWeeks: number): number {
+  return Math.max(2, Math.floor((termWeeks - 2) / 2) + 1) + 1;
 }
 
 function emptyCellStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
