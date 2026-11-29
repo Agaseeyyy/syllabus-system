@@ -93,6 +93,17 @@ function createWebReferenceTools({ signal, onEvent } = {}) {
     }
   }
 
+  // Web-only label hygiene. A fetch provider sometimes repeats the same title
+  // on both sides of a dash ("X - X"); compare normalized halves and keep only
+  // the first. Distinct subtitles are preserved byte-for-byte.
+  function cleanWebTitle(title) {
+    const match = String(title).match(/^(.*?)\s+[-–—]\s+(.+)$/u);
+    if (!match) return title;
+    const normalize = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").trim();
+    if (normalize(match[1]) === normalize(match[2])) return match[1].trim();
+    return title;
+  }
+
   function recordPage(url, title, content) {
     if (typeof title !== "string" || !title.trim() || typeof content !== "string" || !content.trim()) return null;
     const refId = `W${createHash("sha256").update(url).digest("hex")}`;
@@ -100,8 +111,11 @@ function createWebReferenceTools({ signal, onEvent } = {}) {
     // Only readReferencePage creates records; a search result is a candidate,
     // not a verified page. Ten successful fetches bound this request-local
     // evidence pool.
+    // Some fetch providers echo a page title twice ("X - X"). Drop only an
+    // exact repeated segment; a genuine subtitle ("X - Y") stays untouched.
+    const cleanedTitle = cleanWebTitle(title.trim().slice(0, 500));
     const record = { refId, kind: "web",
-      title: title.trim().slice(0, 500), url, retrievedAt: new Date().toISOString(),
+      title: cleanedTitle, url, retrievedAt: new Date().toISOString(),
       content: content.slice(0, CONTENT_LIMIT) };
     record.contentHash = createHash("sha256").update(record.content).digest("hex");
     record.citation = `${record.title}. (n.d.). ${record.url}`;

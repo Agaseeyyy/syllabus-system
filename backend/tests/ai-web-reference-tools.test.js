@@ -223,3 +223,23 @@ test("a section-title record keeps only the document name the page verifies", ()
   const cited = "Commission on Higher Education. (n.d.). CHED MEMORANDUM ORDER No. 01 Series of 2015: Establishing the policies and guidelines on gender and development. https://ched.gov.ph/cmo01.pdf";
   assert.equal(resolveWebCitation(cited, record), "CHED MEMORANDUM ORDER. (n.d.). https://ched.gov.ph/cmo01.pdf");
 });
+
+test("a fetched title repeated around a dash is reduced to one segment; genuine subtitles stay", async context => {
+  const requests = [];
+  context.mock.method(globalThis, "fetch", async (url, init) => {
+    const target = String(JSON.parse(init.body).url ?? "");
+    requests.push(target);
+    return Response.json({ title: target.includes("/dup")
+      ? "CHED sets guidelines for responsible AI use in higher education - CHED sets guidelines for responsible AI use in higher education"
+      : "A guide - Practical exercises", content: "Verified page content about the topic." });
+  });
+  const web = createWebReferenceTools();
+  const duplicated = await web.tools.readReferencePage.execute({ url: "https://pia.gov.ph/dup" });
+  assert.equal(duplicated.title, "CHED sets guidelines for responsible AI use in higher education");
+  assert.equal(duplicated.citation, `${duplicated.title}. (n.d.). ${duplicated.url}`);
+  assert.equal(matchesWebCitation(duplicated.citation, duplicated), true);
+  const subtitle = await web.tools.readReferencePage.execute({ url: "https://example.org/guide" });
+  assert.equal(subtitle.title, "A guide - Practical exercises");
+  assert.equal(web.records.size, 2);
+  assert.deepEqual(requests, ["https://pia.gov.ph/dup", "https://example.org/guide"]);
+});
