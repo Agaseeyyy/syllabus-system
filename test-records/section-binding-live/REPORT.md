@@ -1,8 +1,9 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `0a5606b1` (includes `3c5927ae`, `c3d4f11f`,
-`ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`)
+Deployed HEAD for this receipt: `ecc0de71` (includes `3c5927ae`, `c3d4f11f`,
+`ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
+`0a5606b1`, `b60728d6`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -132,14 +133,15 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-week1-orientation-prompt.test.js`: **8/8**
 - `backend/tests/ai-route-retry-fix.test.js`: **12/12**
 - `frontend/test/section-choice-clarification.test.tsx`: **9/9**
-- `backend/tests/ai-crosscutting-fixes.test.js`: **15/15** (including the
-  trailing-`as topics` extraction case and named-week scope)
+- `backend/tests/ai-crosscutting-fixes.test.js`: **20/20** (including the
+  trailing-`as topics` extraction case, named-week scope, and HTML-unit
+  scrubbing)
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
 - `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
   (including the required-topic/week schema test)
-- Broad regression (18 files): **376/376, 0 failures**
+- Broad regression (18 files): **381/381, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -206,7 +208,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-17/17 and the current 18-file regression set is 376/376.
+17/17 and the current 18-file regression set is 381/381.
 
 ### Historical theme samples before the policy decision
 
@@ -324,6 +326,65 @@ Output comparison: all post-change runs kept Week 1 containing both requested
 themes, `mapping: partial` with the same `u1`/`u2` gaps, and **0 blank rows**.
 Exact prose and later-week integration differ because generation is stochastic;
 the contract is unchanged.
+
+
+### Blank-cell root cause: instruction scrub, not model omission (`ecc0de71`)
+
+The model did **not** generate the empty cells. In three instrumented live runs
+(`diag-4` `07c8d5b0ed515327c4e025ac`, `diag-5` `406832ba1fbf274eb8593ffa`,
+`diag-6` `4404365e67838430774b39f0`) the raw learning-plan JSON contained a
+filled `content_area` and `desired_learning_outcomes` on all 13 rows. The
+blanking happened **after** Zod validation, inside `scrubInstructionBleed`:
+
+- It split each cell only on newlines, so an HTML cell emitted as one line
+  (`<p>…</p><ul><li>…</li>…</ul>`) was tested as **one unit**.
+- `isFreeOfInstructionBleed` rejected that unit when it contained an
+  instruction word absent from the course title/description. The observed
+  triggers were `inclusive` and `learning` (from "learning plan").
+- A rejected unit was replaced with `""`, blanking the whole cell. The required
+  topic/week schema had already passed, so `repairBlankGeneratedCells` was the
+  first step to see the blank.
+
+The repair paths matched the scrub simulation exactly:
+
+| run | raw cells | scrub would blank | repair filled |
+|---|---|---:|---|
+| `diag-4` | 13/13 filled | 5 (`1.content_area`, `10/11.desired_learning_outcomes`, `10/11.content_area`) | the same 5 |
+| `diag-5` | 13/13 filled | 4 (`10/11.desired_learning_outcomes`, `10/11.content_area`) | the same 4 |
+| `diag-6` | 13/13 filled | only flagged sub-lines (newline-separated HTML) | none |
+
+`diag-6` is the control: the same words (`learning`, `inclusive`) were present,
+but the model happened to emit newline-separated HTML, so only the flagged
+line was dropped and the cell stayed non-empty. The symptom therefore depended
+on the model's HTML formatting, not on missing content.
+
+Fix `ecc0de71`:
+
+- Scrub complete HTML block units (`p`, `li`, `h1`–`h6`, `div`) and
+  `<br>`/newline segments, preserving inline markup; a rejected bullet no
+  longer empties its siblings.
+- Remove empty list/paragraph wrappers left behind.
+- Treat generic syllabus/pedagogy words (`learning`, `outcomes`, `measurable`,
+  `formal`, `academic`, `tone`, `concise`, `phrasing`, `include`, `practice(s)`,
+  `inclusive`) as non-bleed on their own; off-course nouns still trigger.
+- The all-bleed case still empties the cell, so the guard/repair fallback is
+  unchanged.
+
+Live after the fix (`ecc0de71`):
+
+| job | proposal | repaired cells | passes | Week 1 | mapping |
+|---|---|---:|---:|---|---|
+| `5ed9caccf857a4fa4f46e793` | `prop_1205eb0d3ae204c9d9a99c42` | 0 | 1 | both themes | `partial`, `u1`/`u2` |
+| `e0352cdfc0b202703b53279f` | `prop_501e993c047588a7210b5ca7` | 0 | 1 | both themes | `partial`, `u1`/`u2` |
+| `5894cc674c65156925f54976` | `prop_1608f4a4ab4b69d7a31c931b` | 0 | 1 | both themes | `partial`, `u1`/`u2` |
+
+All three had **0 blank rows**. The previously dropped content survived:
+"learning log" appeared in 1 row and "inclusive" in 4–6 rows per run. Total
+time was 77.5s/80.1s/79.0s, with 47.6s/55.5s/50.8s in citations and
+0.26s/0.18s/0.16s in review; the difference from the prior 84–98s samples is
+model-latency noise, not a pipeline change.
+
+Evidence: `blank-cell-root-cause-evidence.json`.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

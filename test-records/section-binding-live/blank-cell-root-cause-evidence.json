@@ -1,0 +1,158 @@
+{
+  "commits": {
+    "behavior": "ecc0de71",
+    "previous": "b60728d6"
+  },
+  "rootCause": {
+    "module": "backend/src/modules/ai/guard/instruction-scrub.js",
+    "step": "after Zod validation, before repair and citation planning",
+    "mechanism": "value.split(/\\n+/) treated one-line HTML as one unit; isFreeOfInstructionBleed rejected it for instruction words absent from the course title/description; the whole cell became \"\"",
+    "triggers": [
+      "inclusive",
+      "learning"
+    ],
+    "modelEmittedBlanks": false
+  },
+  "diagnosticRuns": [
+    {
+      "run": "diag-4",
+      "jobId": "07c8d5b0ed515327c4e025ac",
+      "proposalId": "prop_291be901dad5a6183208343d",
+      "rawRows": 13,
+      "rawFilledRows": 13,
+      "scrubWouldBlank": 5,
+      "repairFilled": 5,
+      "cells": [
+        "learning_plan.1.content_area",
+        "learning_plan.10.desired_learning_outcomes",
+        "learning_plan.10.content_area",
+        "learning_plan.11.desired_learning_outcomes",
+        "learning_plan.11.content_area"
+      ]
+    },
+    {
+      "run": "diag-5",
+      "jobId": "406832ba1fbf274eb8593ffa",
+      "proposalId": "prop_c12436028b1da570f8ebdc68",
+      "rawRows": 13,
+      "rawFilledRows": 13,
+      "scrubWouldBlank": 4,
+      "repairFilled": 4,
+      "cells": [
+        "learning_plan.10.desired_learning_outcomes",
+        "learning_plan.10.content_area",
+        "learning_plan.11.desired_learning_outcomes",
+        "learning_plan.11.content_area"
+      ]
+    },
+    {
+      "run": "diag-6",
+      "jobId": "4404365e67838430774b39f0",
+      "proposalId": "prop_ec3d84e8b85a8ac5daaf10a0",
+      "rawRows": 13,
+      "rawFilledRows": 13,
+      "scrubWouldBlank": "only flagged sub-lines",
+      "repairFilled": 0,
+      "note": "newline-separated HTML left the cell non-empty, so no repair fired; control for formatting dependence"
+    }
+  ],
+  "fix": {
+    "htmlUnitSplit": [
+      "p",
+      "li",
+      "h1-h6",
+      "div",
+      "br",
+      "newline"
+    ],
+    "emptyWrapperCleanup": [
+      "ul",
+      "ol",
+      "p",
+      "h1-h6",
+      "div"
+    ],
+    "genericStopWordsAdded": [
+      "learning",
+      "outcomes",
+      "measurable",
+      "formal",
+      "academic",
+      "tone",
+      "concise",
+      "phrasing",
+      "include",
+      "includes",
+      "practice",
+      "practices",
+      "inclusive"
+    ],
+    "allBleedStillEmptiesCell": true
+  },
+  "liveAfter": [
+    {
+      "jobId": "5ed9caccf857a4fa4f46e793",
+      "proposalId": "prop_1205eb0d3ae204c9d9a99c42",
+      "repairedCells": 0,
+      "passes": 1,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial",
+      "gaps": [
+        "u1:unsupported",
+        "u2:unsupported"
+      ],
+      "totalMs": 77513,
+      "citationsMs": 47584,
+      "reviewMs": 263
+    },
+    {
+      "jobId": "e0352cdfc0b202703b53279f",
+      "proposalId": "prop_501e993c047588a7210b5ca7",
+      "repairedCells": 0,
+      "passes": 1,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial",
+      "gaps": [
+        "u1:unsupported",
+        "u2:unsupported"
+      ],
+      "totalMs": 80067,
+      "citationsMs": 55540,
+      "reviewMs": 176
+    },
+    {
+      "jobId": "5894cc674c65156925f54976",
+      "proposalId": "prop_1608f4a4ab4b69d7a31c931b",
+      "repairedCells": 0,
+      "passes": 1,
+      "blankRows": 0,
+      "week1BothThemes": true,
+      "mapping": "partial",
+      "gaps": [
+        "u1:unsupported",
+        "u2:unsupported"
+      ],
+      "totalMs": 78962,
+      "citationsMs": 50837,
+      "reviewMs": 161
+    }
+  ],
+  "contentRetention": {
+    "learningLogRows": [
+      1,
+      1,
+      1
+    ],
+    "inclusiveRows": [
+      4,
+      5,
+      6
+    ]
+  },
+  "tests": {
+    "crosscutting": "20/20",
+    "broad": "381/381"
+  }
+}
