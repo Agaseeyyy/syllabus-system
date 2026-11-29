@@ -217,7 +217,6 @@ test("targeted persistence forwards the override inputs, repaired suggestion, an
   const freshModule = require("../src/modules/ai/generation/fresh-generation-proposal");
   const repairModule = require("../src/modules/ai/generation/blank-cell-repair");
   const originalPersist = freshModule.persistFreshGenerationProposal;
-  const originalRepair = repairModule.repairBlankGeneratedCells;
   const servicePath = require.resolve("../src/modules/ai/ai.service");
   const cachedService = require.cache[servicePath];
   const suggestion = {
@@ -238,16 +237,12 @@ test("targeted persistence forwards the override inputs, repaired suggestion, an
     captured = args;
     return { groups: [] };
   };
-  repairModule.repairBlankGeneratedCells = async () => ({
-    suggestion: repairedSuggestion, missing,
-    applied: ["learning_plan\u00000\u0000desired_learning_outcomes"], unresolved: [],
-  });
   delete require.cache[servicePath];
   try {
     const { persistWithBlankCellRepair } = require(servicePath);
     await persistWithBlankCellRepair({
       persistArgs: {
-        suggestion, structure: { variables: [], loops: [] }, currentContents: {},
+        suggestion: repairedSuggestion, structure: { variables: [], loops: [] }, currentContents: {},
         exclusiveBooks: true, priorityBooks: books,
         attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks: true, overrideTarget: null }),
       },
@@ -267,7 +262,6 @@ test("targeted persistence forwards the override inputs, repaired suggestion, an
       suggestion.learning_plan[0].referenceMapping);
   } finally {
     freshModule.persistFreshGenerationProposal = originalPersist;
-    repairModule.repairBlankGeneratedCells = originalRepair;
     if (cachedService) require.cache[servicePath] = cachedService;
     else delete require.cache[servicePath];
   }

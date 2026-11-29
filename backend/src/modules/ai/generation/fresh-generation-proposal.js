@@ -275,7 +275,7 @@ async function assertExclusiveFreshGenerationOutput({ structure, suggestion, gro
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, repairedCells: _repairedCells = null, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Week 1 is proposal content, never a deterministic rewrite target. The old
   // Week-1 guard also re-projected two-column outlines after repairing the

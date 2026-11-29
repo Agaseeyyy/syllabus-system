@@ -23,7 +23,6 @@ const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS, verifyCoreCellOccupancy, requestsExplicitRemoval } = require("./generation/fresh-generation-proposal");
 const { repairBlankGeneratedCells } = require("./generation/blank-cell-repair");
-const { replanRepairedTopicCitations } = require("./generation/repaired-topic-citation-replan");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop, buildZodSchema, buildJsonShapeGuide } = require("../templates");
@@ -347,23 +346,23 @@ function guardRegeneratedLearningPlanCells({ groups, structure, currentContents,
 // A repaired TOPIC cell invalidates the citation requirements that were planned
 // before the repair. The scoped re-plan below runs after the repair and before
 // persistence, reusing the request's assessment run (never a second allowance).
-async function persistWithBlankCellRepair({ persistArgs, modelArgs, citationContext = null }) {
-  const repaired = await repairBlankGeneratedCells({
-    suggestion: persistArgs.suggestion,
-    structure: persistArgs.structure,
-    currentContents: persistArgs.currentContents,
-    instruction: persistArgs.instruction,
-    course: persistArgs.course,
-    onEvent: persistArgs.onEvent,
+async function repairGeneratedCells({ suggestion, structure, currentContents, instruction, course, modelArgs, signal, onEvent }) {
+  return repairBlankGeneratedCells({
+    suggestion,
+    structure,
+    currentContents,
+    instruction,
+    course,
+    onEvent,
     callModel: async ({ syllabusPrompt, zodSchema }) => aiQueue.enqueue({
-      signal: persistArgs.signal,
+      signal,
       fn: () => generateOnce({
-        signal: persistArgs.signal,
+        signal,
         llmModel: modelArgs.llmModel,
         systemPrompt: modelArgs.systemPrompt,
         syllabusPrompt,
         zodSchema,
-        structure: persistArgs.structure,
+        structure,
         // The repair contract is not a template payload: skip template
         // coercion (a bare array would be dropped) and have generateOnce append
         // the repair JSON schema to the prompt. `allowTopLevelArray` is opt-in
@@ -377,34 +376,13 @@ async function persistWithBlankCellRepair({ persistArgs, modelArgs, citationCont
       }),
     }),
   });
-  const replanned = await replanRepairedTopicCitations({
-    suggestion: repaired.suggestion,
-    structure: persistArgs.structure,
-    repaired,
-    currentContents: persistArgs.currentContents,
-    instruction: persistArgs.instruction,
-    citationRequest: persistArgs.citationRequest,
-    referenceEvidenceByKey: persistArgs.referenceEvidenceByKey,
-    course: citationContext?.course ?? persistArgs.course,
-    requestedConcepts: citationContext?.requestedConcepts,
-    selectedBooks: citationContext?.selectedBooks,
-    priorityBookIds: citationContext?.priorityBookIds,
-    exclusiveBooks: citationContext?.exclusiveBooks,
-    assessmentRun: citationContext?.assessmentRun,
-    decisionCache: citationContext?.decisionCache,
-    catalogEvidence: citationContext?.catalogEvidence,
-    callModel: citationContext?.callModel,
-    allowedKeys: citationContext?.allowedKeys,
-    onEvent: persistArgs.onEvent,
-    signal: persistArgs.signal,
-  });
-  return persistFreshGenerationProposal({
-    ...persistArgs,
-    suggestion: replanned.suggestion,
-    // Diagnostics/tests only: persist ignores this key, and it is never added
-    // to saved content.
-    repairedCells: repaired,
-  });
+}
+
+// §150 — blank-cell repair now runs before citation planning, so repaired
+// topics are planned once. Persistence no longer performs a second repair or a
+// second citation pass; any unresolved cell fails closed at the guard.
+async function persistWithBlankCellRepair({ persistArgs }) {
+  return persistFreshGenerationProposal(persistArgs);
 }
 
 // §138 Phase 2 — split the monolithic fill/segment generation into one pass
@@ -1975,6 +1953,17 @@ async function runSyllabusSuggestion(params) {
       contextReadKeysByKey,
     });
     phaseTimer.mark("sections", Date.now() - sectionsStartedAt);
+    const repairedChunked = await repairGeneratedCells({
+      suggestion: chunkedResult,
+      structure,
+      currentContents: generationContents,
+      instruction,
+      course: { ...course, description: effectiveCourseDescription },
+      modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions },
+      signal,
+      onEvent,
+    });
+    chunkedResult = repairedChunked.suggestion;
     const citationsStartedAt = Date.now();
     const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
     if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
@@ -2186,6 +2175,17 @@ async function runSyllabusSuggestion(params) {
     .join(" ")
     .toLowerCase();
   scrubInstructionBleed(result, instruction, courseTextLower, "ai.service (section path)", requestedConcepts);
+  const repairedSingle = await repairGeneratedCells({
+    suggestion: result,
+    structure,
+    currentContents,
+    instruction,
+    course: { ...course, description: effectiveCourseDescription },
+    modelArgs: { llmModel, systemPrompt, schemaOptions },
+    signal,
+    onEvent,
+  });
+  result = repairedSingle.suggestion;
 
   // Citation-contract parity (plan §5 phase 4): the same component-level
   // planner the chunked path uses finalizes weekly citations for learning-plan
