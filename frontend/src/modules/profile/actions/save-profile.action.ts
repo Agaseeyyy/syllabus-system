@@ -1,10 +1,13 @@
 "use server";
 
+import type { MyProfile } from "@/modules/profile/types";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
-type Result = { success: true } | { success: false; error: string };
+type Result =
+  | { success: true; user: MyProfile }
+  | { success: false; error: string };
 
 /** Saves the signatory identity and marks the first-sign-in setup complete. */
 export async function saveProfile(input: {
@@ -37,7 +40,8 @@ export async function saveProfile(input: {
       };
     }
 
-    return { success: true };
+    const data = (await response.json()) as { user: MyProfile };
+    return { success: true, user: data.user };
   } catch (err) {
     return {
       success: false,

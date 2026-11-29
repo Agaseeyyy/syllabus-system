@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 
 import { saveProfile } from "@/modules/profile/actions/save-profile.action";
+import type { MyProfile } from "@/modules/profile/types";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -73,7 +74,7 @@ type Props = {
   initialTitle: string | null;
   initialCredentials: string | null;
   isEditing: boolean;
-  onSaved: () => void;
+  onSaved: (user: MyProfile) => void;
   onCancel?: () => void;
 };
 
@@ -127,7 +128,7 @@ export function ProfileSetupForm({
         setError(result.error);
         return;
       }
-      onSaved();
+      onSaved(result.user);
     });
   }
 

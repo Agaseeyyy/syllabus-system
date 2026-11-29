@@ -1,15 +1,13 @@
 import { ProgramChairSidebarShell } from "@/app/_components/program-chair-sidebar-shell";
 import { ProfileDialogProvider } from "@/modules/profile/components/profile-dialog-provider";
-import { getProfileGate } from "@/modules/profile/lib/get-profile-gate";
 
 type Props = {
   children: React.ReactNode;
 };
 
-export default async function SyllabusDetailLayout({ children }: Props) {
-  const profile = await getProfileGate();
+export default function SyllabusDetailLayout({ children }: Props) {
   return (
-    <ProfileDialogProvider profile={profile}>
+    <ProfileDialogProvider>
       <ProgramChairSidebarShell defaultOpen={false}>
         {children}
       </ProgramChairSidebarShell>
