@@ -513,9 +513,10 @@ The delta row contracts now separate the three operations:
   `"MODEL-REF"` or `""`. A whole-row `authorization.fields` list cannot express
   a citation-specific grant, so model-provided references are not trusted here.
 
-The focused file is **12/12**; the latest 19-file regression set is
-**395/395**. A live confirmation then exercised both paths against the real
-provider (see below).
+The focused file is **12/12** at `43fb554b`; the latest 19-file regression
+set is **395/395**. A live confirmation then exercised both paths against the
+real provider (see below). The follow-up prompt-context fix `0170fe2d` takes
+these to **13/13** and **396/396**.
 
 Remaining deliberate behavior: on REGENERATE, a non-blank model-provided
 reference is still accepted when the saved cell is blank or when the row has no
@@ -539,12 +540,17 @@ the column. The REPLACE prompt contains the same prohibition and no references
 shape. Both applied results keep 13 rows. Source hash and `updatedAt` are
 unchanged (`5abb96e8…`, `2026-11-24T22:18:31.083Z`).
 
-Observation outside this contract: the REPLACE prompt's `CURRENT CONTENT`
-section renders `(no saved content)` because `readOnlyValueOf` receives one row
-object rather than an array. The model still produced the requested Week 8
-replacement and the merger preserved its citation, but the saved row is not
-shown as read-only context. This predates `43fb554b` and was not changed in
-this fix.
+The same live run exposed a separate prompt-context defect: the REPLACE
+prompt's `CURRENT CONTENT` section rendered `(no saved content)` because
+`readOnlyValueOf` received one row object rather than an array. The model still
+produced the requested Week 8 replacement and the merger preserved its
+citation, but the saved row was not visible as read-only context.
+
+Fixed in `0170fe2d`: `buildReplaceRowPrompt` now projects the saved row onto
+the output field names and passes a one-row array. `references` and `_rowId`
+stay out of the prompt; the server-owned citation contract is unchanged.
+Focused coverage is **13/13** and the latest 19-file regression set is
+**396/396**.
 
 Raw counts are in `row-references-live-confirmation.json`.
 

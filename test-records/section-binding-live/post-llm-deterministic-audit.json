@@ -137,11 +137,11 @@
     "reviewMs": 263
   },
   "tests": {
-    "broad": "395/395",
+    "broad": "396/396",
     "crosscutting": "20/20",
     "rowQuality": "15/15",
     "emptyCell": "18/18",
-    "deltaReferences": "12/12"
+    "deltaReferences": "13/13"
   },
   "dloEarlierLayer": {
     "schemaRequiresTopic": true,
@@ -232,5 +232,14 @@
     },
     "sourceUnchanged": true,
     "receipt": "row-references-live-confirmation.json"
+  },
+  "replacePromptContext": {
+    "commit": "0170fe2d",
+    "defect": "buildReplaceRowPrompt passed a single row object to readOnlyValueOf, which renders arrays/strings only, so CURRENT CONTENT said (no saved content)",
+    "fix": "project the saved row onto the output field names and pass a one-row array; references and _rowId excluded",
+    "tests": {
+      "focused": "13/13",
+      "broad": "396/396"
+    }
   }
 }
