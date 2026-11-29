@@ -324,7 +324,7 @@ function buildJsonShapeGuide(structure, options) {
         // §98: topic-outcome cells are line-separated by the model; the server
         // renders them as an ordered list. Other roles keep the generic hint.
         const formatHint = field.semantic.role === "learning_outcome"
-          ? " — one measurable outcome per line, no manual numbering or list markup; the server renders the ordered list"
+          ? " — REQUIRED on every row; one measurable outcome per line, no manual numbering or list markup; the server renders the ordered list"
           : "";
         lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})${formatHint}`);
       }

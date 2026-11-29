@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const { z } = require("zod");
 
 const { verifyCoreCellOccupancy } = require("../src/modules/ai/generation/fresh-generation-proposal");
-const { buildZodSchema } = require("../src/modules/templates");
+const { buildZodSchema, buildJsonShapeGuide, coerceAiStringsFromStructure } = require("../src/modules/templates");
 const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
 const {
   findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
@@ -38,7 +38,7 @@ const DLO_STRUCTURE = {
     fields: [
       { name: "week", valueSource: "user", semantic: { role: "week_range", confirmed: true } },
       { name: "topic", valueSource: "user", semantic: { role: "learning_content", confirmed: true } },
-      { name: "desired_learning_outcomes", valueSource: "user" },
+      { name: "desired_learning_outcomes", valueSource: "user", semantic: { role: "learning_outcome", confirmed: true } },
       { name: "assessment_tasks", valueSource: "user", semantic: { role: "assessment_tasks", confirmed: true } },
       { name: "refs", valueSource: "user", semantic: { role: "references", confirmed: true } },
     ] }],
@@ -318,4 +318,17 @@ test("§150: the full-generation schema rejects an empty learning-plan topic or 
     "the week is equally required");
   assert.equal(schema.safeParse({ learning_plan: [{ ...row, refs: "" }] }).success, true,
     "an empty references cell stays legitimate");
+});
+
+test("§150: DLO is not schema-required, but the shape guide asks for it and repair catches the omission", () => {
+  const schema = buildZodSchema(DLO_STRUCTURE, { mode: "full" });
+  const row = { week: "Week 1", topic: "Orientation", assessment_tasks: "Quiz", refs: "" };
+  const coerced = coerceAiStringsFromStructure({ learning_plan: [row] }, DLO_STRUCTURE, { mode: "full" });
+  const parsed = schema.safeParse(coerced);
+  assert.equal(parsed.success, true, "DLO omission still passes the fresh-generation schema");
+  assert.equal(parsed.data.learning_plan[0].desired_learning_outcomes, "");
+  assert.deepEqual(findBlankGeneratedCells({ suggestion: parsed.data, structure: DLO_STRUCTURE, currentContents: {} }),
+    [{ section: "learning_plan", rowIndex: 0, field: "desired_learning_outcomes" }],
+    "the earlier-layer omission is the repair target");
+  assert.match(buildJsonShapeGuide(DLO_STRUCTURE, { mode: "full" }), /REQUIRED on every row/);
 });
