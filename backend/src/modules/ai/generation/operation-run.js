@@ -208,8 +208,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   // otherwise one source per role:theme phrase the planner returned. No global
   // concept regex or issuer heuristic is involved, and book paths never run this.
   const flexWebCount = Boolean(web && citationRequest.requestedCount === null && webThemes.length > 1);
-  if (web) {
-    const wanted = Math.min(10, citationRequest.requestedCount ?? Math.max(1, webThemes.length));
+  if (flexWebCount) {
     const webInserts = scopes.flatMap(scope => scope.operations.filter(operation => {
       if (operation.kind !== "insert_text") return false;
       const target = document.targets.get(operation.targetId);
@@ -218,12 +217,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
       return scope.definition.binding === "references" || scope.definition.semantic?.role === "references" ||
         field?.semantic?.role === "references" || ["references", "mixed"].includes(scope.definition.resourceContent);
     }));
-    let remaining = wanted;
-    for (const [index, operation] of webInserts.entries()) {
-      const take = index === webInserts.length - 1 ? remaining : Math.min(operation.count, remaining);
-      operation.count = Math.max(1, take);
-      remaining -= operation.count;
-    }
+    // Only ONE web insert can be safely rebalanced. A mixed book/web request
+    // has several reference-role inserts: their planner counts are authoritative.
+    if (webInserts.length === 1) webInserts[0].count = Math.min(10, Math.max(1, webThemes.length));
   }
   const webAdditionCount = scopes.flatMap(scope => scope.operations.map(operation => ({ scope, operation })))
     .filter(({ scope, operation }) => {

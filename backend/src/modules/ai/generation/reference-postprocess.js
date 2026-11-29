@@ -1630,7 +1630,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // Theme-based required units apply ONLY to a row with verified web
       // sources and an explicit add/find-online intent.
       const webConceptUnits = selectedWebSources.length > 0 && webPlanThemes.length > 0 &&
-        ["add_reference", "find_online"].includes(webPlanIntent);
+        ["add_online_reference", "find_online"].includes(webPlanIntent);
       const catalogReferenceText = citationLinesFromReferenceText([referenceText, weeklyReferenceText].filter(Boolean).join("\n"))
         .filter(citation => !resolveVerifiedWebSource(citation, [...referenceEvidence, ...previousSources])).join("\n");
       registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);

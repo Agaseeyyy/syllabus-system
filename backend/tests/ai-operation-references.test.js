@@ -911,7 +911,7 @@ function webRecord(url, title, content) {
 }
 function webCitation(record) { return `${record.title}. (n.d.). ${record.url}`; }
 
-function runWebScenario(context, { instruction, themes = [], intent = "find_online", request = {}, records = [], value }) {
+function runWebScenario(context, { instruction, themes = [], intent = "find_online", request = {}, records = [], count = 1, value }) {
   const runOperationUpdate = stubWebRecords(context, records);
   const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
   const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
@@ -924,7 +924,7 @@ function runWebScenario(context, { instruction, themes = [], intent = "find_onli
         return { outcome: "plan", message: null, citationRequest: { ...defaultCitationRequest(), ...request },
           webReferencesRequested: true, themes, citationIntent: intent,
           operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
-            mark: null, listType: null, count: 1, instruction: "Add verified sources for the requested themes." }] };
+            mark: null, listType: null, count, instruction: "Add verified sources for the requested themes." }] };
       }
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
       plannedCount = input.tasks[0].operation.count;
@@ -960,8 +960,8 @@ test("an explicit model-parsed count wins over the number of themes", async cont
   const ai = webRecord("https://ched.example.org/explicit", "Responsible AI use guidelines", "Responsible AI use in higher education.");
   const other = webRecord("https://ched.example.org/explicit2", "GAD policy guidelines", "Gender and development policy.");
   for (const [instruction, requestedCount] of [["add two sources", 2], ["add a couple of references", 2]]) {
-    const harness = runWebScenario(context, { instruction, themes: [WEB_THEMES[0]], intent: "add_reference",
-      request: { requestedCount }, records: [ai, other],
+    const harness = runWebScenario(context, { instruction, themes: [WEB_THEMES[0]], intent: "add_online_reference",
+      request: { requestedCount }, count: requestedCount, records: [ai, other],
       value: () => ({ text: `${webCitation(ai)}\n\n${webCitation(other)}`, marks: [], sourceIds: [ai.refId, other.refId] }) });
     await harness.run;
     assert.equal(harness.plannedCount(), requestedCount, instruction);
@@ -1003,4 +1003,78 @@ test("an explicit find-online instruction repairs a content-only plan into a ref
   assert.equal(planCalls, 2, "the content-only plan is repaired once");
   assert.equal(result.groups[0].metadata.webCitationIntent, "find_online");
   assert.equal(result.groups[0].metadata.referenceEvidence[0].refId, ai.refId);
+});
+
+test("a book-only catalog request is never forced into web discovery", async context => {
+  const webReferences = require("../src/modules/ai/references/web-reference-tools");
+  context.mock.method(webReferences, "webReferenceCapability", () => true);
+  let webToolsCreated = 0;
+  context.mock.method(webReferences, "createWebReferenceTools", () => { webToolsCreated++; return { tools: {}, records: new Map() }; });
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const books = [1, 2].map(index => ({ id: `testing-${index}`, title: `Software testing ${index}`,
+    publishYear: 2024, publisher: "Publisher", authors: [{ name: `Author ${index}` }],
+    sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] }));
+  const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
+  const baseline = { references: "<p>Existing source.</p>" };
+  for (const intent of ["none", "add_online_reference"]) {
+    const result = await runOperationUpdate({ instruction: "add two references about software testing to week 4 of the learning plan",
+      keys: ["references"], currentContents: baseline, structure, course: { title: "IT" }, planningContext: {},
+      priorityBooks: books, exclusiveBooks: true, callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
+          return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+            webReferencesRequested: false, citationIntent: intent,
+            operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null,
+              mark: null, listType: null, count: 2, instruction: "Add two verified software testing books." }] };
+        }
+        if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+        const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+        return { values: [{ operationId: input.tasks[0].operation.id,
+          value: `${composeCatalogCitation(books[0])}\n\n${composeCatalogCitation(books[1])}` }] };
+      } });
+    assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.bookId), ["testing-1", "testing-2"], intent);
+    assert.equal(result.groups[0].metadata.webThemes, undefined, "no web metadata on a book-only proposal");
+    assert.equal(webToolsCreated, 0, "no web tools were created for a book/catalog request");
+  }
+});
+
+test("reference-insert counts are not rebalanced across mixed book/web inserts", async context => {
+  const records = [1, 2, 3].map(index => webRecord(`https://example.org/count-${index}`, `Source ${index}`,
+    `Verified content for source ${index}.`));
+  const runOperationUpdate = stubWebRecords(context, records);
+  const structure = { variables: [
+    { name: "refsA", semantic: { id: "ref-a", role: "references", confirmed: true } },
+    { name: "refsB", semantic: { id: "ref-b", role: "references", confirmed: true } },
+  ], loops: [] };
+  const baseline = { refsA: "<p>Existing A.</p>", refsB: "<p>Existing B.</p>" };
+  const result = await runOperationUpdate({ instruction: "find the responsible AI memorandum online and cite it",
+    keys: ["refsA", "refsB"], currentContents: baseline, structure, course: { title: "IT" }, planningContext: {},
+    callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const input = JSON.parse(args.syllabusPrompt);
+        const targets = ["refsA", "refsB"].map(label =>
+          input.catalogue.find(entry => entry.label === label).targets.find(target => target.kind === "block"));
+        const counts = [2, 1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          themes: [WEB_THEMES[0]], citationIntent: "find_online",
+          operations: targets.map((target, index) => ({ kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null,
+            position: "after", findText: null, mark: null, listType: null, count: counts[index],
+            instruction: `Add verified sources to ${input.catalogue[index].label}.` })) };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      const values = input.tasks.map(task => ({ operationId: task.operation.id,
+        value: task.operation.count === 2
+          ? { text: `${webCitation(records[0])}\n\n${webCitation(records[1])}`, marks: [], sourceIds: [records[0].refId, records[1].refId] }
+          : { text: webCitation(records[2]), marks: [], sourceIds: [records[2].refId] } }));
+      return { values };
+    } });
+  const counts = result.groups.flatMap(group => group.authorization.operations.map(operation => operation.count));
+  assert.deepEqual(counts, [2, 1], "planner counts stay authoritative across multiple reference inserts");
+  assert.equal(result.groups.flatMap(group => group.metadata.referenceEvidence ?? []).length, 3);
 });

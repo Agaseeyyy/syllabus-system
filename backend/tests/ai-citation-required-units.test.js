@@ -375,3 +375,27 @@ test("book-only: the same term presence does not rescue a refused catalog unit",
   assert.equal(mapping.status, "partial");
   assert.ok(validateRowMapping(mapping).ok);
 });
+
+// 645c8ff0 — web-scoped total_limit_exceeded accounting. Duplicate retained
+// weekly lines are one physical registry entry; distinct lines still count.
+async function policyGapsFor(lines, webSources = []) {
+  const row = { week: "Week 1", topic: "<p>Topic</p>", refs: lines.join("\n") };
+  const out = await planWeeklyCitations([row], COLUMNS, {
+    citationScope: "week", referenceText: lines.join("\n"), weekRowCount: 1,
+    ...(webSources.length ? { selectedBooks: [], selectedWebSources: webSources } : {}),
+    callModel: async () => ({ decisions: [] }), courseSubject: COURSE,
+  });
+  return out?.summary?.policyGaps ?? [];
+}
+
+test("web-scoped dedupe: repeated retained lines do not trip total_limit_exceeded", async () => {
+  const duplicate = "Dup, A. 2024. Same source. Press.";
+  const web = verifiedWebSource("https://example.org/web-dedupe", "Web source", "Web source content about the topic.");
+  const withWeb = await policyGapsFor(Array(31).fill(duplicate), [web]);
+  assert.equal(withWeb.includes("total_limit_exceeded"), false, JSON.stringify(withWeb));
+  const bookOnly = await policyGapsFor(Array(31).fill(duplicate));
+  assert.equal(bookOnly.includes("total_limit_exceeded"), true, JSON.stringify(bookOnly));
+  const distinct = Array.from({ length: 31 }, (_, index) => `Source ${index}, A. 2024. Distinct ${index}. Press.`);
+  const mixedWithWeb = await policyGapsFor(distinct, [web]);
+  assert.equal(mixedWithWeb.includes("total_limit_exceeded"), true, JSON.stringify(mixedWithWeb));
+});
