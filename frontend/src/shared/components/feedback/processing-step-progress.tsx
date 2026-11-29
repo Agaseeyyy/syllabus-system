@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Bot } from "lucide-react";
+import { CheckCircle2, Loader2, Bot, Workflow } from "lucide-react";
 import { cn } from "@/shared/utils/utils";
 import { Progress } from "@/shared/components/ui/progress";
 
 export interface ProcessingStep {
   label: string;
   description?: string;
+  /** Explicit state for callers whose completion order differs from index order. */
+  status?: "done" | "active" | "pending";
 }
 
 export interface ProcessingStepProgressProps {
@@ -20,7 +22,7 @@ export interface ProcessingStepProgressProps {
   stepIntervals?: number[];
   showElapsed?: boolean;
   className?: string;
-  variant?: "card" | "banner" | "compact";
+  variant?: "card" | "banner" | "compact" | "actions";
 }
 
 export function ProcessingStepProgress({
@@ -64,6 +66,126 @@ export function ProcessingStepProgress({
   const progressPercent = hasSteps
     ? Math.min(Math.round(((currentStep + 0.5) / steps.length) * 100), 95)
     : 0;
+
+  // "actions" derives state from explicit step.status when supplied, so a
+  // step that finished out of order is still shown as completed.
+  const actionStatuses = steps.map((step, idx) =>
+    step.status ?? (idx < currentStep ? "done" : idx === currentStep ? "active" : "pending"));
+  const completedCount = actionStatuses.filter(status => status === "done").length;
+  const activeCount = actionStatuses.filter(status => status === "active").length;
+  // No steps means generation has not reported any work yet — show a waiting
+  // state, never a misleading "Completed" or "0/0 steps".
+  const runStatus = !hasSteps
+    ? "Queued"
+    : completedCount === steps.length
+      ? "Completed"
+      : activeCount > 0 ? "In progress" : "Queued";
+  const actionsPercent = hasSteps ? Math.round((completedCount / steps.length) * 100) : 0;
+
+  if (variant === "actions") {
+    return (
+      <div
+        className={cn(
+          "rounded-lg border border-border/80 bg-card p-3.5 shadow-xs space-y-3",
+          className,
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="size-7 shrink-0 rounded-md bg-primary/10 flex items-center justify-center">
+                <Workflow className="size-4 text-primary" aria-hidden />
+              </div>
+              <h4 className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
+                {title}
+              </h4>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+              {subtitle ? <span className="min-w-0 truncate">{subtitle}</span> : null}
+              {hasSteps ? (
+                <span className="shrink-0 tabular-nums">
+                  {completedCount}/{steps.length} steps
+                </span>
+              ) : null}
+              <span
+                className={cn(
+                  "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-medium leading-none",
+                  runStatus === "Completed" && "border-success/40 bg-success/10 text-success",
+                  runStatus === "In progress" && "border-primary/40 bg-primary/10 text-primary",
+                  runStatus === "Queued" && "border-border bg-muted/60 text-muted-foreground",
+                )}
+              >
+                {runStatus}
+              </span>
+            </div>
+          </div>
+          {showElapsed ? (
+            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+              {elapsedSeconds}s
+            </span>
+          ) : null}
+        </div>
+
+        {hasSteps ? <Progress value={actionsPercent} className="h-1" /> : null}
+
+        {hasSteps ? (
+          <ol className="space-y-2.5">
+            {steps.map((step, idx) => {
+              const status = actionStatuses[idx];
+              const isActive = status === "active";
+              const isDone = status === "done";
+              return (
+                <li
+                  key={idx}
+                  aria-current={isActive ? "step" : undefined}
+                  className={cn(
+                    "relative flex gap-2.5 text-xs transition-colors",
+                    isDone && "text-muted-foreground",
+                    isActive && "text-foreground font-medium",
+                    status === "pending" && "text-muted-foreground/50",
+                  )}
+                >
+                  {idx < steps.length - 1 ? (
+                    <span
+                      aria-hidden
+                      className="absolute left-1.75 top-4 -bottom-2.5 w-px bg-border"
+                    />
+                  ) : null}
+                  <span className="relative z-10 mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-card">
+                    {isDone ? (
+                      <CheckCircle2 className="size-3.5 text-success" aria-hidden />
+                    ) : isActive ? (
+                      <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden />
+                    ) : (
+                      <span className="size-3 rounded-full border border-muted-foreground/40" aria-hidden />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate">{step.label}</span>
+                      <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                        {isDone ? "completed" : isActive ? "in progress" : "queued"}
+                      </span>
+                    </div>
+                    {isActive && step.description ? (
+                      <div className="mt-1 flex items-start gap-1.5 rounded-md border border-border/70 bg-muted/50 px-2 py-1.5">
+                        <span aria-hidden className="shrink-0 font-mono text-xs text-primary">
+                          &gt;
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-mono text-xs font-normal leading-snug text-muted-foreground">
+                          {step.description}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
+      </div>
+    );
+  }
 
   if (variant === "compact") {
     return (

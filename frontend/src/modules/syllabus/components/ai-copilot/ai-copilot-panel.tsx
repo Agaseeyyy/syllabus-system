@@ -18,7 +18,10 @@ import { ClarificationCard } from "./clarification-card";
 import { SelectedBookOverrideCard } from "./selected-book-override-card";
 import { CopilotReadyBanner } from "./copilot-ready-banner";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
-import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
+import {
+  ProcessingStepProgress,
+  type ProcessingStep,
+} from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
 // Backend chunk names → what the generator is actually doing. Unknown names
@@ -128,9 +131,12 @@ export function AICopilotPanel({
   // status arrives the panel says "Thinking" instead of narrating invented
   // steps, so the progress surface never claims work the backend did not report.
   const activeStepName = generationProgress?.current ?? null;
-  const liveSteps =
+  const liveSteps: ProcessingStep[] =
     generationProgress?.steps.map((name) => ({
       label: prettifyChunk(name),
+      status: generationProgress.done.includes(name)
+        ? "done"
+        : name === activeStepName ? "active" : "pending",
       ...(generationProgress.detail && name === activeStepName
         ? { description: generationProgress.detail }
         : {}),
@@ -400,7 +406,7 @@ export function AICopilotPanel({
 
               {busy ? (
                 <ProcessingStepProgress
-                  variant="banner"
+                  variant="actions"
                   title={
                     hasLiveStatus
                       ? scoped
