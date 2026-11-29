@@ -36,11 +36,11 @@ const { bookMeetsCitationPolicy } = require("./citation-policy");
 const { selectCitationSources, effectiveCitationLimit } = require("./citation-selection");
 const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
 const { assessGeneralReadings } = require("./general-reading-assessment");
-const { TOPIC_EVIDENCE_BATCH_SIZE, uncoveredTopicTerms } = require("./evaluate-topic-evidence");
+const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
 const { buildEvidenceAddendum } = require("./evidence-bundle");
 const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
 const { ASSUMED_REASON, assumedReason, qualifyAssumeCandidates } = require("./assume-context-citation");
-const { containsAuthorizedConcept, distinctConcepts } = require("../generation/requested-concepts");
+const { containsAuthorizedConcept } = require("../generation/requested-concepts");
 
 const POLICY_VERSION = CITATION_POLICY_VERSION;
 // v6 — a week may carry at most this many instructor-named required units.
@@ -373,39 +373,12 @@ function weekRequirement(requirement, { requestedConcepts = [] } = {}) {
   // required. Exact `containsAuthorizedConcept` normalization (no token
   // overlap), deduped and bounded. With no requested concepts the topic shape
   // stays exactly as v5: no `requiredUnits` key and no extra judge calls.
-  // A single authored line may name two DISTINCT instructor concepts ("AI use
-  // and GAD policy"): one source cannot be required to cover the whole line in
-  // that case. Keep the authored line for provenance but require each concept
-  // separately. Acronym/expansion aliases collapse to one concept first.
-  const concepts = distinctConcepts(requestedConcepts);
-  // A concept unit keeps the authored wording but may include the immediate
-  // document/practice noun that gives a bare acronym its subject ("GAD policy"
-  // is a checkable unit; "GAD" alone invites a quote of the expansion). Only a
-  // known subject noun is appended; an arbitrary next verb would invent a
-  // requirement the source never had.
-  const UNIT_SUBJECT_WORDS = new Set(["policy", "policies", "guidelines", "guideline", "memorandum", "memo",
-    "order", "resolution", "law", "act", "framework", "program", "programme", "training", "practice", "practices",
-    "plan", "code", "standard", "standards"]);
-  const conceptUnitText = (line, concept) => {
-    const text = String(line ?? "");
-    const index = text.toLowerCase().indexOf(String(concept).toLowerCase());
-    if (index < 0) return concept;
-    const authored = text.slice(index, index + concept.length);
-    const next = text.slice(index + concept.length).match(/^\s+([\p{L}\p{N}][\p{L}\p{N}-]*)/u)?.[1] ?? "";
-    return next && UNIT_SUBJECT_WORDS.has(next.toLowerCase()) ? `${authored} ${next}` : authored;
-  };
-  const unitTexts = concepts.length
-    ? [...new Set(authoredUnits)].flatMap(unit => {
-      const matching = concepts.filter(concept => containsAuthorizedConcept(unit, [concept]));
-      if (matching.length <= 1) return matching.length ? [unit] : [];
-      return matching.map(concept => conceptUnitText(unit, concept));
-    })
+  const requiredUnits = requestedConcepts.length
+    ? [...new Set(authoredUnits)]
+      .filter(unit => containsAuthorizedConcept(unit, requestedConcepts))
+      .slice(0, MAX_REQUIRED_UNITS)
+      .map((text, index) => ({ id: `u${index + 1}`, text }))
     : [];
-  const lowerScope = scope.toLowerCase();
-  const requiredUnits = [...new Set(unitTexts)]
-    .sort((left, right) => lowerScope.indexOf(left.toLowerCase()) - lowerScope.indexOf(right.toLowerCase()))
-    .slice(0, MAX_REQUIRED_UNITS)
-    .map((text, index) => ({ id: `u${index + 1}`, text }));
   return {
     ...requirement,
     topics: [{
@@ -794,19 +767,6 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       const decision = await pending;
       signal?.throwIfAborted();
       if (decision?.verdict === "supported") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
-      // A supported verdict whose copied span failed anchoring is a quote
-      // transport failure, not a coverage refusal: the deterministic term gate
-      // above already established that this excerpt names the unit. Keep the
-      // unit covered; the week-scope assignment carries the verified quote.
-      if (decision?.reason === "quote_unverified") return { status: "covered", evidenceId: evidenceRecord.evidenceId };
-      // The week-scope judge already accepted this source for the compound
-      // week. If the excerpt explicitly contains every word of the named unit,
-      // a stricter component-scope refusal is model variance, not missing
-      // coverage. This keeps "GAD policy" covered by a verified CHED GAD page
-      // without letting an AI-only page satisfy it.
-      if (decision?.verdict === "unsupported" && uncoveredTopicTerms(unit.text, evidenceRecord.text).length === 0) {
-        return { status: "covered", evidenceId: evidenceRecord.evidenceId };
-      }
       if (decision?.verdict === "unavailable") sawUnavailable = true;
       else sawUnsupported = true;
     }
@@ -2506,7 +2466,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { additions, removals } = selection;
   const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
   for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = joinReferenceLines(mapping.renderedCitations);
-  const finalLines = [...new Set([...bibliographyLines.filter(line => !removals.includes(line)), ...additions])];
+  const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
   const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
@@ -2515,19 +2475,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // selector used (derived from the target section's week-row count). Comparing
   // it with a bibliography-only base is the false positive this guard reported.
   const totalLimit = effectiveCitationLimit({ referenceLimit, weekScope, weekRowCount });
-  // requestedCount counts NEW sources. Catalog `additions` excludes verified
-  // web lines, so add the web lines the pre-edit cell did not already hold.
-  // Without the prior-cell split a two-source web request reported
-  // requested_addition_count_unmet even when both verified lines were present.
-  const priorReferenceLines = new Set(Array.isArray(options.priorReferenceLines) ? options.priorReferenceLines : []);
-  const webAdditions = selectedWebSources.filter(source => !priorReferenceLines.has(source.renderedCitation)).length;
-  const addedSourceCount = additions.length + webAdditions;
   summary.policyGaps = [
     ...(finalLines.length > totalLimit ? ["total_limit_exceeded"] : []),
     ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
     ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
     ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),
-    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && addedSourceCount < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
   ];
   if (summary.policyGaps.length) {
     try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}

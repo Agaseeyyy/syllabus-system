@@ -27,31 +27,6 @@ const STOP_WORDS = new Set([
   "the", "and", "for", "with", "that", "this", "from", "into", "without", "about", "existing", "topics", "topic", "course", "syllabus", "learning", "plan", "week", "weeks", "changing", "change", "include", "integrate", "add", "make", "using", "only", "content", "areas", "subject", "generated", "complete", "please", "should", "would", "could", "course", "current", "new", "also", "practices", "perspective", "perspectives",
 ]);
 
-// An acronym naming the ISSUER of guidelines/memoranda/orders is provenance,
-// not an authored theme. "CHED latest guidelines and memorandum" asks for the
-// CHED documents, not for a "CHED" topic. A theme acronym such as GAD followed
-// by "policy" stays a concept: it names no issuing document type and is not
-// introduced by a provenance preposition.
-const DOCUMENT_NOUN = "(?:guidelines?|memoranda|memorandum|memo|orders?|resolutions?|commission|agency|policies|policy)";
-function issuerAcronyms(text) {
-  const issuers = new Set();
-  const pattern = new RegExp(`\\b([A-Z]{2,8})\\b(?:\\s+(latest|new|recent|updated))?\\s+(${DOCUMENT_NOUN})\\b`, "gi");
-  for (const match of text.matchAll(pattern)) {
-    const acronym = match[1];
-    if (acronym !== acronym.toUpperCase()) continue; // /i also matches ordinary words
-    const before = text.slice(Math.max(0, match.index - 40), match.index).toLowerCase();
-    // Stop at the next preposition so "GAD policy based on CHED ..." cannot
-    // borrow CHED's second document for GAD.
-    const tail = text.slice(match.index + match[0].length)
-      .split(/\b(?:based\s+on|from|per|under|for|in|on|to|with|about|of|issued\s+by)\b|,|;|\./i)[0];
-    const secondDocument = new RegExp(`\\s+(?:and|or)\\s+(?:(?:latest|new|recent|updated)\\s+)?${DOCUMENT_NOUN}\\b`, "i").test(tail);
-    const issuingPreposition = /\b(?:based\s+on|from|per|under|issued\s+by|through)\s*$/i.test(before);
-    const isPolicy = /^polic(?:y|ies)$/i.test(match[3]);
-    if (issuingPreposition || Boolean(match[2]) || secondDocument || !isPolicy) issuers.add(acronym);
-  }
-  return issuers;
-}
-
 function normalizePhrase(value) {
   return String(value ?? "")
     .toLowerCase()
@@ -85,13 +60,11 @@ function extractRequestedConcepts(instruction) {
   if (!text.trim()) return [];
   const out = [];
   const seen = new Set();
-  const issuers = issuerAcronyms(text);
 
   // 1. Acronym, optionally introduced with its expansion: "GAD (Gender and Development)".
   for (const match of text.matchAll(/\b([A-Z]{2,8})(?:\s*\(\s*([^)]{3,80}?)\s*\))?/g)) {
     const acronym = match[1];
-    if (!GENERIC_ACRONYMS.has(acronym) && !issuers.has(acronym)) addConcept(out, seen, acronym);
-    if (issuers.has(acronym)) continue;
+    if (!GENERIC_ACRONYMS.has(acronym)) addConcept(out, seen, acronym);
     if (match[2]) addConcept(out, seen, match[2]);
   }
 
@@ -168,52 +141,10 @@ function missingAuthorizedConcepts({ contents = {}, structure = null, targetKeys
   return concepts.filter(concept => !haystack.includes(normalizePhrase(concept)));
 }
 
-// An acronym and its parenthetical expansion ("GAD" / "Gender and Development")
-// name ONE instructor concept. Week planning and web-source counts must not
-// treat them as two independent subjects. The same test merges a phrase with a
-// longer phrase that contains it.
-function acronymOf(value) {
-  const words = String(value ?? "").trim().split(/\s+/).filter(Boolean);
-  if (!words.length || words.length > 4) return null;
-  return words.every(word => /^[A-Z]{1,8}$/.test(word)) ? words.join("").toLowerCase() : null;
-}
-function initialsOf(value) {
-  return normalizePhrase(value).split(" ").filter(Boolean).map(word => word[0]).join("");
-}
-function aliases(a, b) {
-  const aAcronym = acronymOf(a);
-  const bAcronym = acronymOf(b);
-  if (aAcronym && initialsOf(b) === aAcronym) return true;
-  if (bAcronym && initialsOf(a) === bAcronym) return true;
-  const left = normalizePhrase(a);
-  const right = normalizePhrase(b);
-  return Boolean(left) && Boolean(right) && (left.includes(right) || right.includes(left));
-}
-function distinctConcepts(concepts = []) {
-  const out = [];
-  for (const concept of Array.isArray(concepts) ? concepts : []) {
-    if (!out.some(kept => aliases(kept, concept))) out.push(concept);
-  }
-  return out;
-}
-
-// True when the instructor named a source quantity ("two sources", "3
-// references"). A multi-concept request with no such number may be satisfied
-// by fewer sources when only some concepts can be verified.
-const SOURCE_COUNT_WORDS = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)";
-const SOURCE_NOUN = "(?:sources?|references?|citations?|papers?|articles?)";
-function hasExplicitSourceCount(text) {
-  const value = String(text ?? "");
-  return new RegExp(`\\b${SOURCE_COUNT_WORDS}\\b[^.]{0,40}\\b${SOURCE_NOUN}\\b`, "i").test(value)
-    || new RegExp(`\\b${SOURCE_NOUN}\\b[^.]{0,24}\\b${SOURCE_COUNT_WORDS}\\b`, "i").test(value);
-}
-
 module.exports = {
   extractRequestedConcepts,
   isExplicitSdgRequest,
   containsAuthorizedConcept,
   missingAuthorizedConcepts,
-  distinctConcepts,
-  hasExplicitSourceCount,
   MAX_CONCEPTS,
 };
