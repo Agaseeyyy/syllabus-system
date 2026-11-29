@@ -1,8 +1,8 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `3d6e3d71` (includes `3c5927ae`, `c3d4f11f`,
-`ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`)
+Deployed HEAD for this receipt: `0a5606b1` (includes `3c5927ae`, `c3d4f11f`,
+`ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -134,12 +134,11 @@ This is the good ambiguity, not the fixed misroute.
 - `frontend/test/section-choice-clarification.test.tsx`: **9/9**
 - `backend/tests/ai-crosscutting-fixes.test.js`: **15/15** (including the
   trailing-`as topics` extraction case and named-week scope)
-- `backend/tests/ai-repaired-topic-citation-replan.test.js`: **12/12**
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
 - `backend/tests/ai-catalog-assisted-generation.test.js`: **41/41**
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
-- `backend/tests/ai-empty-generated-cell-repair.test.js`: **18/18**
-  (including the new required-topic/week schema test)
+- `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
+  (including the required-topic/week schema test)
 - Broad regression (18 files): **376/376, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
@@ -207,7 +206,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-17/17 and the 18-file regression set is 374/374.
+17/17 and the current 18-file regression set is 376/376.
 
 ### Historical theme samples before the policy decision
 
@@ -300,8 +299,31 @@ rows and Week 1 containing both themes:
 | `22a33eb0914911fbfc83f49b` | `prop_5fa68b1b81d53a76cf20da79` | 0 | `partial`, `u1`/`u2` gaps |
 | `2f3cc2db8749b8c68318c092` | `prop_b8be62a18651e8430e1dfefd` | 0 | `partial`, `u1`/`u2` gaps |
 
-The guard remains as defense in depth. The focused blank-cell file is 18/18;
+The guard remains as defense in depth. The focused blank-cell file is 17/17;
 the 18-file regression set is 376/376.
+
+### Pre-citation repair and removed re-plan (`d9fd2327`, `0a5606b1`)
+
+Blank repair now runs immediately after generation, before SDG mapping and
+citation planning. The post-citation `repaired-topic-citation-replan` module
+and its tests were deleted; `persistGeneratedProposal` is persistence-only.
+The repaired event now precedes the citation plan.
+
+| run | repaired cells | citation passes | assessment calls | review | total |
+|---|---:|---:|---|---:|---:|
+| `schema-live-3` (before) | 3 | 2 | 27 (`10+17`) | 22.1s | 86.2s |
+| `precite-2` (after) | 3 | 1 | 20 | 0.102s | 84.3s |
+| `precite-3` (after) | 6 | 1 | 12 | 0.171s | 84.1s |
+| `precite-final` (after) | 5 | 1 | 20 | 0.241s | 97.7s |
+
+`precite-final` total is higher because model latency moved; the controlled
+changes are the removed second pass and the review phase. No-repair after
+samples also stayed at one pass with ~0.2s review.
+
+Output comparison: all post-change runs kept Week 1 containing both requested
+themes, `mapping: partial` with the same `u1`/`u2` gaps, and **0 blank rows**.
+Exact prose and later-week integration differ because generation is stochastic;
+the contract is unchanged.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
