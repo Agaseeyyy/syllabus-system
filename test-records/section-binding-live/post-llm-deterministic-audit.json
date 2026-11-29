@@ -137,10 +137,11 @@
     "reviewMs": 263
   },
   "tests": {
-    "broad": "383/383",
+    "broad": "385/385",
     "crosscutting": "20/20",
     "rowQuality": "15/15",
-    "emptyCell": "18/18"
+    "emptyCell": "18/18",
+    "deltaReferences": "2/2"
   },
   "dloEarlierLayer": {
     "schemaRequiresTopic": true,
@@ -182,5 +183,13 @@
       "week1BothThemes": true,
       "mapping": "partial"
     }
-  ]
+  ],
+  "deltaRowReferences": {
+    "commit": "9740db09",
+    "issue": "buildAppendDeltaSchema/buildAppendPrompt required a non-empty server-owned references cell for new learning-plan rows",
+    "effect": "model must invent a citation or spend MAX_REPAIR_ATTEMPTS retries",
+    "fix": "REFERENCES column excluded from APPEND only; new rows keep an empty references cell until citation planning",
+    "test": "backend/tests/ai-delta-references-boundary.test.js",
+    "open": "section_rows/replace_row still require references; excluding them needs preservation-aware REGENERATE merge"
+  }
 }

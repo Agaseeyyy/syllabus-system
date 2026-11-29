@@ -1,9 +1,10 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `713ae095` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `9740db09` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
-`0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`)
+`0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
+`713ae095`, `dec48042`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -141,7 +142,7 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **18/18**
   (including the required-topic/week schema test and the DLO omission boundary)
-- Broad regression (18 files): **383/383, 0 failures**
+- Broad regression (19 files): **385/385, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -208,7 +209,7 @@ proposal now fails closed with
 Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 `417d4f4cdb491b62610ed589`) had no blanks, so the guard did not need to fire
 live; the stored artifact is the direct proof. The focused blank-cell file is
-18/18 and the current 18-file regression set is 383/383.
+18/18 and the current 19-file regression set is 385/385.
 
 ### Historical theme samples before the policy decision
 
@@ -459,6 +460,41 @@ successful parse and before repair is post-generation (scrub or another
 mutator); a DLO that is already missing/empty at coercion is the earlier
 layer. The repair event alone does not tell them apart; the raw generation
 payload does.
+
+
+### Delta row contracts required server-owned citations (`9740db09`)
+
+This is an earlier-layer retry boundary, not post-processing. The APPEND
+schema and prompt required **every** editable field to be present and
+non-empty, including the learning plan's `references` column:
+
+```text
+append REJECT newRows.0.references: Each new row must carry a non-empty "references".
+rows   REJECT rows.0.references:   Each new row must carry a non-empty "references".
+```
+
+Weekly citations are server-planned; a new row has no saved bibliography.
+The model therefore had to invent a citation or exhaust the repair retries.
+`9740db09` removes the references column from the APPEND contract only; the
+shape guide, prompt and schema now ask for the teaching cells. New rows keep
+an empty references cell until the citation path fills it. The focused test is
+`ai-delta-references-boundary` **2/2**.
+
+Still open, deliberately: `section_rows` (REGENERATE) and `replace_row` keep
+the references cell in their contracts. Excluding it there is not safe yet:
+`applyGroupToContents` replaces the whole array for REGENERATE, so a omitted
+references cell would erase saved citations. That needs a preservation-aware
+merge (restore by `_rowId`/row index) before the schema can drop the column.
+
+Audit status so far:
+
+- layer bug / fixed: instruction scrub (`ecc0de71`), numeric row gate
+  (`4dd9ad79`), DLO prompt gap (`713ae095`), APPEND references (`9740db09`);
+- layer bug / still open: section_rows/replace_row references;
+- deterministic risk / no live trigger: `fixLoopArraySizes` pads by cloning the
+  last row;
+- genuine model-output boundaries: schema/JSON retries, week/schedule/rubric
+  quality retries, targeted blank-cell repair.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
