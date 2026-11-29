@@ -19,7 +19,7 @@ test("request evidence retains exact records, unselected chunks and path status 
   assert.equal(first.queries[0].query, "CPU");
   first.chunksByBookId.clear();
   assert.equal(store.read({ courseSubject: subject }).chunksByBookId.size, 1);
-  assert.equal(store.read({ courseSubject: { ...subject, description: "Changed curriculum" } }).candidates.length, 0);
+  assert.equal(store.read({ courseSubject: { ...subject, description: "Changed program" } }).candidates.length, 0);
   assert.equal(createCatalogEvidenceStore().read({ courseSubject: subject }).candidates.length, 0);
 });
 

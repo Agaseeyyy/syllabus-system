@@ -15,7 +15,7 @@ test("separate resource fields have distinct prompt and catalog scopes regardles
   assert.deepEqual(classifyKeysToChunks(variables.map(v => v.name), { variables, loops: [] }), [
     { name: "metadata", keys: ["opaque_0"] }, { name: "references", keys: ["opaque_1", "opaque_2"] },
   ]);
-  const prompt = getSystemPrompt({ structure: { variables, loops: [] }, curriculumContext: { weeks: 18, yearLevel: 1, programs: [] },
+  const prompt = getSystemPrompt({ structure: { variables, loops: [] }, planningContext: { weeks: 18, yearLevel: 1, programs: [] },
     selectedPO: [], jsonShapeGuide: "{}", currentYear: 2026 });
   assert.ok(prompt.includes('"opaque_0": This field owns instructional tools ONLY'));
   assert.ok(prompt.includes('"opaque_1": This field owns bibliography entries ONLY'));

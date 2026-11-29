@@ -1,4 +1,5 @@
 import { ProgramChairSidebarShell } from "@/app/_components/program-chair-sidebar-shell";
+import { ProfileDialogProvider } from "@/modules/profile/components/profile-dialog-provider";
 
 type Props = {
   children: React.ReactNode;
@@ -6,8 +7,10 @@ type Props = {
 
 export default function SyllabusDetailLayout({ children }: Props) {
   return (
-    <ProgramChairSidebarShell defaultOpen={false}>
-      {children}
-    </ProgramChairSidebarShell>
+    <ProfileDialogProvider>
+      <ProgramChairSidebarShell defaultOpen={false}>
+        {children}
+      </ProgramChairSidebarShell>
+    </ProfileDialogProvider>
   );
 }

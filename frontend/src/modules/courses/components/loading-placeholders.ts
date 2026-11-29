@@ -1,4 +1,4 @@
-import type { AdminCourse } from "../types/curriculum";
+import type { AdminCourse } from "../types/program-plan";
 
 export const placeholderCourses: AdminCourse[] = Array.from({ length: 6 }, (_, i) => ({
   id: `loading-${i}`,
@@ -6,5 +6,5 @@ export const placeholderCourses: AdminCourse[] = Array.from({ length: 6 }, (_, i
   title: "Introduction to Computing",
   units: 3,
   classes: [{ type: "Lecture", hours: 3 }],
-  curriculum: [],
+  programCourses: [],
 }));

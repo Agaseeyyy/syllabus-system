@@ -28,7 +28,7 @@ A template-driven, approval-tracked syllabus workflow for CSPC: the template str
 ## Operating Context
 
 - Authenticated web app; entry redirects to a login page that signs in with the CSPC account.
-- Three operational workspaces by role: Instructors (dashboard, syllabi list, editor, template library, repository), Program Chair (dashboard, review queue, courses, curricula, faculty), Dean Staff (dashboard, print queue, template library, courses, curricula, settings).
+- Three operational workspaces by role: Instructors (dashboard, syllabi list, editor, template library, repository), Program Chair (dashboard, review queue, courses, program plans, faculty), Dean Staff (dashboard, print queue, template library, courses, program plans, settings).
 - Syllabus statuses: `DRAFT`, `PENDING`, `REVISION`, `APPROVED`; syllabi can be archived or deprecated.
 - Review comments anchor to PDF pages (`anchorJson` with page number and section path); revision requests carry structured notes.
 - Approved syllabi generate PDF and DOCX (template-based export) and land in the repository.
@@ -40,9 +40,9 @@ A template-driven, approval-tracked syllabus workflow for CSPC: the template str
 - Rich-text syllabus editor (TipTap) with AI-assisted drafting; template classification/analysis tooling.
 - PDF preview and printing via the browser, and export as PDF/DOCX.
 - Repository of archived syllabi with preview, compare, and download.
-- Course catalog with curricula, program outcomes, and faculty management.
+- Course catalog with program plans, program outcomes, and faculty management.
 - Backend: Node/Express; frontend: Next.js (App Router); shared Zod schemas across the monorepo (`@syllabus-system/shared`). PDF previews use pdf.js.
-- Terminology to preserve verbatim: role names (Instructor, Program Chair, Dean Staff, Admin); course/catalog terms (course code, year level, semester, academic year, curriculum); workflow terms (review queue, finalization queue, template library, repository, revision request, staged comments).
+- Terminology to preserve verbatim: role names (Instructor, Program Chair, Dean Staff, Admin); course/catalog terms (course code, year level, semester, academic year, program plan); workflow terms (review queue, finalization queue, template library, repository, revision request, staged comments).
 - Explicitly undecided: none recorded; open decisions are captured in later surface briefs.
 
 ## Brand Commitments

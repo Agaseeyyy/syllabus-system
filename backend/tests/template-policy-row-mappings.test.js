@@ -39,7 +39,7 @@ test("reanalysis keeps a cell semantic ID but resets confirmation when its role 
   const previous = { loops: [{
     name: "alignment",
     source: { tableBlockId: "tbl_1", templateRowIndex: 2 },
-    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "curriculum_matrix", confirmed: true },
+    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "program_matrix", confirmed: true },
     fields: [{ name: "peos", cellIndex: 2, binding: "program_outcomes",
       semantic: { id: "22222222-2222-4222-8222-222222222222", role: "program_outcome", confirmed: true } }],
   }] };
@@ -47,7 +47,7 @@ test("reanalysis keeps a cell semantic ID but resets confirmation when its role 
     name: "alignment",
     source: { tableBlockId: "tbl_1", templateRowIndex: 2 },
     binding: "constructive_alignment",
-    semanticRole: "curriculum_matrix",
+    semanticRole: "program_matrix",
     fields: [{ name: "peos", cellIndex: 2, binding: "user_input", valueSource: "template",
       semanticRole: "program_educational_objective", locked: true }],
   }] };
@@ -61,7 +61,7 @@ test("confirmed matrix column roles set canonical ownership and bindings", () =>
   const structure = { variables: [], loops: [{
     name: "alignment",
     binding: "constructive_alignment",
-    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "curriculum_matrix", confirmed: true },
+    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "program_matrix", confirmed: true },
     fields: [
       ["core", "core_value", "program_outcomes", "program"],
       ["ilos", "institutional_learning_outcome", "program_outcomes", "program"],

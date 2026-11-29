@@ -399,7 +399,7 @@ function reviewedPlanRows(rowCount = 12) {
 
 /** The real public prompt builder, with the args a chunked fresh run passes. */
 function freshPrompt(args) {
-  return getSyllabusPrompt({ curriculumContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 },
+  return getSyllabusPrompt({ planningContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: COURSE.title, courseDescription: COURSE.description, courseCode: COURSE.code,
     structure: planTemplate(), includeKeys: ["plan"], selectedPO: [], lockedFields: {}, currentContents: {}, contextSections: {}, ...args });
 }
@@ -409,7 +409,7 @@ test("detail context carries the schedule and the selected citations, not the re
   const structure = planTemplate();
   const contents = { plan: rows };
   const schedules = buildScheduledBlocks(contents, structure);
-  const context = createDocumentContext({ contents, structure, course: COURSE, curriculumContext: { courseSdgIds: [] },
+  const context = createDocumentContext({ contents, structure, course: COURSE, planningContext: { courseSdgIds: [] },
     scheduledBlocks: schedules, callModel: async () => ({}), llmModel: {} });
   const prompt = `${context.prompt}${freshPrompt({ contextSections: { plan: rows.map((row, index) => ({ ...row, _blockKey: `block_${index + 1}` })) } })}`;
 
@@ -440,7 +440,7 @@ test("a section read back through the document tools carries no review state", a
   const structure = planTemplate();
   const schedules = buildScheduledBlocks({ plan: rows }, structure);
   const context = createDocumentContext({ contents: { plan: rows }, structure, course: COURSE,
-    curriculumContext: { courseSdgIds: [] }, scheduledBlocks: schedules, callModel: async () => ({}), llmModel: {} });
+    planningContext: { courseSdgIds: [] }, scheduledBlocks: schedules, callModel: async () => ({}), llmModel: {} });
   const read = await context.tools.readSyllabusSection.execute({ sectionId: "plan" });
   assert.equal(JSON.stringify(read).includes("referenceMapping"), false, "a whole-section read is bounded to document text");
   assert.ok(JSON.stringify(read).includes("literature triangulation"), "and still returns the content being preserved");
@@ -459,7 +459,7 @@ test("previously generated and saved content in a fresh prompt carry no review s
   ]) {
     assert.equal(prompt.includes("suitableReadings"), false, `${label}: the review record is not model-facing content`);
     assert.equal(prompt.includes("identityFingerprint"), false, `${label}: nor are source identity fingerprints`);
-    assert.ok(prompt.includes("literature triangulation"), `${label}: the curriculum itself is never dropped to shrink the prompt`);
+    assert.ok(prompt.includes("literature triangulation"), `${label}: the program itself is never dropped to shrink the prompt`);
     assert.ok(prompt.includes("Selected Sources 0"), `${label}: the visible citation text still reaches the model`);
   }
 });
@@ -549,7 +549,7 @@ async function runDraftTransport({ planScripts, lookupsRun = 0, pool = [], useRe
     const result = await generateFullChunked({
       structure, schemaOptions: {}, contextSections: {}, lockedFields: {},
       basePromptArgs: { courseTitle: COURSE.title, courseCode: COURSE.code, courseDescription: COURSE.description, currentContents: {},
-        curriculumContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 }, selectedPO: [] },
+        planningContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 }, selectedPO: [] },
       lookupBudget: { count: 0 }, contextReadKeysByKey: {}, catalogEvidence: store,
       onEvent: (type, message) => observed.events.push({ type, message }),
       tools: { lookupBook: {} }, lookupSubject: { title: COURSE.title, code: COURSE.code, description: COURSE.description },
@@ -624,7 +624,7 @@ test("the orchestration classifies each proposal transport state from the real p
     assert.equal(Object.hasOwn(observed.result, "scheduledContentAnnotations"), false, `${label}: internal payload is not document content`);
     for (const row of observed.result.plan) {
       assert.equal(Object.hasOwn(row, "scheduledContentAnnotations"), false, `${label}: nor inside a row`);
-      assert.ok(String(row.topic).length > 0, `${label}: required curriculum survives`);
+      assert.ok(String(row.topic).length > 0, `${label}: required program data survives`);
     }
     assert.deepEqual(observed.result.plan.map(row => row.week), ["Weeks 1-2", "Weeks 3-4"], `${label}: the schedule is unchanged`);
   }

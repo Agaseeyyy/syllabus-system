@@ -18,7 +18,7 @@ const SYLLABUS_SELECT = {
   creatorId: true,
   courses: { select: { courseCode: true, title: true } },
   instructors: { select: { id: true } },
-  curriculum: { select: { programId: true } },
+  programId: true,
 };
 
 /**

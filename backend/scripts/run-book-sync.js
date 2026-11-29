@@ -123,7 +123,7 @@ async function getCourses(filter) {
       }
     : undefined;
 
-  const ccRows = await prisma.curriculumCourse.findMany({
+  const ccRows = await prisma.programCourse.findMany({
     where,
     select: {
       course: { select: { id: true, title: true, courseCode: true } },

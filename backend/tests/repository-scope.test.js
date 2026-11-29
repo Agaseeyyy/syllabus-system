@@ -155,7 +155,7 @@ test("repository facets: instructor facet is not program-restricted", async () =
     const where = stub.calls.userWhere[0];
     const json = JSON.stringify(where);
     assert.ok(
-      !json.includes("curriculumCourseAssignments"),
+      !json.includes("programCourseAssignments"),
       `instructor facet must not be program-scoped, got: ${json}`,
     );
   });
@@ -208,6 +208,6 @@ test("repository does not touch the review queue's strict scope filter", async (
     const scope = await getUserProgramScope({ id: "pc-unassigned", role: "PC" });
     assert.equal(scope.type, "programs");
     assert.equal(scope.programIds.size, 0);
-    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { programId: "0" });
   });
 });

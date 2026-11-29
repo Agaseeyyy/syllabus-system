@@ -317,11 +317,11 @@ test("creation context selects reusable semester schedules across academic years
     standardsRevision: 4,
   };
   const client = {
-    curriculumCourse: {
+    programCourse: {
       findUnique: async () => ({
         course: { classes: [{ type: "LAB", hours: 2 }] },
         instructors: [],
-        curriculum: { programId: "program", program: { name: "IT" } },
+        programId: "program", program: { name: "IT" },
       }),
     },
     systemSettings: { findUnique: async () => shared },
@@ -331,7 +331,7 @@ test("creation context selects reusable semester schedules across academic years
   };
   const params = {
     courseId: "course",
-    curriculumId: "curriculum",
+    programId: "program",
     academicYear: schedule.academicYear,
     semester: schedule.semester,
   };
@@ -379,11 +379,11 @@ test("creation context prefers a semester schedule and falls back to the latest 
     standardsRevision: 4,
   };
   const client = {
-    curriculumCourse: {
+    programCourse: {
       findUnique: async () => ({
         course: { classes: [] },
         instructors: [],
-        curriculum: { programId: "program", program: { name: "IT" } },
+        programId: "program", program: { name: "IT" },
       }),
     },
     systemSettings: { findUnique: async () => shared },
@@ -393,7 +393,7 @@ test("creation context prefers a semester schedule and falls back to the latest 
   };
   const params = {
     courseId: "course",
-    curriculumId: "curriculum",
+    programId: "program",
     academicYear: "2030-2031",
     semester: "1st Semester",
   };

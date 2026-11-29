@@ -160,7 +160,7 @@ async function prepare() {
       for (let attempt = 0; attempt < 8 && !created; attempt += 1) {
         const year = crypto.randomInt(5000, 9500);
         try {
-          created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id, academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, choiceSelections: source.choiceSelections });
+          created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, programId: source.programId, templateId: source.template.id, academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, choiceSelections: source.choiceSelections });
         } catch (error) {
           // An interrupted earlier run can already own that random year.
           if (attempt < 7 && /HTTP 409/.test(error.message)) continue;

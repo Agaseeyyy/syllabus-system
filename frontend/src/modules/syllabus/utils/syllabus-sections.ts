@@ -19,7 +19,7 @@ import {
   COURSE_METADATA_FIELDS,
   matchesCourseMetadataVariableName,
 } from "@/modules/syllabus/utils/course-metadata";
-import { isCurriculumPoCoMatrixLoop } from "@/modules/syllabus/utils/curriculum-matrix";
+import { isProgramPoCoMatrixLoop } from "@/modules/syllabus/utils/program-matrix";
 import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 
@@ -78,7 +78,7 @@ export function getEditableSections(
       if (!hasEditableField) return [];
 
       // WHY: creation-aware anchoring so matrix matches selected POs
-      const isSingleRowMatrix = isCurriculumPoCoMatrixLoop(loop);
+      const isSingleRowMatrix = isProgramPoCoMatrixLoop(loop);
       const gradingLength = (loop.binding === "grading_system" || loop.valueSource === "calendar")
         ? (loop.templateRows ?? loop.exampleRows)?.length
         : undefined;

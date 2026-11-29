@@ -50,7 +50,7 @@ function structureWithRoles({
 
 function baseArgs(structure, extra = {}) {
   return {
-    curriculumContext: {
+    planningContext: {
       weeks: 18,
       yearLevel: 3,
       programs: [{ name: "BS Computer Science" }],

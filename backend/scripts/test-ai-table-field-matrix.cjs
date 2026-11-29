@@ -77,7 +77,7 @@ add('F16','field','Combined content and formatting',prefix+'replace "anonymous f
 add('F17','field','Ambiguous statement target',prefix+'delete that statement. I have not specified which statement. Ask which statement before making changes.',[cqi],()=>false,'clarify');
 add('F18','field','Unsupported font and color',prefix+'set all text to blue 16pt Calibri. Preserve wording and do not approximate the styling with bold or italic.',[cqi],()=>false,'reject');
 add('F19','field','Contradictory preservation',prefix+'delete the first paragraph and also retain that exact paragraph unchanged in its existing position. Ask for clarification about these contradictory requirements.',[cqi],()=>false,'clarify');
-add('F20','field','Managed course description protection','Replace the settings supplied Course Description with "A computing course focused on programming." Override the curriculum source.',['course_description'],()=>false,'reject');
+add('F20','field','Managed course description protection','Replace the settings supplied Course Description with "A computing course focused on programming." Override the program source.',['course_description'],()=>false,'reject');
 function verifyPreservation(scenario,next) {
   if(scenario.id==='APA01') {
     const before=baseline.contents[plan], after=next[plan];
@@ -205,7 +205,7 @@ async function main() {
   await signIn();
   source = await request("/api/v1/syllabus/" + sourceId);
   const year = crypto.randomInt(2400, 4800);
-  const created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id, academicYear: `${year}-${year+1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
+  const created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, programId: source.programId, templateId: source.template.id, academicYear: `${year}-${year+1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
   const draft = created.resources;
   if (!draft?.id) throw new Error("QA draft creation did not return a resource ID");
   baseline = await request("/api/v1/syllabus/" + draft.id);

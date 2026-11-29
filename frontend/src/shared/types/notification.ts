@@ -22,7 +22,6 @@ export type AppNotification = {
   // Catalog entity the event is about; lets a click land on the exact list the
   // item lives in.
   courseId: string | null;
-  curriculumId: string | null;
   actorId: string | null;
   readAt: string | null;
   createdAt: string;

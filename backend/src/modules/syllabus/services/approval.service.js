@@ -83,7 +83,7 @@ async function resolveRevisions({ syllabusId, activityLogId, actorId } = {}) {
     select: {
       creatorId: true,
       courseId: true,
-      curriculumId: true,
+      programId: true,
       instructors: { select: { id: true } },
     },
   });
@@ -105,7 +105,7 @@ async function listComments({ syllabusId, actor } = {}) {
     select: {
       creatorId: true,
       courseId: true,
-      curriculumId: true,
+      programId: true,
       instructors: { select: { id: true } },
     },
   });

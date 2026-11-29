@@ -1,15 +1,15 @@
 "use strict";
 
-// Which curriculum an imported draft is filed against.
+// Which program an imported draft is filed against.
 // Run: node --test tests/syllabus-import-placement.test.js
 //
-// The import can be handed a courseId with no curriculumId, which is normal for
+// The import can be handed a courseId with no programId, which is normal for
 // a course already seated in one program. The interesting case is a course with
 // no placement at all: there is no correct answer to give, and filing it into
-// whichever curriculum was created last puts a course inside a program nobody
+// whichever program was listed first puts a course inside a program nobody
 // asked for — with a default term, and a draft already written against it. The
 // commit endpoint used to do exactly that; it now stops and says what is
-// missing. The import dialog already requires picking a curriculum, so this is
+// missing. The import dialog already requires picking a program, so this is
 // a request the UI never sends.
 //
 // Services destructure `prisma` when they are first required, so the run drops
@@ -37,19 +37,19 @@ const importServicePath = path.resolve(
 const CHAIR = { id: "pc-1", role: ROLES.PC };
 
 function makeStub({ placement = null } = {}) {
-  const calls = { placementCreates: [], curriculumFirstLooks: [], guardLookups: [] };
+  const calls = { placementCreates: [], programFirstLooks: [], guardLookups: [] };
 
   const prisma = {
     systemSettings: { findUnique: async () => ({ id: "default" }) },
     user: {
       findUnique: async () => ({ programId: "bsit" }),
     },
-    curriculumCourse: {
+    programCourse: {
       findFirst: async () => placement,
       // The authoring guard asks for the placement it is about to let through,
-      // keyed by the curriculum the request resolved to.
+      // keyed by the program the request resolved to.
       findUnique: async ({ where }) => {
-        calls.guardLookups.push(where.curriculumId_courseId);
+        calls.guardLookups.push(where.programId_courseId);
         return null;
       },
       create: async ({ data }) => {
@@ -57,12 +57,10 @@ function makeStub({ placement = null } = {}) {
         return data;
       },
     },
-    curriculum: {
+    program: {
       findFirst: async (args) => {
-        calls.curriculumFirstLooks.push(args);
-        // The row the old fallback would have grabbed: the newest curriculum in
-        // the whole database, belonging to no one in particular.
-        return { id: "curr-newest-program" };
+        calls.programFirstLooks.push(args);
+        return { id: "program-newest" };
       },
     },
   };
@@ -89,7 +87,7 @@ function freshImportService() {
   return require(importServicePath);
 }
 
-test("an unplaced course is not filed into an arbitrary curriculum", async () => {
+test("an unplaced course is not filed into an arbitrary program", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
@@ -108,21 +106,21 @@ test("an unplaced course is not filed into an arbitrary curriculum", async () =>
     }
 
     assert.equal(error?.status, 400);
-    assert.match(error.message, /Select the curriculum it belongs to\./);
+    assert.match(error.message, /Select the program it belongs to\./);
     assert.equal(stub.calls.placementCreates.length, 0, "no placement may be invented");
-    assert.equal(stub.calls.curriculumFirstLooks.length, 0, "no curriculum is guessed");
+    assert.equal(stub.calls.programFirstLooks.length, 0, "no program is guessed");
     assert.equal(stub.calls.guardLookups.length, 0, "the request stops before drafting");
   });
 });
 
-test("a course already seated somewhere still resolves its own curriculum", async () => {
-  const stub = makeStub({ placement: { curriculumId: "curr-bsit" } });
+test("a course already seated somewhere still resolves its own program", async () => {
+  const stub = makeStub({ placement: { programId: "bsit" } });
 
   await withStub(stub, async () => {
     const { createImportedDraftFromContents } = freshImportService();
 
     // The placement lookup succeeds, so the run continues to the authoring
-    // guard, which is the first step that needs a curriculum. Asking for the
+    // guard, which is the first step that needs a placement. Asking for the
     // seated one proves the resolved value was carried forward.
     let error = null;
     try {
@@ -136,11 +134,11 @@ test("a course already seated somewhere still resolves its own curriculum", asyn
       error = err;
     }
 
-    assert.doesNotMatch(error?.message ?? "", /Select the curriculum it belongs to\./);
+    assert.doesNotMatch(error?.message ?? "", /Select the program it belongs to\./);
     assert.deepEqual(stub.calls.guardLookups, [
-      { curriculumId: "curr-bsit", courseId: "course-1" },
+      { programId: "bsit", courseId: "course-1" },
     ]);
-    assert.equal(stub.calls.curriculumFirstLooks.length, 0);
+    assert.equal(stub.calls.programFirstLooks.length, 0);
     assert.equal(stub.calls.placementCreates.length, 0);
   });
 });

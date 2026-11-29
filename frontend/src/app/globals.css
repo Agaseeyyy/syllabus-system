@@ -672,3 +672,23 @@ ol.list-style-outline > li::marker {
   background-color: color-mix(in oklab, var(--primary) 6%, transparent);
   transition: background-color 180ms ease, outline-color 180ms ease;
 }
+
+/*
+ * phantom-ui 1.6 sets `loading` only after hydration (see PhantomSkeleton) so
+ * it cannot make React-owned children inert mid-hydration. Mirror the
+ * package's ssr.css hiding rules on `data-loading` to prevent a content flash
+ * before that happens.
+ */
+phantom-ui[data-loading] * {
+  -webkit-text-fill-color: transparent !important;
+  pointer-events: none;
+  user-select: none;
+}
+phantom-ui[data-loading] img,
+phantom-ui[data-loading] svg,
+phantom-ui[data-loading] video,
+phantom-ui[data-loading] canvas,
+phantom-ui[data-loading] button,
+phantom-ui[data-loading] [role="button"] {
+  opacity: 0 !important;
+}

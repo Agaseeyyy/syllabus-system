@@ -43,7 +43,7 @@ export async function createSyllabus(
   const raw = {
     templateId: formData.get("templateId"),
     courseId: formData.get("courseId"),
-    curriculumId: formData.get("curriculumId"),
+    programId: formData.get("programId"),
     selectedProgramOutcomes: formData.get("selectedProgramOutcomes"),
   };
   const selectedProgramOutcomes = parseSelectedProgramOutcomes(
@@ -53,7 +53,7 @@ export async function createSyllabus(
   const body = {
     templateId: raw.templateId,
     courseId: raw.courseId,
-    curriculumId: raw.curriculumId,
+    programId: raw.programId,
     selectedProgramOutcomes,
   };
 

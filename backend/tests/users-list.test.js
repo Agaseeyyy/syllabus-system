@@ -125,8 +125,8 @@ function matches(where, user) {
       }
       continue;
     }
-    if (key === "courseId" || key === "curriculumId") {
-      if (value.in) {
+    if (key === "courseId" || key === "programId") {
+      if (value && value.in) {
         if (!value.in.includes(user[key])) return false;
       } else if (value !== user[key]) {
         return false;
@@ -155,12 +155,13 @@ function matches(where, user) {
       }
       continue;
     }
-    if (key === "curriculum") {
-      // Nested relation filter on a placement row: { programId: { in } }.
-      const pid = user.curriculum?.programId ?? null;
-      if (value?.programId?.in) {
-        if (!value.programId.in.includes(pid)) return false;
-      } else if (value?.programId !== undefined && value.programId !== pid) {
+    if (key === "programCourseAssignments") {
+      // Nested relation filter on a placement row: { some: { programId: { in } } }.
+      const placements = user.programCourseAssignments ?? [];
+      const inner = value?.some ?? {};
+      if (inner.programId?.in) {
+        if (!placements.some((p) => inner.programId.in.includes(p.programId))) return false;
+      } else if (inner.programId !== undefined && !placements.some((p) => p.programId === inner.programId)) {
         return false;
       }
       continue;
@@ -256,7 +257,7 @@ const UNASSIGNED_PC = {
   role: "PC",
   title: null,
   programId: null,
-  curriculumCourseAssignments: [],
+  programCourseAssignments: [],
 };
 const ASSIGNED_PC = {
   id: "pc-2",
@@ -265,7 +266,7 @@ const ASSIGNED_PC = {
   role: "PC",
   title: "Chair",
   programId: BSIT.id,
-  curriculumCourseAssignments: [],
+  programCourseAssignments: [],
 };
 const UNASSIGNED_STAFF = {
   id: "staff-1",
@@ -274,19 +275,18 @@ const UNASSIGNED_STAFF = {
   role: "STAFF",
   title: null,
   programId: null,
-  curriculumCourseAssignments: [],
+  programCourseAssignments: [],
 };
 const INSTRUCTOR = {
   id: "instr-1",
   name: "Faculty Member",
   email: "instr@example.com",
   role: "INSTRUCTOR",
-  curriculumCourseAssignments: [
+  programCourseAssignments: [
     {
       courseId: "course-1",
-      curriculumId: "cur-1",
+      programId: BSIT.id,
       course: { courseCode: "CS101" },
-      curriculum: { programId: BSIT.id },
     },
   ],
 };
@@ -298,7 +298,7 @@ const CS_CHAIR = {
   role: "PC",
   title: "Chair",
   programId: BSCS.id,
-  curriculumCourseAssignments: [],
+  programCourseAssignments: [],
 };
 
 function seededStub() {
@@ -528,10 +528,9 @@ test("the teaching-roles branch stays unpaginated and returns an array", async (
   const stub = seededStub();
   stub.syllabi.push({
     courseId: "course-1",
-    curriculumId: "cur-1",
+    programId: BSIT.id,
     status: "APPROVED",
     archived: false,
-    curriculum: { programId: BSIT.id },
   });
 
   await withStub(stub, async () => {
@@ -560,7 +559,7 @@ test("the faculty roster lists a teaching administrator beside its teachers", as
     name: "Registrar Part-Time",
     email: "registrar@example.com",
     role: "ADMIN",
-    curriculumCourseAssignments: [],
+    programCourseAssignments: [],
   });
 
   await withStub(stub, async () => {
@@ -584,10 +583,9 @@ test("a scoped reviewer only counts placements inside their program", async () =
   const stub = seededStub();
   stub.syllabi.push({
     courseId: "course-1",
-    curriculumId: "cur-1",
+    programId: BSIT.id,
     status: "APPROVED",
     archived: false,
-    curriculum: { programId: BSIT.id },
   });
 
   await withStub(stub, async () => {
@@ -701,7 +699,7 @@ test("assignable lists an administrator among the people who may teach", async (
     name: "Registrar Part-Time",
     email: "registrar@example.com",
     role: "ADMIN",
-    curriculumCourseAssignments: [],
+    programCourseAssignments: [],
   };
   stub.users.push(TEACHING_ADMIN);
 
@@ -726,7 +724,7 @@ test("an assignable list ignores a role the viewer was not shown", async () => {
     name: "Registrar Part-Time",
     email: "registrar@example.com",
     role: "ADMIN",
-    curriculumCourseAssignments: [],
+    programCourseAssignments: [],
   });
   stub.users.push({
     id: "staff-3",
@@ -734,7 +732,7 @@ test("an assignable list ignores a role the viewer was not shown", async () => {
     email: "dean@example.com",
     role: "STAFF",
     programId: BSIT.id,
-    curriculumCourseAssignments: [],
+    programCourseAssignments: [],
   });
 
   await withStub(stub, async () => {
@@ -750,6 +748,37 @@ test("an assignable list ignores a role the viewer was not shown", async () => {
     assert.ok(
       plain.every((user) => user.role !== "ADMIN"),
       "the same viewer's ordinary list still hides admin accounts",
+    );
+  });
+});
+
+// --- SIAS instructor identity ------------------------------------------------
+
+test("an admin can set, replace, and clear a SIAS instructor code", async () => {
+  const stub = seededStub();
+
+  await withStub(stub, async () => {
+    const { updateUserSiasCode } = freshService();
+
+    const set = await updateUserSiasCode(INSTRUCTOR.id, " azzler ", { actorId: "admin-1" });
+    assert.equal(set.siasInstructorCode, "AZZLER");
+
+    const replaced = await updateUserSiasCode(INSTRUCTOR.id, "benitez", { actorId: "admin-1" });
+    assert.equal(replaced.siasInstructorCode, "BENITEZ");
+
+    const cleared = await updateUserSiasCode(INSTRUCTOR.id, "", { actorId: "admin-1" });
+    assert.equal(cleared.siasInstructorCode, null);
+  });
+});
+
+test("a malformed SIAS code is rejected before the update", async () => {
+  const stub = seededStub();
+
+  await withStub(stub, async () => {
+    const { updateUserSiasCode } = freshService();
+    await assert.rejects(
+      updateUserSiasCode(INSTRUCTOR.id, "AZZLER!", { actorId: "admin-1" }),
+      (error) => error.status === 400 && /SIAS code/.test(error.message),
     );
   });
 });

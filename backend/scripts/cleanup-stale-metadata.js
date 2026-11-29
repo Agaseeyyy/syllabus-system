@@ -41,30 +41,30 @@ async function loadCourseContext(syllabus) {
     include: { classes: true },
   });
   if (!course) return null;
-  const curriculumCourse = await prisma.curriculumCourse.findFirst({
+  const programCourse = await prisma.programCourse.findFirst({
     where: { courseId: course.id },
-    include: { instructors: true, curriculum: true },
+    include: { instructors: true, program: true },
   });
-  return { course, curriculumCourse };
+  return { course, programCourse };
 }
 
 function systemValueFor(variable, ctx, syllabus) {
   if (!ctx) return undefined;
-  const { course, curriculumCourse } = ctx;
+  const { course, programCourse } = ctx;
   const meta = {
     course: {
       courseCode: course.courseCode,
       title: course.title,
       units: course.units,
-      courseDescription: curriculumCourse?.courseDescription ?? null,
+      courseDescription: programCourse?.courseDescription ?? null,
       classes: course.classes ?? [],
     },
-    programs: curriculumCourse?.curriculum?.program ? [{ name: curriculumCourse.curriculum.program.name }] : [],
+    programs: programCourse?.program ? [{ name: programCourse.program.name }] : [],
     academicYear: syllabus.academicYear ?? undefined,
     semester: syllabus.semester ?? undefined,
     yearLevel: syllabus.yearLevel ?? undefined,
-    curriculum: curriculumCourse ?? undefined,
-    instructors: curriculumCourse?.instructors ?? [],
+    programCourse: programCourse ?? undefined,
+    instructors: programCourse?.instructors ?? [],
   };
   return resolveCourseMetadataForVariable(variable, meta);
 }

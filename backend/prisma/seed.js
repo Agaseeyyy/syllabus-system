@@ -9,13 +9,6 @@ const PROGRAMS = [
   { id: "BLIS", name: "Bachelor of Library and Information Science" },
 ];
 
-const CURRICULA = [
-  { key: "obe_2024", name: "Outcomes-Based Curriculum 2024", programId: "BSIT" },
-  { key: "cmo_bscs", name: "CMO 25 Series 2015", programId: "BSCS" },
-  { key: "cmo_bsis", name: "CMO 25 Series 2015", programId: "BSIS" },
-  { key: "cmo_blis", name: "CMO 25 Series 2015", programId: "BLIS" },
-];
-
 const DEV_TEST_ACCOUNTS = [
   {
     id: "usr_qa_instructor",
@@ -54,7 +47,7 @@ const STARTER_COURSES = [
       { type: ClassType.LECTURE, hours: 2 },
       { type: ClassType.LAB, hours: 3 },
     ],
-    curriculumKey: "obe_2024",
+    programId: "BSIT",
     instructors: ["usr_qa_instructor"],
     yearLevel: 1,
     semester: "1st Semester",
@@ -64,7 +57,7 @@ const STARTER_COURSES = [
     title: "Discrete Mathematics",
     units: 3,
     classComponents: [{ type: ClassType.LECTURE, hours: 3 }],
-    curriculumKey: "cmo_bscs",
+    programId: "BSCS",
     instructors: ["usr_qa_instructor"],
     yearLevel: 1,
     semester: "1st Semester",
@@ -75,10 +68,9 @@ async function cleanDatabase() {
   await prisma.auditLog.deleteMany();
   await prisma.activityLogs.deleteMany();
   await prisma.syllabus.deleteMany();
-  await prisma.curriculumCourse.deleteMany();
+  await prisma.programCourse.deleteMany();
   await prisma.classComponent.deleteMany();
   await prisma.courses.deleteMany();
-  await prisma.curriculum.deleteMany();
   await prisma.program.deleteMany();
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();
@@ -98,18 +90,6 @@ async function seedPrograms() {
   // Reviewers are scoped through User.programId; a program can hold several
   // reviewers, and both BSIT reviewers are seeded to cover that case.
   return programs;
-}
-
-async function seedCurricula() {
-  const curricula = {};
-  for (const curriculum of CURRICULA) {
-    const { key, ...data } = curriculum;
-    const record = await prisma.curriculum.create({
-      data,
-    });
-    curricula[key] = record;
-  }
-  return curricula;
 }
 
 async function seedDevAccounts() {
@@ -153,7 +133,7 @@ async function seedDevAccounts() {
   return users;
 }
 
-async function seedStarterCourses({ curricula, users }) {
+async function seedStarterCourses({ users }) {
   const courses = {};
   for (const course of STARTER_COURSES) {
     const record = await prisma.courses.create({
@@ -164,12 +144,12 @@ async function seedStarterCourses({ curricula, users }) {
         classes: {
           create: course.classComponents,
         },
-        curriculum: {
+        programCourses: {
           create: {
             yearLevel: [course.yearLevel],
             semester: course.semester,
-            curriculum: {
-              connect: { id: curricula[course.curriculumKey].id },
+            program: {
+              connect: { id: course.programId },
             },
             instructors: {
               connect: course.instructors.map((id) => ({ id: users[id].id })),
@@ -203,21 +183,16 @@ async function main() {
   console.log("Seeding programs...");
   const programs = await seedPrograms();
 
-  console.log("Seeding curricula...");
-  const curricula = await seedCurricula();
-
   console.log("Seeding dev test accounts...");
   const users = await seedDevAccounts();
 
   console.log("Seeding starter courses...");
-  const courses = await seedStarterCourses({ curricula, users });
+  const courses = await seedStarterCourses({ users });
 
   console.log(
     `✓ Seeding complete: ${Object.keys(programs).length} programs, ${
-      Object.keys(curricula).length
-    } curricula, ${Object.keys(users).length} dev accounts, and ${
-      Object.keys(courses).length
-    } starter courses.`,
+      Object.keys(users).length
+    } dev accounts, and ${Object.keys(courses).length} starter courses.`,
   );
 }
 

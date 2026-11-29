@@ -21,7 +21,7 @@ import { Label } from "@/shared/components/ui/label";
 import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import type { Template } from "@/shared/types/template";
-import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { ProgramPlanOption } from "@/modules/syllabus/types/program-plan";
 
 export type TemplateOpt = Template & { version?: string | number };
 
@@ -31,7 +31,7 @@ export function ImportSyllabusDialog({
   variant = "outline",
   className,
   courseId: initialCourseId,
-  curriculumId: initialCurriculumId,
+  programId: initialProgramPlanId,
   templateId: initialTemplateId,
   onSuccess,
   selectedProgramOutcomeIds,
@@ -43,10 +43,10 @@ export function ImportSyllabusDialog({
   variant?: "default" | "outline" | "secondary";
   className?: string;
   courseId?: string;
-  curriculumId?: string;
+  programId?: string;
   templateId?: string;
   templates: TemplateOpt[];
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   onSuccess?: (id: string) => void;
   selectedProgramOutcomeIds?: string[];
   choiceSelections?: Record<string, string[]>;
@@ -58,7 +58,7 @@ export function ImportSyllabusDialog({
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const courseId = initialCourseId ?? "";
-  const curriculumId = initialCurriculumId ?? "";
+  const programId = initialProgramPlanId ?? "";
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -114,14 +114,14 @@ export function ImportSyllabusDialog({
       return;
     }
     const cid = courseId || initialCourseId || "";
-    const cur = curriculumId || initialCurriculumId || "";
+    const cur = programId || initialProgramPlanId || "";
     setError("");
     startTransition(async () => {
       try {
         const fd = new FormData();
         fd.append("file", file);
         if (cid) fd.append("courseId", cid);
-        if (cur) fd.append("curriculumId", cur);
+        if (cur) fd.append("programId", cur);
         if (selectedProgramOutcomeIds?.length) fd.append("selectedProgramOutcomeIds", JSON.stringify(selectedProgramOutcomeIds));
         if (choiceSelections && Object.keys(choiceSelections).length) fd.append("choiceSelections", JSON.stringify(choiceSelections));
         if (standardsRevision) fd.append("standardsRevision", standardsRevision);

@@ -62,7 +62,7 @@ test("old Grade Source columns stay editable descriptions rather than percentage
   assert.equal(saved.contents.grades[0].grade_source, "Course-specific activities");
 });
 
-test("stacked curriculum matrix keeps template cells once and does not manage course outcomes", () => {
+test("stacked program matrix keeps template cells once and does not manage course outcomes", () => {
   const matrix = { variables: [], lockedFields: [], loops: [{
     name: "alignment",
     binding: "constructive_alignment",
@@ -231,7 +231,7 @@ test("snapshot merging restores catalog values while keeping user-authored cells
   const initial = resolve();
   const contents = { ...initial.contents, chair: "Authored chair", outcomes: initial.contents.outcomes.map(row => ({ ...row, po: "Forged PO", activity: "Authored" })) };
   const frozen = applySnapshot(contents, structure, initial.snapshot);
-  // Managed catalog values are curriculum-owned; only user-authored cells survive.
+  // Managed catalog values are program-owned; only user-authored cells survive.
   assert.equal(frozen.chair, "CS Chair");
   assert.equal(frozen.outcomes[0].po, "<p><strong>PO1:</strong> Outcome a</p>");
   assert.equal(frozen.outcomes[0].activity, "Authored");

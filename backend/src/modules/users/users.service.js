@@ -1,4 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
 const programScopeService = require("../../shared/lib/program-scope");
 const {
@@ -87,7 +88,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
   // `type: "all"` has no program list, so only a bounded scope filters rows.
   const assignmentScope =
     scope && scope.type === "programs"
-      ? { curriculum: { programId: { in: [...scope.programIds] } } }
+      ? { programId: { in: [...scope.programIds] } }
       : null;
 
   const instructors = await prisma.user.findMany({
@@ -102,13 +103,14 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       // Needed by attachChairPrograms below; without it the joined program is
       // always null and the faculty table can never show a reviewer's program.
       programId: true,
-      curriculumCourseAssignments: {
+      siasInstructorCode: true,
+      programCourseAssignments: {
         // A reviewer's scope is program-level, so placements outside it are
         // invisible to them and must not feed their course counts.
         where: assignmentScope ?? undefined,
         select: {
           courseId: true,
-          curriculumId: true,
+          programId: true,
           course: { select: { courseCode: true } },
         },
         orderBy: { course: { courseCode: "asc" } },
@@ -120,47 +122,54 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
   const courseIds = [
     ...new Set(
       instructors.flatMap((instructor) =>
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.courseId),
+        instructor.programCourseAssignments.map((assignment) => assignment.courseId),
       ),
     ),
   ];
-  const curriculumIds = [
+  const programIds = [
     ...new Set(
       instructors.flatMap((instructor) =>
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.curriculumId),
+        instructor.programCourseAssignments.map((assignment) => assignment.programId),
       ),
     ),
   ];
+
+  // The counts are per-viewer too: an approved syllabus in a program the
+  // reviewer cannot see is not their progress. Both filters now address the
+  // same scalar, so intersect them instead of letting one overwrite the other.
+  const scopeProgramIds =
+    syllabusScope?.programId === "0" ? [] : syllabusScope?.programId?.in ?? null;
+  const visibleProgramIds =
+    scopeProgramIds === null
+      ? programIds
+      : programIds.filter((id) => scopeProgramIds.includes(id));
 
   const approvedSyllabi = await prisma.syllabus.findMany({
     where: {
       status: "APPROVED",
       courseId: { in: courseIds },
-      curriculumId: { in: curriculumIds },
+      programId: { in: visibleProgramIds },
       // Archived approved rows do not count as progress.
       OR: [{ archived: null }, { archived: false }],
-      // The counts are per-viewer too: an approved syllabus in a program the
-      // reviewer cannot see is not their progress.
-      ...(syllabusScope ?? {}),
     },
-    select: { courseId: true, curriculumId: true },
+    select: { courseId: true, programId: true },
   });
 
   const approvedPairs = new Set(
-    approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.curriculumId}`),
+    approvedSyllabi.map((syllabus) => `${syllabus.courseId}:${syllabus.programId}`),
   );
 
   const instructorsWithStats = instructors.map((instructor) => {
     const assignedCourses = [
       ...new Set(
-        instructor.curriculumCourseAssignments.map((assignment) => assignment.course.courseCode),
+        instructor.programCourseAssignments.map((assignment) => assignment.course.courseCode),
       ),
     ];
     const totalCourses = assignedCourses.length;
     const approvedCount = new Set(
-      instructor.curriculumCourseAssignments
+      instructor.programCourseAssignments
         .filter((assignment) =>
-          approvedPairs.has(`${assignment.courseId}:${assignment.curriculumId}`),
+          approvedPairs.has(`${assignment.courseId}:${assignment.programId}`),
         )
         .map((assignment) => assignment.courseId),
     ).size;
@@ -174,6 +183,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       image: instructor.image,
       title: instructor.title,
       programId: instructor.programId,
+      siasInstructorCode: instructor.siasInstructorCode,
       assignedCourses,
       totalCourses,
       approvedCount,
@@ -310,4 +320,111 @@ async function updateUserProgram(id, programId, { actorId } = {}) {
   return { ...user, chairProgram: user.program };
 }
 
-module.exports = { listUsers, updateUserRole, updateUserProgram };
+async function updateUserSiasCode(id, code, { actorId } = {}) {
+  if (!actorId) {
+    const error = new Error("Forbidden: missing actor id");
+    error.status = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!target) {
+    const error = new Error("User not found");
+    error.status = 404;
+    throw error;
+  }
+
+  // Empty clears the mapping. SIAS codes are short staff identifiers; keep
+  // the stored form stable so the sync's normalized comparison is exact.
+  const normalized = String(code ?? "").trim().toUpperCase();
+  if (normalized && !/^[A-Z0-9][A-Z0-9 ._-]{0,31}$/.test(normalized)) {
+    const error = new Error(
+      "SIAS code may contain letters, numbers, spaces, dots, underscores, and hyphens.",
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  try {
+    return await prisma.user.update({
+      where: { id },
+      data: { siasInstructorCode: normalized || null },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        siasInstructorCode: true,
+      },
+    });
+  } catch (error) {
+    if (error?.code === "P2002") {
+      const conflict = new Error(
+        "That SIAS code is already assigned to another user.",
+      );
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
+  }
+}
+
+const PROFILE_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  title: true,
+  credentials: true,
+  profileCompletedAt: true,
+  programId: true,
+};
+
+async function getMyProfile(userId) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: PROFILE_SELECT,
+  });
+  if (!user) throw new AppError("User not found.", 404);
+  return user;
+}
+
+async function updateMyProfile(userId, { title, credentials } = {}) {
+  const position = typeof title === "string" ? title.trim() : "";
+  // Post-nominals are stored as a plain list; the signatory renderer owns the
+  // commas, so both "MIT PhD" and a pasted "MIT, PhD" normalize to one form.
+  const suffix =
+    typeof credentials === "string"
+      ? credentials.replace(/,/g, " ").replace(/\s+/g, " ").trim()
+      : "";
+
+  if (!position) throw new AppError("Position is required.", 400);
+  if (position.length > 120) {
+    throw new AppError("Position must be 120 characters or fewer.", 400);
+  }
+  if (suffix.length > 80) {
+    throw new AppError("Credentials must be 80 characters or fewer.", 400);
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      title: position,
+      credentials: suffix || null,
+      profileCompletedAt: new Date(),
+    },
+    select: PROFILE_SELECT,
+  });
+}
+
+module.exports = {
+  listUsers,
+  getMyProfile,
+  updateMyProfile,
+  updateUserRole,
+  updateUserProgram,
+  updateUserSiasCode,
+};

@@ -61,7 +61,7 @@ export function isAiEditableTemplateField(
 
 export const TEMPLATE_SECTION_ROLES = [
   "generic", "learning_plan", "course_outline", "course_outcomes", "program_outcomes",
-  "program_indicators", "curriculum_matrix", "alignment", "grading_system",
+  "program_indicators", "program_matrix", "alignment", "grading_system",
   "course_requirements", "references", "rubric", "cqi_measures",
 ] as const;
 

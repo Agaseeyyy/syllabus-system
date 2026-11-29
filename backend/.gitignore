@@ -8,5 +8,6 @@ node_modules
 /uploads
 /dev-erd.db
 /prisma/schema.prisma.test
+/.sias-fixtures
 BACKEND_CHANGES.md
 .repro-classification*.json

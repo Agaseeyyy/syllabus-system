@@ -82,7 +82,7 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
   let finalQueries = queries;
   if (!finalQueries || finalQueries.length === 0) {
     let courses = [];
-    const ccRows = await prisma.curriculumCourse.findMany({
+    const ccRows = await prisma.programCourse.findMany({
       select: {
         course: { select: { id: true, title: true, courseCode: true } },
         courseDescription: true,

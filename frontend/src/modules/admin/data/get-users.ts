@@ -13,6 +13,7 @@ export type AdminUser = {
   email: string;
   role: string;
   image?: string | null;
+  siasInstructorCode?: string | null;
   chairProgram?: { id: string; name: string } | null;
 };
 

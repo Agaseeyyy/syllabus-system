@@ -37,16 +37,10 @@ const SYLLABUS_SELECT = {
       units: true,
     },
   },
-  curriculum: {
+  program: {
     select: {
       id: true,
       name: true,
-      program: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
     },
   },
   instructors: {
@@ -113,7 +107,7 @@ function buildSyllabusFilters({
   academicYear,
   semester,
   courseId,
-  curriculumId,
+  programId,
 }) {
   const filters = [];
   const search = String(q ?? "").trim();
@@ -127,7 +121,7 @@ function buildSyllabusFilters({
     });
   }
   if (courseId) filters.push({ courseId });
-  if (curriculumId) filters.push({ curriculumId });
+  if (programId) filters.push({ programId });
   if (academicYear && academicYear !== "all") {
     filters.push({ academicYear });
   }
@@ -170,8 +164,8 @@ function mapSyllabus(item) {
       title: item.courses.title,
       units: item.courses.units,
     },
-    programs: item.curriculum?.program ? [item.curriculum.program] : [],
-    curriculum: item.curriculum,
+    programs: item.program ? [item.program] : [],
+    program: item.program,
     instructors: item.instructors,
   };
 }

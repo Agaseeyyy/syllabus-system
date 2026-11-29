@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { ApiResult } from "@/shared/lib/fetch-result";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
 
 export type GetCourseOptionsResult = ApiResult<CourseOption[]>;
 

@@ -122,7 +122,7 @@ test("PC with no program gets a strict empty scope, not everything", async () =>
 
     // The empty programs scope still yields a filter that matches nothing;
     // it is never promoted to an unbounded "see everything" fallback.
-    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
+    assert.deepEqual(syllabusProgramScopeFilter(scope), { programId: "0" });
     assert.deepEqual(programScopeFilter(scope), { id: "0" });
   });
 });
@@ -173,14 +173,14 @@ test("null user degrades to all programs and is flagged unscoped", async () => {
 
 // --- filter helpers -----------------------------------------------------------
 
-test("syllabusProgramScopeFilter builds a curriculum.programId filter", async () => {
+test("syllabusProgramScopeFilter builds a programId filter", async () => {
   const stub = makeStub();
   await withStub(stub, async () => {
     const { syllabusProgramScopeFilter } = freshScope();
 
     assert.deepEqual(
       syllabusProgramScopeFilter({ type: "programs", programIds: new Set([BSIT, BSCS]) }),
-      { curriculum: { programId: { in: [BSIT, BSCS] } } },
+      { programId: { in: [BSIT, BSCS] } },
     );
   });
 });
@@ -194,7 +194,7 @@ test("syllabusProgramScopeFilter returns null only for unbounded scopes", async 
     assert.equal(syllabusProgramScopeFilter(null), null);
     // An empty *programs* scope is NOT unbounded: it must match nothing.
     assert.deepEqual(syllabusProgramScopeFilter({ type: "programs", programIds: new Set() }), {
-      id: "0",
+      programId: "0",
     });
   });
 });

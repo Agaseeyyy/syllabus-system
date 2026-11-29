@@ -7,7 +7,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { randomUUID } = require("node:crypto");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 
-// Scheduled rows establish curriculum and assessment intent before sources or
+// Scheduled rows establish program and assessment intent before sources or
 // presentation detail. Read-only mode never chooses authority for linked edits.
 function buildScheduledBlocks(contents, structure, { strict = true, renderFieldsByPlan = {}, itemClassifications = null } = {}) {
   const plans = (structure?.loops ?? []).filter(loop => loop.semantic?.confirmed && loop.semantic.role === "learning_plan" && Array.isArray(contents?.[loop.name]));
@@ -71,7 +71,7 @@ function validateOutlineSchedule(contents, structure, schedules) {
   }
 }
 
-// A two-column outline is a projection, not another curriculum-writing task.
+// A two-column outline is a projection, not another program-writing task.
 // Richer or partially locked outlines retain their scoped model generation.
 function projectScheduledOutline(outline, schedules, currentRows = [], lockedRows = null) {
   if (schedules.length !== 1 || !outline?.semantic?.confirmed || outline.semantic.role !== "course_outline" ||

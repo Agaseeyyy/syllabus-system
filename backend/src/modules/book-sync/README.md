@@ -9,7 +9,7 @@ Multi-source book synchronization, MARC metadata enrichment, and RAG vector chun
 | Source | Identifier | Strategy | Content Type |
 | :--- | :--- | :--- | :--- |
 | **CSPC Library (Koha)** | `CSPC_LIBRARY` | Catalog Batch REST API | On-campus physical textbooks, theses, and serials with live call numbers & Table of Contents. |
-| **OpenAlex** | `OPEN_ALEX` | Curriculum Keyword Search | Global peer-reviewed academic books, monographs, and research literature. |
+| **OpenAlex** | `OPEN_ALEX` | Program plan Keyword Search | Global peer-reviewed academic books, monographs, and research literature. |
 | **OAPEN** | `OAPEN` | Repository Ingestion | Free, peer-reviewed Open Access academic textbooks. |
 
 ---
@@ -22,7 +22,7 @@ Multi-source book synchronization, MARC metadata enrichment, and RAG vector chun
 
 2. Multi-Source Ingestion
    ├── Koha: Batches newest library acquisitions via REST API + extracts deep MARC21 metadata.
-   ├── OpenAlex: Queries OpenAlex REST API using curriculum keywords.
+   ├── OpenAlex: Queries OpenAlex REST API using program plan keywords.
    └── OAPEN: Ingests open-access academic textbooks.
 
 3. Database Upsert & Deduplication (`prisma.book`)
@@ -120,7 +120,7 @@ The file [`book-sync.job.js`](./book-sync.job.js) schedules the background job:
 - **Schedule**: `0 3 * * *` (3:00 AM Asia/Manila every night).
 - **Execution**:
   1. Purges stale books exceeding `MAX_BOOK_AGE_YEARS`.
-  2. Generates keywords from active curricula.
+  2. Generates keywords from active program plans.
   3. Ingests books from all enabled sources.
   4. Enriches descriptions and generates vector embeddings.
 

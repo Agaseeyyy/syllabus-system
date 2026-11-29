@@ -33,13 +33,13 @@ test("preview database resolves program, course, choice and frozen review standa
   try {
     await prisma.$transaction(async tx => {
       await tx.program.create({ data: { id, name: "Verification Computing" } });
-      await tx.curriculum.create({ data: { id, name: "Verification Curriculum", programId: id } });
+      await tx.program.update({ where: { id }, data: { name: "Verification Program" } });
       await tx.courses.create({ data: { id, courseCode: "VERIFY101", title: "Verification Course", units: 3, classes: { create: [{ type: "LECTURE", hours: 3 }] } } });
-      await tx.curriculumCourse.create({ data: { curriculumId: id, courseId: id, yearLevel: [1], semester: "1st Semester" } });
+      await tx.programCourse.create({ data: { programId: id, courseId: id, yearLevel: [1], semester: "1st Semester" } });
       await tx.programSyllabusSettings.create({ data: { programId: id, outcomes, chair: { name: "Original Chair", designation: "Program Chair" } } });
       await tx.systemSettings.upsert({ where: { id: "default" }, create: { sharedSignatories: { dean: { name: "Verification Dean", designation: "Dean" } } }, update: { sharedSignatories: { dean: { name: "Verification Dean", designation: "Dean" } } } });
       const template = await tx.template.create({ data: { id, name: "Verification Managed Layout", path: "/unused-verification.docx", version: 1, structure } });
-      const draft = await tx.syllabus.create({ data: { templateId: id, courseId: id, curriculumId: id, academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1, contents: {}, selectedProgramOutcomes: [] } });
+      const draft = await tx.syllabus.create({ data: { templateId: id, courseId: id, programId: id, academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1, contents: {}, selectedProgramOutcomes: [] } });
       const initial = await resolveSyllabusStandards({ ...draft, template }, {
         client: tx, strict: true, selectedProgramOutcomeIds: [outcomes[0].id], choiceSelections: { sdgs: ["SDG4"] },
       });

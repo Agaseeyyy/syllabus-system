@@ -6,10 +6,10 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import type { SyllabusContents } from "../types/syllabus";
 import { z } from "zod";
 
-export async function requestCreationSdgSuggestions(courseId: string, curriculumId: string, courseDescription: string) {
+export async function requestCreationSdgSuggestions(courseId: string, programId: string, courseDescription: string) {
   await requireUser();
-  const input = z.object({ courseId: z.string().min(1), curriculumId: z.string().min(1), courseDescription: z.string().max(20000) }).safeParse({ courseId, curriculumId, courseDescription });
-  if (!input.success) return { ok: false as const, error: "Select a course and curriculum, and keep the description within 20,000 characters." };
+  const input = z.object({ courseId: z.string().min(1), programId: z.string().min(1), courseDescription: z.string().max(20000) }).safeParse({ courseId, programId, courseDescription });
+  if (!input.success) return { ok: false as const, error: "Select a course and program, and keep the description within 20,000 characters." };
   try {
     const response = await fetch(`${API_BASE_URL}/v1/syllabus/creation-sdg-suggestions`, {
       method: "POST", headers: await authHeaders(), body: JSON.stringify(input.data),

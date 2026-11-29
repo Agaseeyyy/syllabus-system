@@ -55,13 +55,13 @@ function buildNotificationContent(type, { actorName, syllabus, note }) {
  * Copy for the courses-module assignment event. Different ctx from the
  * syllabus matrix (a placement, not a syllabus), so its own builder.
  */
-function buildCourseAssignedContent({ actorName, courseLabel, curriculumName, semester }) {
-  const curriculum = curriculumName ? `, ${curriculumName}` : "";
+function buildCourseAssignedContent({ actorName, courseLabel, programName, semester }) {
+  const program = programName ? `, ${programName}` : "";
   const term = semester ? ` (${semester})` : "";
   return {
     title: `${actorName} assigned you to ${courseLabel}`,
     body:
-      `You are now an instructor for ${courseLabel}${curriculum}${term}. ` +
+      `You are now an instructor for ${courseLabel}${program}${term}. ` +
       "Open the app to start creating its syllabus.",
   };
 }

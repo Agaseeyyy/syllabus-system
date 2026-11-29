@@ -7,11 +7,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type {
   AdminCourse,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
+} from "@/modules/courses/types/program-plan";
+import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
+import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
+import { ElectiveBadge, ElectiveLoadStatus } from "./course-elective-badges";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -41,7 +44,10 @@ type Props = {
   /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
+  electiveInfoByCourseId?: Map<string, ElectiveCourseInfo>;
 };
+
+const EMPTY_ELECTIVE_INFO = new Map<string, ElectiveCourseInfo>();
 
 export function CourseTable({
   courses,
@@ -57,6 +63,7 @@ export function CourseTable({
   viewMode = "list",
   canEdit = true,
   syllabusActionsByCourseId = {},
+  electiveInfoByCourseId = EMPTY_ELECTIVE_INFO,
 }: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
@@ -65,8 +72,13 @@ export function CourseTable({
         accessorKey: "courseCode",
         header: () => <SortHeader label="Code" field="courseCode" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
-          <span className="bg-primary/5 text-primary border border-primary/10 rounded px-2 py-0.5 text-xs font-mono font-semibold select-all">
-            {row.original.courseCode}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="bg-primary/5 text-primary border border-primary/10 rounded px-2 py-0.5 text-xs font-mono font-semibold select-all">
+              {row.original.courseCode}
+            </span>
+            {electiveInfoByCourseId.has(row.original.id) ? (
+              <ElectiveBadge />
+            ) : null}
           </span>
         ),
       },
@@ -85,26 +97,31 @@ export function CourseTable({
         ),
       },
       {
-        id: "curriculumMapping",
-        header: "Curricula Mapping",
-        cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1">
-            {row.original.curriculum.length === 0 ? (
-              <span className="text-xs text-muted-foreground/60 italic">Unmapped</span>
-            ) : (
-              row.original.curriculum.map((entry) => (
-                <Badge
-                  key={entry.id}
-                  variant="muted"
-                >
-                  {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
-                  {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
-                  {normalizeSemesterValue(entry.semester)}
-                </Badge>
-              ))
-            )}
-          </div>
-        ),
+        id: "programPlanMapping",
+        header: "Current Load",
+        cell: ({ row }) => {
+          const electiveInfo = electiveInfoByCourseId.get(row.original.id);
+          return (
+            <div className="flex flex-wrap gap-1">
+              {row.original.programCourses.length === 0 &&
+              (!electiveInfo || electiveInfo.isMappedTarget) ? (
+                <span className="text-xs text-muted-foreground/60 italic">Not placed</span>
+              ) : (
+                row.original.programCourses.map((entry) => (
+                  <Badge
+                    key={entry.id}
+                    variant="muted"
+                  >
+                    {entry.programId} ·{" "}
+                    {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
+                    {normalizeSemesterValue(entry.semester)}
+                  </Badge>
+                ))
+              )}
+              <ElectiveLoadStatus info={electiveInfo} />
+            </div>
+          );
+        },
       },
     ];
 
@@ -115,6 +132,10 @@ export function CourseTable({
         cell: ({ row }) => {
           const course = row.original;
           const syllabusActions = syllabusActionsByCourseId[course.id];
+          const electiveInfo = electiveInfoByCourseId.get(course.id);
+          const assignBlockedReason =
+            getElectiveAssignBlockedReason(electiveInfo) ??
+            "Add course to a program first to assign instructors";
           return (
             <div className="flex items-center justify-end gap-1.5">
               {canEdit ? (
@@ -130,7 +151,7 @@ export function CourseTable({
                   >
                     <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
                   </Button>
-                  {course.curriculum.length === 0 ? (
+                  {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span className="inline-flex">
@@ -139,7 +160,7 @@ export function CourseTable({
                             size="sm"
                             variant="ghost"
                             disabled
-                            aria-label="Add course to a curriculum first to assign instructors"
+                            aria-label={assignBlockedReason}
                             className="size-7"
                           >
                             <UserPlus className="size-3.5 text-muted-foreground" />
@@ -147,7 +168,7 @@ export function CourseTable({
                         </span>
                       </TooltipTrigger>
                       <TooltipContent side="left" sideOffset={6}>
-                        Add course to a curriculum first to assign instructors
+                        {assignBlockedReason}
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -174,7 +195,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, readOnly, canEdit, sort, onSort, syllabusActionsByCourseId]);
+  }, [onEdit, onAssign, readOnly, canEdit, sort, onSort, syllabusActionsByCourseId, electiveInfoByCourseId]);
 
   if (courses.length === 0) {
     return (
@@ -215,6 +236,7 @@ export function CourseTable({
                 onEdit={onEdit}
                 onAssign={onAssign}
                 canEdit={canEdit}
+                electiveInfo={electiveInfoByCourseId.get(row.original.id)}
               />
             );
           }}
@@ -240,6 +262,7 @@ export function CourseTable({
               readOnly={readOnly}
               canEdit={canEdit}
               syllabusActions={syllabusActionsByCourseId[course.id]}
+              electiveInfo={electiveInfoByCourseId.get(course.id)}
             />
           ))}
         </PaginatedCardGrid>

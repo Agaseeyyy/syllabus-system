@@ -104,8 +104,8 @@ async function buildReport() {
     prisma.template.findMany({ orderBy: { name: "asc" } }),
     prisma.program.findMany({ include: { chairs: { select: { id: true, name: true } }, syllabusSettings: true } }),
     prisma.courses.findMany({ select: { id: true, courseCode: true, classes: true } }),
-    prisma.syllabus.findMany({ select: { id: true, templateId: true, status: true, archived: true, curriculumId: true, updatedAt: true,
-      curriculum: { select: { programId: true } }, selectedProgramOutcomes: true, standardsSnapshot: true } }),
+    prisma.syllabus.findMany({ select: { id: true, templateId: true, status: true, archived: true, programId: true, updatedAt: true,
+      selectedProgramOutcomes: true, standardsSnapshot: true } }),
     prisma.systemSettings.findUnique({ where: { id: "default" } }),
   ]);
   return {
@@ -147,7 +147,7 @@ async function buildReport() {
       if (!candidates.length) issues.push("No complete labeled PO/PI pairs found. Enter a reviewed program catalog explicitly.");
       const signatories = (template.structure?.variables ?? []).filter(field => /^(program_chair|dean)_(name|designation)$/.test(field.binding ?? ""))
         .map(field => ({ binding: field.binding, fieldName: field.name, value: plainText(template.lockedFields?.[field.name]) }));
-      const programEvidence = [...new Set(syllabi.filter(syllabus => syllabus.templateId === template.id).map(syllabus => syllabus.curriculum?.programId).filter(Boolean))];
+      const programEvidence = [...new Set(syllabi.filter(syllabus => syllabus.templateId === template.id).map(syllabus => syllabus.programId).filter(Boolean))];
       return { id: template.id, name: template.name, version: template.version, status: template.status, fingerprint: fingerprint(template),
         readiness: getTemplateReadiness(template.structure), programEvidence, candidates, signatories, issues, legacyRows };
     }),
@@ -232,7 +232,7 @@ async function applyReview(review, { apply, backupPath }) {
     }
     if (syllabus.archived || !["DRAFT", "REVISION"].includes(syllabus.status)) throw new Error(`Draft ${entry.syllabusId} is protected; historical records cannot be structurally migrated.`);
     if (syllabus.templateId !== entry.fromTemplateId || syllabus.updatedAt.toISOString() !== entry.expectedUpdatedAt) throw new Error(`Draft ${entry.syllabusId} changed since review.`);
-    if (!syllabus.curriculumId || entry.targetFingerprint !== fingerprint(target)) throw new Error(`Draft ${entry.syllabusId}: program placement is missing or the target changed.`);
+    if (!syllabus.programId || entry.targetFingerprint !== fingerprint(target)) throw new Error(`Draft ${entry.syllabusId}: program placement is missing or the target changed.`);
     const readiness = getTemplateReadiness(target.structure);
     if (!readiness.ready || !readiness.hasManagedFields) throw new Error(`Draft ${entry.syllabusId}: target is not ready for managed fields.`);
     if (!Array.isArray(entry.selectedProgramOutcomeIds) || !entry.selectedProgramOutcomeIds.every(id => typeof id === "string")) throw new Error(`Draft ${entry.syllabusId}: review selected program outcome IDs.`);

@@ -21,7 +21,7 @@ vi.mock("@/modules/syllabus/components/create-syllabus/program-outcomes-step", (
 vi.mock("@/modules/syllabus/components/editor/click-to-edit-field", () => ({ ClickToEditField: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => <textarea aria-label="Course description" value={value} onChange={event => onChange(event.target.value)} /> }));
 
 const context = { templateId: "template", courseDescription: "Database description", outcomes: [{ id: "po", text: "Develop systems", code: "PO1", indicators: [] }], readiness: [], revision: "revision", grading: {}, signatories: {}, choiceCatalogs: [{ key: "sdg", label: "SDGs", selectionMode: "multiple", fieldNames: ["_courseSdgs"], requiredFields: ["_courseSdgs"], options: [{ id: "SDG9", label: "Industry and infrastructure" }] }] };
-const draft = { id: "draft", courseId: "course", curriculumId: "curriculum", updatedAt: "2026-10-27T00:00:00Z", selectedProgramOutcomes: [], selectedProgramOutcomeIds: ["po"], choiceSelections: {}, contents: { overview: "Imported web systems description" }, standardsContext: context, template: { id: "template", structure: { variables: [{ name: "overview", binding: "course_description" }], loops: [] } } } as unknown as SyllabusDraft;
+const draft = { id: "draft", courseId: "course", programId: "programPlan", updatedAt: "2026-10-27T00:00:00Z", selectedProgramOutcomes: [], selectedProgramOutcomeIds: ["po"], choiceSelections: {}, contents: { overview: "Imported web systems description" }, standardsContext: context, template: { id: "template", structure: { variables: [{ name: "overview", binding: "course_description" }], loops: [] } } } as unknown as SyllabusDraft;
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,7 +33,7 @@ beforeEach(() => {
 
 for (const role of ["admin", "dean-staff", "program-chair", "instructors"]) it(`${role}: imported review requires SDGs and saves edited evidence with accepted selections`, async () => {
   mocks.path = `/${role}/syllabi-list/create-syllabus`;
-  render(<CreateSyllabusWizard courses={[]} templates={[]} curricula={[]} importedDraft={draft} />);
+  render(<CreateSyllabusWizard courses={[]} templates={[]} programPlans={[]} importedDraft={draft} />);
   await screen.findByText("Develops digital infrastructure.");
   const button = screen.getByRole("button", { name: "Continue to Syllabus" }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
@@ -47,7 +47,7 @@ for (const role of ["admin", "dean-staff", "program-chair", "instructors"]) it(`
 });
 
 it("switches between manual choices and suggestions without losing selections, description or results", async () => {
-  render(<CreateSyllabusWizard courses={[]} templates={[]} curricula={[]} importedDraft={draft} />);
+  render(<CreateSyllabusWizard courses={[]} templates={[]} programPlans={[]} importedDraft={draft} />);
   await screen.findByText("Develops digital infrastructure.");
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Select manually" }), { button: 0, ctrlKey: false });
@@ -65,18 +65,18 @@ it("switches between manual choices and suggestions without losing selections, d
 });
 
 it("opens existing selections in manual mode without automatically requesting recommendations", () => {
-  render(<CreateSyllabusWizard courses={[]} templates={[]} curricula={[]} importedDraft={{ ...draft, choiceSelections: { _courseSdgs: ["SDG9"] } }} />);
+  render(<CreateSyllabusWizard courses={[]} templates={[]} programPlans={[]} importedDraft={{ ...draft, choiceSelections: { _courseSdgs: ["SDG9"] } }} />);
   expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
   expect(screen.queryByRole("textbox", { name: "Course description" })).toBeNull();
   expect(mocks.suggest).not.toHaveBeenCalled();
 });
 
 it("manual creation recommends before creating a draft and keeps description edits in the submit form", async () => {
-  render(<TooltipProvider><CreateSyllabusWizard courses={[{ id: "course", title: "Web", curriculumId: "curriculum" } as never]} templates={[]} curricula={[]} /></TooltipProvider>);
+  render(<TooltipProvider><CreateSyllabusWizard courses={[{ id: "course", title: "Web", programId: "programPlan" } as never]} templates={[]} programPlans={[]} /></TooltipProvider>);
   await waitFor(() => expect((screen.getByRole("button", { name: "Next: Program Outcomes" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Next: Program Outcomes" }));
   await screen.findByText("Develops digital infrastructure.");
-  expect(mocks.createSuggest).toHaveBeenCalledWith("course", "curriculum", "Database description");
+  expect(mocks.createSuggest).toHaveBeenCalledWith("course", "programPlan", "Database description");
   fireEvent.click(screen.getByRole("button", { name: "Choose outcome" }));
   expect((screen.getByRole("button", { name: "Create Draft" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Add this SDG" }));

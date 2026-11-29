@@ -129,12 +129,7 @@ async function getPublicSyllabus(token) {
           units: true,
         },
       },
-      curriculum: {
-        select: {
-          name: true,
-          program: { select: { name: true } },
-        },
-      },
+      program: { select: { name: true } },
     },
   });
 
@@ -149,8 +144,7 @@ async function getPublicSyllabus(token) {
     academicYear: syllabus.academicYear,
     semester: syllabus.semester,
     yearLevel: syllabus.yearLevel,
-    curriculumName: syllabus.curriculum?.name,
-    programName: syllabus.curriculum?.program?.name,
+    programName: syllabus.program?.name,
     updatedAt: syllabus.updatedAt,
     pdfUrl: `/api/v1/syllabus/public/${token}/pdf`,
   };
@@ -160,7 +154,7 @@ async function getPublicSyllabus(token) {
  * Stream public syllabus PDF with disk caching in temp directory.
  */
 const {
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
 } = require("../../templates");
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
@@ -178,7 +172,7 @@ async function getPublicSyllabusPdfBuffer(token) {
     },
     select: {
       id: true,
-      status: true, archived: true, courseId: true, curriculumId: true,
+      status: true, archived: true, courseId: true, programId: true,
       academicYear: true, semester: true, yearLevel: true,
       standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
@@ -226,7 +220,7 @@ async function getPublicSyllabusPdfBuffer(token) {
 
   const { buffer: docxBuffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
-    normalizeCurriculumPoCoContents(effectiveContents, syllabus.template?.structure),
+    normalizeProgramPoCoContents(effectiveContents, syllabus.template?.structure),
   );
 
   const pdfBuffer = await convertDocxBufferToPdf(docxBuffer);

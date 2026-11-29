@@ -5,7 +5,7 @@ import { LayoutGrid, List } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 /**
- * List/grid segmented control shared by the admin course and curricula views.
+ * List/grid segmented control shared by the admin course and program plans views.
  * Presentational only — the owning view keeps the `viewMode` state.
  */
 export function ViewModeToggle({

@@ -30,7 +30,7 @@ test('an authored scalar or existing table structure is not an empty editor', ()
 const { getSyllabusPrompt } = require('../src/modules/ai/llm/prompts');
 function prompt(contents, instruction = 'Generate the selected sections.', extra = {}) {
   return getSyllabusPrompt({
-    curriculumContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
+    planningContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: 'Computing', courseDescription: 'Computing concepts and applications.',
     instruction, includeKeys: ['renamed_table'], currentContents: contents,
     structure, contextSections: {}, selectedPO: [], lockedFields: {},
@@ -70,7 +70,7 @@ test('an empty request without a custom instruction does not become an edit', ()
 test('chunk prompts carry the ported alignment, authoring-contract, and self-check rules', () => {
   const { getRevisionPrompt } = require('../src/modules/ai/llm/prompts');
   const args = {
-    curriculumContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
+    planningContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: 'Computing', courseDescription: 'Computing concepts and applications.',
     instruction: '', includeKeys: ['renamed_table'], currentContents: { renamed_table: [{ authored: '' }] },
     structure, contextSections: {}, selectedPO: [], lockedFields: {},

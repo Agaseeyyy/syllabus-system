@@ -1,14 +1,14 @@
-function isCurriculumPoCoMatrixLoop(loop) {
-  return loop?.outcomeLayout === "stacked_cell" || (loop?.semantic?.role ?? loop?.semanticRole) === "curriculum_matrix";
+function isProgramPoCoMatrixLoop(loop) {
+  return loop?.outcomeLayout === "stacked_cell" || (loop?.semantic?.role ?? loop?.semanticRole) === "program_matrix";
 }
 
 function isTableInstructionLoop(loop) {
   return (loop?.semantic?.role ?? loop?.semanticRole) === "learning_plan";
 }
 
-function collapseCurriculumPoCoLoopRows(loop, rows) {
+function collapseProgramPoCoLoopRows(loop, rows) {
   if (!Array.isArray(rows) || rows.length <= 1) return rows;
-  if (!isCurriculumPoCoMatrixLoop(loop)) return rows;
+  if (!isProgramPoCoMatrixLoop(loop)) return rows;
 
   const fieldNames = (loop.fields ?? [])
     .map((field) => field?.name)
@@ -29,7 +29,7 @@ function collapseCurriculumPoCoLoopRows(loop, rows) {
   return [merged];
 }
 
-function normalizeCurriculumPoCoContents(contents, structure) {
+function normalizeProgramPoCoContents(contents, structure) {
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) {
     return contents;
   }
@@ -56,11 +56,11 @@ function normalizeCurriculumPoCoContents(contents, structure) {
       return copy;
     });
 
-    if (isCurriculumPoCoMatrixLoop(loop)) {
+    if (isProgramPoCoMatrixLoop(loop)) {
       const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
       // New-style matrix loops (4-col, protectedColIndices set) have explicit 24 rows — don't collapse
       if (protectedCols.length === 0) {
-        next[loop.name] = collapseCurriculumPoCoLoopRows(loop, next[loop.name]);
+        next[loop.name] = collapseProgramPoCoLoopRows(loop, next[loop.name]);
       }
     }
   }
@@ -102,8 +102,8 @@ function withStructureRenderingMetadata(structure) {
 }
 
 module.exports = {
-  isCurriculumPoCoMatrixLoop,
+  isProgramPoCoMatrixLoop,
   isTableInstructionLoop,
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
   withStructureRenderingMetadata,
 };

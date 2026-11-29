@@ -430,8 +430,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   const descriptionEntry = syllabus.template?.structure?.variables?.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
   let contextDescription = descriptionEntry ? candidateContents[descriptionEntry.name] :
     ["description", "courseDescription", "course_description", "overview", "courseoverview"].map(key => candidateContents[key]).find(value => typeof value === "string" && value.trim());
-  if (!contextDescription && pendingGroups.some(group => group.metadata?.referenceMapping?.length) && syllabus.curriculumId && syllabus.courseId) {
-    const placement = await tx.curriculumCourse.findUnique({ where: { curriculumId_courseId: { curriculumId: syllabus.curriculumId, courseId: syllabus.courseId } }, select: { courseDescription: true } });
+  if (!contextDescription && pendingGroups.some(group => group.metadata?.referenceMapping?.length) && syllabus.programId && syllabus.courseId) {
+    const placement = await tx.programCourse.findUnique({ where: { programId_courseId: { programId: syllabus.programId, courseId: syllabus.courseId } }, select: { courseDescription: true } });
     contextDescription = placement?.courseDescription;
   }
   // A declined topic drops its proposed citation (and the bibliography line)

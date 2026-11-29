@@ -21,7 +21,7 @@ export type EditableLoopSection = {
   fixedLength?: number;
   minLength?: number;
   maxLength?: number;
-  /** Curriculum PO/CO matrix: one multiline row; do not offer extra loop rows. */
+  /** Program PO/CO matrix: one multiline row; do not offer extra loop rows. */
   hideAddRow?: boolean;
   sectionTitle?: string;
   aiConfig?: { enabled: boolean; promptHint?: string; dependsOn?: string[] };

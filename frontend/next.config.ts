@@ -24,10 +24,35 @@ const nextConfig: NextConfig = {
         destination: "/dean-staff/print-queue/:path*",
         permanent: true,
       },
+      {
+        source: "/program-chair/program-plans",
+        destination: "/program-chair/courses",
+        permanent: true,
+      },
+      {
+        source: "/program-chair/course-load",
+        destination: "/program-chair/courses",
+        permanent: true,
+      },
+      {
+        source: "/admin/program-plans",
+        destination: "/admin/course-load",
+        permanent: true,
+      },
+      {
+        source: "/admin/course-load/history",
+        destination: "/admin/course-load",
+        permanent: false,
+      },
     ];
   },
   // Temporary Cloudflare tunnel for preview access.
-  allowedDevOrigins: ["localhost:3000", "agatech.indevs.in", "shopping-down-daniel-hayes.trycloudflare.com"],
+  allowedDevOrigins: [
+    "localhost:3000",
+    "127.0.0.1",
+    "agatech.indevs.in",
+    "shopping-down-daniel-hayes.trycloudflare.com",
+  ],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

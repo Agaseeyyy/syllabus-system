@@ -195,7 +195,7 @@ test("a larger retained pool cannot add replacement work", async () => {
   assert.equal(wide.assessmentRun.stats.calls, narrow.assessmentRun.stats.calls, "and the same number of model calls");
 });
 
-test("passed bindings and required curriculum are untouched by replacement", async () => {
+test("passed bindings and required program data are untouched by replacement", async () => {
   const supported = record("supported", "Digital Systems and Number Bases",
     "Teaches number system operations and base conversion together.");
   const annotations = [{ planKey: "plan", blockKey: "Weeks 1-2", items: [

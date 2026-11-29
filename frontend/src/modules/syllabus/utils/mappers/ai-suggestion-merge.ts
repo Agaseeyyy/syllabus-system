@@ -9,7 +9,7 @@ import {
   MIN_LOOP_LENGTHS,
   NORMAL_ROW_TYPE,
 } from "@/modules/syllabus/lib/constants";
-import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
+import { collapseProgramPoCoLoopRows } from "@/modules/syllabus/utils/program-matrix";
 import type { AiSuggestionPayload } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 import { isAiEditableTemplateField } from "@syllabus-system/shared";
 import {
@@ -110,7 +110,7 @@ export function mergeAiSuggestion(
         continue;
       }
       const normalizedRows = value.map((row) => normalizeLoopRowFromAi(row, fieldNames, supportsCareWeek));
-      const collapsedRows = collapseCurriculumPoCoLoopRows(loop, normalizedRows);
+      const collapsedRows = collapseProgramPoCoLoopRows(loop, normalizedRows);
       const incomingRows = collapsedRows.length > 0 ? collapsedRows : normalizedRows;
       const fixedLength = FIXED_LOOP_LENGTHS[key];
       const minLength = MIN_LOOP_LENGTHS[key];

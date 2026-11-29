@@ -21,7 +21,7 @@ async function notifyCourseAssigned({
   actorUserId,
   recipientUserIds,
   courseLabel,
-  curriculumName,
+  programName,
   semester,
 }) {
   try {
@@ -42,7 +42,7 @@ async function notifyCourseAssigned({
     const { title, body } = buildCourseAssignedContent({
       actorName: actor.name,
       courseLabel,
-      curriculumName,
+      programName,
       semester,
     });
 

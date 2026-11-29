@@ -30,19 +30,19 @@ test("evidence supports imported descriptions, confirmed topics, database fallba
 });
 
 test("creation recommendations authorize the assignment and use database evidence without creating a draft", async t => {
-  mockPrismaMethod(t, prisma.curriculumCourse, "findUnique", async () => ({ course: { title: "Web Systems" }, courseDescription: "Database web description", instructors: [{ id: "assigned" }], curriculum: { programId: "program" } }));
+  mockPrismaMethod(t, prisma.programCourse, "findUnique", async () => ({ course: { title: "Web Systems" }, courseDescription: "Database web description", instructors: [{ id: "assigned" }], programCourse: { programId: "program" } }));
   const recommend = t.mock.method(sdg, "suggestCourseSdgs", async input => ({ suggestions: [], evidence: input }));
   const create = mockPrismaMethod(t, prisma.syllabus, "create", async () => { throw new Error("Must not create a draft"); });
   const servicePath = require.resolve("../src/modules/syllabus/services/sdg-suggestions.service");
   delete require.cache[servicePath];
   t.after(() => { delete require.cache[servicePath]; });
   const { suggestCreationSdgs } = require(servicePath);
-  const result = await suggestCreationSdgs({ courseId: "course", curriculumId: "curriculum" }, { id: "assigned", role: "INSTRUCTOR" });
+  const result = await suggestCreationSdgs({ courseId: "course", programId: "program" }, { id: "assigned", role: "INSTRUCTOR" });
   assert.equal(result.evidence.description, "Database web description");
   assert.equal(result.evidence.title, "Web Systems");
-  const edited = await suggestCreationSdgs({ courseId: "course", curriculumId: "curriculum", courseDescription: "Syllabus-only wording" }, { id: "assigned", role: "INSTRUCTOR" });
+  const edited = await suggestCreationSdgs({ courseId: "course", programId: "program", courseDescription: "Syllabus-only wording" }, { id: "assigned", role: "INSTRUCTOR" });
   assert.equal(edited.evidence.description, "Syllabus-only wording");
-  await assert.rejects(suggestCreationSdgs({ courseId: "course", curriculumId: "curriculum" }, { id: "other", role: "INSTRUCTOR" }), /not assigned/);
+  await assert.rejects(suggestCreationSdgs({ courseId: "course", programId: "program" }, { id: "other", role: "INSTRUCTOR" }), /not assigned/);
   assert.equal(recommend.mock.calls.length, 2);
   assert.equal(create.mock.calls.length, 0);
 });
@@ -60,7 +60,7 @@ test("new drafts persist syllabus-only description overrides after managed defau
   t.mock.method(settings, "assertSyllabusWindowOpen", async () => {});
   mockPrismaMethod(t, prisma.template, "findFirst", async () => ({ id: "template", structure: { variables: legacy ? [] : [{ name: "overview", binding: "course_description", valueSource: "course", locked: false }], loops: [] }, lockedFields: {} }));
   mockPrismaMethod(t, prisma.courses, "findUnique", async () => ({ title: "Web Systems", courseCode: "WEB101", units: 3, classes: [] }));
-  mockPrismaMethod(t, prisma.curriculumCourse, "findUnique", async () => ({ semester: "1st Semester", yearLevel: [1], courseDescription: "Database description", instructors: [{ id: "assigned" }], curriculum: { program: { id: "program", name: "Computing" } } }));
+  mockPrismaMethod(t, prisma.programCourse, "findUnique", async () => ({ semester: "1st Semester", yearLevel: [1], courseDescription: "Database description", instructors: [{ id: "assigned" }], programCourse: { program: { id: "program", name: "Computing" } } }));
   mockPrismaMethod(t, prisma.syllabus, "findFirst", async () => null);
   t.mock.method(standards, "resolveSyllabusStandards", async ({ contents }) => ({ contents: legacy ? contents : { overview: "Database description" }, snapshot: legacy ? null : { managedValues: { overview: "Database description" }, choiceSelections: { [COURSE_SDG_SELECTION]: ["SDG9"] } }, selectedProgramOutcomes: [] }));
   const create = mockPrismaMethod(t, prisma.syllabus, "create", async ({ data }) => data);
@@ -68,16 +68,16 @@ test("new drafts persist syllabus-only description overrides after managed defau
   delete require.cache[servicePath];
   t.after(() => { delete require.cache[servicePath]; });
   const { createDraft } = require(servicePath);
-  const result = await createDraft({ templateId: "template", courseId: "course", curriculumId: "curriculum", courseDescription: "Edited description", choiceSelections: { [COURSE_SDG_SELECTION]: ["SDG9"] } }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } });
+  const result = await createDraft({ templateId: "template", courseId: "course", programId: "program", courseDescription: "Edited description", choiceSelections: { [COURSE_SDG_SELECTION]: ["SDG9"] } }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } });
   const saved = create.mock.calls[0].arguments[0].data;
   assert.equal(saved.contents.overview, "Edited description");
   assert.equal(saved.standardsSnapshot.managedValues.overview, "Database description");
   assert.deepEqual(saved.choiceSelections[COURSE_SDG_SELECTION], ["SDG9"]);
   assert.ok(result);
-  await assert.rejects(createDraft({ templateId: "template", courseId: "course", curriculumId: "curriculum", choiceSelections: {} }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } }), /at least one course SDG/);
+  await assert.rejects(createDraft({ templateId: "template", courseId: "course", programId: "program", choiceSelections: {} }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } }), /at least one course SDG/);
   assert.equal(create.mock.calls.length, 1);
   legacy = true;
-  await createDraft({ templateId: "template", courseId: "course", curriculumId: "curriculum", courseDescription: "Legacy evidence", choiceSelections: { [COURSE_SDG_SELECTION]: ["SDG9"] } }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } });
+  await createDraft({ templateId: "template", courseId: "course", programId: "program", courseDescription: "Legacy evidence", choiceSelections: { [COURSE_SDG_SELECTION]: ["SDG9"] } }, { creatorId: "admin", actor: { id: "admin", role: "ADMIN" } });
   const legacySaved = create.mock.calls[1].arguments[0].data;
   assert.equal(legacySaved.contents[COURSE_DESCRIPTION_EVIDENCE], "Legacy evidence");
   assert.deepEqual(legacySaved.choiceSelections[COURSE_SDG_SELECTION], ["SDG9"]);

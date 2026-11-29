@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
@@ -10,11 +16,13 @@ import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawe
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import type {
   AdminCourse,
-  CurriculumOption,
+  ProgramPlanOption,
   InstructorOption,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
-import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+} from "@/modules/courses/types/program-plan";
+import type { CourseOption } from "@/modules/courses/components/program-course-picker";
+import type { ElectiveMapping } from "@/modules/courses/data/get-elective-mappings";
+import { buildElectiveInfoByCourseId } from "@/modules/courses/utils/elective";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { ROLES } from "@/shared/constants/roles";
 import { StatCard } from "@/shared/components/data-display/stat-card";
@@ -35,20 +43,29 @@ import {
 import { buildQueueHref } from "@/shared/lib/queue-href";
 import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
 
+const emptySubscribe = () => () => {};
+
 type Props = {
   courses: AdminCourse[];
   total: number;
   page: number;
   pageSize: number;
   unassignedCount: number;
-  curricula: CurriculumOption[];
+  programPlans: ProgramPlanOption[];
   courseOptions: CourseOption[];
   instructors: InstructorOption[];
+  electiveSlots?: { siasCode: string; label: string }[];
+  electiveProgramId?: string;
+  electiveMappings?: ElectiveMapping[];
   query: string;
-  curriculumFilter: string;
+  programPlanFilter: string;
   sort: string;
   mine: boolean;
   showMineFilter: boolean;
+  showStats: boolean;
+  showProgramFilter: boolean;
+  termFilter?: ReactNode;
+  toolbarActions?: ReactNode;
   basePath: string;
   syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
@@ -59,14 +76,21 @@ export function AdminCoursesView({
   page,
   pageSize,
   unassignedCount,
-  curricula,
+  programPlans,
   courseOptions,
   instructors,
+  electiveSlots = [],
+  electiveProgramId,
+  electiveMappings = [],
   query,
-  curriculumFilter,
+  programPlanFilter,
   sort,
   mine,
   showMineFilter,
+  showStats,
+  showProgramFilter,
+  termFilter,
+  toolbarActions,
   basePath,
   syllabusActionsByCourseId = {},
 }: Props) {
@@ -78,10 +102,18 @@ export function AdminCoursesView({
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // The session is read client-side so no role prop has to be threaded from the
-  // shared page wrappers. Program Chairs and ADMIN manage course records and
-  // instructor rosters; instructors can read the catalog only.
+  // shared page wrappers. Better Auth can return a cached session synchronously
+  // on the client only, so role-driven actions wait for the post-hydration
+  // render; otherwise the server HTML misses the button the client renders.
+  // Program Chairs and ADMIN manage course records and instructor rosters;
+  // instructors can read the catalog only.
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { data: session } = authClient.useSession();
-  const role = session?.user?.role;
+  const role = isMounted ? session?.user?.role : undefined;
   const canEdit = role === ROLES.PC || role === ROLES.ADMIN;
 
   // Search, filters and paging live in the URL; the server refetches per page.
@@ -90,14 +122,14 @@ export function AdminCoursesView({
       router.push(
         buildQueueHref(basePath, {
           q: query || undefined,
-          curriculumId: curriculumFilter || undefined,
+          programId: programPlanFilter || undefined,
           sort: sort || undefined,
           mine: mine ? "1" : undefined,
           ...overrides,
         }),
       );
     },
-    [router, basePath, query, curriculumFilter, sort, mine],
+    [router, basePath, query, programPlanFilter, sort, mine],
   );
 
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
@@ -107,48 +139,58 @@ export function AdminCoursesView({
     pushHref({ sort: `${field}:${current === "asc" ? "desc" : "asc"}`, page: undefined });
   };
 
-  const sortedCurricula = useMemo(
-    () => [...curricula].sort((a, b) => a.name.localeCompare(b.name)),
-    [curricula],
+  const sortedProgramPlans = useMemo(
+    () => [...programPlans].sort((a, b) => a.name.localeCompare(b.name)),
+    [programPlans],
+  );
+
+  const electiveInfoByCourseId = useMemo(
+    () =>
+      buildElectiveInfoByCourseId({
+        courses,
+        mappings: electiveMappings,
+      }),
+    [courses, electiveMappings],
   );
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Overview Stats Tiles. Unassigned is always zero under My courses, so it is hidden there. */}
-      <div
-        className={
-          mine
-            ? "grid grid-cols-1 gap-4 @xl/main:grid-cols-2"
-            : "grid grid-cols-1 gap-4 @xl/main:grid-cols-3"
-        }
-      >
-        <StatCard
-          value={total}
-          label="Total Courses"
-          icon={BookOpen}
-          cardClassName="bg-card/40 border"
-          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
-          iconClassName="text-primary"
-        />
-        <StatCard
-          value={curricula.length}
-          label="Total Curricula"
-          icon={GraduationCap}
-          cardClassName="bg-card/40 border"
-          iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
-          iconClassName="text-primary"
-        />
-        {mine ? null : (
+      {showStats ? (
+        <div
+          className={
+            mine
+              ? "grid grid-cols-1 gap-4 @xl/main:grid-cols-2"
+              : "grid grid-cols-1 gap-4 @xl/main:grid-cols-3"
+          }
+        >
           <StatCard
-            value={unassignedCount}
-            label="Unassigned Courses"
-            icon={Users}
+            value={total}
+            label="Total Courses"
+            icon={BookOpen}
             cardClassName="bg-card/40 border"
-            iconContainerClassName="bg-chart-3/5 text-chart-3 border border-chart-3/10"
-            iconClassName="text-chart-3"
+            iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+            iconClassName="text-primary"
           />
-        )}
-      </div>
+          <StatCard
+            value={programPlans.length}
+            label="Total Course Loads"
+            icon={GraduationCap}
+            cardClassName="bg-card/40 border"
+            iconContainerClassName="bg-primary/5 text-primary border border-primary/10"
+            iconClassName="text-primary"
+          />
+          {mine ? null : (
+            <StatCard
+              value={unassignedCount}
+              label="Unassigned Courses"
+              icon={Users}
+              cardClassName="bg-card/40 border"
+              iconContainerClassName="bg-chart-3/5 text-chart-3 border border-chart-3/10"
+              iconClassName="text-chart-3"
+            />
+          )}
+        </div>
+      ) : null}
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -164,30 +206,34 @@ export function AdminCoursesView({
             onChange={(e) => setQueryDraft(e.target.value)}
           />
         </InputGroup>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-full sm:w-64">
-            <Select
-              value={curriculumFilter || "all"}
-              onValueChange={(value) =>
-                pushHref({
-                  curriculumId: value === "all" ? undefined : value,
-                  page: undefined,
-                })
-              }
-            >
-              <SelectTrigger className="w-full sm:w-64">
-                <SelectValue placeholder="All Curricula" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Curricula</SelectItem>
-                {sortedCurricula.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {termFilter}
+
+          {showProgramFilter ? (
+            <div className="w-full sm:w-64">
+              <Select
+                value={programPlanFilter || "all"}
+                onValueChange={(value) =>
+                  pushHref({
+                    programId: value === "all" ? undefined : value,
+                    page: undefined,
+                  })
+                }
+              >
+                <SelectTrigger className="w-full sm:w-64">
+                  <SelectValue placeholder="All Course Loads" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Course Loads</SelectItem>
+                  {sortedProgramPlans.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           {showMineFilter ? (
             <Button
@@ -217,6 +263,8 @@ export function AdminCoursesView({
               <Plus className="mr-2 size-4" /> New Course
             </Button>
           ) : null}
+
+          {toolbarActions}
         </div>
       </div>
 
@@ -233,6 +281,7 @@ export function AdminCoursesView({
         viewMode={viewMode}
         canEdit={canEdit}
         syllabusActionsByCourseId={syllabusActionsByCourseId}
+        electiveInfoByCourseId={electiveInfoByCourseId}
       />
 
       {canEdit ? (
@@ -241,8 +290,12 @@ export function AdminCoursesView({
             mode="create"
             open={createOpen}
             onOpenChange={setCreateOpen}
-            curricula={sortedCurricula}
+            programPlans={sortedProgramPlans}
             courses={courseOptions}
+            instructors={instructors}
+            electiveSlots={electiveSlots}
+            electiveProgramId={electiveProgramId}
+            electiveMappings={electiveMappings}
           />
           <CourseFormDrawer
             mode="edit"
@@ -251,8 +304,12 @@ export function AdminCoursesView({
               if (!open) setEditTarget(null);
             }}
             course={editTarget ?? undefined}
-            curricula={sortedCurricula}
+            programPlans={sortedProgramPlans}
             courses={courseOptions}
+            instructors={instructors}
+            electiveSlots={electiveSlots}
+            electiveProgramId={electiveProgramId}
+            electiveMappings={electiveMappings}
           />
         </>
       ) : null}

@@ -26,7 +26,7 @@ async function prepare(c){
   const year=crypto.randomInt(3000,9500);
   try{
    if(c.fixture==='repository')created=await request('/api/v1/syllabus/draft?sourceRepositoryId='+repositoryId,{sourceRepositoryId:repositoryId,isRevision:true,academicYear:`${year}-${year+1}`,instruction:c.instruction});
-   else {const base=c.fixture==='imported'?importedSource:source;created=await request('/api/v1/syllabus/draft',{courseId:base.courseId,curriculumId:base.curriculumId,templateId:base.template.id,academicYear:`${year}-${year+1}`,semester:base.semester,yearLevel:base.yearLevel,selectedProgramOutcomeIds:base.selectedProgramOutcomeIds,choiceSelections:{...base.choiceSelections,_courseSdgs:c.sdgs||base.choiceSelections?._courseSdgs||[]}});}
+   else {const base=c.fixture==='imported'?importedSource:source;created=await request('/api/v1/syllabus/draft',{courseId:base.courseId,programId:base.programId,templateId:base.template.id,academicYear:`${year}-${year+1}`,semester:base.semester,yearLevel:base.yearLevel,selectedProgramOutcomeIds:base.selectedProgramOutcomeIds,choiceSelections:{...base.choiceSelections,_courseSdgs:c.sdgs||base.choiceSelections?._courseSdgs||[]}});}
    break;
   }catch(error){if(error.status!==409||attempt===9)throw error;}
  }
@@ -34,7 +34,7 @@ async function prepare(c){
  if(c.fixture!=='repository'){
   const base=c.fixture==='imported'?importedSource:source;
   const contents=c.fixture==='fresh'?structuredClone(draft.contents):structuredClone(base.contents);
-  // The curriculum description is optional; this is the manual course-detail
+  // The program description is optional; this is the manual course-detail
   // input an instructor provides before asking SAM to generate a fresh draft.
   if(!contents.course_description?.trim())contents.course_description=source.contents.course_description||'An introduction to computing, hardware, software, data representation, networks, programming concepts, responsible computing, and information technology applications.';
   if(c.fixture!=='fresh'&&c.fixture!=='imported'){

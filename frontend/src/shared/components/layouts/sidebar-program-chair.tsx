@@ -23,15 +23,7 @@ const navItems: NavItem[] = [
   { title: "Review Queue", url: "/program-chair/review-queue", icon: <IconClipboardList /> },
   { title: "Faculty", url: "/program-chair/faculty", icon: <IconUsers /> },
   { title: "Templates", url: "/program-chair/template-library", icon: <LayoutTemplate /> },
-  {
-    title: "Academics",
-    url: "/program-chair/courses",
-    icon: <BookOpen />,
-    subItems: [
-      { title: "Courses", url: "/program-chair/courses" },
-      { title: "Curricula", url: "/program-chair/curricula" },
-    ],
-  },
+  { title: "Courses", url: "/program-chair/courses", icon: <BookOpen /> },
   { title: "Repository", url: "/program-chair/repository", icon: <FolderKanban /> },
   { title: "Settings", url: "/program-chair/settings", icon: <Settings /> },
 ];

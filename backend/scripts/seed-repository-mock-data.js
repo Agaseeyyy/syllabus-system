@@ -13,11 +13,11 @@ const SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
 async function main() {
   console.log("Seeding mock repository syllabi...");
 
-  const [courses, templates, users, curricula] = await Promise.all([
+  const [courses, templates, users, programs] = await Promise.all([
     prisma.courses.findMany({ take: 30 }),
     prisma.template.findMany({ take: 5 }),
     prisma.user.findMany(),
-    prisma.curriculum.findMany({ include: { program: true } }),
+    prisma.program.findMany(),
   ]);
 
   if (courses.length === 0 || templates.length === 0) {
@@ -35,7 +35,7 @@ async function main() {
     const academicYear = ACADEMIC_YEARS[i % ACADEMIC_YEARS.length];
     const semester = SEMESTERS[i % SEMESTERS.length];
     const yearLevel = (i % 4) + 1;
-    const curriculum = curricula[i % curricula.length] ?? null;
+    const program = programs[i % programs.length] ?? null;
     const instructor = instructors[i % instructors.length] ?? users[0];
 
     // Check if an archived syllabus for this course and year already exists
@@ -60,7 +60,7 @@ async function main() {
         checkedAt: new Date(Date.now() - i * 86400000 * 15),
         templateId: defaultTemplate.id,
         courseId: course.id,
-        curriculumId: curriculum?.id ?? null,
+        programId: program?.id ?? null,
         creatorId: instructor?.id ?? null,
         instructors: instructor ? { connect: [{ id: instructor.id }] } : undefined,
         contents: {

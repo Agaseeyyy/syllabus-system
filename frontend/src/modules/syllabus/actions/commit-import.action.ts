@@ -8,12 +8,12 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 
-// Commit the staged import against an existing course and curriculum placement.
+// Commit the staged import against an existing course and program placement.
 export async function commitImportCourseSelectionAction(input: {
   templateId: string;
   contents: Record<string, unknown>;
   courseId: string;
-  curriculumId: string;
+  programId: string;
 }): Promise<
   | { success: true; data: { id: string; selectedProgramOutcomes?: { id: string; text: string }[] } }
   | { success: false; error: string }
@@ -25,9 +25,9 @@ export async function commitImportCourseSelectionAction(input: {
   // Untrusted POST boundary: mirror the client-side guard so whitespace-only
   // or missing required fields never reach the backend.
   const courseId = input.courseId?.trim() ?? "";
-  const curriculumId = input.curriculumId?.trim() ?? "";
+  const programId = input.programId?.trim() ?? "";
   const templateId = input.templateId?.trim() ?? "";
-  if (!courseId || !curriculumId || !templateId) {
+  if (!courseId || !programId || !templateId) {
     return { success: false, error: "Select an assigned course to continue." };
   }
 
@@ -38,7 +38,7 @@ export async function commitImportCourseSelectionAction(input: {
       body: JSON.stringify({
         templateId,
         contents: input.contents,
-        courseId, curriculumId,
+        courseId, programId,
       }),
     });
 

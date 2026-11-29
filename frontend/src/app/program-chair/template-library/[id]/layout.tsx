@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ProgramChairSidebar } from "@/shared/components/layouts/sidebar-program-chair";
 import { getReviewQueue } from "@/modules/review/data/get-review-queue";
+import { ProfileDialogProvider } from "@/modules/profile/components/profile-dialog-provider";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type Props = {
@@ -20,11 +21,13 @@ async function ProgramChairSidebarWithQueue() {
 
 export default function TemplateWorkspaceLayout({ children }: Props) {
   return (
-    <SidebarProvider defaultOpen={false}>
-      <Suspense fallback={<ProgramChairSidebar />}>
-        <ProgramChairSidebarWithQueue />
-      </Suspense>
-      <SidebarInset className="overflow-hidden">{children}</SidebarInset>
-    </SidebarProvider>
+    <ProfileDialogProvider>
+      <SidebarProvider defaultOpen={false}>
+        <Suspense fallback={<ProgramChairSidebar />}>
+          <ProgramChairSidebarWithQueue />
+        </Suspense>
+        <SidebarInset className="overflow-hidden">{children}</SidebarInset>
+      </SidebarProvider>
+    </ProfileDialogProvider>
   );
 }

@@ -16,6 +16,12 @@ const { API_PREFIX } = require("./src/shared/constants/routes");
 require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync");
 const { startNotificationOutboxJob } = require("./src/modules/notifications");
+const { startRpaSyncJob, runInstructorSync } = require("./src/modules/sias");
+const { onUserCreated } = require("./src/shared/lib/auth-events");
+
+// A new user row may be a SIAS instructor. Run their scoped load sync once,
+// right after sign-up, instead of waiting for the weekly full sync.
+onUserCreated((user) => runInstructorSync({ userId: user.id }));
 
 const app = express();
 
@@ -60,13 +66,19 @@ const authLimiter = rateLimit({
 });
 app.all("/api/auth/*splat", authLimiter, betterAuthMiddleware);
 const smallJsonParser = express.json({ limit: "200kb" });
-const syllabusJsonParser = express.json({ limit: "5mb" });
+const largeJsonParser = express.json({ limit: "5mb" });
 app.use((req, res, next) => {
   const isSyllabusApi =
     req.path === `${API_PREFIX}/syllabus` ||
     req.path.startsWith(`${API_PREFIX}/syllabus/`) ||
     (req.method === "POST" && req.path === `${API_PREFIX}/ai/generate-syllabus`);
-  return (isSyllabusApi ? syllabusJsonParser : smallJsonParser)(req, res, next);
+  // A department-wide SIAS capture exceeds the small parser's 200kb limit.
+  const isSiasSyncApi = req.path.startsWith(`${API_PREFIX}/sias/`);
+  return (isSyllabusApi || isSiasSyncApi ? largeJsonParser : smallJsonParser)(
+    req,
+    res,
+    next,
+  );
 }); // file uploads use multer
 app.use(logger(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(cookieParser());
@@ -81,5 +93,6 @@ app.use(errorHandler);
 // Register background jobs once at startup
 startBookSyncJob();
 startNotificationOutboxJob();
+startRpaSyncJob();
 
 module.exports = app;

@@ -6,7 +6,7 @@ import { Search, Users, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { assignInstructors } from "@/modules/courses/actions/assign-instructors.action";
-import type { InstructorOption } from "@/modules/courses/types/curriculum";
+import type { InstructorOption } from "@/modules/courses/types/program-plan";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Badge } from "@/shared/components/ui/badge";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -40,12 +40,12 @@ export type AssignableCourse = {
   courseCode: string;
   title: string;
   units: number;
-  curriculum: {
+  programCourses: {
     id?: string;
-    curriculumId: string;
+    programId: string;
     yearLevel: number[];
     semester: string;
-    curriculum?: { id?: string; name: string } | null;
+    program?: { id?: string; name: string } | null;
     instructors?: { id: string; name: string; email?: string }[];
   }[];
 };
@@ -55,70 +55,70 @@ type AssignInstructorsDialogProps = {
   onOpenChange: (open: boolean) => void;
   course: AssignableCourse;
   instructors: InstructorOption[];
-  defaultCurriculumId?: string;
+  defaultProgramId?: string;
   onSuccess?: () => void;
 };
 
-/** Program Chair roster editor for a course and its curriculum placements. */
+/** Program Chair roster editor for a course and its programPlan placements. */
 export function AssignInstructorsDialog({
   open,
   onOpenChange,
   course,
   instructors,
-  defaultCurriculumId,
+  defaultProgramId,
   onSuccess,
 }: AssignInstructorsDialogProps) {
   const router = useRouter();
 
-  const fallbackCurriculumId =
-    defaultCurriculumId &&
-    course.curriculum.some((entry) => entry.curriculumId === defaultCurriculumId)
-      ? defaultCurriculumId
-      : course.curriculum[0]?.curriculumId ?? "";
+  const fallbackProgramPlanId =
+    defaultProgramId &&
+    course.programCourses.some((entry) => entry.programId === defaultProgramId)
+      ? defaultProgramId
+      : course.programCourses[0]?.programId ?? "";
 
-  const seedInstructorIds = (curriculumId: string) => {
-    const entry = course.curriculum.find((item) => item.curriculumId === curriculumId);
+  const seedInstructorIds = (programId: string) => {
+    const entry = course.programCourses.find((item) => item.programId === programId);
     return entry?.instructors?.map((instructor) => instructor.id) ?? [];
   };
 
-  const [selectedCurriculumId, setSelectedCurriculumId] = useState(fallbackCurriculumId);
+  const [selectedProgramId, setSelectedProgramPlanId] = useState(fallbackProgramPlanId);
   const [selectedInstructorIds, setSelectedInstructorIds] = useState<string[]>(() =>
-    seedInstructorIds(fallbackCurriculumId),
+    seedInstructorIds(fallbackProgramPlanId),
   );
   const [search, setSearch] = useState("");
 
-  const [prevSync, setPrevSync] = useState({ open, course, defaultCurriculumId });
+  const [prevSync, setPrevSync] = useState({ open, course, defaultProgramId });
   if (
     prevSync.open !== open ||
     prevSync.course !== course ||
-    prevSync.defaultCurriculumId !== defaultCurriculumId
+    prevSync.defaultProgramId !== defaultProgramId
   ) {
-    setPrevSync({ open, course, defaultCurriculumId });
+    setPrevSync({ open, course, defaultProgramId });
     if (open) {
-      setSelectedCurriculumId(fallbackCurriculumId);
-      setSelectedInstructorIds(seedInstructorIds(fallbackCurriculumId));
+      setSelectedProgramPlanId(fallbackProgramPlanId);
+      setSelectedInstructorIds(seedInstructorIds(fallbackProgramPlanId));
       setSearch("");
     }
   }
 
-  const handleCurriculumChange = (curriculumId: string) => {
-    setSelectedCurriculumId(curriculumId);
-    setSelectedInstructorIds(seedInstructorIds(curriculumId));
+  const handleProgramChange = (programId: string) => {
+    setSelectedProgramPlanId(programId);
+    setSelectedInstructorIds(seedInstructorIds(programId));
   };
 
   const [assignState, assignAction, isAssigning] = useActionState(
     async (_previous: unknown, formData: FormData) => {
-      const curriculumId = String(formData.get("curriculumId") ?? "").trim();
+      const programId = String(formData.get("programId") ?? "").trim();
       const instructorIds = formData.getAll("instructorIds") as string[];
 
-      if (!curriculumId || instructorIds.length === 0) {
+      if (!programId || instructorIds.length === 0) {
         return {
           success: false,
-          errors: "Please select a curriculum and at least one instructor.",
+          errors: "Please select a programPlan and at least one instructor.",
         };
       }
 
-      return assignInstructors({ courseId: course.id, curriculumId, instructorIds });
+      return assignInstructors({ courseId: course.id, programId, instructorIds });
     },
     undefined,
   );
@@ -172,24 +172,24 @@ export function AssignInstructorsDialog({
           action={assignAction}
           className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5"
         >
-          {course.curriculum.length > 0 ? (
+          {course.programCourses.length > 0 ? (
             <fieldset className="flex flex-col gap-1.5 min-w-0">
-              <Label htmlFor="curriculum-select">Curriculum Placement</Label>
+              <Label htmlFor="program-select">Program placement</Label>
               <Select
-                name="curriculumId"
-                value={selectedCurriculumId}
-                onValueChange={handleCurriculumChange}
+                name="programId"
+                value={selectedProgramId}
+                onValueChange={handleProgramChange}
               >
-                <SelectTrigger id="curriculum-select" className="w-full">
-                  <SelectValue placeholder="Select curriculum" />
+                <SelectTrigger id="program-select" className="w-full">
+                  <SelectValue placeholder="Select program" />
                 </SelectTrigger>
                 <SelectContent>
-                  {course.curriculum.map((entry) => (
+                  {course.programCourses.map((entry) => (
                     <SelectItem
-                      key={entry.id ?? entry.curriculumId}
-                      value={entry.curriculumId}
+                      key={entry.id ?? entry.programId}
+                      value={entry.programId}
                     >
-                      {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
+                      {entry.program?.name ?? entry.programId} ·{" "}
                       {entry.yearLevel
                         .map((level) => `${level}${getOrdinalSuffix(level)} Year`)
                         .join("/")} · {entry.semester}
@@ -200,7 +200,7 @@ export function AssignInstructorsDialog({
             </fieldset>
           ) : (
             <p className="text-xs text-muted-foreground">
-              This course has no curriculum placement yet.
+              This course has no programPlan placement yet.
             </p>
           )}
 

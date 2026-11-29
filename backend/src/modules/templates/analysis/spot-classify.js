@@ -19,7 +19,7 @@ Respond in JSON only matching this shape:
   "reason": "1-sentence explanation of why this mode fits",
   "name": "snake_case_name",
   "label": "Clean Title Case Label",
-  "sectionTitle": "Exact Section Heading (e.g. I. OUTCOME-BASED CURRICULUM FRAMEWORK)",
+  "sectionTitle": "Exact Section Heading (e.g. I. OUTCOME-BASED PROGRAM FRAMEWORK)",
   "fields": [
     {"name": "column_field_name", "label": "Column Header", "cellIndex": 0}
   ]

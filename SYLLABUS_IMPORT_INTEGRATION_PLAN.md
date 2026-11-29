@@ -54,7 +54,7 @@ Define these rules before changing mapping:
 3. **Partially locked tables:** align source rows with template rows by stable anchors, such as Midterm/Final or criteria names. Overlay fixed cells onto the matching rows while keeping editable cells. Row order alone is insufficient when source and template differ.
 4. **Fixed row sets:** preserve unmatched source rows in review rather than adding them to a restricted matrix automatically. For extensible loops, retain valid additional rows. Missing or duplicate anchors require review.
 5. **Fully locked tables:** preserve the template table; account for the source table as matching or conflicting fixed content. Keep the existing special handling for program outcomes until equivalent behavior is verified.
-6. **Course metadata:** keep the existing authoritative course/curriculum reconciliation. Report differences rather than hiding them.
+6. **Course metadata:** keep the existing authoritative course/program plan reconciliation. Report differences rather than hiding them.
 7. **Visibility:** “Show locked” reveals fixed values and does not grant editing permission. Changing a template's Fixed configuration is a separate admin action.
 
 Make the reconciliation idempotent: analysis, preview, commit, and subsequent export must agree, and a second application must not erase or duplicate content. Preview/commit should refer to the reviewed template version; if it changes, require reconciliation against the new version.

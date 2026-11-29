@@ -3,7 +3,7 @@ const { prisma } = require("../../shared/lib/db");
 const {
   templateService,
   fillEmptyWithPlaceholders,
-  normalizeCurriculumPoCoContents,
+  normalizeProgramPoCoContents,
 } = require("../templates");
 const syllabusService = require("../syllabus");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
@@ -30,13 +30,7 @@ const REPOSITORY_SELECT = {
       title: true,
     },
   },
-  curriculum: {
-    select: {
-      id: true,
-      name: true,
-      program: { select: { id: true, name: true } },
-    },
-  },
+  program: { select: { id: true, name: true } },
 };
 
 // The repository is intentionally cross-program: every INSTRUCTOR, PC and
@@ -56,13 +50,7 @@ async function getRepositoryFacets(actor = null) {
     }),
     prisma.program.findMany({
       where: {
-        curricula: {
-          some: {
-            syllabi: {
-              some: { archived: true },
-            },
-          },
-        },
+        syllabi: { some: { archived: true } },
       },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
@@ -141,10 +129,8 @@ async function listRepository(params = {}) {
 
   if (params.program && params.program !== "All Programs") {
     andConditions.push({
-      curriculum: {
-        program: {
-          OR: [{ name: params.program }, { id: params.program }],
-        },
+      program: {
+        OR: [{ name: params.program }, { id: params.program }],
       },
     });
   }
@@ -186,7 +172,7 @@ async function listRepository(params = {}) {
     academicYear: item.academicYear,
     archived: item.archived,
     instructors: item.instructors,
-    programs: item.curriculum?.program ? [item.curriculum.program] : [],
+    programs: item.program ? [item.program] : [],
   }));
 
   const totalPages = isPaginated ? Math.ceil(total / limit) : 1;
@@ -222,7 +208,7 @@ async function findRepositoryById(id) {
     yearLevel: repository.yearLevel,
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.curriculum?.program ? [repository.curriculum.program] : [],
+    programs: repository.program ? [repository.program] : [],
     contents: repository.contents,
   };
 }
@@ -232,7 +218,7 @@ async function previewRepositoryById(id) {
     where: { id },
     select: {
       ...REPOSITORY_SELECT,
-      id: true, status: true, archived: true, courseId: true, curriculumId: true,
+      id: true, status: true, archived: true, courseId: true, programId: true,
       academicYear: true, semester: true, yearLevel: true,
       standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
@@ -256,14 +242,14 @@ async function previewRepositoryById(id) {
 
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    normalizeCurriculumPoCoContents(effectiveContents, repository.template?.structure),
+    normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
     { usePlaceholders: true },
   );
 
   return {
     course: repository.courses,
     instructors: repository.instructors,
-    programs: repository.curriculum?.program ? [repository.curriculum.program] : [],
+    programs: repository.program ? [repository.program] : [],
     buffer: await convertDocxBufferToPdf(buffer),
     filename: `${repository.courses.courseCode || "syllabus"}-preview.pdf`,
   };
@@ -273,7 +259,7 @@ async function exportRepository({ format, id }) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
     select: {
-      id: true, status: true, archived: true, courseId: true, curriculumId: true,
+      id: true, status: true, archived: true, courseId: true, programId: true,
       academicYear: true, semester: true, yearLevel: true,
       standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
@@ -297,7 +283,7 @@ async function exportRepository({ format, id }) {
 
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
-    normalizeCurriculumPoCoContents(effectiveContents, repository.template?.structure),
+    normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
     { usePlaceholders: true },
   );
 

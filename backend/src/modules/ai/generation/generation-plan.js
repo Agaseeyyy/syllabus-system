@@ -2,7 +2,7 @@
 
 // Generation plan: everything derivable before any LLM call — creation
 // anchors, schema options, formula host, zod/schema artifacts, academic
-// settings, mock curriculum. Extracted verbatim from runSyllabusSuggestion.
+// settings, mock program. Extracted verbatim from runSyllabusSuggestion.
 
 const { AppError } = require("../../../shared/utils/AppError");
 const {
@@ -125,7 +125,7 @@ async function buildGenerationPlan(params) {
   if (academicYearLabel) semesterContext = semesterContext + ", AY " + academicYearLabel;
 
   const { COURSE_SDG_IDS, readSdgIds } = require("@syllabus-system/shared");
-  const curriculumContext = {
+  const planningContext = {
     courseSdgIds: readSdgIds(context.contents?.[COURSE_SDG_IDS]),
     weeks: termWeeks,
     semester: semesterContext,
@@ -154,7 +154,7 @@ async function buildGenerationPlan(params) {
     jsonShapeGuide,
     selectedSectionHint,
     semesterContext,
-    curriculumContext,
+    planningContext,
     includesReferences,
   };
 }

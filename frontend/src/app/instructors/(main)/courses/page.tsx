@@ -5,7 +5,7 @@ import AdminCoursesPage, {
 } from "@/modules/courses/components/admin-courses-page";
 import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
-import type { CourseSyllabusActions } from "@/modules/courses/types/curriculum";
+import type { CourseSyllabusActions } from "@/modules/courses/types/program-plan";
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -13,7 +13,7 @@ import { ROLES } from "@/shared/constants/roles";
 
 export const metadata: Metadata = {
   title: "Courses | Instructor",
-  description: "Manage courses and curricula",
+  description: "Manage courses and programPlans",
 };
 
 export default async function InstructorCoursesPage({
@@ -56,11 +56,11 @@ export default async function InstructorCoursesPage({
     if (assignedCoursesResult.ok) {
       const existingSyllabusKeys = new Set(
         syllabiResult.data.flatMap((syllabus) =>
-          syllabus.curriculum
+          syllabus.program
             ? [
                 JSON.stringify([
                   syllabus.courses.id,
-                  syllabus.curriculum.id,
+                  syllabus.program.id,
                   syllabus.academicYear,
                   normalizeSemesterValue(syllabus.semester),
                 ]),
@@ -70,27 +70,27 @@ export default async function InstructorCoursesPage({
       );
 
       for (const course of assignedCoursesResult.data) {
-        const curriculumIds =
-          course.curriculumIds ??
-          (course.curriculumId ? [course.curriculumId] : []);
-        const availableCurriculumIds = curriculumIds.filter((curriculumId) => {
+        const programIds =
+          course.programIds ??
+          (course.programId ? [course.programId] : []);
+        const availableProgramPlanIds = programIds.filter((programId) => {
           const placementSemester =
-            course.curriculumSemesterById?.[curriculumId] ?? semester;
+            course.programSemesterById?.[programId] ?? semester;
           return !existingSyllabusKeys.has(
             JSON.stringify([
               course.id,
-              curriculumId,
+              programId,
               academicYear,
               normalizeSemesterValue(placementSemester),
             ]),
           );
         });
 
-        if (availableCurriculumIds.length === 0) continue;
+        if (availableProgramPlanIds.length === 0) continue;
 
         const params = new URLSearchParams({ courseId: course.id });
-        if (availableCurriculumIds.length === 1) {
-          params.set("curriculumId", availableCurriculumIds[0]);
+        if (availableProgramPlanIds.length === 1) {
+          params.set("programId", availableProgramPlanIds[0]);
         }
         const actions = syllabusActionsByCourseId[course.id] ?? {};
         actions.createHref = `/instructors/syllabi-list/create-syllabus?${params}`;

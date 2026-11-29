@@ -285,7 +285,7 @@ function topicSnapshotHash(topicText) {
 
 // Citation working state is the review's own record — mappings, suitability
 // notes, evidence — and is never model-facing content: tens of kilobytes per
-// row would crowd out the curriculum it describes. Every prompt seam strips
+// row would crowd out the program it describes. Every prompt seam strips
 // it; stored evidence keeps it.
 const CITATION_WORKING_KEYS = ["referenceMapping", "referenceReview", "referenceEvidence", "citationDiagnostics"];
 

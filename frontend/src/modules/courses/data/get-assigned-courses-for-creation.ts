@@ -14,8 +14,8 @@ type ApiCourse = {
   title: string;
   units: number;
   classes: { type: string }[];
-  curriculum?: {
-    curriculumId: string;
+  programCourses?: {
+    programId: string;
     semester?: string | null;
   }[];
 };
@@ -51,8 +51,8 @@ export const getAssignedCoursesForCreation = cache(
 
     const courses: Course[] = result.data.courses.flatMap((course) => {
       // Every placement here names the caller; a course can still be seated in
-      // several curricula, and only this term's seats are open for a new draft.
-      const placements = (course.curriculum ?? []).filter((entry) =>
+      // several programs, and only this term's seats are open for a new draft.
+      const placements = (course.programCourses ?? []).filter((entry) =>
         canCreateSyllabusForPlacement(entry.semester, activeSemester),
       );
       if (placements.length === 0) return [];
@@ -63,10 +63,10 @@ export const getAssignedCoursesForCreation = cache(
           title: course.title,
           code: course.courseCode,
           units: course.units + " units",
-          curriculumId: placements[0].curriculumId,
-          curriculumIds: placements.map((placement) => placement.curriculumId),
-          curriculumSemesterById: Object.fromEntries(
-            placements.map((placement) => [placement.curriculumId, placement.semester ?? null]),
+          programId: placements[0].programId,
+          programIds: placements.map((placement) => placement.programId),
+          programSemesterById: Object.fromEntries(
+            placements.map((placement) => [placement.programId, placement.semester ?? null]),
           ),
           classes: course.classes
             .map((classItem) =>

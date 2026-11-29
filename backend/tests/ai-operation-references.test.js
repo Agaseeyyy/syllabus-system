@@ -16,7 +16,7 @@ test("operation planning reads protected PO/PI content outside its editable sele
   let plannerRead = false;
   const result = await runOperationUpdate({ instruction: "Revise CO1 using our selected program outcomes.",
     keys: ["authored"], currentContents, structure, locked: new Set(["selected_outcomes"]),
-    course: {}, curriculumContext: {}, callModel: async args => {
+    course: {}, planningContext: {}, callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         assert.ok(input.readOnlyContext.includes("PO2: Design solutions."));
@@ -60,7 +60,7 @@ test("reference insertion searches the requested topic and rejects unverified su
   const original = "<p>Original source.</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>";
   let fabricated = false;
   let formatted = false;
-  const params = { instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.", keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {}, callModel: async args => {
+  const params = { instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.", keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, planningContext: {}, callModel: async args => {
     if (args.systemPrompt.startsWith("Resolve an instructor")) {
       const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
       return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add the requested graph algorithms citation." }] };
@@ -96,7 +96,7 @@ test("exclusive reference insertion rejects an unselected lookup result", async 
   const { runOperationUpdate } = require(modulePath);
   const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
   await assert.rejects(runOperationUpdate({ instruction: "Add one graph reference.", keys: ["references"],
-    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, curriculumContext: {},
+    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, planningContext: {},
     exclusiveBooks: true, priorityBooks: [{ id: "selected" }], callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
@@ -116,7 +116,7 @@ test("an authorized insertion can use an eligible selected record without a look
     publisher: "Publisher", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
   const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
   const result = await runOperationUpdate({ instruction: "Add one graph reference.", keys: ["references"],
-    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, curriculumContext: {},
+    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, planningContext: {},
     priorityBooks: [book], exclusiveBooks: true, callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
@@ -178,7 +178,7 @@ test("mapped reference cells retrieve verified books without changing other rows
     { _rowId: "b29d6046-3d53-443b-9d77-eb602d8756d3", renamed_sources: citation, topic: "Computer architecture", _sdgIds: "[]" },
   ];
   const instruction = "Append one OpenAlex book to the first reference cell only.";
-  const result = await runOperationUpdate({ instruction, keys: ["renamed_table"], currentContents: { renamed_table: original }, structure, course: { title: "Computing" }, curriculumContext: {}, callModel: async args => {
+  const result = await runOperationUpdate({ instruction, keys: ["renamed_table"], currentContents: { renamed_table: original }, structure, course: { title: "Computing" }, planningContext: {}, callModel: async args => {
     if (args.systemPrompt.startsWith("Resolve an instructor")) {
       const cell = JSON.parse(args.syllabusPrompt).catalogue[0].rows[0].cells[0];
       return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction }] };
@@ -212,7 +212,7 @@ test("online additions retain verified URLs, support evidenced service names and
   const structure = { variables: [{ name: "resources", semantic: { id: "resource-id", role: "references", confirmed: true } }], loops: [] };
   const original = "<h4>Digital libraries</h4><ul><li>Existing source.</li></ul><h4>Tools</h4><ul><li>Keep tool.</li></ul>";
   const result = await runOperationUpdate({ instruction: "Add one scholarly database to Digital libraries.", keys: ["resources"], currentContents: { resources: original }, structure,
-    locked: new Set(), course: {}, curriculumContext: {}, callModel: async args => {
+    locked: new Set(), course: {}, planningContext: {}, callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const item = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "list_item");
         return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true, operations: [{ kind: "insert_text", targetId: item.id,
@@ -259,7 +259,7 @@ test("authorized online weekly insertion retains page evidence through the exist
     { _rowId: "39619531-8425-46cc-8326-431ee7072f44", topic: "Research ethics", refs: "", _sdgIds: "[]" },
   ] };
   const result = await runOperationUpdate({ instruction: "Add this online ethics guide to the weekly references cell only.", keys: ["plan"],
-    currentContents: baseline, structure, course: { title: "Research methods" }, curriculumContext: {}, callModel: async args => {
+    currentContents: baseline, structure, course: { title: "Research methods" }, planningContext: {}, callModel: async args => {
       const prompt = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const cell = prompt.catalogue[0].rows[0].cells[1];
@@ -308,7 +308,7 @@ test("a kept catalog line absent from the lookup pool resolves through the catal
   // an app-generated cell preserves its prior lines).
   const original = `<p>${keptLine}</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>`;
   const run = valueText => runOperationUpdate({ instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.",
-    keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {},
+    keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, planningContext: {},
     callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
@@ -341,7 +341,7 @@ test("operation planning sees the instructor-selected records so 'the selected b
   let planningPrompt = "";
   let resolveCalls = 0;
   await runOperationUpdate({ instruction: "Add the selected books to the references.", keys: [definition.name],
-    currentContents: { [definition.name]: "<p>Original source.</p>" }, structure, course: { title: "Any computing course" }, curriculumContext: {},
+    currentContents: { [definition.name]: "<p>Original source.</p>" }, structure, course: { title: "Any computing course" }, planningContext: {},
     priorityBooks: [{ id: "kept-book", title: "Old book", publishYear: 2019, publisher: "Press", authors: [{ name: "Kept, Author" }], sourceUrls: [] }],
     callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -380,7 +380,7 @@ test("a non-unique weekly-cell anchor falls back to whole-cell replacement witho
   const result = await runOperationUpdate({
     instruction: "Add the selected books to Weeks 4-5 of the Learning Plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "Data Communications" }, curriculumContext: {},
+    course: { title: "Data Communications" }, planningContext: {},
     priorityBooks: [book], exclusiveBooks: true,
     onEvent: (type, message) => events.push({ type, message }),
     callModel: async args => {
@@ -424,7 +424,7 @@ test("the whole-cell fallback is bounded to the anchor error on weekly reference
   const original = "<p>Graph algorithms. Graph algorithms.</p>";
   await assert.rejects(runOperationUpdate({
     instruction: "Add the selected book to the references.", keys: ["references"],
-    currentContents: { references: original }, structure, course: { title: "Computing" }, curriculumContext: {},
+    currentContents: { references: original }, structure, course: { title: "Computing" }, planningContext: {},
     priorityBooks: [book], exclusiveBooks: true,
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
@@ -464,7 +464,7 @@ test("the repair feedback names the whole-cell replacement for an anchor error",
   let repairFeedback = "";
   const result = await runOperationUpdate({
     instruction: "Add the selected book to the references.", keys: ["references"],
-    currentContents: { references: original }, structure, course: { title: "Computing" }, curriculumContext: {},
+    currentContents: { references: original }, structure, course: { title: "Computing" }, planningContext: {},
     priorityBooks: [book], exclusiveBooks: true,
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
@@ -513,7 +513,7 @@ test("F2-BSCS test 1: stale marks after citation normalization are dropped, not 
   const result = await runOperationUpdate({
     instruction: "Add the selected books to Weeks 1-2 of the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookA, bookB],
+    course: { title: "Computing" }, planningContext: {}, priorityBooks: [bookA, bookB],
     onEvent: (type, message) => events.push({ type, message }),
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
@@ -564,7 +564,7 @@ test("F2-BSCS test 2: partial-satisfaction repair names the missing selected boo
   const result = await runOperationUpdate({
     instruction: "Use the selected books as core readings in the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "BSCS" }, curriculumContext: {}, priorityBooks: [verma, patt],
+    course: { title: "BSCS" }, planningContext: {}, priorityBooks: [verma, patt],
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -604,7 +604,7 @@ test("F2-BSCS test 3: retry exhaustion names the real error and week/row context
   await assert.rejects(runOperationUpdate({
     instruction: "Add a source to Weeks 1-2 of the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "Computing" }, curriculumContext: {},
+    course: { title: "Computing" }, planningContext: {},
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -630,7 +630,7 @@ test("F2-BSCS test 4: the genuine no-change diff verdict is unchanged", async ()
   const original = "<p>Unchanged line.</p>";
   await assert.rejects(runOperationUpdate({
     instruction: "Rewrite this line.", keys: ["authored"],
-    currentContents: { authored: original }, structure, course: {}, curriculumContext: {},
+    currentContents: { authored: original }, structure, course: {}, planningContext: {},
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -687,7 +687,7 @@ test("F2-BSCS test 5: a retained human line passes the value gate while a new se
   const result = await runOperationUpdate({
     instruction: "Add the selected book to Weeks 1-2 of the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookB],
+    course: { title: "Computing" }, planningContext: {}, priorityBooks: [bookB],
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input);
@@ -718,7 +718,7 @@ test("F2-BSCS test 6: a NEW invented line still fails the value gate beside a re
   await assert.rejects(runOperationUpdate({
     instruction: "Add the selected book to Weeks 1-2 of the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookB],
+    course: { title: "Computing" }, planningContext: {}, priorityBooks: [bookB],
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input);
@@ -753,7 +753,7 @@ test("F2-BSCS test 7: retained-line exemption lets the missing-selected-book ste
   const result = await runOperationUpdate({
     instruction: "Add the selected books to Weeks 1-2 of the learning plan.",
     keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
-    course: { title: "BSCS" }, curriculumContext: {}, priorityBooks: [verma, patt],
+    course: { title: "BSCS" }, planningContext: {}, priorityBooks: [verma, patt],
     callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input, "Use the selected books as core readings.");

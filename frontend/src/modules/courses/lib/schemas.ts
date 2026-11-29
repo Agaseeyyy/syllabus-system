@@ -20,8 +20,8 @@ export function normalizeSemesterValue(s: string): string {
  */
 const codeListField = z.custom<unknown>().transform((v) => parseCodeList(v));
 
-const curriculumEntrySchema = z.object({
-  curriculumId: z.string().min(1, "Select a curriculum"),
+const programEntrySchema = z.object({
+  programId: z.string().min(1, "Select a program"),
   yearLevel: z
     .array(z.number().int().min(1).max(6))
     .min(1, "At least one year"),
@@ -45,9 +45,14 @@ export const courseSchema = z.object({
   units: z.coerce.number().int().min(1, "Units must be at least 1"),
   lectureHours: hoursField,
   labHours: hoursField,
-  curriculumEntries: z
-    .array(curriculumEntrySchema)
-    .min(1, "At least one curriculum entry is required"),
+  programEntries: z
+    .array(programEntrySchema)
+    .min(1, "At least one program entry is required"),
+});
+
+/** A catalog-only course may have no placement yet, so edit allows none. */
+export const editCourseSchema = courseSchema.extend({
+  programEntries: z.array(programEntrySchema),
 });
 
 const courseEntrySchema = z.object({
@@ -61,20 +66,20 @@ const courseEntrySchema = z.object({
   corequisites: codeListField,
 });
 
-export const curriculumSchema = z.object({
-  name: z.string().min(1, "Curriculum name is required"),
+export const programPlanSchema = z.object({
+  name: z.string().min(1, "Program name is required"),
   programId: z.string().min(1, "Program is required"),
   courses: z.array(courseEntrySchema),
 });
 
 export type CourseFormValues = z.infer<typeof courseSchema>;
-export type CurriculumFormValues = z.infer<typeof curriculumSchema>;
+export type ProgramPlanFormValues = z.infer<typeof programPlanSchema>;
 
 /** Payload accepted by save-course.action.ts, validated at runtime. */
 export type CoursePayload = z.infer<typeof courseSchema>;
 
-/** Payload accepted by create/update-curriculum.action.ts, validated at runtime. */
-export type CurriculumPayload = z.infer<typeof curriculumSchema>;
+/** Payload accepted by create/update-program-plan.action.ts, validated at runtime. */
+export type ProgramPlanPayload = z.infer<typeof programPlanSchema>;
 
 /** Convert a form entry's code arrays to the CSV strings the API stores. */
 function serializeEntryCodes<T extends { prerequisites: string[]; corequisites: string[] }>(
@@ -98,12 +103,12 @@ export function serializeCoursePayload(values: CoursePayload) {
     // Omit when empty: the update endpoint rejects an explicit empty array,
     // and a create with no hours should leave class components unset.
     ...(classes.length > 0 ? { classes } : {}),
-    curriculumEntries: rest.curriculumEntries.map(serializeEntryCodes),
+    programEntries: rest.programEntries.map(serializeEntryCodes),
   };
 }
 
-/** Curriculum form values -> wire payload for create/update-curriculum actions. */
-export function serializeCurriculumPayload(values: CurriculumPayload) {
+/** Program plan form values -> wire payload for update-program-plan action. */
+export function serializeProgramPlanPayload(values: ProgramPlanPayload) {
   return {
     ...values,
     courses: values.courses.map(serializeEntryCodes),

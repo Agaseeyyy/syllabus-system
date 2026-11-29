@@ -82,4 +82,54 @@ async function updateUserProgram(req, res, next) {
   }
 }
 
-module.exports = { listUsers, updateUserRole, updateUserProgram };
+async function updateUserSiasCode(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { code = null } = req.body || {};
+    const user = await usersService.updateUserSiasCode(id, code, {
+      actorId: req.user.id,
+    });
+    recordAudit({
+      actorId: req.user.id,
+      action: AUDIT_ACTIONS.USER_SIAS_CODE_CHANGED,
+      entityType: "user",
+      entityId: id,
+      metadata: { siasInstructorCode: user.siasInstructorCode, targetEmail: user.email },
+      ip: req.ip,
+    });
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getMyProfile(req, res, next) {
+  try {
+    const user = await usersService.getMyProfile(req.user.id);
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateMyProfile(req, res, next) {
+  try {
+    const { title, credentials } = req.body ?? {};
+    const user = await usersService.updateMyProfile(req.user.id, {
+      title,
+      credentials,
+    });
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = {
+  listUsers,
+  getMyProfile,
+  updateMyProfile,
+  updateUserRole,
+  updateUserProgram,
+  updateUserSiasCode,
+};

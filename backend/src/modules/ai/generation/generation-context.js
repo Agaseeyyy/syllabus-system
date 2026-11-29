@@ -45,7 +45,7 @@ async function getSyllabusContext(syllabusId, options = {}) {
       selectedProgramOutcomes: true,
       contents: true,
       courseId: true,
-      curriculumId: true,
+      programId: true,
       courses: { select: { title: true, courseCode: true, units: true, classes: true } },
       template: { select: { id: true, structure: true, lockedFields: true } },
     },
@@ -84,29 +84,25 @@ async function getSyllabusContext(syllabusId, options = {}) {
     ].find((value) => typeof value === "string" && value.trim().length > 0) ?? "";
   }
 
-  if (syllabus.curriculumId && syllabus.courseId) {
-    const curriculumCourse = await prisma.curriculumCourse.findUnique({
+  if (syllabus.programId && syllabus.courseId) {
+    const programCourse = await prisma.programCourse.findUnique({
       where: {
-        curriculumId_courseId: {
-          curriculumId: syllabus.curriculumId,
+        programId_courseId: {
+          programId: syllabus.programId,
           courseId: syllabus.courseId,
         },
       },
       select: {
         courseDescription: true, prerequisites: true, corequisites: true, instructors: true,
-        curriculum: {
-          select: {
-            program: { select: { name: true } },
-          },
-        },
+        program: { select: { name: true } },
       },
     });
 
-    placementMetadata = curriculumCourse;
+    placementMetadata = programCourse;
     if (!courseDescription) {
-      courseDescription = curriculumCourse?.courseDescription ?? "";
+      courseDescription = programCourse?.courseDescription ?? "";
     }
-    programs = curriculumCourse?.curriculum?.program ? [curriculumCourse.curriculum.program] : [];
+    programs = programCourse?.program ? [programCourse.program] : [];
   }
 
   const standards = require("../../settings");
@@ -115,12 +111,12 @@ async function getSyllabusContext(syllabusId, options = {}) {
   let standardsRevision = syllabus.standardsSnapshot?.revision ?? null;
   if (standards.hasManagedFields(syllabus.template.structure)) {
     if (!syllabus.archived && ["DRAFT", "REVISION"].includes(syllabus.status)) {
-      const context = await standards.creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: syllabus.template.id, academicYear: syllabus.academicYear, semester: syllabus.semester });
+      const context = await standards.creationContext({ courseId: syllabus.courseId, programId: syllabus.programId, templateId: syllabus.template.id, academicYear: syllabus.academicYear, semester: syllabus.semester });
       const resolved = standards.resolveStandardFields({
         contents: effectiveContents, structure: syllabus.template.structure, context, rowNamespace: syllabusId,
         selectedIds: syllabus.standardsSnapshot?.selectedProgramOutcomeIds ?? [],
         choiceSelections: syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
-        courseMetadata: { course: syllabus.courses, curriculum: { ...placementMetadata, program: programs[0] }, academicYear: syllabus.academicYear, semester: syllabus.semester },
+        courseMetadata: { course: syllabus.courses, programCourse: { ...placementMetadata, program: programs[0] }, academicYear: syllabus.academicYear, semester: syllabus.semester },
       });
       if (resolved.snapshot.readiness.length) throw new AppError(resolved.snapshot.readiness.join(" "), 400);
       effectiveContents = resolved.contents;

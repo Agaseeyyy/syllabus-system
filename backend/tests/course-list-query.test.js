@@ -1,20 +1,17 @@
 "use strict";
 
-// Server-side search, filter, sort and pagination for the course and curriculum
+// Server-side search, filter, sort and pagination for the course and program-plan
 // catalogs. Run: node --test tests/course-list-query.test.js
 //
-// Both catalogs page in the database now, but both endpoints keep answering the
-// way they always did when no `page` arrives — `/v1/curriculums` feeds the
-// syllabus create page, the syllabi list and the courses filter Select, and a
-// new response shape would break all three. So the tests below check both
-// halves: the bare passthrough, and the paginated object.
+// Both catalogs page in the database, but both endpoints keep answering the
+// way they always did when no `page` arrives — `/v1/program-plans` feeds the
+// syllabus create page, the syllabi list and the courses filter Select.
 //
-// The second rule they hold is the one a naive filter would break. The course
-// list nests the program scope twice — once to pick rows, once to trim the
-// placements inside them — because a placement carries another program's term,
-// level and teaching roster. User search terms therefore go into a sibling `AND`
-// array instead of being merged into that object, and `mine` stays inside
-// `curriculum.some` so the de-scoping still applies.
+// The course list is the chair's program catalog: rows are scoped through
+// ProgramCourseCatalog membership, so a course stays after its placement is
+// deleted. The placements nested inside a row are scoped to the same program.
+// Pickers read the same membership through findCourseOptions, so a course
+// whose placement was removed is still selectable; admin keeps the full catalog.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -23,7 +20,7 @@ const path = require("path");
 const dbModule = require(path.resolve(__dirname, "..", "src", "shared", "lib", "db"));
 const { ROLES } = require(path.resolve(__dirname, "..", "src", "shared", "constants", "roles"));
 const coursesQuery = require(path.resolve(__dirname, "..", "src", "modules", "courses", "courses.query.js"));
-const curriculumQuery = require(path.resolve(__dirname, "..", "src", "modules", "courses", "curriculum.query.js"));
+const programPlanQuery = require(path.resolve(__dirname, "..", "src", "modules", "courses", "program-plan.query.js"));
 
 const BSIT = "program-bsit";
 const TEACHER = { id: "teacher-1", role: ROLES.INSTRUCTOR };
@@ -31,16 +28,16 @@ const ADMIN = { id: "admin-1", role: ROLES.ADMIN };
 const CHAIR = { id: "pc-bsit", role: ROLES.PC };
 
 const COURSES_SERVICE = ["src", "modules", "courses", "courses.service.js"];
-const CURRICULUM_SERVICE = ["src", "modules", "courses", "curriculum.service.js"];
+const PROGRAM_PLAN_SERVICE = ["src", "modules", "courses", "program-plan.service.js"];
 
 function makeStub({ programId = null } = {}) {
   const calls = {
     courseQueries: [],
     courseCounts: [],
-    curriculumQueries: [],
-    curriculumCounts: [],
+    programQueries: [],
+    programCounts: [],
   };
-  const rows = { courses: [], curricula: [] };
+  const rows = { courses: [], programs: [] };
 
   function page(rowsIn, args) {
     const skip = args.skip ?? 0;
@@ -61,14 +58,14 @@ function makeStub({ programId = null } = {}) {
         return rows.courses.length;
       },
     },
-    curriculum: {
+    program: {
       findMany: async (args) => {
-        calls.curriculumQueries.push(args);
-        return page(rows.curricula, args);
+        calls.programQueries.push(args);
+        return page(rows.programs, args);
       },
       count: async (args) => {
-        calls.curriculumCounts.push(args);
-        return rows.curricula.length;
+        calls.programCounts.push(args);
+        return rows.programs.length;
       },
     },
   };
@@ -111,14 +108,14 @@ test("a search term matches the code or the title without case", () => {
   ]);
 });
 
-test("the curriculum and my-courses filters both stay inside curriculum.some", () => {
-  assert.deepEqual(coursesQuery.buildCourseFilters({ curriculumId: "curr-1" }), [
-    { curriculum: { some: { curriculumId: "curr-1" } } },
+test("the program and my-courses filters both stay inside programCourses.some", () => {
+  assert.deepEqual(coursesQuery.buildCourseFilters({ programId: BSIT }), [
+    { programCourses: { some: { programId: BSIT } } },
   ]);
   // A course seated in several programs must still lose the sibling placements,
   // so the roster condition nests inside the same `some` the scope uses.
   assert.deepEqual(coursesQuery.buildCourseFilters({ instructorId: TEACHER.id }), [
-    { curriculum: { some: { instructors: { some: { id: TEACHER.id } } } } },
+    { programCourses: { some: { instructors: { some: { id: TEACHER.id } } } } },
   ]);
 });
 
@@ -188,11 +185,14 @@ test("the unassigned tile counts inside the caller's scope", async () => {
     const service = fresh(COURSES_SERVICE);
     await service.findCourses({ actor: CHAIR, query: { page: "1", pageSize: "9" } });
 
-    const scoped = { curriculum: { some: { curriculum: { programId: { in: [BSIT] } } } } };
+    const inOwnProgram = { programId: { in: [BSIT] } };
     const placementless = stub.calls.courseCounts[1];
-    // A placement-free course is outside the chair's scope by definition, so the
-    // two conditions must be ANDed rather than merged into one `curriculum` key.
-    assert.deepEqual(placementless.where, { AND: [scoped, { curriculum: { none: {} } }] });
+    assert.deepEqual(placementless.where, {
+      AND: [
+        { programCatalog: { some: inOwnProgram } },
+        { programCourses: { none: inOwnProgram } },
+      ],
+    });
   });
 });
 
@@ -201,7 +201,7 @@ test("mine=1 adds the roster filter and mine=0 does not", async () => {
 
   await withStub(stub, async () => {
     const service = fresh(COURSES_SERVICE);
-    const mine = { curriculum: { some: { instructors: { some: { id: TEACHER.id } } } } };
+    const mine = { programCourses: { some: { instructors: { some: { id: TEACHER.id } } } } };
 
     const on = await service.findCourses({ actor: TEACHER, query: { mine: "1", page: "1" } });
     assert.ok(on.courses);
@@ -219,11 +219,11 @@ test("a chair's paged list keeps the program filter on the rows and the placemen
     const service = fresh(COURSES_SERVICE);
     await service.findCourses({ actor: CHAIR, query: { q: "intro", page: "1", pageSize: "9" } });
 
-    const inOwnProgram = { curriculum: { programId: { in: [BSIT] } } };
+    const inOwnProgram = { programId: { in: [BSIT] } };
     const { where, select } = stub.calls.courseQueries[0];
-    assert.deepEqual(where.AND[0], { curriculum: { some: inOwnProgram } });
+    assert.deepEqual(where.AND[0], { programCatalog: { some: inOwnProgram } });
     assert.deepEqual(where.AND[1].OR[1].title, { contains: "intro", mode: "insensitive" });
-    assert.deepEqual(select.curriculum.where, inOwnProgram, "sibling placements stay off the row");
+    assert.deepEqual(select.programCourses.where, inOwnProgram, "sibling placements stay off the row");
   });
 });
 
@@ -235,75 +235,97 @@ test("the course options list returns scalars only", async () => {
     await service.findCourseOptions({ actor: ADMIN });
 
     const query = stub.calls.courseQueries[0];
-    assert.deepEqual(query.select, { id: true, courseCode: true, title: true });
+    assert.deepEqual(query.select, {
+      id: true,
+      courseCode: true,
+      title: true,
+      siasCourseCode: true,
+    });
     assert.deepEqual(query.orderBy, { courseCode: "asc" });
-    assert.equal(query.where.AND, undefined, "no page filters narrow the pickers");
+    assert.deepEqual(query.where, {}, "admin reads the whole catalog");
   });
 });
 
-// --- the curriculum query builder --------------------------------------------
+test("a chair's course options are their program catalog", async () => {
+  const stub = makeStub({ programId: BSIT });
 
-test("a curriculum sort builds its own relation order or falls back", () => {
-  assert.deepEqual(curriculumQuery.parseSort("name:desc"), { name: "desc" });
-  assert.deepEqual(curriculumQuery.parseSort("program"), { program: { name: "asc" } });
-  assert.deepEqual(curriculumQuery.parseSort("coursesMapped:desc"), {
-    courses: { _count: "desc" },
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await service.findCourseOptions({ actor: CHAIR });
+
+    const query = stub.calls.courseQueries[0];
+    assert.deepEqual(query.where, {
+      programCatalog: {
+        some: { programId: { in: [BSIT] } },
+      },
+    });
   });
-  assert.deepEqual(curriculumQuery.parseSort("id:asc"), { createdAt: "desc" });
-  assert.deepEqual(curriculumQuery.parseSort(undefined), { createdAt: "desc" });
 });
 
-test("a curriculum program filter cannot overwrite the scope filter", () => {
-  assert.deepEqual(curriculumQuery.buildCurriculumFilters({ q: " bsit ", programId: BSIT }), [
+// --- the program-plan query builder -------------------------------------------
+
+test("a plan sort uses the placement count or falls back", () => {
+  assert.deepEqual(programPlanQuery.parseSort("name:desc"), { name: "desc" });
+  assert.deepEqual(programPlanQuery.parseSort("coursesMapped:desc"), {
+    programCourses: { _count: "desc" },
+  });
+  assert.deepEqual(programPlanQuery.parseSort("id:asc"), { name: "asc" });
+  assert.deepEqual(programPlanQuery.parseSort(undefined), { name: "asc" });
+});
+
+test("a plan search and program filter cannot overwrite the scope filter", () => {
+  assert.deepEqual(programPlanQuery.buildProgramPlanFilters({ q: " bsit ", programId: BSIT }), [
     { name: { contains: "bsit", mode: "insensitive" } },
-    { programId: BSIT },
+    { id: BSIT },
   ]);
-  assert.deepEqual(curriculumQuery.buildCurriculumFilters({}), []);
+  assert.deepEqual(programPlanQuery.buildProgramPlanFilters({}), []);
 });
 
-// --- the curriculum list ------------------------------------------------------
+// --- the program-plan list ----------------------------------------------------
 
-async function firstCurriculumQuery(stub, actor, query) {
-  const service = fresh(CURRICULUM_SERVICE);
-  const result = await service.listCurricula(actor, query);
-  return { query: stub.calls.curriculumQueries[0], result };
+async function firstProgramPlanQuery(stub, actor, query) {
+  const service = fresh(PROGRAM_PLAN_SERVICE);
+  const result = await service.listProgramPlans(actor, query);
+  return { query: stub.calls.programQueries[0], result };
 }
 
-test("a curriculum request with no page answers as the original bare array", async () => {
+test("a plan request with no page answers as a bare array", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    stub.rows.curricula = [{ id: "curr-1" }];
-    const { query, result } = await firstCurriculumQuery(stub, ADMIN, {});
+    stub.rows.programs = [{ id: BSIT, name: "Information Technology" }];
+    const { query, result } = await firstProgramPlanQuery(stub, ADMIN, {});
 
     assert.ok(Array.isArray(result), "three consumers read this array today");
-    assert.equal(query.select.courses, undefined, "the passthrough payload does not grow");
-    assert.deepEqual(query.orderBy, { createdAt: "desc" });
-    assert.equal(stub.calls.curriculumCounts.length, 0);
+    assert.equal(query.select.programCourses, undefined, "the passthrough payload does not grow");
+    assert.deepEqual(query.orderBy, { name: "asc" });
+    assert.equal(stub.calls.programCounts.length, 0);
   });
 });
 
-test("a paged curriculum request carries its own placements so the dialog needs no course join", async () => {
+test("a paged plan request carries its own placements so the dialog needs no course join", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    stub.rows.curricula = [{ id: "curr-1" }, { id: "curr-2" }];
-    const { query, result } = await firstCurriculumQuery(stub, CHAIR, {
+    stub.rows.programs = [{ id: BSIT }, { id: "program-bscs" }];
+    const { query, result } = await firstProgramPlanQuery(stub, CHAIR, {
       page: "1",
       pageSize: "1",
       sort: "coursesMapped:desc",
     });
 
     assert.deepEqual(query.take, 1);
-    assert.deepEqual(query.orderBy, { courses: { _count: "desc" } });
-    assert.deepEqual(query.select.courses.select, {
+    assert.deepEqual(query.orderBy, { programCourses: { _count: "desc" } });
+    assert.deepEqual(query.select.programCourses.select, {
       id: true,
+      programId: true,
       courseId: true,
       yearLevel: true,
       semester: true,
       courseDescription: true,
       prerequisites: true,
       corequisites: true,
+      course: { select: { courseCode: true, title: true, units: true } },
     });
     assert.deepEqual(
       { total: result.total, page: result.page, pageSize: result.pageSize },

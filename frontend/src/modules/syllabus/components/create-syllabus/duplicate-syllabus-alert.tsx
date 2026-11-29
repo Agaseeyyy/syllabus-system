@@ -19,7 +19,7 @@ export function DuplicateSyllabusAlert({ message, onOpen }: DuplicateSyllabusAle
       className="shrink-0 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2"
     >
       <span className="text-destructive font-medium">
-        {message || "A syllabus already exists for this course, curriculum, academic year, and semester."}
+        {message || "A syllabus already exists for this course, program, academic year, and semester."}
       </span>
       <Button variant="outline" size="sm" className="shrink-0" onClick={onOpen}>
         Open existing syllabus

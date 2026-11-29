@@ -64,19 +64,19 @@ describe("import error message fidelity", () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 409,
-      json: async () => ({ success: false, message: "A syllabus already exists for this course, curriculum, academic year, and semester." }),
+      json: async () => ({ success: false, message: "A syllabus already exists for this course, programPlan, academic year, and semester." }),
     } as unknown as Response);
 
     const result = await commitImportCourseSelectionAction({
       templateId: "tpl-1",
       contents: {},
       courseId: "course-1",
-      curriculumId: "curr-1",
+      programId: "curr-1",
     });
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error).toBe("A syllabus already exists for this course, curriculum, academic year, and semester.");
+      expect(result.error).toBe("A syllabus already exists for this course, programPlan, academic year, and semester.");
     }
   });
 });

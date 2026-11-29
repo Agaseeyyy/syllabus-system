@@ -22,11 +22,11 @@ async function adminUsers() {
 
 /**
  * Recipient sets per event type (see plan matrix): submissions reach the
- * program's PCs (admins when the syllabus has no curriculum), review outcomes
+ * program's PCs (admins when the syllabus has no program), review outcomes
  * reach the authoring instructors, and staff returns also loop in the PCs.
  */
 async function resolveRecipients(type, syllabus) {
-  const programId = syllabus.curriculum?.programId;
+  const programId = syllabus.programId;
 
   if (type === "SYLLABUS_SUBMITTED") {
     if (programId) return programRoleUsers(ROLES.PC, programId);

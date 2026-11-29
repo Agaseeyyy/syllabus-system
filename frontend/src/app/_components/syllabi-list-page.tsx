@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { getCurricula } from "@/modules/courses/data/get-curricula";
+import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { SyllabiDataTable } from "@/modules/syllabus/components/instructor-syllabus-list/syllabi-data-table";
 import { SyllabiListLoading } from "@/modules/syllabus/components/instructor-syllabus-list/syllabi-list-loading";
@@ -80,17 +80,17 @@ export async function SyllabiListContent({
 }) {
   const params = await searchParams;
   const user = await requireUser();
-  const [settingsResult, templatesResult, curriculaResult] = await Promise.all([
+  const [settingsResult, templatesResult, programPlansResult] = await Promise.all([
     getSettings(),
     getTemplates(),
-    getCurricula(),
+    getProgramPlans(),
   ]);
 
   if (!templatesResult.ok) {
     console.error("Failed to load templates:", templatesResult.error);
   }
-  if (!curriculaResult.ok) {
-    console.error("Failed to load curricula:", curriculaResult.error);
+  if (!programPlansResult.ok) {
+    console.error("Failed to load programPlans:", programPlansResult.error);
   }
 
   const settings = settingsResult.ok ? settingsResult.data : undefined;
@@ -152,7 +152,7 @@ export async function SyllabiListContent({
     sort,
   };
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
-  const curricula = curriculaResult.ok ? curriculaResult.data : [];
+  const programPlans = programPlansResult.ok ? programPlansResult.data : [];
   const {
     syllabi,
     total,
@@ -174,7 +174,7 @@ export async function SyllabiListContent({
       semesters={semesters}
       query={state}
       templates={templates}
-      curricula={curricula}
+      programPlans={programPlans}
       currentUserId={user.user.id}
     />
   );

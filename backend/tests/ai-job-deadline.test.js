@@ -54,7 +54,7 @@ test("D4: a retry supersedes a still-running job; that job still finishes but it
   });
   const demoted = [];
   stub("../src/shared/lib/db", { prisma: {
-    syllabus: { findUnique: async () => ({ id: "s1", courseId: "c1", curriculumId: "cur1", templateId: "t1",
+    syllabus: { findUnique: async () => ({ id: "s1", courseId: "c1", programId: "cur1", templateId: "t1",
       status: "DRAFT", archived: false, updatedAt: new Date("2026-01-01T00:00:00.000Z") }) },
     syllabusAiUpdate: { update: async ({ where, data }) => {
       demoted.push({ id: where.id, status: data.status });
@@ -101,7 +101,7 @@ test("D4: a finished job whose result was never polled is an orphan; a delivered
   });
   const demoted = [];
   stub("../src/shared/lib/db", { prisma: {
-    syllabus: { findUnique: async () => ({ id: "s2", courseId: "c1", curriculumId: "cur1", templateId: "t1",
+    syllabus: { findUnique: async () => ({ id: "s2", courseId: "c1", programId: "cur1", templateId: "t1",
       status: "DRAFT", archived: false, updatedAt: new Date("2026-01-01T00:00:00.000Z") }) },
     syllabusAiUpdate: { update: async ({ where, data }) => {
       demoted.push(where.id);

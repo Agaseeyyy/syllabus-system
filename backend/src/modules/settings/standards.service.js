@@ -20,7 +20,7 @@ async function listPrograms(actor, client = prisma) {
     const user = await client.user.findUnique({ where: { id: actor.id }, select: { programId: true } });
     where = { id: user?.programId ?? "" };
   } else if (actor.role === ROLES.INSTRUCTOR) {
-    where = { curricula: { some: { courses: { some: { instructors: { some: { id: actor.id } } } } } } };
+    where = { programCourses: { some: { instructors: { some: { id: actor.id } } } } };
   } else if (![ROLES.ADMIN, ROLES.STAFF].includes(actor.role)) {
     throw new AppError("Your role cannot read program settings.", 403);
   }
@@ -159,10 +159,10 @@ async function listCourseOutcomeCatalogs(actor, client = prisma) {
       where: { programId: { in: programIds } },
       orderBy: { programId: "asc" },
     }),
-    client.curriculumCourse.findMany({
-      where: { curriculum: { programId: { in: programIds } } },
+    client.programCourse.findMany({
+      where: { programId: { in: programIds } },
       select: {
-        curriculum: { select: { programId: true } },
+        programId: true,
         course: { select: { id: true, courseCode: true, title: true } },
       },
     }),
@@ -171,7 +171,7 @@ async function listCourseOutcomeCatalogs(actor, client = prisma) {
   const coursesByProgram = Object.fromEntries(programIds.map((programId) => [programId, []]));
   const seen = new Set();
   for (const placement of placements) {
-    const programId = placement.curriculum.programId;
+    const programId = placement.programId;
     const key = `${programId}:${placement.course.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -189,12 +189,12 @@ async function saveCourseOutcomeCatalog(input, actor, client = prisma) {
   }
   const data = CourseOutcomeCatalogInputSchema.parse(input);
   await assertProgramAccess(data.programId, actor, client);
-  const placement = await client.curriculumCourse.findFirst({
-    where: { courseId: data.courseId, curriculum: { programId: data.programId } },
+  const placement = await client.programCourse.findFirst({
+    where: { courseId: data.courseId, programId: data.programId },
     select: { id: true },
   });
   if (!placement) {
-    throw new AppError("Place this course in one of the program's curricula first.", 400);
+    throw new AppError("Place this course in the program plan first.", 400);
   }
 
   const where = { programId_courseId: { programId: data.programId, courseId: data.courseId } };

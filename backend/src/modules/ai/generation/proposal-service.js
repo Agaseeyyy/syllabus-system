@@ -395,11 +395,11 @@ function requestIdentity(proposal, instruction = "") {
  */
 function deriveSectionConstraints({
   targetSection,
-  curriculumContext,
+  planningContext,
   currentContents,
   structure = null,
 }) {
-  const weeks = Number(curriculumContext?.weeks);
+  const weeks = Number(planningContext?.weeks);
   const termWeeks = Number.isInteger(weeks) && weeks > 0 ? weeks : undefined;
 
   const isPlan = isLearningPlanSection(targetSection, structure);

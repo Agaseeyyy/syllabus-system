@@ -4,7 +4,9 @@ import { Pencil, UserPlus } from "lucide-react";
 import type {
   AdminCourse,
   CourseSyllabusActions as CourseSyllabusActionLinks,
-} from "@/modules/courses/types/curriculum";
+} from "@/modules/courses/types/program-plan";
+import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
+import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -18,6 +20,7 @@ import {
 } from "@/shared/components/ui/context-menu";
 import { CourseContextMenuContent } from "./course-context-menu-content";
 import { CourseSyllabusActions } from "./course-syllabus-actions";
+import { ElectiveBadge, ElectiveLoadStatus } from "./course-elective-badges";
 
 type CourseCardProps = {
   course: AdminCourse;
@@ -27,6 +30,7 @@ type CourseCardProps = {
   /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
   syllabusActions?: CourseSyllabusActionLinks;
+  electiveInfo?: ElectiveCourseInfo;
 };
 
 export function CourseCard({
@@ -36,12 +40,16 @@ export function CourseCard({
   readOnly,
   canEdit = true,
   syllabusActions,
+  electiveInfo,
 }: CourseCardProps) {
   // Clicking the card body opens the edit drawer, so it is a pointer only for
   // viewers who can edit.
   const canEditCourse = !readOnly && canEdit;
   const hasSyllabusActions = Boolean(syllabusActions?.createHref || syllabusActions?.viewHref);
   const hasActions = canEdit || hasSyllabusActions;
+  const assignBlockedReason =
+    getElectiveAssignBlockedReason(electiveInfo) ??
+    "Add course to a program first to assign instructors";
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -60,6 +68,7 @@ export function CourseCard({
           <CardDescription>
             <div className="flex items-center gap-1.5">
               <CourseCodeBadge code={course.courseCode} color="secondary" />
+              {electiveInfo ? <ElectiveBadge /> : null}
             </div>
           </CardDescription>
 
@@ -75,23 +84,25 @@ export function CourseCard({
         {/* Mappings inside Card Body */}
         <CardContent>
           <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-            Mapped Curricula ({course.curriculum.length})
+            Current load ({course.programCourses.length})
           </p>
           <div className="flex flex-wrap gap-1">
-            {course.curriculum.length === 0 ? (
-              <span className="text-muted-foreground text-xs italic">Unmapped</span>
+            {course.programCourses.length === 0 &&
+            (!electiveInfo || electiveInfo.isMappedTarget) ? (
+              <span className="text-muted-foreground text-xs italic">Not placed</span>
             ) : (
-              course.curriculum.slice(0, 3).map((entry) => (
+              course.programCourses.slice(0, 3).map((entry) => (
                 <Badge key={entry.id} variant="muted" size="sm">
-                  {entry.curriculum?.name ?? "Curriculum"}
+                  {entry.programId}
                 </Badge>
               ))
             )}
-            {course.curriculum.length > 3 && (
+            {course.programCourses.length > 3 && (
               <Badge variant="outline" mono size="sm" dashed>
-                +{course.curriculum.length - 3} more
+                +{course.programCourses.length - 3} more
               </Badge>
             )}
+            <ElectiveLoadStatus info={electiveInfo} />
           </div>
         </CardContent>
 
@@ -110,7 +121,7 @@ export function CourseCard({
                     <Pencil className="size-3.5" />
                     <span className="text-xs font-semibold">Edit</span>
                   </Button>
-                  {course.curriculum.length === 0 ? (
+                  {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span className="flex-1 inline-flex">
@@ -118,6 +129,7 @@ export function CourseCard({
                             variant="muted"
                             size="sm"
                             disabled
+                            aria-label={assignBlockedReason}
                             className="h-8 w-full"
                           >
                             <UserPlus className="size-3.5" />
@@ -126,7 +138,7 @@ export function CourseCard({
                         </span>
                       </TooltipTrigger>
                       <TooltipContent sideOffset={6}>
-                        Add course to a curriculum first to assign instructors
+                        {assignBlockedReason}
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -165,6 +177,7 @@ export function CourseCard({
         onEdit={onEdit}
         onAssign={onAssign}
         canEdit={canEdit}
+        electiveInfo={electiveInfo}
       />
     </ContextMenu>
   );

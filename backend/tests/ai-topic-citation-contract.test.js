@@ -1122,7 +1122,7 @@ test("the full engine renders dependent views from the real planner's unchanged 
           // The dependent view renders from the week assignment the planner
           // already made; it is told the resulting citation lines, not the
           // review's own records. Sending those was measured to crowd out the
-          // curriculum.
+          // program.
           assert.equal(schedule.blocks[0].referenceMapping, undefined, "the citation review record is not prompt content");
           assert.equal(JSON.stringify(schedule).includes("suitableReadings"), false, "nor are the reviewed rejections");
           assert.deepEqual(schedule.blocks[0].citations, assignmentSnapshot.renderedCitations,

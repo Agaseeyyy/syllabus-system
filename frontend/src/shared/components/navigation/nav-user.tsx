@@ -1,5 +1,5 @@
 "use client";
-import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
+import { IconDotsVertical, IconLogout, IconUserCircle } from "@tabler/icons-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import {
@@ -22,6 +22,7 @@ import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 export function NavUser({
   user,
   logout,
+  onProfile,
 }: {
   user: {
     name: string;
@@ -29,6 +30,7 @@ export function NavUser({
     avatar: string;
   };
   logout: () => void;
+  onProfile?: () => void;
 }) {
   const { isMobile } = useSidebar();
 
@@ -85,6 +87,15 @@ export function NavUser({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              {onProfile ? (
+                <>
+                  <DropdownMenuItem onSelect={onProfile}>
+                    <IconUserCircle />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              ) : null}
               <DropdownMenuItem onClick={logout} variant="destructive">
                 <IconLogout />
                 Log out

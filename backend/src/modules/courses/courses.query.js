@@ -27,11 +27,11 @@ function clampPage({ page, pageSize }) {
  * that keeps another program's roster out of the rows depends on it staying
  * exactly as `scopedCourseRead` builds it.
  *
- * `instructorId` is the "my courses" filter. It stays inside `curriculum.some`
+ * `instructorId` is the "my courses" filter. It stays inside `programCourses.some`
  * so a course seated in several programs is still de-scoped by the sibling
  * placement filter rather than leaking its other rosters.
  */
-function buildCourseFilters({ q, curriculumId, instructorId }) {
+function buildCourseFilters({ q, programId, instructorId }) {
   const filters = [];
   const search = String(q ?? "").trim();
 
@@ -43,12 +43,12 @@ function buildCourseFilters({ q, curriculumId, instructorId }) {
       ],
     });
   }
-  if (curriculumId) {
-    filters.push({ curriculum: { some: { curriculumId } } });
+  if (programId) {
+    filters.push({ programCourses: { some: { programId } } });
   }
   if (instructorId) {
     filters.push({
-      curriculum: { some: { instructors: { some: { id: instructorId } } } },
+      programCourses: { some: { instructors: { some: { id: instructorId } } } },
     });
   }
 

@@ -50,17 +50,17 @@ function formatSemesterAcademicYear(semester, academicYear) {
 const META_BY_BINDING = {
   course_title: ({ course }) => course?.title ?? "",
   course_code: ({ course }) => course?.courseCode ?? "",
-  degree_program: ({ curriculum }) => curriculum?.program?.name ?? "",
+  degree_program: ({ programCourse }) => programCourse?.program?.name ?? "",
   credit_units: ({ course }) =>
     course?.units == null ? "" : String(course.units),
-  course_description: ({ curriculum }) => curriculum?.courseDescription ?? "",
-  prerequisites: ({ curriculum }) =>
-    formatPreCorequisites(curriculum?.prerequisites, curriculum?.corequisites),
+  course_description: ({ programCourse }) => programCourse?.courseDescription ?? "",
+  prerequisites: ({ programCourse }) =>
+    formatPreCorequisites(programCourse?.prerequisites, programCourse?.corequisites),
   semester: ({ semester, academicYear }) =>
     formatSemesterAcademicYear(semester, academicYear),
   academic_year: ({ academicYear }) => academicYear ?? "",
-  instructor_email: ({ curriculum }) =>
-    (curriculum?.instructors ?? [])
+  instructor_email: ({ programCourse }) =>
+    (programCourse?.instructors ?? [])
       .map((i) => i?.email ?? "")
       .filter(Boolean)
       .join(", "),
@@ -79,7 +79,26 @@ const META_BY_BINDING = {
 };
 
 // Description and contact email prefer uploaded wording. Other bound academic
-// metadata comes from the course/curriculum records, even when those are empty.
+// metadata comes from the course/placement records, even when those are empty.
+
+// Credentials are stored as a plain list; commas belong to the rendering.
+function instructorCredentials(instructor) {
+  return String(instructor?.credentials ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .join(", ");
+}
+
+function instructorDisplayName(instructor) {
+  const name = String(instructor?.name ?? "").trim();
+  return [name, instructorCredentials(instructor)].filter(Boolean).join(", ");
+}
+
+// Signatories uppercase the name but keep the credential casing ("PhD", "MIT").
+function instructorSignatoryName(instructor) {
+  const name = String(instructor?.name ?? "").trim().toUpperCase();
+  return [name, instructorCredentials(instructor)].filter(Boolean).join(", ");
+}
 
 function valueForMetaBinding(binding, meta) {
   const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
@@ -88,14 +107,14 @@ function valueForMetaBinding(binding, meta) {
 
 function valueForVariableBinding(binding, meta) {
   const key = fieldBindingKey(binding);
-  const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
+  const instructors = meta.course?.instructors ?? meta.programCourse?.instructors;
 
   if (!Array.isArray(instructors) || instructors.length === 0) {
     return ["course.instructors.names", "course.instructors.titles", "course.instructors.roles", "course.instructors.emails"].includes(key) ? "" : undefined;
   }
 
   if (key === "course.instructors.names") {
-    return instructors.map((instructor) => instructor.name ?? "").filter(Boolean).join("\n");
+    return instructors.map(instructorDisplayName).filter(Boolean).join("\n");
   }
 
   if (key === "course.instructors.titles" || key === "course.instructors.roles") {
@@ -156,10 +175,13 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
 
     if (options.seedPreparedBy && isEmpty && !v.locked && v.valueSource === "user" && v.binding === "sign_off" &&
       (v.source?.signatoryRole === "prepared" || v.name === "prepared_by")) {
-      const instructors = meta?.curriculum?.instructors ?? meta?.course?.instructors ?? [];
+      const instructors = meta?.programCourse?.instructors ?? meta?.course?.instructors ?? [];
+      // One signatory block per instructor: bold uppercase name with
+      // post-nominals, the stored position below it, and an empty paragraph
+      // between blocks when more than one instructor is assigned.
       next[v.name] = instructors.filter(instructor => String(instructor.name ?? "").trim()).map(instructor =>
-        formatMetadataParagraph(String(instructor.name).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
-      ).join("");
+        formatMetadataParagraph(instructorSignatoryName(instructor), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "")),
+      ).join("<p></p>");
       continue;
     }
 
@@ -202,7 +224,7 @@ function applyBoundLoopsToContents(contents, structure, meta) {
   for (const loop of structure?.loops ?? []) {
     if (loop?.binding !== "course.instructors") continue;
 
-    const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
+    const instructors = meta.course?.instructors ?? meta.programCourse?.instructors;
     if (!Array.isArray(instructors) || instructors.length === 0) continue;
 
     const existingRows = Array.isArray(contents[loop.name])
@@ -232,7 +254,7 @@ function applyBoundLoopsToContents(contents, structure, meta) {
 function instructorValueForBinding(instructor, binding) {
   const key = fieldBindingKey(binding);
   if (key === "instructor.name" || key === "user.name") {
-    return instructor.name ?? "";
+    return instructorDisplayName(instructor);
   }
   if (key === "instructor.email" || key === "user.email") {
     return instructor.email ?? "";

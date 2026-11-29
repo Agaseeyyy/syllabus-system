@@ -21,7 +21,7 @@ const router = Router();
 router.post("/creation-sdg-suggestions", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
   try {
     const { Syllabus } = require("@syllabus-system/shared");
-    const input = Syllabus.pick({ courseId: true, curriculumId: true, courseDescription: true }).parse(req.body ?? {});
+    const input = Syllabus.pick({ courseId: true, programId: true, courseDescription: true }).parse(req.body ?? {});
     res.json(await require("./services/sdg-suggestions.service").suggestCreationSdgs(input, req.user));
   } catch (error) { next(error); }
 });
@@ -50,7 +50,7 @@ router.post("/:id/course-outcome-suggestions", requireRole(ROLES.INSTRUCTOR, ROL
 router.get("/creation-context", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
   try {
     const { creationContext } = require("./services/standards.service");
-    res.json(await creationContext({ courseId: req.query.courseId, curriculumId: req.query.curriculumId, actor: req.user }));
+    res.json(await creationContext({ courseId: req.query.courseId, programId: req.query.programId, actor: req.user }));
   } catch (error) { next(error); }
 });
 

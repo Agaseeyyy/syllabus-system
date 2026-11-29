@@ -10,7 +10,7 @@ export type UserMutationResult = { ok: true } | { ok: false; error: string };
 // wrapped in the result envelope.
 export async function patchUser(
   userId: string,
-  field: "role" | "program",
+  field: "role" | "program" | "sias-code",
   body: Record<string, unknown>,
   failureMessage: string,
 ): Promise<UserMutationResult> {

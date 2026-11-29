@@ -8,14 +8,14 @@ import type { SyllabusCreationContext } from "../types/creation-context";
 
 export async function getCreationContext(
   courseId: string,
-  curriculumId: string,
+  programId: string,
 ): Promise<ApiResult<SyllabusCreationContext>> {
   await requireUser();
-  if (!courseId || !curriculumId)
-    return { ok: false, error: "Select a course with a curriculum placement." };
+  if (!courseId || !programId)
+    return { ok: false, error: "Select a course with a program placement." };
   try {
     const response = await fetch(
-      `${API_BASE_URL}/v1/syllabus/creation-context?${new URLSearchParams({ courseId, curriculumId })}`,
+      `${API_BASE_URL}/v1/syllabus/creation-context?${new URLSearchParams({ courseId, programId })}`,
       { headers: await authHeaders(), cache: "no-store" },
     );
     const data = await response.json();

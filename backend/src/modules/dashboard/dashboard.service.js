@@ -22,7 +22,7 @@ async function instructorDashboard({ userId }) {
         gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
       },
       courses: {
-        curriculum: {
+        programCourses: {
           some: {
             instructors: {
               some: {
@@ -121,15 +121,15 @@ async function programChairDashboard(actor = null) {
 }
 
 // Keeps the faculty list aligned with the program scope: an instructor is
-// listed when they have any curriculum placement in a scoped program.
+// listed when they have any program placement in a scoped program.
 async function filterFacultyByPrograms(faculty, programIds) {
   if (!programIds || programIds.size === 0) return [];
   const rows = await prisma.user.findMany({
     where: {
       role: "INSTRUCTOR",
-      curriculumCourseAssignments: {
+      programCourseAssignments: {
         some: {
-          curriculum: { programId: { in: [...programIds] } },
+          programId: { in: [...programIds] },
         },
       },
     },
@@ -238,13 +238,7 @@ async function deanStaffDashboard(actor = null) {
             select: { name: true, image: true },
             take: 1,
           },
-          curriculum: {
-            select: {
-              program: {
-                select: { name: true },
-              },
-            },
-          },
+          program: { select: { name: true } },
           activityLogs: {
             select: {
               createdAt: true,
@@ -272,7 +266,7 @@ async function deanStaffDashboard(actor = null) {
         facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
         facultyInitials: getFacultyInitials(syllabus.instructors[0]?.name),
         facultyImage: syllabus.instructors[0]?.image ?? null,
-        program: syllabus.curriculum?.program?.name ?? "",
+        program: syllabus.program?.name ?? "",
         approvalDate,
         checkStatus: syllabus.checkedAt ? "Checked" : "Awaiting Check",
         dashboardStatus: "PC Approved",
@@ -362,7 +356,7 @@ async function deanStaffQueuePage(
       ...(faculty
         ? [{ instructors: { some: { name: { equals: faculty, mode: "insensitive" } } } }]
         : []),
-      ...(requestedProgram ? [{ curriculum: { program: { name: requestedProgram } } }] : []),
+      ...(requestedProgram ? [{ program: { name: requestedProgram } }] : []),
     ],
   };
 
@@ -389,13 +383,7 @@ async function deanStaffQueuePage(
           select: { name: true, image: true },
           take: 1,
         },
-        curriculum: {
-          select: {
-            program: {
-              select: { name: true },
-            },
-          },
-        },
+        program: { select: { name: true } },
         // Only the APPROVED log is needed for the displayed approval date.
         activityLogs: {
           where: { action: "APPROVED" },
@@ -427,9 +415,7 @@ async function deanStaffQueuePage(
     where: {
       AND: [
         {
-          curricula: {
-            some: { syllabi: { some: { status: "APPROVED", ...notArchived } } },
-          },
+          syllabi: { some: { status: "APPROVED", ...notArchived } },
         },
         ...(programScopeService.programScopeFilter(scope)
           ? [programScopeService.programScopeFilter(scope)]
@@ -450,7 +436,7 @@ async function deanStaffQueuePage(
       facultyName: syllabus.instructors[0]?.name ?? "Unknown Faculty",
       facultyInitials: getFacultyInitials(syllabus.instructors[0]?.name),
       facultyImage: syllabus.instructors[0]?.image ?? null,
-      program: syllabus.curriculum?.program?.name ?? "",
+      program: syllabus.program?.name ?? "",
       approvalDate: formatApprovalDate(approvalDate),
       checkStatus: syllabus.checkedAt ? "Checked" : "Awaiting Check",
       dashboardStatus: "PC Approved",

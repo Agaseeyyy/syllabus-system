@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 export default async function AdminCreateSyllabusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ curriculumId?: string; templateId?: string; importedDraftId?: string }>;
+  searchParams: Promise<{ programId?: string; templateId?: string; importedDraftId?: string }>;
 }) {
-  const { curriculumId, templateId, importedDraftId } = await searchParams;
+  const { programId, templateId, importedDraftId } = await searchParams;
 
-  return <CreateSyllabusContent curriculumId={curriculumId} templateId={templateId} importedDraftId={importedDraftId} />;
+  return <CreateSyllabusContent programId={programId} templateId={templateId} importedDraftId={importedDraftId} />;
 }

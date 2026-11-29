@@ -46,7 +46,7 @@ async function runScenario({ selected, initialCell, values, context }) {
     instruction: "add reference citation for week 6-7 in the learning plan",
     keys: ["learning_plan"],
     currentContents: { learning_plan: [{ _rowId: "r1", week: "Weeks 6-7", references: initialCell, _sdgIds: "[]" }] },
-    structure: planStructure(), course: { title: "Methods of Research" }, curriculumContext: {},
+    structure: planStructure(), course: { title: "Methods of Research" }, planningContext: {},
     priorityBooks: selected, exclusiveBooks: true,
     onEvent: (type, message) => events.push({ type, message }),
     callModel: async args => {

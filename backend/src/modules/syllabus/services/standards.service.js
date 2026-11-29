@@ -44,7 +44,7 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
     return { contents, snapshot: null, selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [], context: null, readiness: [] };
   }
   const context = await creationContext({
-    courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: template.id,
+    courseId: syllabus.courseId, programId: syllabus.programId, templateId: template.id,
     academicYear: syllabus.academicYear, semester: syllabus.semester,
   }, client);
   if (options.standardsRevision && options.standardsRevision !== context.revision) {
@@ -64,16 +64,16 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
     }
   }
   const course = await client.courses.findUnique({ where: { id: syllabus.courseId }, include: { classes: true } });
-  const placement = await client.curriculumCourse.findUnique({
-    where: { curriculumId_courseId: { curriculumId: syllabus.curriculumId, courseId: syllabus.courseId } },
-    include: { instructors: true, curriculum: { include: { program: true } } },
+  const placement = await client.programCourse.findUnique({
+    where: { programId_courseId: { programId: syllabus.programId, courseId: syllabus.courseId } },
+    include: { instructors: true, program: true },
   });
   const resolved = resolveStandardFields({
     contents, structure: template.structure, context, selectedIds, rowNamespace: syllabus.id, strictTopicSdgs: options.validateTopicSdgs !== false,
     choiceSelections: options.choiceSelections ?? syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
     importedRowIdentities: options.importedRowIdentities,
     courseMetadata: {
-      course, curriculum: { ...placement, program: placement.curriculum.program },
+      course, programCourse: { ...placement, program: placement.program },
       academicYear: syllabus.academicYear, semester: syllabus.semester, yearLevel: syllabus.yearLevel,
     },
   });

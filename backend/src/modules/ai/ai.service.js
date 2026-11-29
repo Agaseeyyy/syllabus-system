@@ -129,7 +129,7 @@ async function loadRevisionBaseContents(oldSyllabusContents, revisionSourceId) {
 function buildSyllabusPrompt(args) {
   const {
     shouldUseRevision,
-    curriculumContext,
+    planningContext,
     course,
     effectiveCourseDescription,
     revisionBaseContents,
@@ -149,10 +149,10 @@ function buildSyllabusPrompt(args) {
     requestedConcepts = [],
   } = args;
   const promptArgs = {
-    curriculumContext,
+    planningContext,
     courseTitle: course.title,
     courseDescription: effectiveCourseDescription,
-    courseCode: course?.courseCode ?? curriculumContext.courseCode,
+    courseCode: course?.courseCode ?? planningContext.courseCode,
     currentContents,
     instruction,
     guardConflict,
@@ -508,7 +508,7 @@ async function runAuthorizedUpdatePath({
   currentContents,
   structure,
   course,
-  curriculumContext,
+  planningContext,
   resolvedLockedFields,
   llmModel,
   onProgress = null,
@@ -567,7 +567,7 @@ async function runAuthorizedUpdatePath({
       currentContents,
       structure,
       course,
-      curriculumContext,
+      planningContext,
       lockedFields: resolvedLockedFields,
       llmModel,
       minimumAdditions: intent.minimumAdditions,
@@ -616,7 +616,7 @@ async function runAuthorizedUpdatePath({
             cells: reprojection.rowIndices.map(index => `${index}:${reprojection.topicField}`),
           },
           authorizationSummary: `Reproject ${reprojection.sourceWeeks.join(", ")} from the edited learning plan into the matching course-outline week(s).`,
-          constraints: proposalService.deriveSectionConstraints({ targetSection: reprojection.outlineKey, curriculumContext, currentContents, structure }),
+          constraints: proposalService.deriveSectionConstraints({ targetSection: reprojection.outlineKey, planningContext, currentContents, structure }),
           changes: reprojection.changes,
           metadata: {
             reprojectedFrom: "learning_plan",
@@ -718,7 +718,7 @@ async function runAuthorizedUpdatePath({
     { include: includeSdgFields, structured: groups.every(group => ["APPEND", "REPLACE", "REGENERATE"].includes(group.operation)) || sdgPayloadSections.size > 0 });
   if (mappedTopics.issues.length) throw new AppError(`SDG annotations need review: ${mappedTopics.issues.join(" ")}`, 422);
   const resolvedTopicContents = resolveTopicSdgs(mappedTopics.contents, structure,
-    currentContents?._courseSdgIds ?? curriculumContext?.courseSdgIds ?? [], syllabusId).contents;
+    currentContents?._courseSdgIds ?? planningContext?.courseSdgIds ?? [], syllabusId).contents;
   for (const group of proposal.groups) group.metadata = { ...group.metadata,
     sdgMappings: mappedTopics.mappings.filter(mapping => mapping.section === group.targetSection) };
 
@@ -1559,7 +1559,7 @@ async function runSyllabusSuggestion(params) {
     jsonShapeGuide,
     selectedSectionHint,
     semesterContext,
-    curriculumContext,
+    planningContext,
     includesReferences,
   } = plan;
   // Applicability comes from the ACTUAL authorized citation scope, not the
@@ -1582,14 +1582,14 @@ async function runSyllabusSuggestion(params) {
   // deliver. Asking to change the term length exempts the request.
   const outOfTermWeek = outOfTermWeekReference(
     instruction,
-    Number(curriculumContext?.weeks),
+    Number(planningContext?.weeks),
     authoritativeTermWeeks,
   );
   if (outOfTermWeek) {
     const label = outOfTermWeek.start === outOfTermWeek.end
       ? `Week ${outOfTermWeek.start}`
       : `Weeks ${outOfTermWeek.start}-${outOfTermWeek.end}`;
-    const termWeeks = Number(curriculumContext.weeks);
+    const termWeeks = Number(planningContext.weeks);
     const message = `${label} is outside the course term (${termWeeks} weeks). Use a week within 1-${termWeeks}, or change the term length first.`;
     onEvent?.("rejected", message);
     throw new AppError(message, 422);
@@ -1710,7 +1710,7 @@ async function runSyllabusSuggestion(params) {
       currentContents,
       structure,
       course: { ...course, description: effectiveCourseDescription },
-      curriculumContext,
+      planningContext,
       resolvedLockedFields,
       llmModel,
       onProgress,
@@ -1767,7 +1767,7 @@ async function runSyllabusSuggestion(params) {
       currentContents,
       structure,
       course: { ...course, description: effectiveCourseDescription },
-      curriculumContext,
+      planningContext,
       resolvedLockedFields,
       llmModel,
       onProgress,
@@ -1788,7 +1788,7 @@ async function runSyllabusSuggestion(params) {
   // §138 Phase 2 — keep the prompt args so a split pass can rebuild a
   // section-restricted variant without touching the monolithic path.
   const systemPromptArgs = {
-    curriculumContext,
+    planningContext,
     currentYear,
     selectedPO: effectiveSelectedPO,
     structure,
@@ -1807,7 +1807,7 @@ async function runSyllabusSuggestion(params) {
 
   const syllabusPromptArgs = {
     shouldUseRevision,
-    curriculumContext,
+    planningContext,
     course,
     effectiveCourseDescription,
     revisionBaseContents,
@@ -1938,10 +1938,10 @@ async function runSyllabusSuggestion(params) {
     // how many targets survive the citation policy and recency-window filters,
     // and it reports the count that was actually seeded.
     const basePromptArgs = {
-      curriculumContext,
+      planningContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
       courseDescription: effectiveCourseDescription,
-      courseCode: course?.courseCode ?? curriculumContext.courseCode,
+      courseCode: course?.courseCode ?? planningContext.courseCode,
       currentContents: generationContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
@@ -2047,7 +2047,7 @@ async function runSyllabusSuggestion(params) {
     }
   }
   const documentContextArgs = {
-    contents: generationContents, structure, course: { ...course, description: effectiveCourseDescription }, curriculumContext,
+    contents: generationContents, structure, course: { ...course, description: effectiveCourseDescription }, planningContext,
     callModel: generateOnce, llmModel, signal,
   };
   const documentContext = createDocumentContext(documentContextArgs);
@@ -2412,7 +2412,7 @@ async function runSyllabusSuggestion(params) {
     // Resolved per target: only the learning plan carries CARE-week rows.
     const constraintsFor = (key) => proposalService.deriveSectionConstraints({
       targetSection: key,
-      curriculumContext,
+      planningContext,
       currentContents,
     });
 
@@ -2601,7 +2601,7 @@ function referenceSectionsClearedByOutage(result) {
   return Boolean(result?.__referencesClearedByOutage);
 }
 
-// Resolve the cache identity: settings, course title, template and curriculum
+// Resolve the cache identity: settings, course title, template and program
 // IDs. Each affects generated output and must be part of the cache key.
 // Lookups are best effort: a failed lookup degrades to a narrower key, never
 // an error (QA findings on stale cross-boundary caches).
@@ -2629,21 +2629,21 @@ async function resolveCacheKeyInputs(params) {
   // Preserve caller-provided title when no ID resolved one.
   courseTitle = courseTitle ?? params?.courseTitle ?? null;
   let templateId = params?.templateId ?? null;
-  let curriculumId = params?.curriculumId ?? null;
+  let programId = params?.programId ?? null;
   try {
-    if (!templateId || !curriculumId) {
+    if (!templateId || !programId) {
       const syllabusKey = params?.syllabusId;
       if (syllabusKey) {
         const cachedSyllabusIds = await prisma.syllabus.findUnique({
           where: { id: syllabusKey },
-          select: { templateId: true, curriculumId: true },
+          select: { templateId: true, programId: true },
         });
         templateId = templateId ?? cachedSyllabusIds?.templateId ?? null;
-        curriculumId = curriculumId ?? cachedSyllabusIds?.curriculumId ?? null;
+        programId = programId ?? cachedSyllabusIds?.programId ?? null;
       }
     }
   } catch (_) {}
-  return { settings, courseTitle, templateId, curriculumId };
+  return { settings, courseTitle, templateId, programId };
 }
 
 // A run that can produce a proposal: an instruction, a focused section or a
@@ -2669,12 +2669,12 @@ async function generateSyllabusSuggestion(params) {
   const cacheable = !params?.syllabusId && !hasUpdateIntent(params);
   let cacheKey = null;
   if (cacheable) {
-    const { settings, courseTitle, templateId, curriculumId } = await resolveCacheKeyInputs(params);
+    const { settings, courseTitle, templateId, programId } = await resolveCacheKeyInputs(params);
     cacheKey = finalSuggestionKey({
       ...params,
       courseTitle,
       templateId,
-      curriculumId,
+      programId,
       settings,
     });
     const cached = getCachedFinalSuggestion(cacheKey);

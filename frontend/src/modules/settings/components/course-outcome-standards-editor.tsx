@@ -82,7 +82,7 @@ export function CourseOutcomeStandardsEditor({
       <section className="flex flex-col gap-2">
         <h3 className="font-medium">Course outcomes</h3>
         <p className="text-sm text-muted-foreground">
-          No courses are placed in this program&apos;s curricula yet.
+          No courses are placed in this program&apos;s plan yet.
         </p>
       </section>
     );

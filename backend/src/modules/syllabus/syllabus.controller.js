@@ -15,7 +15,7 @@ async function listSyllabus(req, res, next) {
     const syllabus = await syllabusService.listSyllabus({
       actor: req.user,
       courseId: req.query.courseId,
-      curriculumId: req.query.curriculumId,
+      programId: req.query.programId,
       academicYear: req.query.academicYear,
       includeArchived: req.query.includeArchived === "true",
       q: req.query.q,
@@ -513,7 +513,7 @@ async function importPreviewPdf(req, res, next) {
       templateId: req.body?.templateId,
       contents: req.body?.contents,
       courseId: req.body?.courseId,
-      curriculumId: req.body?.curriculumId,
+      programId: req.body?.programId,
       selectedProgramOutcomeIds: req.body?.selectedProgramOutcomeIds,
       choiceSelections: req.body?.choiceSelections,
       standardsRevision: req.body?.standardsRevision,

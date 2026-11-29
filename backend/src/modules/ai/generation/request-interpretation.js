@@ -18,8 +18,8 @@
 // a hint that the regexes may still complete.
 const CONFIDENT_MODEL_THRESHOLD = 0.75;
 
-const WHOLE_DOCUMENT_PATTERN = /\b(?:the\s+)?(?:complete|entire|whole|all)\s+(?:the\s+)?(?:course\s+)?(?:syllabus|sections?|document|draft)\b|\bacross\s+(?:the\s+)?(?:complete\s+)?syllabus\b|\bthroughout\s+(?:the\s+)?(?:course|syllabus|curriculum)\b/i;
-const NEGATED_WHOLE_PATTERN = /\b(?:not|don't|do not|never|without|except|excluding|exclude)\b[^.]{0,60}\b(?:complete|entire|whole|all)\b[^.]{0,30}\b(?:syllabus|sections?|document|course|curriculum)\b/i;
+const WHOLE_DOCUMENT_PATTERN = /\b(?:the\s+)?(?:complete|entire|whole|all)\s+(?:the\s+)?(?:course\s+)?(?:syllabus|sections?|document|draft)\b|\bacross\s+(?:the\s+)?(?:complete\s+)?syllabus\b|\bthroughout\s+(?:the\s+)?(?:course|syllabus|program)\b/i;
+const NEGATED_WHOLE_PATTERN = /\b(?:not|don't|do not|never|without|except|excluding|exclude)\b[^.]{0,60}\b(?:complete|entire|whole|all)\b[^.]{0,30}\b(?:syllabus|sections?|document|course|program)\b/i;
 const EXPLICIT_EXCLUSION_PATTERN = /\b(?:except|excluding|exclude)\b/i;
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 // "Add the selected book to Weeks 2-3" never says the word "reference" — the

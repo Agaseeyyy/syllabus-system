@@ -37,7 +37,7 @@ function finalSuggestionKey({
   selectedBookIds = [],
   exclusiveBooks = false,
   templateId,
-  curriculumId,
+  programId,
   standardsRevision,
 }) {
   const normalizedPO = Array.isArray(selectedPO)
@@ -73,11 +73,11 @@ function finalSuggestionKey({
     // Exclusive mode restricts the candidate pool, so a run with the same
     // targets but a different flag must not serve the other's output.
     exclusiveBooks: Boolean(exclusiveBooks),
-    // Template and curriculum identity.
-    // A revised template or different curriculum changes structure and content.
+    // Template and program identity.
+    // A revised template or different program changes structure and content.
     // Outputs created for one must not serve another (QA finding).
     templateId: templateId ?? null,
-    curriculumId: curriculumId ?? null,
+    programId: programId ?? null,
     // Revision state determines request identity.
     // A revision and a fresh generation are distinct requests.
     // They must not serve each other's cached output.

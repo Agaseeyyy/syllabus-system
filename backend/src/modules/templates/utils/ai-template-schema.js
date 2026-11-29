@@ -8,7 +8,7 @@ const {
   ROW_TYPE_FIELD,
 } = require("./constants");
 const {
-  isCurriculumPoCoMatrixLoop,
+  isProgramPoCoMatrixLoop,
   isTableInstructionLoop,
 } = require("../../templates/structure/rendering");
 const { isAnchorBasedLoop } = require("../structure/anchor-detection");
@@ -66,7 +66,7 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: 1, maxItems: 12 };
   }
 
-  if (isCurriculumPoCoMatrixLoop(loop)) {
+  if (isProgramPoCoMatrixLoop(loop)) {
     return { minItems: 1, maxItems: 1 };
   }
 
@@ -230,10 +230,10 @@ function isLearningPlanStructuralLoop(loop) {
 
 // Structural: alignment / constructive alignment matrix fingerprint.
 // Any anchor-based loop (locked anchor + unlocked target) is alignment-bearing,
-// excluding curriculum matrix and learning-plan loops.
+// excluding program matrix and learning-plan loops.
 function isAlignmentStructuralLoop(loop) {
   if (!loop?.fields || loop.fields.length === 0) return false;
-  if (isCurriculumPoCoMatrixLoop(loop)) return false;
+  if (isProgramPoCoMatrixLoop(loop)) return false;
   if (isLearningPlanStructuralLoop(loop)) return false;
   return isAnchorBasedLoop(loop);
 }
@@ -241,7 +241,7 @@ function isAlignmentStructuralLoop(loop) {
 // Structural detection: a loop that pairs an anchor with generated fields
 // — row-pinned 1:1 to selected POs. Purely locked vs unlocked, no name regex.
 function isOutcomeBearingLoop(loop) {
-  if (!loop?.name || isCurriculumPoCoMatrixLoop(loop)) return false;
+  if (!loop?.name || isProgramPoCoMatrixLoop(loop)) return false;
   if (isLearningPlanStructuralLoop(loop)) return false;
   return isAnchorBasedLoop(loop);
 }

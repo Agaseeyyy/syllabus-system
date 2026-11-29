@@ -68,7 +68,7 @@ function validateOutcomeColumnMapping(field, slot, table, loop, issues) {
     return;
   }
   const loopRole = loop?.semanticRole ?? loop?.semantic?.role;
-  const isMatrix = loopRole === "curriculum_matrix" || loop?.binding === "constructive_alignment";
+  const isMatrix = loopRole === "program_matrix" || loop?.binding === "constructive_alignment";
   const defaults = getTemplateColumnDefaults(semanticRole);
   const bindingRole = {
     program_outcomes: "program_outcome",
@@ -103,7 +103,7 @@ function validateDuplicateMatrixColumnRoles(loops, byId, issues) {
   const roleFieldCounts = new Map();
   for (const loop of loops ?? []) {
     const role = loop?.semanticRole ?? loop?.semantic?.role;
-    if (role !== "curriculum_matrix" && loop?.binding !== "constructive_alignment") continue;
+    if (role !== "program_matrix" && loop?.binding !== "constructive_alignment") continue;
     const tableId = loop?.source?.tableBlockId;
     if (!tableId) continue;
     const table = byId.get(tableId);
@@ -122,7 +122,7 @@ function validateDuplicateMatrixColumnRoles(loops, byId, issues) {
       const name = normalizeName(loop.name) || "?";
       const fieldName = normalizeName(field?.name) || "?";
       issue(issues, `field:${name}.${fieldName}`, loop.source?.tableBlockId, "outcome_column_mapping",
-        `multiple columns in this curriculum matrix use semanticRole '${key.slice(key.indexOf(":") + 1)}'; this column header is '${headerTextForField(loop, field, table)}'`);
+        `multiple columns in this program matrix use semanticRole '${key.slice(key.indexOf(":") + 1)}'; this column header is '${headerTextForField(loop, field, table)}'`);
     }
   }
 }

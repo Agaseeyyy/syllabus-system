@@ -6,7 +6,7 @@ import AdminCoursesPage, {
 
 export const metadata: Metadata = {
   title: "Courses | Admin",
-  description: "Manage courses and curricula",
+  description: "Manage courses and course loads",
 };
 
 export default function AdminCoursesRoute({
@@ -19,6 +19,7 @@ export default function AdminCoursesRoute({
       searchParams={searchParams}
       basePath="/admin/courses"
       canManageCourses
+      showRpaSync
     />
   );
 }

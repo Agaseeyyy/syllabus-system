@@ -41,8 +41,8 @@ async function getUserProgramScope(user) {
 // null for an unbounded scope. An empty scope matches no row.
 function syllabusProgramScopeFilter(scope) {
   if (!scope || scope.type === "all") return null;
-  if (scope.programIds.size === 0) return { id: "0" }; // matches nothing
-  return { curriculum: { programId: { in: [...scope.programIds] } } };
+  if (scope.programIds.size === 0) return { programId: "0" }; // matches nothing
+  return { programId: { in: [...scope.programIds] } };
 }
 
 // Same limit for Program queries, so a program option list matches the rows a
@@ -53,19 +53,12 @@ function programScopeFilter(scope) {
   return { id: { in: [...scope.programIds] } };
 }
 
-// Same limit for Curriculum queries. The program FK is on the row, so no join.
-function curriculumScopeFilter(scope) {
+// Same limit for placement (`ProgramCourse`) queries. The program FK is on the
+// row, so no join is needed.
+function placementScopeFilter(scope) {
   if (!scope || scope.type === "all") return null;
   if (scope.programIds.size === 0) return { programId: "0" }; // matches nothing
   return { programId: { in: [...scope.programIds] } };
-}
-
-// Same limit for placement (`CurriculumCourse`) queries. A placement reaches
-// its program through its curriculum, so this nests one join.
-function placementScopeFilter(scope) {
-  if (!scope || scope.type === "all") return null;
-  if (scope.programIds.size === 0) return { curriculum: { programId: "0" } }; // matches nothing
-  return { curriculum: { programId: { in: [...scope.programIds] } } };
 }
 
 // Write-side check for the same scope: may this actor change rows in
@@ -96,7 +89,7 @@ async function assertCanCreateForPlacement({ actor, placement }) {
   }
   if (actor.role === ROLES.ADMIN) return;
   if (!placement) {
-    throw new AppError("This course is not placed in the selected curriculum.", 400);
+    throw new AppError("This course is not placed in the selected program.", 400);
   }
 
   if (actor.role === ROLES.INSTRUCTOR) {
@@ -107,16 +100,13 @@ async function assertCanCreateForPlacement({ actor, placement }) {
     return;
   }
 
-  const programId =
-    placement.curriculum?.programId ?? placement.curriculum?.program?.id ?? null;
-  await assertCanWriteProgram({ actor, programId });
+  await assertCanWriteProgram({ actor, programId: placement.programId });
 }
 
 module.exports = {
   getUserProgramScope,
   syllabusProgramScopeFilter,
   programScopeFilter,
-  curriculumScopeFilter,
   placementScopeFilter,
   assertCanWriteProgram,
   assertCanCreateForPlacement,

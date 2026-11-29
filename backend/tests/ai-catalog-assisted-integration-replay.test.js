@@ -372,7 +372,7 @@ test("replay: a coordinated full generation runs the assisted path end to end", 
   assert.equal(planMappings.length, 4, "the administrative CARE row earns no citation mapping and no invented book");
   assert.equal(result.plan[4].refs, "", "the CARE row ships no citation");
 
-  // Frozen curriculum survived review and repair.
+  // Frozen program survived review and repair.
   assert.deepEqual(result.plan.map(entry => entry.week), TERM.map(entry => entry.week));
   assert.deepEqual(result.plan.map(entry => entry.topic), TERM.map(entry => entry.topic));
   assert.deepEqual(result.plan.map(entry => entry.outcome), TERM.map(entry => entry.outcome));

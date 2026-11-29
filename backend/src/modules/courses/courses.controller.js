@@ -24,8 +24,9 @@ async function getCourseOptions(req, res, next) {
 
 async function getCoursesByInstructor(req, res, next) {
   try {
-    const instructorId = req.user.id;
-    const result = await courseService.findCoursesAsLookup({ instructorId });
+    const result = await courseService.findCoursesAsLookup({
+      instructorId: req.user.id,
+    });
     res.json(result);
   } catch (err) {
     next(err);
@@ -34,11 +35,15 @@ async function getCoursesByInstructor(req, res, next) {
 
 async function createNewCourse(req, res, next) {
   try {
-    const course = await courseService.createCourse({ ...req.body }, req.user);
+    const result = await courseService.createCourse({ ...req.body }, req.user);
 
-    res.status(201).json({
-      message: "Course created successfully",
-      resource: course,
+    res.status(result.attached ? 200 : 201).json({
+      message: result.attached
+        ? "Existing course attached successfully"
+        : "Course created successfully",
+      resource: result.course,
+      attached: result.attached,
+      notices: result.notices,
     });
   } catch (err) {
     next(err);
@@ -80,12 +85,12 @@ async function deleteCourse(req, res, next) {
 async function assignInstructors(req, res, next) {
   try {
     const courseId = req.params.id;
-    const { curriculumId, instructorIds } = req.body || {};
+    const { programId, instructorIds } = req.body || {};
     // Passed through rather than defaulted to an empty array: a request that
     // lost the field must be refused by the service, not clear every teacher.
     const result = await courseService.assignInstructors({
       courseId,
-      curriculumId,
+      programId,
       instructorIds,
       actor: req.user,
     });
@@ -96,7 +101,7 @@ async function assignInstructors(req, res, next) {
       actorUserId: req.user.id,
       recipientUserIds: result.addedInstructorIds,
       courseLabel: `${result.courseCode} (${result.courseTitle})`,
-      curriculumName: result.curriculumName,
+      programName: result.programName,
       semester: result.semester,
     });
 

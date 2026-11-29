@@ -202,7 +202,7 @@ async function generateSyllabusSuggestion(req, res, next) {
       const syllabus = await prisma.syllabus.findUnique({ where: { id: params.syllabusId } });
       if (!syllabus) throw new AppError("Syllabus not found.", 404);
       if (syllabus.archived || !["DRAFT", "REVISION"].includes(syllabus.status)) throw new AppError("AI generation is available only for editable drafts.", 400);
-      await require("../settings").creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, actor: req.user, templateId: syllabus.templateId });
+      await require("../settings").creationContext({ courseId: syllabus.courseId, programId: syllabus.programId, actor: req.user, templateId: syllabus.templateId });
       const context = await require("./generation/generation-context").getSyllabusContext(params.syllabusId, { contents: params.currentContents });
       if (params.standardsRevision && params.standardsRevision !== context.standardsRevision) {
         throw new AppError("Program standards changed. Refresh the draft before generating suggestions.", 409);

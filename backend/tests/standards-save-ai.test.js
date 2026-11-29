@@ -64,7 +64,7 @@ test("AI receives unsaved authored autofill and user cells with authoritative ca
     signatories: { programChair: { name: "Current Chair", designation: "Program Chair" } },
   };
   const syllabus = {
-    status: "DRAFT", archived: false, courseId: "course", curriculumId: "curriculum", templateId: "template",
+    status: "DRAFT", archived: false, courseId: "course", programId: "program", templateId: "template",
     academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1,
     updatedAt: new Date("2026-10-10T00:00:00Z"),
     template: { id: "template", structure, lockedFields: {} },
@@ -74,13 +74,13 @@ test("AI receives unsaved authored autofill and user cells with authoritative ca
     choiceSelections: {},
   };
   const originalFind = prisma.syllabus.findUnique;
-  const originalPlacement = prisma.curriculumCourse.findUnique;
+  const originalPlacement = prisma.programCourse.findUnique;
   const originalQuery = prisma.$queryRaw;
-  t.after(() => { prisma.syllabus.findUnique = originalFind; prisma.curriculumCourse.findUnique = originalPlacement; prisma.$queryRaw = originalQuery; });
+  t.after(() => { prisma.syllabus.findUnique = originalFind; prisma.programCourse.findUnique = originalPlacement; prisma.$queryRaw = originalQuery; });
   prisma.syllabus.findUnique = async () => ({ ...syllabus, template: { ...syllabus.template } });
   prisma.$queryRaw = async () => [{ description: "Computing course description" }];
-  prisma.curriculumCourse.findUnique = async () => ({
-    courseDescription: "Computing course description", instructors: [], curriculum: { program: { name: "Computer Science" } },
+  prisma.programCourse.findUnique = async () => ({
+    courseDescription: "Computing course description", instructors: [], program: { name: "Computer Science" },
   });
   t.mock.method(settings, "creationContext", async () => context);
   const ai = require("../src/modules/ai/ai.service");

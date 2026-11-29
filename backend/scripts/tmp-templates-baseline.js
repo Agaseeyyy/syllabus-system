@@ -12,7 +12,7 @@
 //      fixture — snapshot hashes (the compile transform).
 //   4. Structure layer units: validateTemplateData, initializeSyllabusContent,
 //      prefillSelectedProgramOutcomesInContents (scalar + loop-only shapes),
-//      normalizeCurriculumPoCoContents, fillEmptyWithPlaceholders,
+//      normalizeProgramPoCoContents, fillEmptyWithPlaceholders,
 //      buildSampleContents, structure-diff, locked-fields, course-metadata,
 //      anchor-detection, parse-program-outcomes.
 //   5. buildZodSchema against the live DB structure — pinned shape summary.
@@ -63,7 +63,7 @@ async function main() {
   const { buildSampleContents } = require("../src/modules/templates/utils/build-sample-contents");
   const { buildPlaceholderContents } = require("../src/modules/templates/utils/build-placeholder-contents");
   const { buildDocumentWithDocbuilder } = require("../src/modules/templates/builder/docbuilder");
-  const { normalizeCurriculumPoCoContents } = require("../src/modules/templates/structure/rendering");
+  const { normalizeProgramPoCoContents } = require("../src/modules/templates/structure/rendering");
   const { convertDocxBufferToPdf } = require("../src/shared/lib/document-converter");
   const analysis = require("../src/modules/templates/template-analysis.service");
   const compile = require("../src/modules/templates/template-compile.service");
@@ -222,8 +222,8 @@ async function main() {
     scalarFilled: Boolean(scalarShape.program_outcomes),
   };
 
-  // normalizeCurriculumPoCoContents
-  const norm = normalizeCurriculumPoCoContents(
+  // normalizeProgramPoCoContents
+  const norm = normalizeProgramPoCoContents(
     { program_outcomes_loop: [{ program_outcome: ["A", "B"] }] },
     { loops: [{ name: "program_outcomes_loop", fields: [{ name: "program_outcome" }] }] },
   );
@@ -258,7 +258,7 @@ async function main() {
   // course-metadata
   const cm = require("../src/modules/templates/structure/course-metadata");
   const metaVals = cm.buildExactCourseMetadataValues
-    ? cm.buildExactCourseMetadataValues({ course: { courseCode: "IT 101", title: "Intro to Computing", units: 3 }, academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1, curriculum: { prerequisites: "None", instructors: [{ email: "a@cspc.edu.ph" }] } })
+    ? cm.buildExactCourseMetadataValues({ course: { courseCode: "IT 101", title: "Intro to Computing", units: 3 }, academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1, programCourse: { prerequisites: "None", instructors: [{ email: "a@cspc.edu.ph" }] } })
     : null;
   units.courseMetadata = { hash: sha(metaVals) };
 

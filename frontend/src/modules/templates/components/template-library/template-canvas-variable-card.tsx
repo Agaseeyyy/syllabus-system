@@ -275,7 +275,7 @@ export function TemplateCanvasVariableCard({
         <CollapsibleTrigger asChild><Button variant="outline" size="sm">Field mapping</Button></CollapsibleTrigger>
         <CollapsibleContent className="mt-3"><FieldGroup>
           {variable.semantic && <TemplateSemanticRoleField mapping={variable.semantic} label="Field purpose"
-            roles={TEMPLATE_SECTION_ROLES.filter(role => role !== "learning_plan" && role !== "curriculum_matrix" && role !== "course_requirements")}
+            roles={TEMPLATE_SECTION_ROLES.filter(role => role !== "learning_plan" && role !== "program_matrix" && role !== "course_requirements")}
             onChange={onSemanticRoleChange} />}
           {variable.resourceContent !== "tools" && (variable.semantic?.role === "references" || ["references", "mixed"].includes(variable.resourceContent ?? "")) && <Field>
             <FieldLabel htmlFor={`reference-purpose-${variable.name}`}>Reference purpose</FieldLabel>

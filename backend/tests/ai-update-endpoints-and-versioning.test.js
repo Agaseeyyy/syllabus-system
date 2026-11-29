@@ -208,7 +208,7 @@ function createMockSyllabus(overrides = {}) {
     status: "DRAFT",
     archived: false,
     courseId: "course_1",
-    curriculumId: "curr_1",
+    programId: "curr_1",
     templateId: "tmpl_1",
     creatorId: "user_instructor",
     standardsSnapshot: { revision: "rev_1", selectedProgramOutcomes: [], managedValues: {} },
@@ -314,7 +314,7 @@ function withDb(initialSyllabus, options = {}) {
     });
     return { ...state, contents: structuredClone(state.contents) };
   });
-  assign(prisma.curriculumCourse, "findFirst", async () => null);
+  assign(prisma.programCourse, "findFirst", async () => null);
   if (options.catalogBooks) assign(prisma.book, "findMany", async () => options.catalogBooks);
   if (options.catalogChunks) assign(prisma.bookChunk, "findMany", async () => options.catalogChunks);
   assign(prisma, "syllabusAiUpdate", {

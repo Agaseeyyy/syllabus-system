@@ -3,7 +3,8 @@ import { CalendarX2 } from "lucide-react";
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
 import type { Course } from "@/modules/syllabus/types/wizard";
 import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
-import { getCurricula } from "@/modules/courses/data/get-curricula";
+import { isGenericElectiveCourse } from "@/modules/courses/utils/elective";
+import { getProgramPlans } from "@/modules/courses/data/get-program-plans";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { isSyllabusWindowOpen } from "@/modules/settings/utils/is-syllabus-window-open";
@@ -28,20 +29,20 @@ import {
  */
 export async function CreateSyllabusContent({
   courseId,
-  curriculumId,
+  programId,
   templateId,
   importedDraftId,
 }: {
   courseId?: string;
-  curriculumId?: string;
+  programId?: string;
   templateId?: string;
   importedDraftId?: string;
 }) {
-  // Templates and curricula don't depend on the academic-year
+  // Templates and programPlans don't depend on the academic-year
   // setting, so their fetches start now and overlap with `getSettings` instead
   // of queueing behind it. Only the courses leg genuinely needs the semester.
   const templatesPromise = getTemplates();
-  const curriculaPromise = getCurricula();
+  const programPlansPromise = getProgramPlans();
 
   const [settingsResult, session] = await Promise.all([
     getSettings(),
@@ -49,7 +50,7 @@ export async function CreateSyllabusContent({
   ]);
   const importedDraft = importedDraftId ? await getSyllabus({ id: importedDraftId }) : undefined;
   if (importedDraft && (importedDraft.status !== "DRAFT" || !importedDraft.updatedAt ||
-    !importedDraft.courseId || !importedDraft.curriculumId || !Object.hasOwn(importedDraft.contents, "_importMeta"))) {
+    !importedDraft.courseId || !importedDraft.programId || !Object.hasOwn(importedDraft.contents, "_importMeta"))) {
     notFound();
   }
 
@@ -88,12 +89,12 @@ export async function CreateSyllabusContent({
       ? settingsResult.data.semester
       : null;
 
-  const [coursesResult, syllabusListResult, templatesResult, curriculaResult] =
+  const [coursesResult, syllabusListResult, templatesResult, programPlansResult] =
     await Promise.all([
       getAssignedCoursesForCreation(activeSemester),
       getSyllabusList(true),
       templatesPromise,
-      curriculaPromise,
+      programPlansPromise,
     ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
@@ -117,11 +118,11 @@ export async function CreateSyllabusContent({
   const academicYear = settingsResult.ok ? settingsResult.data.academicYear : "";
   const existingSyllabusKeys = new Set(
     existingSyllabi.flatMap((syllabus) =>
-      syllabus.curriculum
+      syllabus.program
         ? [
             JSON.stringify([
               syllabus.courses.id,
-              syllabus.curriculum.id,
+              syllabus.program.id,
               syllabus.academicYear,
               normalizeSemesterValue(syllabus.semester),
             ]),
@@ -131,44 +132,50 @@ export async function CreateSyllabusContent({
   );
   const courses: Course[] = coursesResult.ok
     ? coursesResult.data.map((course) => {
-        const curriculumIds =
-          course.curriculumIds ?? (course.curriculumId ? [course.curriculumId] : []);
-        const alreadyExistsForPlacement = (curriculumId: string) => {
+        const programIds =
+          course.programIds ?? (course.programId ? [course.programId] : []);
+        const alreadyExistsForPlacement = (programId: string) => {
           const semester =
-            course.curriculumSemesterById?.[curriculumId] ?? activeSemester ?? "1st Semester";
+            course.programSemesterById?.[programId] ?? activeSemester ?? "1st Semester";
 
           return existingSyllabusKeys.has(
             JSON.stringify([
               course.id,
-              curriculumId,
+              programId,
               academicYear,
               normalizeSemesterValue(semester),
             ]),
           );
         };
-        const availableCurriculumIds = curriculumIds.filter(
-          (curriculumId) => !alreadyExistsForPlacement(curriculumId),
+        const availableProgramPlanIds = programIds.filter(
+          (programId) => !alreadyExistsForPlacement(programId),
         );
         const blockedSemesters = [
           ...new Set(
-            curriculumIds
+            programIds
               .filter(alreadyExistsForPlacement)
-              .map((curriculumId) =>
+              .map((programId) =>
                 normalizeSemesterValue(
-                  course.curriculumSemesterById?.[curriculumId] ?? activeSemester ?? "1st Semester",
+                  course.programSemesterById?.[programId] ?? activeSemester ?? "1st Semester",
                 ),
               ),
           ),
         ];
+        // A generic elective slot has no course content to author against.
+        // Mapping it first swaps in the real course and removes the slot.
+        const electiveSlotReason = isGenericElectiveCourse(course)
+          ? "Map this elective slot to a course before creating its syllabus."
+          : undefined;
 
         return {
           ...course,
-          curriculumId: availableCurriculumIds[0] ?? course.curriculumId,
-          curriculumIds: availableCurriculumIds.length ? availableCurriculumIds : curriculumIds,
+          programId: availableProgramPlanIds[0] ?? course.programId,
+          programIds: availableProgramPlanIds.length ? availableProgramPlanIds : programIds,
           creationDisabledReason:
-            syllabusListResult.ok && curriculumIds.length > 0 && availableCurriculumIds.length === 0
+            electiveSlotReason ??
+            (syllabusListResult.ok && programIds.length > 0 && availableProgramPlanIds.length === 0
               ? `A syllabus already exists for this course in ${blockedSemesters.join(", ")} (${academicYear}).`
-              : undefined,
+              : undefined),
         };
       })
     : [];
@@ -180,12 +187,12 @@ export async function CreateSyllabusContent({
     );
   }
 
-  const curricula = curriculaResult.ok ? curriculaResult.data : [];
+  const programPlans = programPlansResult.ok ? programPlansResult.data : [];
 
-  if (!curriculaResult.ok) {
+  if (!programPlansResult.ok) {
     console.error(
-      "Failed to load curricula for create-syllabus page:",
-      curriculaResult.error,
+      "Failed to load programPlans for create-syllabus page:",
+      programPlansResult.error,
     );
   }
 
@@ -194,9 +201,9 @@ export async function CreateSyllabusContent({
       key={importedDraft?.id ?? "create"}
       courses={courses}
       templates={templates}
-      curricula={curricula}
+      programPlans={programPlans}
       courseId={courseId}
-      curriculumId={curriculumId}
+      programId={programId}
       templateId={templateId}
       sharedDefaultTemplateId={settingsResult.ok ? settingsResult.data.defaultTemplateId : undefined}
       importedDraft={importedDraft}

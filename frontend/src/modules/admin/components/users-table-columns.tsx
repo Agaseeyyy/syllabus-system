@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Info } from "lucide-react";
+import { Input } from "@/shared/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -14,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/
 import { toast } from "sonner";
 import { updateUserRole } from "@/modules/admin/actions/update-user-role.action";
 import { updateUserProgram } from "@/modules/admin/actions/update-user-program.action";
+import { updateUserSiasCode } from "@/modules/admin/actions/update-user-sias-code.action";
 import type { AdminUser } from "@/modules/admin/data/get-users";
 import type { AdminProgram } from "./users-table";
 import { ROLE_LABELS, ROLES, type Role } from "@/shared/constants/roles";
@@ -108,6 +110,47 @@ function ProgramCell({ user, programs }: { user: AdminUser; programs: AdminProgr
   );
 }
 
+function SiasCodeCell({ user }: { user: AdminUser }) {
+  const [value, setValue] = useState(user.siasInstructorCode ?? "");
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function save() {
+    const code = value.trim();
+    if (code === (user.siasInstructorCode ?? "")) return;
+    startTransition(async () => {
+      const result = await updateUserSiasCode(user.id, code);
+      if (result.ok) {
+        toast.success(
+          code
+            ? `SIAS code for ${user.name} set to ${code}.`
+            : `Cleared the SIAS code for ${user.name}.`,
+        );
+      } else {
+        toast.error(result.error);
+        setValue(user.siasInstructorCode ?? "");
+      }
+      router.refresh();
+    });
+  }
+
+  return (
+    <Input
+      value={value}
+      disabled={isPending}
+      placeholder="AZZLER"
+      aria-label={`SIAS code for ${user.name}`}
+      className="h-8 w-28"
+      onChange={(event) => setValue(event.target.value.toUpperCase())}
+      onBlur={save}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 export function makeColumns({
   programs,
   sort,
@@ -140,6 +183,23 @@ export function makeColumns({
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">{row.getValue("email")}</span>
       ),
+    },
+    {
+      id: "siasCode",
+      header: () => (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex cursor-help items-center gap-1 text-muted-foreground">
+              SIAS code <Info className="size-3.5" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>
+            SIAS faculty code used to match this account to a period subject
+            load. Leave empty if the account does not teach in SIAS.
+          </TooltipContent>
+        </Tooltip>
+      ),
+      cell: ({ row }) => <SiasCodeCell user={row.original} />,
     },
     {
       id: "role",

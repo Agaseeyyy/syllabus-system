@@ -6,7 +6,7 @@ export const SEMESTER_ORDER = ["1st Semester", "2nd Semester", "Summer"];
 export type PlacementTermStatus = "open" | "upcoming" | "closed" | "unknown";
 
 /**
- * Compares a curriculum placement's semester with the active semester.
+ * Compares a program placement's semester with the active semester.
  * "unknown" covers an unconfigured or unrecognized term, so no card is blocked
  * because the settings row cannot be read.
  */

@@ -69,7 +69,12 @@ enum EmailStatus {
 model User {
   id                          String                    @id
   name                        String
+  // Position/rank shown under the name in syllabus signatories.
   title                       String?
+  // Post-nominal credentials appended to the name ("MIT", "PhD", "DIT").
+  credentials                 String?
+  // Null until the user completes the first-sign-in profile setup.
+  profileCompletedAt          DateTime?
   email                       String
   emailVerified               Boolean                   @default(false)
   image                       String?
@@ -80,7 +85,10 @@ model User {
   accounts                    Account[]
   programId                   String?
   program                     Program?                  @relation("ProgramChair", fields: [programId], references: [id], onDelete: SetNull)
-  curriculumCourseAssignments CurriculumCourse[]        @relation("CurriculumCourseInstructors")
+  // SIAS faculty code (for example "AZZLER"). Nullable because most accounts
+  // never teach in SIAS, unique so a term load cannot name two people.
+  siasInstructorCode          String?                   @unique
+  programCourseAssignments    ProgramCourse[]           @relation("ProgramCourseInstructors")
   createdSyllabi              Syllabus[]                @relation("SyllabusCreator")
   assignedSyllabi             Syllabus[]                @relation("SyllabusInstructors")
   activityLogs                ActivityLogs[]            @relation("ActorActivityLogs")
@@ -135,33 +143,65 @@ model SyncConfig {
   @@map("sync_config")
 }
 
+// Cache of the SIAS faculty roster. It holds staff who have no app account and
+// stores no link to User: assignments match the signed-in user by SIAS code,
+// then by unique normalized name, at run time.
+model SiasFaculty {
+  id             String   @id @default(cuid())
+  siasFacultyId  String   @unique
+  code           String
+  name           String
+  departmentCode String?
+  departmentName String?
+  lastSyncedAt   DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([code])
+  @@index([departmentCode])
+  @@map("sias_faculty")
+}
+
+// Separate from the Koha SyncConfig: the SIAS job is weekly, may run all CCS
+// programs, and is disabled until a reviewed first run.
+model SiasSyncConfig {
+  id                String   @id @default("default")
+  enabled           Boolean  @default(false)
+  cronExpression    String   @default("0 2 * * 0")
+  timezone          String   @default("Asia/Manila")
+  department        String   @default("CCS")
+  level             String   @default("college")
+  lastRunAt         DateTime?
+  lastStatus        String?
+  lastStats         Json?
+  lastFacultySyncAt DateTime?
+  // Codes discovered to teach a section in an app program for scopePeriod.
+  // The weekly sync queries this set instead of the whole SIAS roster; a
+  // period mismatch falls back to the department filter and flags it.
+  scopeCodes        String[] @default([])
+  scopePeriod       String?
+  scopeDiscoveredAt DateTime?
+  updatedAt         DateTime @updatedAt
+
+  @@map("sias_sync_config")
+}
+
 // Models
 model Program {
   id        String       @id
   name      String
   chairs    User[]       @relation("ProgramChair")
-  curricula Curriculum[]
+  programCourses ProgramCourse[]
+  syllabi        Syllabus[]
   syllabusSettings ProgramSyllabusSettings?
   choiceCatalogs ChoiceCatalog[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  electiveMappings ElectiveMapping[]
+  courseCatalog ProgramCourseCatalog[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
   @@map("program")
-}
-
-model Curriculum {
-  id          String             @id @default(cuid())
-  name        String
-  programId   String
-  program     Program            @relation(fields: [programId], references: [id])
-  courses     CurriculumCourse[]
-  syllabi     Syllabus[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-
-  @@index([programId])
-  @@map("curriculum")
 }
 
 model Courses {
@@ -169,20 +209,28 @@ model Courses {
   courseCode String
   title      String
   units      Int
+  // Optional SIAS subject code when it differs from courseCode.
+  siasCourseCode String?
+  // SIAS owns the course unless a person edited it manually. Manual create/edit
+  // sets manualOverride = true; a forced overwrite clears it again.
+  manualOverride Boolean @default(false)
+  siasSyncedAt   DateTime?
 
   classes     ClassComponent[]
-  curriculum  CurriculumCourse[]
+  programCourses ProgramCourse[]
   syllabi     Syllabus[]
   courseOutcomeCatalogs CourseOutcomeCatalog[]
+  electiveMappings ElectiveMapping[]
+  programCatalog ProgramCourseCatalog[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
   @@map("courses")
 }
 
-model CurriculumCourse {
+model ProgramCourse {
   id                String  @id @default(cuid())
-  curriculumId      String
+  programId         String
   courseId          String
   yearLevel         Int[]
   semester          String
@@ -190,12 +238,91 @@ model CurriculumCourse {
   prerequisites     String?
   corequisites      String?
 
-  curriculum         Curriculum                @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  program            Program                   @relation(fields: [programId], references: [id], onDelete: Cascade)
   course             Courses                   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  instructors        User[]                    @relation("CurriculumCourseInstructors")
+  instructors        User[]                    @relation("ProgramCourseInstructors")
 
-  @@unique([curriculumId, courseId])
-  @@map("curriculum_course")
+  @@unique([programId, courseId])
+  @@index([courseId])
+  @@map("program_course")
+}
+
+// "This course belongs to this program" independent of whether it is offered
+// this term. A full sync deletes a placement it no longer sees, but this row
+// keeps the course in the program catalog so the chair can still find, edit,
+// and map it. A course may belong to several programs.
+model ProgramCourseCatalog {
+  id        String   @id @default(cuid())
+  programId String
+  courseId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course  Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, courseId])
+  @@index([courseId])
+  @@map("program_course_catalog")
+}
+
+// A SIAS elective slot ("ELECT 1B") names only the slot, never the course.
+// The chair maps it to a real catalog course for one term; the sync then
+// places the mapped course instead. One row per program, term, and slot.
+model ElectiveMapping {
+  id         String   @id @default(cuid())
+  programId  String
+  periodCode String
+  siasCode   String
+  courseId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course  Courses @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, periodCode, siasCode])
+  @@index([periodCode])
+  @@index([courseId])
+  @@map("elective_mapping")
+}
+
+// One row per course placement captured at the end of a SIAS sync. The names
+// are frozen here on purpose: history must survive a rename, and deleting a
+// program or course must not erase the term it was offered. No FK relations.
+model CourseLoadSnapshot {
+  id           String   @id @default(cuid())
+  periodCode   String
+  academicYear String
+  semester     String
+  programId    String
+  programName  String
+  courseId     String
+  courseCode   String
+  courseTitle  String
+  yearLevel    Int[]
+  capturedAt   DateTime @default(now())
+
+  instructors CourseLoadSnapshotInstructor[]
+
+  @@unique([periodCode, programId, courseId])
+  @@index([academicYear, semester])
+  @@index([programId])
+  @@index([courseId])
+  @@map("course_load_snapshot")
+}
+
+model CourseLoadSnapshotInstructor {
+  id         String             @id @default(cuid())
+  snapshotId String
+  snapshot   CourseLoadSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  userId     String?
+  name       String
+  siasCode   String?
+
+  @@index([snapshotId])
+  @@index([name])
+  @@map("course_load_snapshot_instructor")
 }
 
 model ClassComponent {
@@ -229,8 +356,8 @@ model Syllabus {
   template     Template    @relation(fields: [templateId], references: [id])
   courseId     String
   courses      Courses     @relation(fields: [courseId], references: [id])
-  curriculumId String?
-  curriculum   Curriculum? @relation(fields: [curriculumId], references: [id])
+  programId    String?
+  program      Program?    @relation(fields: [programId], references: [id], onDelete: SetNull)
   creatorId    String?
   creator      User?       @relation("SyllabusCreator", fields: [creatorId], references: [id])
   instructors  User[]      @relation("SyllabusInstructors")
@@ -249,7 +376,8 @@ model Syllabus {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([courseId, curriculumId, academicYear])
+  @@index([courseId, programId, academicYear])
+  @@index([programId])
   @@index([status, academicYear])
   @@index([publicShareToken])
   @@index([editLockExpiresAt])
@@ -323,7 +451,6 @@ model Notification {
   // Entity links so a click can land on the exact catalog/queue the event is
   // about, not just the right page. Null for syllabus- and assignment-linked rows.
   courseId     String?
-  curriculumId String?
   actorId      String?
   readAt       DateTime?
   createdAt    DateTime         @default(now())
@@ -331,7 +458,6 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, createdAt])
   @@index([courseId])
-  @@index([curriculumId])
   @@map("notification")
 }
 

@@ -8,7 +8,7 @@ type CreateSyllabusSubmitFormProps = {
   action: (payload: FormData) => void;
   courseId: string;
   templateId: string;
-  curriculumId?: string;
+  programId?: string;
   selectedProgramOutcomes: ProgramOutcome[];
   disabled: boolean;
   selectedProgramOutcomeIds?: string[];
@@ -20,7 +20,7 @@ export function CreateSyllabusSubmitForm({
   action,
   courseId,
   templateId,
-  curriculumId,
+  programId,
   selectedProgramOutcomes,
   disabled,
   selectedProgramOutcomeIds,
@@ -32,7 +32,7 @@ export function CreateSyllabusSubmitForm({
       {courseDescription !== undefined && <input type="hidden" name="courseDescription" value={courseDescription} />}
       <input type="hidden" name="courseId" value={courseId} />
       <input type="hidden" name="templateId" value={templateId} />
-      <input type="hidden" name="curriculumId" value={curriculumId ?? ""} />
+      <input type="hidden" name="programId" value={programId ?? ""} />
       {selectedProgramOutcomeIds && <input type="hidden" name="selectedProgramOutcomeIds" value={JSON.stringify(selectedProgramOutcomeIds)} />}
       {choiceSelections && <input type="hidden" name="choiceSelections" value={JSON.stringify(choiceSelections)} />}
       <input
