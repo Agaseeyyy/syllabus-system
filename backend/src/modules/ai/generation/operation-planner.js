@@ -36,14 +36,21 @@ function invalidPlanPrompt(sections = []) {
   return `The requested edits could not be validated${scope}. No content changed. Try one section at a time, or rephrase the instruction.`;
 }
 
+// A new list item must be planned as an insertion on the LAST existing
+// list_item, not on the ul/ol block: the executor's block insertion creates a
+// sibling paragraph outside the list, while findText on a list_item appends
+// inside the existing item. Shared by the planner and its reviewer.
+const LIST_INSERTION_RULE = "To append a new item to an existing bullet or numbered list, target the LAST existing list_item with findText null and position after. The executor creates a new sibling list item. Do not target the ul/ol block (that inserts a paragraph outside the list) and do not set findText on a list_item (that appends inside the existing item). Keep the new item as one concise line matching the list's existing style.";
+
 // A cross-cutting theme the instructor explicitly named is a CONTENT edit, not
-// decoration: it must land in the topic/content cell and its topic-outcome cell.
-// Role-driven (learning_content / learning_outcome), bounded by named weeks and
-// the operation budget — never a whole-section rewrite. No theme lexicon.
+// decoration or an assessment request: it must land in the topic/content cell
+// and its topic-outcome cell. Role-driven (learning_content / learning_outcome),
+// bounded by named weeks and the operation budget — never a whole-section
+// rewrite. No theme lexicon.
 function buildThemePlanningRule(requestedConcepts, instruction) {
   if (isExplicitSdgRequest(instruction) || !Array.isArray(requestedConcepts) || requestedConcepts.length === 0) return "";
   const themes = requestedConcepts.slice(0, 8).join(", ");
-  return `CROSS-CUTTING THEME REQUEST (explicit instructor-named themes: ${themes}): these are real content edits, not decoration. The plan MUST include at least one edit to the affected week's learning_content (topic/content) cell AND at least one edit to its learning_outcome (topic-outcome) cell. Teaching-activity or assessment edits may accompany them but must NOT be the only placement. When qualifying an existing assessment task or activity, edit that task's exact existing text with replace_text and a unique findText — never append a second line that copies the task label with a theme suffix (no duplicated task lines). Keep every existing on-course topic, Week-1 orientation and unrelated week byte-for-byte; integrate the theme into the narrowest set of weeks that can carry it. If the instruction names a week, bind every theme operation to that week's rows.`;
+  return `CROSS-CUTTING THEME REQUEST (explicit instructor-named themes: ${themes}): these are topic-content edits, not decoration or assessment requests. The plan MUST include at least one learning_content edit and one learning_outcome edit on the affected week(s). Do NOT add or change teaching activities or assessment tasks unless the instructor explicitly asks to change those cells; adding a topic/outcome never authorizes a new assessment task or activity. When qualifying an existing assessment task or activity the instructor explicitly asked to change, edit that task's exact existing text with replace_text and a unique findText — never append a second line that copies the task label with a theme suffix (no duplicated task lines). If the instructor explicitly asks for a new assessment task, use the course's existing per-type numbering and compact label format (for example, Learning Task 2 (AI Responsible Use and GAD Policy)), never a descriptive sentence. Use the instructor's own concise theme wording as the topic text; do not expand it into a paragraph, sub-bullets or explanatory policy details unless asked. Keep every existing on-course topic, Week-1 orientation and unrelated week byte-for-byte; integrate the theme into the narrowest set of weeks that can carry it. If the instruction names a week, bind every theme operation to that week's rows.`;
 }
 
 // Deterministic post-plan shape check for theme requests: the planner prompt is
@@ -238,6 +245,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Use format_text for marks (bold/italic/underline/strike) and set_list for list conversion. Never request Markdown or rewrite prose to achieve formatting.",
           "For restyling rewritten text, use ONE replace_text operation per target and state the complete requested style in its instruction. Replacement values can carry text and supported marks together. For APA book references require citation text and italic book titles together; do not plan separate format_text operations for newly generated titles and do not invent missing bibliographic facts.",
           "Use individual list_item targets for independent wording or inline-mark edits. For changing bullets to numbers use set_list on the existing list block, not its individual items. Preserve surrounding headings and unrelated lists.",
+          LIST_INSERTION_RULE,
           "If the requested style requires reordering the entire collection (for example alphabetizing APA references), use ONE atomic replace_text on that list block. Request the required order, all original sources and item count, and supported marks together. Do not preserve an order that contradicts the requested style. Independent entry edits should still use list_item targets.",
           "For formatting newly rewritten text, put the exact intended marked phrase in the preceding replacement instruction and use it as the later format_text.findText. That phrase must match the replacement result, not necessarily the old text.",
           "Font family, font size, text color and alignment are not supported AI operations. Return outcome unsupported and explain the available styles; never approximate or silently omit an unsupported style.",
@@ -361,6 +369,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "A replace_text operation with findText null is the server-defined complete cell or block replacement and is mechanically valid for an explicitly requested whole-target rewrite. Do not reject it merely because the target currently contains text.",
           "Apply the SDG-only shape ONLY when the instruction explicitly asks for SDG metadata (topic SDGs, 'add/set/clear topic SDGs', 'tag the topic with SDGs', sdgIds, SDG focus): the correct plan is a replace_text with findText null on each affected learning_content cell whose instruction preserves the existing text and changes only the structured sdgIds payload. Reject insert_text, appended SDG paragraphs or invented SDG-themed topic wording for those requests: SDGs are private metadata rendered server-side, not content prose. For a prose request about AI, ethics, equity, gender or sustainability, do NOT demand sdgIds; require real topic-content and topic-outcome edits instead.",
           "For converting an existing list between bullets and numbers, set_list on its list block is correct. Do not demand separate operations or targets for its items.",
+          LIST_INSERTION_RULE,
         ] }),
       }));
       let review;
