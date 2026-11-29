@@ -14,7 +14,7 @@ const {
   findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
   normalizeRepairEntries, REPAIR_SCHEMA,
 } = require("../src/modules/ai/generation/blank-cell-repair");
-const { applyProposalGroupsToSuggestion } = require("../src/modules/ai/ai.service");
+const { applyProposalGroupsToSuggestion, guardRegeneratedLearningPlanCells } = require("../src/modules/ai/ai.service");
 
 const STRUCTURE = {
   variables: [],
@@ -318,4 +318,61 @@ test("§152 P2: proposal groups overlay the caller-visible suggestion after repa
     "the persisted repaired value reaches the job suggestion");
   assert.equal(suggestion.learning_plan[0].desired_learning_outcomes, "Saved outcome.",
     "baseline rows are not rewritten");
+});
+
+// The authorized and intent proposal paths build their own proposal instead of
+// using persistFreshGenerationProposal. These tests pin the same occupancy guard
+// at that boundary: a saved topic is preserved, a new blank topic fails, and an
+// explicit removal instruction stays allowed.
+test("§150/M8: authorized REGENERATE fails closed on a new blank topic cell", () => {
+  const groups = [{ operation: "REGENERATE", targetSection: "learning_plan", changes: [
+    { week: "Week 1", topic: "Saved topic", assessment_tasks: "Saved quiz", refs: "" },
+    { week: "Week 2", topic: "", assessment_tasks: "New quiz", refs: "" },
+  ] }];
+  assert.throws(
+    () => guardRegeneratedLearningPlanCells({
+      groups, structure: STRUCTURE,
+      currentContents: { learning_plan: [{ week: "Week 1", topic: "Saved topic", assessment_tasks: "Saved quiz", refs: "" }] },
+      instruction: "Create the learning plan for this course.",
+    }),
+    error => error?.reasonCode === "EMPTY_GENERATED_CELL"
+      && /row 2/.test(error.message)
+      && /empty required cell "topic"/.test(error.message),
+    "a new row with no saved topic must not become a proposal",
+  );
+});
+
+test("§150/M8: authorized REGENERATE preserves a populated saved topic", () => {
+  const groups = [{ operation: "REGENERATE", targetSection: "learning_plan", changes: [
+    { week: "Week 1", topic: "", assessment_tasks: "New quiz", refs: "" },
+  ] }];
+  guardRegeneratedLearningPlanCells({
+    groups, structure: STRUCTURE,
+    currentContents: { learning_plan: [{ week: "Week 1", topic: "Saved topic", assessment_tasks: "Saved quiz", refs: "" }] },
+    instruction: "Create the learning plan for this course.",
+  });
+  assert.equal(groups[0].changes[0].topic, "Saved topic");
+  assert.equal(groups[0].changes[0].assessment_tasks, "New quiz", "non-blank generated cells still apply");
+});
+
+test("§150/M8: explicit removal still permits a blank topic", () => {
+  const groups = [{ operation: "REGENERATE", targetSection: "learning_plan", changes: [
+    { week: "Week 1", topic: "", assessment_tasks: "Saved quiz", refs: "" },
+  ] }];
+  guardRegeneratedLearningPlanCells({
+    groups, structure: STRUCTURE,
+    currentContents: { learning_plan: [{ week: "Week 1", topic: "Saved topic", assessment_tasks: "Saved quiz", refs: "" }] },
+    instruction: "Remove the Week 1 topic.",
+  });
+  assert.equal(groups[0].changes[0].topic, "", "the instructor explicitly asked for the clear");
+});
+
+test("§150/M8: the guard only covers REGENERATE learning-plan groups", () => {
+  const groups = [
+    { operation: "APPEND", targetSection: "learning_plan", changes: [{ week: "Week 2", topic: "", assessment_tasks: "Quiz", refs: "" }] },
+    { operation: "REGENERATE", targetSection: "course_outcomes", changes: [{ code: "CO3", description: "" }] },
+  ];
+  assert.doesNotThrow(() => guardRegeneratedLearningPlanCells({
+    groups, structure: STRUCTURE, currentContents: { learning_plan: [] }, instruction: "Add a week.",
+  }));
 });

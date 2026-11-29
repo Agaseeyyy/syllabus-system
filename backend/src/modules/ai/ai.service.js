@@ -21,7 +21,7 @@ const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
-const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS } = require("./generation/fresh-generation-proposal");
+const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS, verifyCoreCellOccupancy, requestsExplicitRemoval } = require("./generation/fresh-generation-proposal");
 const { repairBlankGeneratedCells } = require("./generation/blank-cell-repair");
 const { replanRepairedTopicCitations } = require("./generation/repaired-topic-citation-replan");
 const { findStructureEntry } = require("./generation/intent-resolver");
@@ -311,6 +311,34 @@ function applyProposalGroupsToSuggestion({ suggestion, proposal } = {}) {
   if (!suggestion) return suggestion;
   for (const group of proposal?.groups ?? []) suggestion[group.targetSection] = group.changes;
   return suggestion;
+}
+
+// A REGENERATE learning-plan replacement on the authorized/intent paths reaches
+// persistence without the fresh-generation occupancy guard. Run the same §78/M8
+// check before the proposal is built: preserve a populated saved cell when the
+// model emitted a blank, and fail closed on a new blank that has no trusted
+// source. Without this, a model omission such as `content_area: ""` becomes a
+// valid proposal and apply writes an empty topic.
+function guardRegeneratedLearningPlanCells({ groups, structure, currentContents, instruction } = {}) {
+  const explicitRemoval = requestsExplicitRemoval(instruction);
+  for (const group of groups ?? []) {
+    if (group?.operation !== "REGENERATE" || !Array.isArray(group.changes)) continue;
+    const entry = findStructureEntry(structure, group.targetSection);
+    if (!entry || !Array.isArray(entry.fields)) continue;
+    const columns = learningPlanColumnRoles(entry);
+    if (!columns.topicField) continue;
+    const fields = entry.fields.filter(field => isAiEditableTemplateField(field, entry));
+    if (!fields.length) continue;
+    verifyCoreCellOccupancy({
+      changes: group.changes,
+      baselineRows: currentContents?.[group.targetSection] ?? [],
+      fields,
+      referencesField: columns.referencesField,
+      explicitRemoval,
+      section: entry.label || entry.name,
+    });
+  }
+  return groups;
 }
 
 // §150 — one bounded repair re-ask before the persistence guard. Uses the same
@@ -625,6 +653,7 @@ async function runAuthorizedUpdatePath({
   // shared gate the full/segment paths use. The apply executor writes this blob
   // verbatim, so the save-time policy check sees one resolvable line per <li>.
   // Prose fields are byte-identical; see adapter for the dual-format contract.
+  guardRegeneratedLearningPlanCells({ groups, structure, currentContents, instruction });
   normalizeOperationGroupsFormatting(groups, currentContents, structure);
   const proposal = proposalService.createProposal({
     syllabusId,
@@ -2474,6 +2503,10 @@ async function runSyllabusSuggestion(params) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
     }
 
+    // The intent branch builds its own proposal below instead of using the
+    // fresh-generation persistence path, so its rows need the same occupancy
+    // guard before the proposal is created.
+    guardRegeneratedLearningPlanCells({ groups: reviewable, structure, currentContents, instruction });
     // §152 P1 — rebuild AFTER finalization so the objects createProposal
     // receives carry the finalizer's metadata. The pre-finalize snapshot lost
     // finalizer-added review data on the semantic-plan branch.
@@ -2704,6 +2737,9 @@ module.exports = {
   // Exposed as a test seam: the bounded blank-cell repair composition must be
   // regression-testable without driving a whole generation.
   persistWithBlankCellRepair,
+  // Exposed as a test seam: the authorized/intent proposal paths must run the
+  // same empty-cell guard as the fresh-generation persistence path.
+  guardRegeneratedLearningPlanCells,
   // Exposed as a test seam: the targeted persist call must attach the
   // unsupported-selection override question exactly when the scope allows it.
   targetedSelectedBookOverride,
