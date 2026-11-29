@@ -32,6 +32,18 @@ function dedupeAdditions(existingRows, additions) {
   return result;
 }
 
+function isBlankReference(value) {
+  return value === undefined || value === null || String(value).trim() === "";
+}
+
+// An index is an address, not an identity: a newly inserted row shifts every
+// later row. Only reuse a same-index saved row when its mapped week (or topic,
+// where there is no week column) still names the same row.
+function sameIdentityCell(newValue, savedValue) {
+  if (isBlankReference(newValue) || isBlankReference(savedValue)) return false;
+  return String(newValue).trim() === String(savedValue).trim();
+}
+
 function parseWeekInfo(rawWeek) {
   if (!rawWeek) return { start: 1, end: 1 };
   const str = String(rawWeek).toLowerCase();
@@ -261,9 +273,19 @@ function applyGroupToContents({ contents, group, structure }) {
   } else if (operation === "REPLACE") {
     if (Array.isArray(targetCurrentValue)) {
       const rowIndex = group.targetRowIndex ?? changes?.rowIndex;
-      if (rowIndex !== undefined && targetCurrentValue[rowIndex] !== undefined) {
+      const savedRow = rowIndex !== undefined ? targetCurrentValue[rowIndex] : undefined;
+      if (savedRow !== undefined) {
+        const merged = { ...savedRow, ...(changes?.replacement ?? changes) };
+        // Whole-row replacement cannot edit citations: an authorization.fields
+        // list cannot express a citation-specific grant, so any model-provided
+        // value here is untrusted. A saved non-blank bibliography always wins.
+        const loop = structure?.loops?.find((entry) => entry.name === targetKey);
+        const referencesField = learningPlanColumnRoles(loop).referencesField;
+        if (referencesField && !isBlankReference(savedRow[referencesField])) {
+          merged[referencesField] = savedRow[referencesField];
+        }
         current[targetKey] = [...targetCurrentValue];
-        current[targetKey][rowIndex] = { ...targetCurrentValue[rowIndex], ...(changes?.replacement ?? changes) };
+        current[targetKey][rowIndex] = merged;
         diffSummary.modifiedCount = 1;
       }
     } else {
@@ -279,7 +301,48 @@ function applyGroupToContents({ contents, group, structure }) {
       }
     }
   } else if (operation === "REGENERATE") {
-    current[targetKey] = changes;
+    if (Array.isArray(changes) && Array.isArray(targetCurrentValue)) {
+      const loop = structure?.loops?.find((entry) => entry.name === targetKey);
+      const columns = learningPlanColumnRoles(loop);
+      const referencesField = columns.referencesField;
+      const identityField = columns.weekField ?? columns.topicField;
+      if (referencesField) {
+        const savedByRowId = new Map();
+        for (const row of targetCurrentValue) {
+          const rowId = row?._rowId;
+          if (rowId !== undefined && rowId !== null) savedByRowId.set(String(rowId), row);
+        }
+        // Clone the rows: a proposal's `changes` object is replayed by
+        // validation and apply, so it must never be mutated in place.
+        current[targetKey] = changes.map((row, index) => {
+          if (!row || typeof row !== "object") return row;
+          const next = { ...row };
+          if (!isBlankReference(next[referencesField])) return next;
+          const rowId = next._rowId;
+          // A generated row that claims a saved identity is matched only by
+          // that identity. Without an id, the same index is reused only when
+          // its mapped week (or topic) still identifies the saved row — a new
+          // row inserted above it must not inherit the old row's bibliography.
+          const savedAtSameIndex = targetCurrentValue[index];
+          const savedById = rowId !== undefined && rowId !== null
+            ? savedByRowId.get(String(rowId))
+            : null;
+          const savedByIndex = identityField && savedAtSameIndex
+            && sameIdentityCell(next[identityField], savedAtSameIndex[identityField])
+            ? savedAtSameIndex
+            : null;
+          const saved = savedById ?? savedByIndex;
+          if (saved && !isBlankReference(saved[referencesField])) {
+            next[referencesField] = saved[referencesField];
+          }
+          return next;
+        });
+      } else {
+        current[targetKey] = changes;
+      }
+    } else {
+      current[targetKey] = changes;
+    }
     diffSummary.modifiedCount = 1;
   }
 
