@@ -362,7 +362,10 @@ blocking dialog over the current page until they save a position and optional
 credentials. The same dialog is reopened from the user menu to edit them.
 
 - `title` is the position or academic rank (for example `Assistant Professor
-  IV`). It feeds the designation line under a prepared-by signature.
+  IV`). It feeds the designation line under a prepared-by signature. The form
+  offers the DBM-CHED JC No. 3, s. 2022 ranks (Instructor I-III, Assistant
+  Professor I-IV, Associate Professor I-V, Professor I-VI, College/University
+  Professor) plus an `Other` option with a free-text field.
 - `credentials` is stored as a plain space-separated list (for example
   `MIT PhD`). The renderer appends it with commas, producing
   `JOSE P. LAUREL, MIT, PhD`.

@@ -7,27 +7,61 @@ import { saveProfile } from "@/modules/profile/actions/save-profile.action";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 
-const ACADEMIC_RANKS = [
-  "Lecturer",
-  "Instructor I",
-  "Instructor II",
-  "Instructor III",
-  "Assistant Professor I",
-  "Assistant Professor II",
-  "Assistant Professor III",
-  "Assistant Professor IV",
-  "Associate Professor I",
-  "Associate Professor II",
-  "Associate Professor III",
-  "Associate Professor IV",
-  "Professor I",
-  "Professor II",
-  "Professor III",
-  "Professor IV",
-  "Professor V",
-  "Professor VI",
+// DBM-CHED JC No. 3, s. 2022 faculty ranks.
+const CHED_RANKS: { label: string; ranks: string[] }[] = [
+  {
+    label: "Instructor",
+    ranks: ["Instructor I", "Instructor II", "Instructor III"],
+  },
+  {
+    label: "Assistant Professor",
+    ranks: [
+      "Assistant Professor I",
+      "Assistant Professor II",
+      "Assistant Professor III",
+      "Assistant Professor IV",
+    ],
+  },
+  {
+    label: "Associate Professor",
+    ranks: [
+      "Associate Professor I",
+      "Associate Professor II",
+      "Associate Professor III",
+      "Associate Professor IV",
+      "Associate Professor V",
+    ],
+  },
+  {
+    label: "Professor",
+    ranks: [
+      "Professor I",
+      "Professor II",
+      "Professor III",
+      "Professor IV",
+      "Professor V",
+      "Professor VI",
+    ],
+  },
+  {
+    label: "College / University",
+    ranks: ["College Professor", "University Professor"],
+  },
 ];
+
+const CHED_RANK_VALUES = CHED_RANKS.flatMap((group) => group.ranks);
+const OTHER_RANK = "Other";
 
 function credentialList(value: string) {
   return value.split(/[\s,]+/).filter(Boolean);
@@ -52,7 +86,20 @@ export function ProfileSetupForm({
   onSaved,
   onCancel,
 }: Props) {
-  const [title, setTitle] = useState(initialTitle ?? "");
+  const storedTitle = initialTitle?.trim() ?? "";
+  // A title saved before the list existed (or any custom rank) reopens as
+  // Other with its text preserved.
+  const [rank, setRank] = useState(
+    CHED_RANK_VALUES.includes(storedTitle)
+      ? storedTitle
+      : storedTitle
+        ? OTHER_RANK
+        : "",
+  );
+  const [customTitle, setCustomTitle] = useState(
+    CHED_RANK_VALUES.includes(storedTitle) ? "" : storedTitle,
+  );
+  const title = rank === OTHER_RANK ? customTitle : rank;
   const [credentials, setCredentials] = useState(
     credentialList(initialCredentials ?? "").join(" "),
   );
@@ -93,23 +140,45 @@ export function ProfileSetupForm({
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="profile-title">Position</Label>
-        <Input
-          id="profile-title"
-          list="academic-ranks"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="e.g. Instructor I"
-          autoComplete="off"
+        <Select
+          value={rank}
+          onValueChange={setRank}
           disabled={isPending}
-          required
-        />
-        <datalist id="academic-ranks">
-          {ACADEMIC_RANKS.map((rank) => (
-            <option key={rank} value={rank} />
-          ))}
-        </datalist>
+        >
+          <SelectTrigger id="profile-title" className="w-full">
+            <SelectValue placeholder="Select your position" />
+          </SelectTrigger>
+          <SelectContent
+            position="popper"
+            className="w-(--radix-select-trigger-width)"
+          >
+            {CHED_RANKS.map((group) => (
+              <SelectGroup key={group.label}>
+                <SelectLabel>{group.label}</SelectLabel>
+                {group.ranks.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+            <SelectSeparator />
+            <SelectItem value={OTHER_RANK}>Other (please specify)</SelectItem>
+          </SelectContent>
+        </Select>
+        {rank === OTHER_RANK ? (
+          <Input
+            value={customTitle}
+            onChange={(event) => setCustomTitle(event.target.value)}
+            placeholder="Enter your position"
+            autoComplete="off"
+            disabled={isPending}
+            required
+          />
+        ) : null}
         <p className="text-xs text-muted-foreground">
-          Your current position or academic rank.
+          Based on the official DBM-CHED faculty ranks. Choose Other if yours
+          is not listed.
         </p>
       </div>
 
@@ -128,8 +197,15 @@ export function ProfileSetupForm({
           commas after your name.
         </p>
         <p className="text-xs text-muted-foreground">
-          Signatory:{" "}
-          <span className="font-medium text-foreground">{signatory}</span>
+          Signatory:
+          <span className="mt-1 block font-medium text-foreground">
+            {signatory}
+          </span>
+          {title.trim() ? (
+            <span className="block font-medium text-foreground">
+              {title.trim()}
+            </span>
+          ) : null}
         </p>
       </div>
 
