@@ -1,7 +1,7 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `4bbde238` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `149f47b6` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
@@ -132,7 +132,7 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-week1-orientation-prompt.test.js`: **8/8**
 - `backend/tests/ai-route-retry-fix.test.js`: **12/12**
 - `frontend/test/section-choice-clarification.test.tsx`: **9/9**
-- `backend/tests/ai-crosscutting-fixes.test.js`: **14/14** (including the
+- `backend/tests/ai-crosscutting-fixes.test.js`: **15/15** (including the
   trailing-`as topics` extraction case and named-week scope)
 - `backend/tests/ai-repaired-topic-citation-replan.test.js`: **12/12**
 - `backend/tests/ai-update-generation-pipeline.test.js`: **48/48**
@@ -140,7 +140,7 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-catalog-assisted-integration-replay.test.js`: **7/7**
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
   (including 4 new authorized-path guard tests)
-- Broad guard regression (18 files): **374/374, 0 failures**
+- Broad regression (18 files): **375/375, 0 failures**
 - `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
   fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
@@ -209,7 +209,7 @@ Two live rechecks after `cebb9530` (`8c518562b9a5105eb46bf081`,
 live; the stored artifact is the direct proof. The focused blank-cell file is
 17/17 and the 18-file regression set is 374/374.
 
-### Theme confinement samples after `ce7be477`
+### Historical theme samples before the policy decision
 
 All six samples used `EXPLICIT` from `run.cjs`: "Create the learning plan for
 this course. For Week 1, explicitly include GAD policy ... and Responsible Use
@@ -256,6 +256,26 @@ the true confinement path; it is strict because it runs through document
 operations, not because the free-form prompt is obeyed. The eight `EXPLICIT`
 samples above did not ask for "only." No deterministic guard or rewrite was
 added.
+
+### Chosen policy: include, not exclusive (`149f47b6`)
+
+The instructor's “For Week 1, include ...” is a **required target, not an
+exclusive scope**. The exclusive `FOR Week 1 ONLY` branch now fires only when
+the instruction explicitly says “only” or “do not change other weeks”. This
+supersedes the historical strictness metric above: later integration under the
+non-exclusive prompt is allowed, not a leak.
+
+Post-change live samples (`EXPLICIT`, current code):
+
+| job | proposal | terminal | Week 1 | later weeks | mapping |
+|---|---|---|---|---|---|
+| `5a51d75b7b66a134b17f0766` | `prop_5dc48ccb032e756513dc87ae` | done | both themes | integration present in Weeks 2–18; allowed by policy | `partial`, `u1`/`u2` gaps |
+| `bbdb97ea88b966f14f818072` | — | failed | — | — | — |
+
+`bbdb97ea…` failed with `EMPTY_GENERATED_CELL`: the blank-topic guard caught a
+blank `content_area` on row 2 and saved nothing. This is the first live trigger
+of that guard; it is a separate generation-quality issue, not the theme policy.
+The true “to Week 1 only” operations path remains strict 4/4.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

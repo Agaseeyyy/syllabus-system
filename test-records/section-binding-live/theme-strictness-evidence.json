@@ -1,43 +1,10 @@
 {
   "prompt": "Create the learning plan for this course. For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics. Add measurable outcomes for gender-responsive and inclusive research practices and for responsible AI use. Use a formal academic tone and concise topic phrasing.",
-  "finalHeaderSamples": [
-    {
-      "run": "excl-1",
-      "jobId": "aa15af496f4cfb803e8ca287",
-      "proposalId": "prop_71751d2cdc01b4872f0a28f5",
-      "laterThemeRows": [
-        { "row": 2, "week": "Weeks 2–3", "themes": ["Gender and Development (GAD) policy", "Responsible Use of AI"] }
-      ],
-      "clean": false
-    },
-    {
-      "run": "excl-2",
-      "jobId": "8670ed027e87795ead2005ff",
-      "proposalId": "prop_c1a6ce75ae4f7ab2e7884898",
-      "laterThemeRows": [],
-      "clean": true
-    },
-    {
-      "run": "strict-1",
-      "jobId": "c4a2c13d12150fc05b9b0bcf",
-      "proposalId": "prop_b25d07ffd073e97aaae54176",
-      "laterThemeRows": [],
-      "clean": true
-    },
-    {
-      "run": "strict-2",
-      "jobId": "da15ff03a231157e744658ee",
-      "proposalId": "prop_e776fb400e24a7efcf106cc5",
-      "laterThemeRows": [
-        { "row": 2, "week": "Weeks 2–3", "themes": ["gender-responsive and inclusive research practices"] },
-        { "row": 12, "week": "Week 18", "themes": ["Responsible AI use and ethical compliance in the final output"] }
-      ],
-      "clean": false
-    }
-  ],
-  "finalHeaderClean": 2,
   "finalHeaderSamples": 4,
+  "finalHeaderClean": 2,
   "postCe7Clean": 3,
   "postCe7Samples": 8,
-  "conclusion": "The prompt asks for Week 1 exclusivity but is not strictly obeyed; the true 'only' operations path is strict 4/4."
+  "conclusion": "The prompt asks for Week 1 exclusivity but is not strictly obeyed; the true 'only' operations path is strict 4/4.",
+  "policySupersededBy": "149f47b6",
+  "policyNote": "Under the chosen policy a non-exclusive named week is a target; later integration is allowed and is no longer a defect. This file records the pre-policy prompt behavior."
 }
