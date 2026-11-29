@@ -460,3 +460,31 @@ test("a catalog source with the same theme terms is not rescued when the judge r
   assert.equal(mapping.status, "partial");
   assert.ok(validateRowMapping(mapping).ok);
 });
+
+// U5 — an "add N" count shortfall is a CATALOG accounting gap. Verified web
+// additions arrive via selectedWebSources and must not raise a false warning.
+async function planCountGaps({ sources = [], books = [], requestedCount }) {
+  const { citationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const policy = citationPolicy({ ...defaultCitationRequest(), requestedCount, countMode: "add" }, []);
+  const out = await planWeeklyCitations([webRow()], COLUMNS, {
+    citationScope: "week", referenceText: "", courseSubject: COURSE,
+    selectedBooks: books, priorityBookIds: books.map(book => book.id), exclusiveBooks: books.length > 0,
+    selectedWebSources: sources, citationPolicy: policy,
+    callModel: sources.length ? webJudge() : fakeJudge(),
+  });
+  return out?.summary?.policyGaps ?? [];
+}
+
+test("two verified web additions do not raise a requested_addition_count_unmet gap", async () => {
+  const ai = verifiedWebSource("https://example.org/u5-pia", "Responsible AI use",
+    "Responsible AI use guidelines in higher education.");
+  const gad = verifiedWebSource("https://example.org/u5-gad", "GAD policy",
+    "Gender and development policy guidelines.");
+  const gaps = await planCountGaps({ sources: [ai, gad], requestedCount: 2 });
+  assert.equal(gaps.includes("requested_addition_count_unmet"), false, JSON.stringify(gaps));
+});
+
+test("a book-only row with one of two requested additions keeps the count-unmet gap", async () => {
+  const gaps = await planCountGaps({ books: [genericBook()], requestedCount: 2 });
+  assert.ok(gaps.includes("requested_addition_count_unmet"), JSON.stringify(gaps));
+});

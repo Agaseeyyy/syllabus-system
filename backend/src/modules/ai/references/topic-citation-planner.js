@@ -2563,7 +2563,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
     ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
     ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),
-    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
+    // Web additions arrive through selectedWebSources, not the catalog
+    // selection's `additions`. A complete web row must not raise a false
+    // catalog shortfall; its own mapping/partial_fulfillment reports gaps.
+    ...(selectedWebSources.length === 0 && options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
   ];
   if (summary.policyGaps.length) {
     try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}
