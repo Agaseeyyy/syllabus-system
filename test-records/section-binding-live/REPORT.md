@@ -111,9 +111,10 @@ This is the good ambiguity, not the fixed misroute.
 ## 3. What this run does not prove
 
 - The repaired-row path is covered separately in §6; it only runs when the
-  blank-cell repair actually fills a topic cell. One instructed sample took the
-  `targetSection`/`linkedUpdates` path, where blank topic cells were not
-  repaired at all, so no re-plan was possible.
+  blank-cell repair actually fills a topic cell. One sample took the
+  `targetSection`/`linkedUpdates` path and persisted blank topic cells; two
+  fresh rechecks did not reproduce it, so this is an intermittent gap rather
+  than the normal behavior of that path.
 - Topic confinement in later weeks: Week 1 always held, but later-week
   repetition remains prompt-level model variance (2 clean / 6 sampled after
   `ce7be477`; one clean sample took the instructed path). No deterministic
@@ -178,10 +179,15 @@ call, not a synthetic `complete`: `scope-1` reported
 The budget is shared: `replan-1` went from `9/32` on the main pass to `22/32`
 after the re-plan. Week 1 stays `partial` in all six runs with the same two
 gaps (`u1`, `u2`, `requested_topic_uncited`); no citation was invented, and
-rows with sources carry the catalog URLs. `excl-2` is the instructed path
-(`targetSection` + `linkedUpdates`): it left blank topic cells unrepaired, so
-no re-plan could run. That is a separate gap in that persistence branch, not the
-repaired-topic re-plan.
+rows with sources carry the catalog URLs. `excl-2` carried `targetSection` + `linkedUpdates` and left three blank topic
+cells unrepaired, so no re-plan could run. Rechecks after the report
+(`f20fa515cf768906a80ecd74`, `408a41174a7623b0ca47eddd`) had no blank rows and
+repaired normally. Local validation of the `excl-2` proposal returns
+`valid: true`; its candidate contents keep the three empty `content_area` cells,
+and `findBlankGeneratedCells` detects exactly those three. So the blank-cell gap
+is real when it occurs and apply would write the blanks, but it is intermittent
+(1 occurrence in 3 relevant samples), not a proven consequence of the
+repaired-topic re-plan. No guard was added.
 
 ### Theme confinement samples after `ce7be477`
 
