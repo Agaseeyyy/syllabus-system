@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
 const { z } = require("zod");
 
 const { verifyCoreCellOccupancy } = require("../src/modules/ai/generation/fresh-generation-proposal");
+const { buildZodSchema } = require("../src/modules/templates");
 const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
 const {
   findBlankGeneratedCells, buildRepairRequest, applyRepairValues, repairBlankGeneratedCells,
@@ -375,4 +376,18 @@ test("§150/M8: the guard only covers REGENERATE learning-plan groups", () => {
   assert.doesNotThrow(() => guardRegeneratedLearningPlanCells({
     groups, structure: STRUCTURE, currentContents: { learning_plan: [] }, instruction: "Add a week.",
   }));
+});
+
+test("§150: the full-generation schema rejects an empty learning-plan topic or week", () => {
+  const schema = buildZodSchema(STRUCTURE, { mode: "full" });
+  const row = { week: "Week 1", topic: "Research orientation", assessment_tasks: "Quiz", refs: "", _sdgIds: "[]" };
+  assert.equal(schema.safeParse({ learning_plan: [row] }).success, true);
+  assert.equal(schema.safeParse({ learning_plan: [{ ...row, topic: "" }] }).success, false,
+    "a missing/empty topic is rejected before citation planning");
+  assert.equal(schema.safeParse({ learning_plan: [{ ...row, topic: "   " }] }).success, false,
+    "whitespace-only topics are rejected too");
+  assert.equal(schema.safeParse({ learning_plan: [{ ...row, week: "" }] }).success, false,
+    "the week is equally required");
+  assert.equal(schema.safeParse({ learning_plan: [{ ...row, refs: "" }] }).success, true,
+    "an empty references cell stays legitimate");
 });
