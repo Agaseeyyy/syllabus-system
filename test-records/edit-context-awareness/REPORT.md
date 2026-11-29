@@ -131,8 +131,9 @@ failures.
 
 ## Deployment and cleanup
 
-- Feature, local `main`, parent, remote `main`, and remote feature all point
-  to `5cc9d6c9`.
+- At behavior verification, feature, local `main`, parent, remote `main`, and
+  remote feature all pointed to `5cc9d6c9`. The docs commit containing this
+  report is the final HEAD.
 - Book-lookup health: `200`.
 - Source draft `updatedAt` unchanged at `2026-11-29T18:29:31.419Z`.
 - `qa-v6-*` clones: **0**.

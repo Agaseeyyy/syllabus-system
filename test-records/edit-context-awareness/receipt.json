@@ -374,14 +374,15 @@
   "deployment": {
     "fixCommit": "84cd9603",
     "mergeCommit": "5cc9d6c9",
-    "refs": {
+    "lookupHealth": 200,
+    "residualQaV6Clones": 0,
+    "behaviorRefs": {
       "feature": "5cc9d6c9",
       "localMain": "5cc9d6c9",
       "parent": "5cc9d6c9",
       "remoteMain": "5cc9d6c9",
       "remoteFeature": "5cc9d6c9"
     },
-    "lookupHealth": 200,
-    "residualQaV6Clones": 0
+    "docsNote": "The docs commit containing the report is the final converged HEAD."
   }
 }
