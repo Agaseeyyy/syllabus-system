@@ -2,6 +2,7 @@
 
 const { z } = require("zod");
 const { getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
+const { learningPlanColumnRoles } = require("../../templates");
 const { stripCitationWorkingState } = require("../references/plan-topics");
 const {
   ROW_TYPE_FIELD,
@@ -37,6 +38,16 @@ function deltaFieldNames(loop) {
   ];
 }
 
+// A new row has no saved bibliography, and weekly citations are server-planned.
+// Asking the model for a non-empty references cell forces fabrication or a
+// retry. APPEND owns only the teaching cells; the references column stays empty
+// until the citation path fills it. section_rows still requires the full row
+// because it replaces saved rows and has no per-row preservation here.
+function appendFieldNames(loop) {
+  const referencesField = learningPlanColumnRoles(loop).referencesField;
+  return deltaFieldNames(loop).filter(name => name !== referencesField);
+}
+
 function rowShapeOf(fieldNames) {
   const rowShape = {};
   for (const name of fieldNames) {
@@ -64,7 +75,7 @@ function shapeLinesOf(fieldNames) {
  * array floor is the instructor's stated quantity — never a template default.
  */
 function buildAppendDeltaSchema(loop, { minimumAdditions = 1 } = {}) {
-  const fieldNames = deltaFieldNames(loop);
+  const fieldNames = appendFieldNames(loop);
   if (fieldNames.length === 0) {
     throw new Error(`Section "${loop?.name ?? "?"}" has no editable template fields.`);
   }
@@ -334,8 +345,10 @@ function buildReferencesPrompt({
   });
 }
 
-function fieldGuideOf(loop) {
+function fieldGuideOf(loop, allowedNames = null) {
+  const allowed = allowedNames ? new Set(allowedNames) : null;
   return (loop?.fields ?? [])
+    .filter((f) => !allowed || allowed.has(typeof f === "string" ? f : f?.name))
     .map((f) => {
       const name = typeof f === "string" ? f : f?.name;
       const label = fieldLabel(f);
@@ -401,7 +414,7 @@ function buildDeltaPrompt({
   course = {},
   constraints = {},
 }) {
-  const guide = fieldNames ? fieldGuideOf(loop) : "";
+  const guide = fieldNames ? fieldGuideOf(loop, fieldNames) : "";
   const parts = [
     heading,
     "",
@@ -441,7 +454,7 @@ function buildAppendPrompt({
   constraints = {},
   authorizationSummary = null,
 }) {
-  const fieldNames = deltaFieldNames(loop);
+  const fieldNames = appendFieldNames(loop);
   const floor = Math.max(1, Number(minimumAdditions) || 1);
   return buildDeltaPrompt({
     heading: `TASK: APPEND ONLY — add new rows to the "${targetSection}" section.`,
