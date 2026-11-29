@@ -514,13 +514,39 @@ The delta row contracts now separate the three operations:
   a citation-specific grant, so model-provided references are not trusted here.
 
 The focused file is **12/12**; the latest 19-file regression set is
-**395/395**. No live edit run was performed for this path; coverage is the
-delta schema/merger integration tests.
+**395/395**. A live confirmation then exercised both paths against the real
+provider (see below).
 
 Remaining deliberate behavior: on REGENERATE, a non-blank model-provided
 reference is still accepted when the saved cell is blank or when the row has no
 saved counterpart. The prompt says not to emit the column, so a compliant model
 never takes this path; it exists as tolerant parsing, not a requirement.
+
+
+### Live row-reference confirmation (`43fb554b`)
+
+Run at `2026-11-29T12:59:34.735Z` against source `dae_p2_e2` with the real delta
+prompt builders, schemas, provider call, and `applyGroupToContents`. No HTTP
+proposal was created or applied.
+
+| Path | Model output | Reference result |
+|---|---|---|
+| `section_rows` / REGENERATE | 13 rows, references key omitted | 9/9 saved non-empty citations preserved; 0 lost, 0 blanked |
+| `replace_row` / REPLACE (Week 8, row 5) | 1 row, references key omitted | saved `Easterby-Smith` citation preserved; 0 lost, 0 blanked |
+
+The REGENERATE output shape excludes references and the prompt says not to emit
+the column. The REPLACE prompt contains the same prohibition and no references
+shape. Both applied results keep 13 rows. Source hash and `updatedAt` are
+unchanged (`5abb96e8…`, `2026-11-24T22:18:31.083Z`).
+
+Observation outside this contract: the REPLACE prompt's `CURRENT CONTENT`
+section renders `(no saved content)` because `readOnlyValueOf` receives one row
+object rather than an array. The model still produced the requested Week 8
+replacement and the merger preserved its citation, but the saved row is not
+shown as read-only context. This predates `43fb554b` and was not changed in
+this fix.
+
+Raw counts are in `row-references-live-confirmation.json`.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.

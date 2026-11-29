@@ -209,5 +209,28 @@
       "focused": "12/12",
       "broad": "395/395"
     }
+  },
+  "liveConfirmation": {
+    "commit": "43fb554b",
+    "runAt": "2026-11-29T12:59:34.735Z",
+    "source": "dae_p2_e2",
+    "model": "deepseek-v4-1-flash-1017",
+    "method": "real delta prompt/schema + live provider + real merger; no proposal applied",
+    "regenerate": {
+      "rows": 13,
+      "savedNonEmptyReferences": 9,
+      "preserved": 9,
+      "lost": 0,
+      "blanked": 0
+    },
+    "replace": {
+      "rowIndex": 4,
+      "savedNonEmptyReferences": 1,
+      "preserved": 1,
+      "lost": 0,
+      "blanked": 0
+    },
+    "sourceUnchanged": true,
+    "receipt": "row-references-live-confirmation.json"
   }
 }
