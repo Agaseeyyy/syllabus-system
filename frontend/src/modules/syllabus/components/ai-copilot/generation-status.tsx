@@ -40,8 +40,18 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
   if (types.includes("repaired")) {
     return "The system restores references from the campus library catalog…";
   }
-  if (types.includes("grounding_gap")) {
-    return "The system checks each reference against the campus library catalog…";
+  const latestGroundingGap = [...events].reverse().find(
+    (event) => event.type === "grounding_gap",
+  );
+  if (latestGroundingGap) {
+    // Events are newest-last. Narrate the newest per-week gap so the long
+    // evidence-oracle window shows movement instead of one static sentence.
+    const message = String(latestGroundingGap.message ?? "")
+      .replace(/^Evidence oracle:\s*/i, "")
+      .trim();
+    return message
+      ? `Checking library evidence: ${message}`
+      : "The system checks each reference against the campus library catalog…";
   }
   const chunkDone = new Set(
     events.filter((e) => e.type === "chunk_done").map((e) => e.message),

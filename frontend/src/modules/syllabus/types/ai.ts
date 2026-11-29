@@ -305,6 +305,8 @@ export type GenerationProgress = {
   done: string[];
   current: string | null;
   total: number;
+  /** Optional narration for the active step only; null clears stale work. */
+  detail?: string | null;
 };
 
 // One pipeline decision event from the backend job history — what the

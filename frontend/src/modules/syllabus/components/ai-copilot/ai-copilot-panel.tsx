@@ -127,12 +127,23 @@ export function AICopilotPanel({
   // Real backend progress when available (controlled mode). Before the first
   // status arrives the panel says "Thinking" instead of narrating invented
   // steps, so the progress surface never claims work the backend did not report.
+  const activeStepName = generationProgress?.current ?? null;
   const liveSteps =
-    generationProgress?.steps.map((name) => ({ label: prettifyChunk(name) })) ?? [];
+    generationProgress?.steps.map((name) => ({
+      label: prettifyChunk(name),
+      ...(generationProgress.detail && name === activeStepName
+        ? { description: generationProgress.detail }
+        : {}),
+    })) ?? [];
   const hasLiveStatus = liveSteps.length > 0;
+  const currentStepIndex = activeStepName
+    ? generationProgress?.steps.indexOf(activeStepName) ?? -1
+    : -1;
   const liveActiveStep =
     generationProgress && hasLiveStatus
-      ? Math.min(generationProgress.done.length, liveSteps.length - 1)
+      ? currentStepIndex >= 0
+        ? currentStepIndex
+        : Math.min(generationProgress.done.length, liveSteps.length - 1)
       : undefined;
 
   function handleQuickPrompt(prompt: string) {

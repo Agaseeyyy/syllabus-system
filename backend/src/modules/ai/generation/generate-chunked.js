@@ -139,11 +139,31 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((chunk) => chunk.name);
   const doneSet = new Set();
-  const emitProgress = () => {
+  // A detail is optional narration for the ACTIVE top-level step only. A
+  // parallel sibling that is not current must not emit a detail at all — an
+  // empty payload here would clear the active step's message in the UI.
+  const emitProgress = (detail = null, stepName = null) => {
     try {
       const current = stepNames.find((name) => !doneSet.has(name)) ?? null;
-      onProgress?.({ steps: stepNames, done: stepNames.filter((name) => doneSet.has(name)), current, total: chunks.length });
+      if (stepName != null && stepName !== current) return;
+      onProgress?.({
+        steps: stepNames,
+        done: stepNames.filter((name) => doneSet.has(name)),
+        current,
+        total: chunks.length,
+        detail,
+      });
     } catch (_) {}
+  };
+  // Friendly, bounded labels for the work inside each top-level step. These
+  // are narration only: the five steps, ordering and percentage are unchanged.
+  const CHUNK_DETAILS = {
+    [CHUNK_NAMES.METADATA]: "Preparing course details",
+    [CHUNK_NAMES.OUTCOMES]: "Generating course and program outcomes",
+    [CHUNK_NAMES.LEARNING_PLAN]: "Drafting weekly topics and schedule",
+    [CHUNK_NAMES.OUTLINE]: "Projecting the course outline",
+    [CHUNK_NAMES.ASSESSMENT]: "Generating assessment tasks",
+    [CHUNK_NAMES.REFERENCES]: "Verifying library references",
   };
   const toolTextsByChunk = {};
   const repairedReferenceKeys = new Set();
@@ -310,6 +330,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // parallel tiers stay race-free.
   const runChunk = async (chunk, tierContext, { parallel = false, seedTopics = null, verifyTopics = null, subjectTopicLines = null,
     chunkStructure = structure, stagePrompt = "", stageLabel = chunk.name } = {}) => {
+    const detailStep = stageLabel === "learning_plan_detail" ? CHUNK_NAMES.LEARNING_PLAN : chunk.name;
+    const detailText = stageLabel === "learning_plan_detail" ? "Rendering weekly plan details"
+      : stageLabel === "scheduled_blocks" ? "Drafting weekly topics and schedule"
+        : CHUNK_DETAILS[chunk.name];
+    if (detailText) emitProgress(detailText, detailStep);
     if (chunk.name === CHUNK_NAMES.OUTLINE) {
       const projected = chunk.keys.map(key => [key, projectScheduledOutline(entryByName.get(key), scheduledBlocks,
         basePromptArgs.currentContents?.[key], lockedFields?.[key])]);
@@ -968,6 +993,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       mergedResult[key] = humanizeReferenceEntries(mergedResult[key]);
     }
   }
+  // The longest stretch of the learning-plan step is the per-week library
+  // review. Narrate it while it runs; the detail-chunk start below replaces
+  // this message with "Rendering weekly plan details".
+  emitProgress("Reviewing library evidence", CHUNK_NAMES.LEARNING_PLAN);
   await planSectionReferenceCitations(mergedResult, structure, {
     signal, assessmentRun, catalogEvidence, scheduledBlocks, citationPlans,
     catalogAssisted: blocksMayLookup, proposedBindingsByPlan, declaredBindingsByPlan, annotationTransport: scheduledAnnotationTransport,

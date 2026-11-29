@@ -140,7 +140,14 @@ export function ProcessingStepProgress({
                   ) : (
                     <div className="size-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
                   )}
-                  <span className="truncate">{step.label}</span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate">{step.label}</span>
+                    {isCurrent && step.description ? (
+                      <span className="block truncate text-xs font-normal leading-tight text-muted-foreground">
+                        {step.description}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               );
             })}
