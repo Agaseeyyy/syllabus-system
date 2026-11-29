@@ -381,7 +381,7 @@ async function repairGeneratedCells({ suggestion, structure, currentContents, in
 // §150 — blank-cell repair now runs before citation planning, so repaired
 // topics are planned once. Persistence no longer performs a second repair or a
 // second citation pass; any unresolved cell fails closed at the guard.
-async function persistWithBlankCellRepair({ persistArgs }) {
+async function persistGeneratedProposal({ persistArgs }) {
   return persistFreshGenerationProposal(persistArgs);
 }
 
@@ -1986,24 +1986,7 @@ async function runSyllabusSuggestion(params) {
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       // §152 P0 — coordinated chunked runs use the same fresh path as full/auto.
       attachSelectedBookOverride: freshSelectedBookOverride({ wholeFullGeneration, coordinatedGeneration, exclusiveBooks, overrideTarget }), onEvent };
-    const persisted = syllabusId ? await persistWithBlankCellRepair({ persistArgs,
-      modelArgs: { llmModel: chunkedModel, systemPrompt, schemaOptions },
-      citationContext: {
-        assessmentRun,
-        decisionCache: assessmentRun?.decisionCache,
-        catalogEvidence,
-        course: { ...course, description: effectiveCourseDescription },
-        requestedConcepts,
-        // The chunked planner passes priority ids, not its proposal pool, so
-        // the scoped re-plan does the same.
-        selectedBooks: [],
-        priorityBookIds: selectionApplies ? priorityBooks.map(book => book.id) : [],
-        exclusiveBooks: effectiveExclusiveBooks,
-        // The chunked planner had no key restriction, so its writable
-        // citation sections stay writable for the scoped re-plan.
-        allowedKeys: null,
-        callModel: generateOnce,
-      } }) : null;
+    const persisted = syllabusId ? await persistGeneratedProposal({ persistArgs }) : null;
     phaseTimer.mark("review", Date.now() - reviewStartedAt);
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
@@ -2368,24 +2351,11 @@ async function runSyllabusSuggestion(params) {
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
+    const persisted = await persistGeneratedProposal({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
-      modelArgs: { llmModel, systemPrompt, schemaOptions },
-      citationContext: {
-        assessmentRun,
-        decisionCache: assessmentRun?.decisionCache,
-        catalogEvidence,
-        course: { ...course, description: effectiveCourseDescription },
-        requestedConcepts,
-        // The single-call planner received priority ids, not a proposal pool.
-        selectedBooks: [],
-        priorityBookIds: singleCallPriorityIds,
-        exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
-        allowedKeys: baseCitationArgs.allowedKeys,
-        callModel: generateOnce,
-      } });
+    });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
@@ -2563,24 +2533,11 @@ async function runSyllabusSuggestion(params) {
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    const persisted = await persistWithBlankCellRepair({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
+    const persisted = await persistGeneratedProposal({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
       exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
-      modelArgs: { llmModel, systemPrompt, schemaOptions },
-      citationContext: {
-        assessmentRun,
-        decisionCache: assessmentRun?.decisionCache,
-        catalogEvidence,
-        course: { ...course, description: effectiveCourseDescription },
-        requestedConcepts,
-        // The single-call planner received priority ids, not a proposal pool.
-        selectedBooks: [],
-        priorityBookIds: singleCallPriorityIds,
-        exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
-        allowedKeys: baseCitationArgs.allowedKeys,
-        callModel: generateOnce,
-      } });
+    });
     if (persisted?.noChanges) {
       onEvent?.("no_changes", persisted.message);
       return { mode, targetSection, suggestion: {}, noChanges: true, message: persisted.message };
@@ -2736,7 +2693,7 @@ module.exports = {
   generateSyllabusSuggestion,
   // Exposed as a test seam: the bounded blank-cell repair composition must be
   // regression-testable without driving a whole generation.
-  persistWithBlankCellRepair,
+  persistGeneratedProposal,
   // Exposed as a test seam: the authorized/intent proposal paths must run the
   // same empty-cell guard as the fresh-generation persistence path.
   guardRegeneratedLearningPlanCells,

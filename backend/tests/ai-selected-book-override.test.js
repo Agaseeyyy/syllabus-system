@@ -239,8 +239,8 @@ test("targeted persistence forwards the override inputs, repaired suggestion, an
   };
   delete require.cache[servicePath];
   try {
-    const { persistWithBlankCellRepair } = require(servicePath);
-    await persistWithBlankCellRepair({
+    const { persistGeneratedProposal } = require(servicePath);
+    await persistGeneratedProposal({
       persistArgs: {
         suggestion: repairedSuggestion, structure: { variables: [], loops: [] }, currentContents: {},
         exclusiveBooks: true, priorityBooks: books,
