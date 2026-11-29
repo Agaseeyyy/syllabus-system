@@ -2503,14 +2503,14 @@ async function runSyllabusSuggestion(params) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
     }
 
-    // The intent branch builds its own proposal below instead of using the
-    // fresh-generation persistence path, so its rows need the same occupancy
-    // guard before the proposal is created.
-    guardRegeneratedLearningPlanCells({ groups: reviewable, structure, currentContents, instruction });
     // §152 P1 — rebuild AFTER finalization so the objects createProposal
     // receives carry the finalizer's metadata. The pre-finalize snapshot lost
     // finalizer-added review data on the semantic-plan branch.
     const proposalGroups = composeIntentProposalGroups({ priorGroups, reviewable, groups, semanticPlan });
+    // The intent branch builds its own proposal below instead of using the
+    // fresh-generation persistence path, so its final groups need the same
+    // occupancy guard before the proposal is created.
+    guardRegeneratedLearningPlanCells({ groups: proposalGroups, structure, currentContents, instruction });
     const reviewBearingGroups = proposalGroups.filter(group =>
       Array.isArray(group?.metadata?.referenceReview) || Array.isArray(group?.metadata?.referenceMapping));
     const selectedBookOverrideQuestion = attachSelectedBookOverrideQuestion({
