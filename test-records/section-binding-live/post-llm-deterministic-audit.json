@@ -277,5 +277,30 @@
       "broadNineteenFiles": "396/396"
     },
     "receipt": "citation-weekgap-parallel-ab.json"
+  },
+  "generationProgressDetail": {
+    "commits": [
+      "8b56c685",
+      "d50c9424"
+    ],
+    "source": "cmwyup06w0002x9senft5wi4n",
+    "mode": "full",
+    "selectedBookIds": 6,
+    "transport": "2-second polling; no SSE",
+    "live": {
+      "beforeJob": "cf599c81e2045c0962f9fb54",
+      "afterJob": "b45fb4465910914a0ef7d157",
+      "assessmentBefore": null,
+      "assessmentAfter": "Generating assessment tasks",
+      "sectionsMs": 147836
+    },
+    "tests": {
+      "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
+      "broadNineteenFiles": "396/396",
+      "frontendTypecheck": "exit 0"
+    },
+    "sourceUnchanged": true,
+    "residualQaV6Clones": 0,
+    "receipt": "generation-progress-detail-live.json"
   }
 }

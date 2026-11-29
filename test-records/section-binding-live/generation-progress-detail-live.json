@@ -1,0 +1,48 @@
+{
+  "commit": "d50c9424",
+  "previous": "8b56c685",
+  "source": "cmwyup06w0002x9senft5wi4n",
+  "mode": "full",
+  "selectedBookIds": 6,
+  "instruction": "",
+  "method": "Disposable qa-v6 clone; full generation; no proposal applied.",
+  "beforeTransitionFix": {
+    "jobId": "cf599c81e2045c0962f9fb54",
+    "terminal": "done",
+    "sectionsMs": 147658,
+    "assessmentMs": 22374,
+    "details": [
+      {"current": "outcomes", "detail": "Generating course and program outcomes"},
+      {"current": "learning_plan", "detail": "Drafting weekly topics and schedule"},
+      {"current": "learning_plan", "detail": "Reviewing library evidence"},
+      {"current": "learning_plan", "detail": "Rendering weekly plan details"},
+      {"current": "assessment", "detail": null},
+      {"current": null, "detail": null}
+    ]
+  },
+  "afterTransitionFix": {
+    "jobId": "b45fb4465910914a0ef7d157",
+    "terminal": "done",
+    "sectionsMs": 147836,
+    "assessmentMs": 17854,
+    "details": [
+      {"current": "outcomes", "detail": "Generating course and program outcomes"},
+      {"current": "learning_plan", "detail": "Drafting weekly topics and schedule"},
+      {"current": "learning_plan", "detail": "Reviewing library evidence"},
+      {"current": "learning_plan", "detail": "Rendering weekly plan details"},
+      {"current": "assessment", "detail": "Generating assessment tasks"},
+      {"current": null, "detail": null}
+    ]
+  },
+  "oracle": "Evidence oracle: no admissible external evidence for Week 1",
+  "cleanup": {"proposalDeleted": true, "cloneDeleted": true},
+  "sourceUnchanged": true,
+  "residualQaV6Clones": 0,
+  "tests": {
+    "coordinatedGeneration": "4 pass, 1 pre-existing failure at HEAD",
+    "broadNineteenFiles": "396/396",
+    "backendEslint": "clean",
+    "frontendEslint": "clean",
+    "frontendTypecheck": "exit 0"
+  }
+}

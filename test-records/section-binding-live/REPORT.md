@@ -1,11 +1,11 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `7894505a` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `d50c9424` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
 `713ae095`, `dec48042`, `9740db09`, `097f7310`, `43fb554b`, `5f4a4335`,
-`31849014`, `0170fe2d`, `1d5591cb`, `7894505a`)
+`31849014`, `0170fe2d`, `1d5591cb`, `7894505a`, `8b56c685`, `d50c9424`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -577,6 +577,39 @@ Source `dae_p2_e2` is unchanged (`5abb96e8…`, `2026-11-24T22:18:31.083Z`,
 focused set **92/92**, 19-file regression set **396/396**, ESLint clean.
 
 Raw receipts are in `citation-weekgap-parallel-ab.json`.
+
+
+### Live generation progress detail (`8b56c685`, `d50c9424`)
+
+Full generation on a disposable clone of `cmwyup06w0002x9senft5wi4n` with six
+selected books; no proposal was applied. Generation still uses 2-second
+polling, not SSE.
+
+The five top-level steps are unchanged. The UI now receives an optional
+`detail` for the active step:
+
+| Active step | Detail |
+|---|---|
+| `outcomes` | Generating course and program outcomes |
+| `learning_plan` | Drafting weekly topics and schedule → Reviewing library evidence → Rendering weekly plan details |
+| `assessment` | Generating assessment tasks |
+
+Live transition check:
+
+- Before the transition fix (`cf599c81…`): `assessment` entered with a null
+  detail because its chunk started while `references` was current.
+- After `d50c9424` (`b45fb446…`): `assessment` published
+  **“Generating assessment tasks”** while active.
+
+The full run still took **147.8s** because the evidence oracle consumed its 60s
+budget; this change is UX-only and does not alter citations, generation, or
+budgets. Backend/ frontend tests: 19-file regression **396/396**, frontend
+ESLint and `tsc --noEmit` clean. The coordinated-generation file remains
+**4 pass / 1 pre-existing failure at HEAD**; the progress test passes.
+
+Source clone was deleted; source unchanged; 0 residual `qa-v6-*` clones.
+
+Raw receipts are in `generation-progress-detail-live.json`.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
