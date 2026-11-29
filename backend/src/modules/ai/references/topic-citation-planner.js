@@ -2466,7 +2466,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { additions, removals } = selection;
   const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
   for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = joinReferenceLines(mapping.renderedCitations);
-  const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
+  const finalLines = [...new Set([...bibliographyLines.filter(line => !removals.includes(line)), ...additions])];
   const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;

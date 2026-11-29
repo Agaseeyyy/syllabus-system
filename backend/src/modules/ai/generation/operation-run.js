@@ -579,6 +579,10 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               return undefined;
             });
             if (web && entries.some(entry => !entry)) throw new Error(`Use a verified source ID and a display name supported by that page's title or retrieved text. The server supplies its verified URL. Remove invented names, dates and commentary. Repair these entries: ${lines.flatMap((line, index) => entries[index] ? [] : [{ text: line, sourceId: sourceIds[index], verifiedCitation: web.records.get(sourceIds[index])?.citation ?? "Unknown ID: choose a returned verified source" }]).map(entry => JSON.stringify(entry)).join("\n")}`);
+            if (web) {
+              const verified = entries.filter(entry => entry?.url).map(entry => `${entry.title} (${entry.url})`);
+              if (verified.length) try { onEvent?.("web_reference", `Verified online source(s): ${verified.join("; ")}`); } catch (_) {}
+            }
             if (!lines.length || entries.some((entry, index) => !entry && !retained[index])) throw new Error(`Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: ${lines.filter((line, index) => !entries[index] && !retained[index]).join("\n")}`);
             const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
