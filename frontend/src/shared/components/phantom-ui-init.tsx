@@ -3,11 +3,23 @@
 import { useEffect } from "react";
 
 export function PhantomUiInit() {
-  // Register the element only after hydration. Upgrading it earlier lets its
-  // connectedCallback set `inert` on slotted children before React hydrates
-  // them, which React reports as an attribute mismatch.
+  // Register the element only after the document has loaded. Upgrading it
+  // earlier lets its connectedCallback set `inert` on slotted children before
+  // React hydrates them (streamed layouts hydrate after the shell).
   useEffect(() => {
-    void import("@aejkatappaja/phantom-ui");
+    const register = () => {
+      requestAnimationFrame(() => {
+        void import("@aejkatappaja/phantom-ui");
+      });
+    };
+
+    if (document.readyState === "complete") {
+      register();
+      return;
+    }
+
+    window.addEventListener("load", register, { once: true });
+    return () => window.removeEventListener("load", register);
   }, []);
 
   return null;
