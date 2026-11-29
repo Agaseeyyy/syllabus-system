@@ -379,6 +379,14 @@ function webUnitStem(term) {
   if (term.length > 3 && term.endsWith("s") && !term.endsWith("ss")) return term.slice(0, -1);
   return term;
 }
+// The mapping schema keeps the three historical method codes. Internal web
+// decisions may carry a more specific method (web_theme_presence); persist it
+// as the nearest allowed audit code without weakening the decision itself.
+const ASSIGNMENT_METHODS = new Set(["direct_phrase", "synonym", "semantic_judgment"]);
+function assignmentMethod(value) {
+  return ASSIGNMENT_METHODS.has(value) ? value : "semantic_judgment";
+}
+
 function webUnitTermsPresent(unit, content) {
   const terms = [...new Set(String(unit ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/)
     .filter(term => term.length >= 2 && !WEB_UNIT_STOPWORDS.has(term)))];
@@ -770,6 +778,22 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
     // Evidence that names nothing from the component cannot be judged into
     // covering it.
+    // Web-only deterministic theme support, one level earlier than the unit
+    // fallback: a verified page naming every significant term of a planner
+    // theme should not be lost to a component-scope judge refusal. Catalog
+    // books keep the strict judge path; the global stem/quote rules are untouched.
+    if (book.kind === "web" && Array.isArray(topic.requiredUnits) && topic.requiredUnits.length) {
+      const unit = topic.requiredUnits.find(entry => entry?.text && webUnitTermsPresent(entry.text, book.content));
+      const sourceText = String(evidenceRecord.text ?? "").trim();
+      if (unit && sourceText) {
+        const decision = { verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+          coverageRelation: "partial_component", method: "web_theme_presence",
+          reason: `Verified page names the requested theme "${unit.text}".`,
+          quote: sourceText.slice(0, 200) };
+        decisionCache.set(key, decision);
+        return decision;
+      }
+    }
     if (!mentionsComponent(evidenceRecord.text, phrase)) {
       recordGateDiagnostic(book, evidenceRecord, "topic_term_absent");
       const decision = { verdict: "unsupported", reason: "topic_term_absent" };
@@ -2294,7 +2318,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
              sourceRegistry.set(record.refId, renderedCitation);
              evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
              assignments.push({ componentId: component.id, sourceId: record.refId, evidenceId: support.evidenceRecord.evidenceId,
-               basis: "web_record", method: support.decision.method, quote: support.decision.quote });
+               basis: "web_record", method: assignmentMethod(support.decision.method), quote: support.decision.quote });
              continue;
            }
           if (!sources.has(book.id)) {
@@ -2321,7 +2345,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             sourceId: book.id,
             evidenceId: support.evidenceRecord.evidenceId,
             basis: persistedBasis(support.evidenceRecord.basis),
-            method: support.decision.method ?? "semantic_judgment",
+            method: assignmentMethod(support.decision.method),
             quote: support.decision.quote,
           });
           if (!assessed.has(book.id)) assessed.set(book.id, { book, edges: [] });

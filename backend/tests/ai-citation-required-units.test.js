@@ -399,3 +399,64 @@ test("web-scoped dedupe: repeated retained lines do not trip total_limit_exceede
   const mixedWithWeb = await policyGapsFor(distinct, [web]);
   assert.equal(mixedWithWeb.includes("total_limit_exceeded"), true, JSON.stringify(mixedWithWeb));
 });
+
+// W1E: the component judge refuses the responsible-AI page even though the
+// verified page names every term of that planner theme. Web-only term presence
+// must keep it in mapping.sources so the cell and the mapping agree.
+function refusingWebThemeJudge({ syllabusPrompt, systemPrompt }) {
+  const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+  const payload = JSON.parse(syllabusPrompt);
+  return { decisions: (payload.cases ?? []).map(item => {
+    const gadEvidence = /gender and development/i.test(item.evidence);
+    const aiEvidence = /responsible ai use/i.test(item.evidence);
+    const decision = supported => ({ id: item.id, verdict: supported ? "supported" : "unsupported",
+      sameInstructionalMeaning: supported, substantiveCoverage: supported,
+      coverageRelation: supported ? weekScope ? "partial_component" : "full_component" : "none",
+      reason: supported ? "Names a requested theme." : "Judge refuses this theme.",
+      ...(supported ? { quote: gadEvidence ? "Gender and development policy" : aiEvidence ? "Responsible AI use guidelines" : item.evidence.slice(0, 24) } : {}) });
+    if (weekScope) return decision(true);
+    if (/responsible ai use/i.test(item.topic)) return decision(false);
+    if (/gad/i.test(item.topic)) return decision(gadEvidence);
+    return decision(false);
+  }) };
+}
+
+test("web-only theme presence keeps a judge-refused verified source in mapping.sources", async () => {
+  const ai = verifiedWebSource("https://example.org/pia-responsible-ai",
+    "CHED sets guidelines for responsible AI use in higher education",
+    "Responsible AI use guidelines in higher education.");
+  const gad = verifiedWebSource("https://example.org/ched-gad", "GAD policy",
+    "Gender and development policy guidelines.");
+  const mapping = await planWeb({ sources: [ai, gad], themes: WEB_THEME_UNITS, webConceptUnits: true,
+    judge: refusingWebThemeJudge });
+  const sourceIds = mapping.sources.map(source => source.sourceId);
+  assert.ok(sourceIds.includes(ai.record.refId), JSON.stringify(sourceIds));
+  assert.ok(sourceIds.includes(gad.record.refId), JSON.stringify(sourceIds));
+  assert.deepEqual(mapping.gaps, []);
+  assert.equal(mapping.status, "complete");
+  assert.equal(mapping.renderedCitations.length, 2);
+  assert.ok(mapping.renderedCitations.some(line => /responsible AI use/i.test(line)));
+  assert.ok(mapping.renderedCitations.some(line => /GAD policy/i.test(line)));
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("a catalog source with the same theme terms is not rescued when the judge refuses it", async () => {
+  const termBook = book("term-book", "Responsible AI use", { biblio: 29290,
+    description: "Responsible AI use guidelines in higher education.",
+    tableOfContents: ["Responsible AI use -- Guidelines"] });
+  const row = { week: "Week 1", topic: "<p>Responsible AI use</p>", refs: "" };
+  const judge = async ({ syllabusPrompt, systemPrompt }) => {
+    const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => ({ id: item.id,
+      verdict: weekScope ? "supported" : "unsupported",
+      sameInstructionalMeaning: weekScope, substantiveCoverage: weekScope,
+      coverageRelation: weekScope ? "partial_component" : "none",
+      reason: weekScope ? "Names the week's theme." : "Judge refuses this book.",
+      ...(weekScope ? { quote: "Responsible AI use" } : {}) })) };
+  };
+  const { mapping } = await plan({ row, books: [termBook], requestedConcepts: ["Responsible AI use"], judge });
+  assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.status]), [["u1", "unsupported"]]);
+  assert.equal(mapping.status, "partial");
+  assert.ok(validateRowMapping(mapping).ok);
+});
