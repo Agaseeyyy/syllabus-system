@@ -36,7 +36,7 @@ test("unsafe supplied URLs are rejected without any network requests", async con
   assert.equal(web.records.size, 0);
 });
 
-test("search summaries need page evidence; reads use DeepSeek and share cached records", async context => {
+test("search results are candidates only; every citation URL must be fetched", async context => {
   const requests = [];
   context.mock.method(globalThis, "fetch", async (url, init) => {
     requests.push({ url, body: JSON.parse(init.body), redirect: init.redirect });
@@ -46,7 +46,7 @@ test("search summaries need page evidence; reads use DeepSeek and share cached r
   });
   const web = createWebReferenceTools();
   const search = await web.tools.searchReferenceWeb.execute({ query: "example docs" });
-  assert.equal(search.results[0].verifiedSource, null);
+  assert.equal(search.results[0].verifiedSource, undefined, "search results carry no verified source");
   assert.equal(web.records.size, 0);
   assert.deepEqual(await web.tools.searchReferenceWeb.execute({ query: "example docs" }), search);
   const page = await web.tools.readReferencePage.execute({ url: search.results[0].url });
@@ -58,17 +58,37 @@ test("search summaries need page evidence; reads use DeepSeek and share cached r
   assert.ok(requests.every(request => request.redirect === "error"));
 });
 
-test("readable search content is reused without a second page fetch", async context => {
-  let calls = 0;
-  context.mock.method(globalThis, "fetch", async () => {
-    calls++;
-    return Response.json({ results: [{ title: "Product docs", url: "https://example.com/docs", content: "# Product docs\nInstallation instructions." }] });
+test("readable search content is NOT reused; readReferencePage performs the fetch", async context => {
+  const requests = [];
+  context.mock.method(globalThis, "fetch", async (url, init) => {
+    requests.push({ url, body: JSON.parse(init.body) });
+    return Response.json(url.endsWith("/search")
+      ? { results: [{ title: "Product docs", url: "https://example.com/docs", content: "# Product docs\nInstallation instructions." }] }
+      : { title: "Product docs", content: "# Product docs\nInstallation instructions." });
   });
   const web = createWebReferenceTools();
   const result = await web.tools.searchReferenceWeb.execute({ query: "product documentation" });
-  assert.ok(result.results[0].verifiedSource);
-  await web.tools.readReferencePage.execute({ url: "https://example.com/docs" });
-  assert.equal(calls, 1);
+  assert.equal(result.results[0].verifiedSource, undefined);
+  assert.equal(web.records.size, 0, "search content never creates a verified record");
+  const page = await web.tools.readReferencePage.execute({ url: result.results[0].url });
+  assert.equal(page.title, "Product docs");
+  assert.equal(web.records.size, 1);
+  assert.deepEqual(requests.map(request => request.url),
+    ["https://api.deepseek.com/v1/tools/search", "https://api.deepseek.com/v1/tools/fetch"]);
+});
+
+test("a 404 from the fetch endpoint returns an error and records nothing", async context => {
+  context.mock.method(globalThis, "fetch", async url => url.endsWith("/search")
+    ? Response.json({ results: [{ title: "Dead PNA", url: "https://www.pna.gov.ph/index.php/articles/1284624", content: "Cached AI guidelines summary." }] })
+    : new Response("", { status: 404 }));
+  const web = createWebReferenceTools();
+  const search = await web.tools.searchReferenceWeb.execute({ query: "CHED responsible AI" });
+  assert.equal(search.results[0].verifiedSource, undefined);
+  assert.equal(web.records.size, 0);
+  const result = await web.tools.readReferencePage.execute({ url: search.results[0].url });
+  assert.match(result.error, /could not read this page/u);
+  assert.equal(web.records.size, 0);
+  assert.match(web.lastError, /could not read this page/u);
 });
 
 test("provider rejection is explicit and never produces verified evidence", async context => {
@@ -89,10 +109,10 @@ test("early search candidates cannot exhaust later requested page reads", async 
   });
   const web = createWebReferenceTools();
   for (const query of ["first", "second", "third"]) await web.tools.searchReferenceWeb.execute({ query });
-  assert.equal(web.records.size, 15);
+  assert.equal(web.records.size, 0, "searches never record verified sources");
   const page = await web.tools.readReferencePage.execute({ url: "https://example.com/requested" });
   assert.equal(page.title, "Requested documentation");
-  assert.equal(web.records.size, 16);
+  assert.equal(web.records.size, 1);
 });
 
 test("web citation formatting preserves its evidence title and URL without invented metadata", () => {
