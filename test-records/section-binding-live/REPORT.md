@@ -118,9 +118,10 @@ This is the good ambiguity, not the fixed misroute.
 - Topic confinement in later weeks: Week 1 always held. The six samples used
   the `EXPLICIT` prompt, which does **not** say "only" or "do not change other
   weeks"; later-week repetition violates the prompt's added confinement rule,
-  not the literal request. The true `ADD` request ("to Week 1 only") still
-  returns the section-choice card, so that instruction has not been
-  generation-tested. No deterministic rewrite or guard was added.
+  not the literal request. The exact `ADD` string still returns the
+  section-choice card, but a named-plan variant ("Update the Learning Plan ...
+  to Week 1 only") was tested twice and changed only Week 1 (§6). No
+  deterministic rewrite or guard was added.
 - A non-empty Week 1 citation set for GAD/RAI: the generic books do not support
   those units, so the honest result is `partial` with two gaps. The catalog has
   no Omorog/PCW/CHED policy records.
@@ -228,10 +229,19 @@ interpretation**, not a violation of the literal request.
 Six samples, two clean under that rule. Week 1 itself always contains both
 requested topics. Later-week repetition is **not a confirmed request
 violation**; the literal prompt asks for Week 1 inclusion and does not forbid
-later integration. The true `ADD` instruction ("Add ... to Week 1 only. Do not
-change any other week.") still returns the section-choice card, so confinement
-for that exact request remains untested. No deterministic guard or rewrite was
-added.
+later integration. The exact `ADD` string still returns the section-choice
+card. A named-plan variant was tested twice and confined the change to Week 1:
+
+| job | proposal | section choice | changed rows | later rows |
+|---|---|---|---|---|
+| `d93338658ea4f362aa8d3e39` | `prop_dcec4a5e6175979567afc5a2` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
+| `4e5f20d5ef8acc99cbaf41ec` | `prop_263d649f001afe4ef6461125` | no | Week 1 only (`content_area`, `desired_learning_outcomes`) | 12/12 byte-identical |
+
+The instruction was: "Update the Learning Plan. Add GAD policy (Gender and
+Development) and Responsible Use of AI to Week 1 only. Do not change any other
+week." Both proposals validated as `valid: true` with no errors. This is the
+true confinement path; the six `EXPLICIT` samples above did not ask for
+"only." No deterministic guard or rewrite was added.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
