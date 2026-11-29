@@ -192,21 +192,18 @@ export function ProfileSetupForm({
           autoComplete="off"
           disabled={isPending}
         />
-        <p className="text-xs text-muted-foreground">
-          Optional. Separate multiple credentials with spaces. The system adds
-          commas after your name.
+      </div>
+
+      <div className="rounded-lg border bg-muted/40 px-3 py-2">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          Signatory preview
         </p>
-        <p className="text-xs text-muted-foreground">
-          Signatory:
-          <span className="mt-1 block font-medium text-foreground">
-            {signatory}
-          </span>
-          {title.trim() ? (
-            <span className="block font-medium text-foreground">
-              {title.trim()}
-            </span>
-          ) : null}
+        <p className="mt-1 text-sm font-semibold text-foreground">
+          {signatory}
         </p>
+        {title.trim() ? (
+          <p className="text-sm text-foreground">{title.trim()}</p>
+        ) : null}
       </div>
 
       {error ? (
