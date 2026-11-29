@@ -301,6 +301,22 @@
     },
     "sourceUnchanged": true,
     "residualQaV6Clones": 0,
-    "receipt": "generation-progress-detail-live.json"
+    "receipt": "generation-progress-detail-live.json",
+    "ui": {
+      "commit": "9c0daeef",
+      "component": "processing-step-progress.tsx actions variant",
+      "usedBy": "ai-copilot-panel.tsx only",
+      "features": [
+        "workflow header",
+        "completed/total",
+        "status pill",
+        "elapsed",
+        "connector rail",
+        "active detail",
+        "queued rows"
+      ],
+      "frontendTypecheck": "exit 0",
+      "frontendEslint": "clean"
+    }
   }
 }

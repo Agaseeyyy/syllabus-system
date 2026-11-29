@@ -1,11 +1,12 @@
 # Named-section Auto binding + Week 1 citation live check
 
 Repo: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
-Deployed HEAD for this receipt: `d50c9424` (includes `3c5927ae`, `c3d4f11f`,
+Deployed HEAD for this receipt: `9c0daeef` (includes `3c5927ae`, `c3d4f11f`,
 `ce7be477`, `e681b33d`, `cebb9530`, `149f47b6`, `3d6e3d71`, `d9fd2327`,
 `0a5606b1`, `b60728d6`, `ecc0de71`, `cb28e825`, `4dd9ad79`, `29e31e7f`,
 `713ae095`, `dec48042`, `9740db09`, `097f7310`, `43fb554b`, `5f4a4335`,
-`31849014`, `0170fe2d`, `1d5591cb`, `7894505a`, `8b56c685`, `d50c9424`)
+`31849014`, `0170fe2d`, `1d5591cb`, `7894505a`, `8b56c685`, `d50c9424`,
+`82b4df0e`, `9c0daeef`)
 Backend: `http://127.0.0.1:5000` (parent `node --watch` process)
 Date: 2026-11-29 (Asia/Manila)
 
@@ -608,6 +609,12 @@ ESLint and `tsc --noEmit` clean. The coordinated-generation file remains
 **4 pass / 1 pre-existing failure at HEAD**; the progress test passes.
 
 Source clone was deleted; source unchanged; 0 residual `qa-v6-*` clones.
+
+The GitHub Actions–style run card is deployed in `9c0daeef`: workflow header,
+completed/total count, status pill, elapsed time, connector rail, completed
+checks, active spinner with expanded detail, and queued rows. It is an
+`actions` variant used only by the AI panel; import/template progress is
+unchanged. Frontend ESLint and `tsc --noEmit` are clean.
 
 Raw receipts are in `generation-progress-detail-live.json`.
 
