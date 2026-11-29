@@ -14,7 +14,7 @@ const { extractRequestFacts } = require("../src/modules/ai/generation/request-fa
 const { resolveInterpretation } = require("../src/modules/ai/generation/request-interpretation");
 const { isFreeOfInstructionBleed } = require("../src/modules/ai/references/catalog-search-tool");
 const { scrubInstructionBleed } = require("../src/modules/ai/guard/instruction-scrub");
-const { getSyllabusPrompt, getRevisionPrompt } = require("../src/modules/ai/llm/prompts");
+const { getSyllabusPrompt, getRevisionPrompt, hasExplicitWeekExclusivity } = require("../src/modules/ai/llm/prompts");
 const { invalidPlanPrompt, resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
 const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 const { reprojectOutlineWeeks } = require("../src/modules/ai/generation/outline-reprojection");
@@ -123,7 +123,7 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   assert.match(revision, /AUTHORIZED CROSS-CUTTING THEMES/);
   assert.match(revision, /responsible ai use/i);
 
-  const scopedInstruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const scopedInstruction = "For Week 1 only, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
   const scoped = getSyllabusPrompt({ ...promptArgs(), instruction: scopedInstruction,
     requestedConcepts: extractRequestedConcepts(scopedInstruction) });
   assert.match(scoped, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
@@ -131,12 +131,31 @@ test("prompts: authorized themes are admitted while the off-course DROP rule sta
   assert.match(scoped, /a later week may keep theme wording that already existed/);
   assert.match(scoped, /must not gain the new theme wording from this request/);
   assert.doesNotMatch(scoped, /cell of each affected week/);
+  const inclusiveInstruction = "For Week 1, explicitly include GAD policy (Gender and Development) and Responsible Use of AI as topics.";
+  const inclusive = getSyllabusPrompt({ ...promptArgs(), instruction: inclusiveInstruction,
+    requestedConcepts: extractRequestedConcepts(inclusiveInstruction) });
+  assert.match(inclusive, /NAMED-WEEK TARGET/);
+  assert.match(inclusive, /Later weeks may also integrate it/);
+  assert.doesNotMatch(inclusive, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  assert.doesNotMatch(inclusive, /do NOT add them to any other week/i);
   const broad = getSyllabusPrompt({ ...promptArgs(), instruction: "Integrate GAD policy across the course.",
     requestedConcepts: extractRequestedConcepts("Integrate GAD policy across the course.") });
-  assert.doesNotMatch(broad, /SCOPED THEME WEEK/);
+  assert.match(broad, /NAMED-WEEK TARGET/);
+  assert.doesNotMatch(broad, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
   const scopedRevision = getRevisionPrompt({ ...promptArgs(), instruction: scopedInstruction,
     requestedConcepts: extractRequestedConcepts(scopedInstruction) });
   assert.match(scopedRevision, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+  const inclusiveRevision = getRevisionPrompt({ ...promptArgs(), instruction: inclusiveInstruction,
+    requestedConcepts: extractRequestedConcepts(inclusiveInstruction) });
+  assert.doesNotMatch(inclusiveRevision, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
+});
+
+test("week exclusivity is detected only from explicit instruction wording", () => {
+  assert.equal(hasExplicitWeekExclusivity("For Week 1, explicitly include GAD and Responsible Use of AI."), false);
+  assert.equal(hasExplicitWeekExclusivity("For Week 1 only, explicitly include GAD and Responsible Use of AI."), true);
+  assert.equal(hasExplicitWeekExclusivity("Add GAD and Responsible Use of AI to Week 1 only. Do not change any other week."), true);
+  assert.equal(hasExplicitWeekExclusivity("Integrate GAD across the course."), false);
+  assert.equal(hasExplicitWeekExclusivity("Use only academic sources for Week 1."), false);
 });
 
 // ---------------------------------------------------------------------------

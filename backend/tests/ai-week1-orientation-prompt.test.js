@@ -112,22 +112,29 @@ test("all three prompt builders carry the explicit-topic rule and no uncondition
   assert.match(prompts.system, /<p><strong>Course Orientation<\/strong><\/p>/);
 });
 
-test("authorized cross-cutting themes honor named-week confinement", () => {
+test("authorized cross-cutting themes honor explicit named-week confinement", () => {
   const prompt = getSyllabusPrompt(baseArgs(structureWithRoles(), {
     requestedConcepts: ["GAD", "Responsible Use of AI"],
-    instruction: "For Week 1, include GAD and Responsible Use of AI.",
+    instruction: "For Week 1 only, include GAD and Responsible Use of AI.",
   }));
   assert.match(prompt, /AUTHORIZED CROSS-CUTTING THEMES/);
   assert.match(prompt, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
   assert.match(prompt, /Do NOT add them to any other week/);
   assert.doesNotMatch(prompt, /cell of each affected week/,
     "the scoped branch replaces the generic each-affected-week instruction");
+  const inclusive = getSyllabusPrompt(baseArgs(structureWithRoles(), {
+    requestedConcepts: ["GAD", "Responsible Use of AI"],
+    instruction: "For Week 1, include GAD and Responsible Use of AI.",
+  }));
+  assert.match(inclusive, /NAMED-WEEK TARGET/);
+  assert.match(inclusive, /Later weeks may also integrate it/);
+  assert.doesNotMatch(inclusive, /AUTHORIZED CROSS-CUTTING THEMES FOR Week 1 ONLY/);
   const broad = getSyllabusPrompt(baseArgs(structureWithRoles(), {
     requestedConcepts: ["GAD"],
     instruction: "Integrate GAD across the course.",
   }));
-  assert.match(broad, /NAMED-WEEK CONFINEMENT/);
-  assert.match(broad, /do not repeat or spread it into later weeks/);
+  assert.match(broad, /NAMED-WEEK TARGET/);
+  assert.match(broad, /Later weeks may also integrate it/);
 });
 
 test("§97 and §98 rules survive intact in the same prompts", () => {

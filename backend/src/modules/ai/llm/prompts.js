@@ -1111,23 +1111,39 @@ function buildContextSectionsText(contextSections) {
 // and to NO INSTRUCTION IMAGERY — but only for the named theme, never for the
 // rest of the instruction's decorative vocabulary. Gated on real facts so the
 // off-course defense stays byte-identical when no theme was requested.
+// A named week is a required target, not automatically an exclusive scope.
+// The prompt must match the request: "For Week 1, include ..." still requires
+// Week 1, while later weeks may also integrate the theme unless the instructor
+// says "only" or "do not change other weeks". An exclusive rule the model is
+// asked to enforce but cannot reliably obey only creates false expectations.
+const EXPLICIT_WEEK_SCOPE_PATTERNS = [
+  /\b(?:in|for|to|within)\s+(?:week|weeks)\s+\d+(?:\s*[–-]\s*\d+)?\s+only\b/i,
+  /\b(?:week|weeks)\s+\d+(?:\s*[–-]\s*\d+)?\s+only\b/i,
+  /\bonly\s+(?:in|for|to|within)\s+(?:week|weeks)\s+\d+(?:\s*[–-]\s*\d+)?\b/i,
+  /\bdo not (?:add|change|update|touch|modify|alter)\b[^.]*\b(?:any\s+)?other\b[^.]*\bweeks?\b/i,
+  /\bno other weeks?\b/i,
+  /\bother weeks?\b[^.]*\b(?:unchanged|untouched|not changed|stay|remain)\b/i,
+];
+
+function hasExplicitWeekExclusivity(instruction) {
+  const text = String(instruction ?? "");
+  return EXPLICIT_WEEK_SCOPE_PATTERNS.some(pattern => pattern.test(text));
+}
+
 function buildAuthorizedThemeRule(requestedConcepts, instruction = "") {
   if (!Array.isArray(requestedConcepts) || requestedConcepts.length === 0) return "";
   const list = requestedConcepts.slice(0, 8).map(concept => `- ${concept}`).join("\n");
-  // A named week is the instructor's own scope, not a suggestion. When exactly
-  // one week is named, say so explicitly in the prompt; broad "across the
-  // course" requests and multi-week requests keep the general integration rule.
   const weekRefs = extractWeekReferences(String(instruction ?? ""));
   const namedWeek = weekRefs.length === 1
     ? (weekRefs[0].start === weekRefs[0].end ? `Week ${weekRefs[0].start}` : `Weeks ${weekRefs[0].start}-${weekRefs[0].end}`)
     : null;
-  // Broad requests keep the general integration rule.
-  const generalScopeRule = `Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. NAMED-WEEK CONFINEMENT: when the instructor ties one of these themes to a named week (for example "For Week 1, include ..."), include it in that week only; do not repeat or spread it into later weeks unless the instructor explicitly asks for that.`;
-  // For a named week, the header and introduction themselves carry the scope.
-  // Saying "integrate" first and adding a negative rule later reads as a
-  // minimum, and the model spreads the theme into later weeks.
-  if (namedWeek) {
-    return `\nAUTHORIZED CROSS-CUTTING THEMES FOR ${namedWeek} ONLY (the instructor explicitly named these for that week; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese themes belong to ${namedWeek} in this request. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. Include them in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of ${namedWeek} ONLY. Do NOT add them to any other week's topic or outcome unless the instructor explicitly asks for that. This week scope is a hard bound. Before returning, verify the named theme wording appears in both cell types for ${namedWeek} — if it does not, add it. Then inspect every later week: a later week may keep theme wording that already existed in the current syllabus, but it must not gain the new theme wording from this request. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
+  const exclusiveWeek = namedWeek && hasExplicitWeekExclusivity(instruction) ? namedWeek : null;
+  // Broad requests and non-exclusive named-week requests keep the general
+  // integration rule. A named week is the required target; only explicit
+  // "only"/"do not change other weeks" makes it a hard bound.
+  const generalScopeRule = `Embed at least one of them with academic wording in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of each affected week; use them in teaching activities or assessment tasks where appropriate, but those alone never satisfy the requirement. NAMED-WEEK TARGET: when the instructor ties one of these themes to a named week (for example "For Week 1, include ..."), that week is the required target and must contain the theme in both cell types. Later weeks may also integrate it unless the instructor explicitly says "only" or "do not change other weeks"; this rule overrides the general named-week confinement for these authorized themes.`;
+  if (exclusiveWeek) {
+    return `\nAUTHORIZED CROSS-CUTTING THEMES FOR ${exclusiveWeek} ONLY (the instructor explicitly named these for that week; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese themes belong to ${exclusiveWeek} in this request. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. Include them in BOTH the topic/content (learning_content) cell AND the topic-outcome (learning_outcome) cell of ${exclusiveWeek} ONLY. Do NOT add them to any other week's topic or outcome unless the instructor explicitly asks for that. This week scope is a hard bound. Before returning, verify the named theme wording appears in both cell types for ${exclusiveWeek} — if it does not, add it. Then inspect every later week: a later week may keep theme wording that already existed in the current syllabus, but it must not gain the new theme wording from this request. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
   }
   return `\nAUTHORIZED CROSS-CUTTING THEMES (the instructor explicitly named these; they are AUTHORITATIVE CONTENT, not decoration):\n${list}\nThese are pedagogical/professional themes to integrate. They are the ONE exception to the DROP rule above: do NOT drop them even though the course description is silent about them, and do NOT treat them as off-course topics. ${generalScopeRule} Before returning, verify the named theme wording actually appears in both cell types for the affected week(s) — if it does not, add it. Preserve all existing on-course topics and Week-1 orientation: this is an integration into existing content, never a broad rewrite. Every other instruction-only word remains subject to NO INSTRUCTION IMAGERY.`;
 }
@@ -1440,6 +1456,7 @@ module.exports = {
   getSyllabusPrompt,
   getRevisionPrompt,
   buildAuthorizedThemeRule,
+  hasExplicitWeekExclusivity,
   buildTopicOutcomeRoleRule,
   buildTopicOutcomeFormatRule,
   buildWeek1OrientationRule,
