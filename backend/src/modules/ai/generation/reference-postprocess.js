@@ -2098,6 +2098,12 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
         } catch (_) {}
       }
+      // Web partial: a verified theme that the assessor did not cover leaves a
+      // unit gap. Keep the supported mapping/cell/group exactly as planned and
+      // report the shortfall as an event; no include-anyway card (book-only).
+      const webPartial = !partialQuestion && selectedWebSources.length > 0 && expectedSourceCount > 0 &&
+        mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount &&
+        (mapping.status === "partial" || (mapping.gaps ?? []).some(gap => gap.unitId));
       // The override lifts the evidence requirement ONLY for the flagged books
       // named in the payload; `effectiveMatchedCount` counts them alongside the
       // genuinely supported sources. Everything else faces the unchanged gate.
@@ -2151,6 +2157,16 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           try {
             const titles = additionalSources.map(source => source.title).filter(Boolean).join("; ");
             options.onEvent?.("over_match_notice", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${verifiedCount} catalog sources were verified for ${expectedSourceCount} requested citation${expectedSourceCount === 1 ? "" : "s"}. Exactly ${expectedSourceCount} ${expectedSourceCount === 1 ? "is" : "are"} proposed (deterministic, requested-first rank pick); ${extra.length} additional verified source${extra.length === 1 ? " was" : "s were"} not added${titles ? `: ${titles}` : ""}. The proposal can be accepted as-is; ask for more if wanted.`);
+          } catch (_) {}
+        } else if (webPartial) {
+          const uncovered = [...new Set((mapping.gaps ?? [])
+            .filter(gap => gap.unitId && gap.status !== "covered")
+            .map(gap => gap.phrase).filter(Boolean))];
+          const uncoveredText = uncovered.length
+            ? ` Uncovered theme${uncovered.length === 1 ? "" : "s"}: ${uncovered.join("; ")}.`
+            : "";
+          try {
+            options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citations were requested and ${mapping.sources.length} could be matched to supported verified evidence; the supported citations are proposed.${uncoveredText}`);
           } catch (_) {}
         } else if (!partialQuestion) {
           // The planner dropped every requested line: it found no supported
