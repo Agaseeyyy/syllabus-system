@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
@@ -36,6 +42,8 @@ import {
 } from "@/shared/components/ui/select";
 import { buildQueueHref } from "@/shared/lib/queue-href";
 import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
+
+const emptySubscribe = () => () => {};
 
 type Props = {
   courses: AdminCourse[];
@@ -94,10 +102,18 @@ export function AdminCoursesView({
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // The session is read client-side so no role prop has to be threaded from the
-  // shared page wrappers. Program Chairs and ADMIN manage course records and
-  // instructor rosters; instructors can read the catalog only.
+  // shared page wrappers. Better Auth can return a cached session synchronously
+  // on the client only, so role-driven actions wait for the post-hydration
+  // render; otherwise the server HTML misses the button the client renders.
+  // Program Chairs and ADMIN manage course records and instructor rosters;
+  // instructors can read the catalog only.
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { data: session } = authClient.useSession();
-  const role = session?.user?.role;
+  const role = isMounted ? session?.user?.role : undefined;
   const canEdit = role === ROLES.PC || role === ROLES.ADMIN;
 
   // Search, filters and paging live in the URL; the server refetches per page.
