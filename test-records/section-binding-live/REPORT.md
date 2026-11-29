@@ -115,10 +115,12 @@ This is the good ambiguity, not the fixed misroute.
   `targetSection`/`linkedUpdates` path and persisted blank topic cells; two
   fresh rechecks did not reproduce it, so this is an intermittent gap rather
   than the normal behavior of that path.
-- Topic confinement in later weeks: Week 1 always held, but later-week
-  repetition remains prompt-level model variance (2 clean / 6 sampled after
-  `ce7be477`; one clean sample took the instructed path). No deterministic
-  rewrite or guard was added.
+- Topic confinement in later weeks: Week 1 always held. The six samples used
+  the `EXPLICIT` prompt, which does **not** say "only" or "do not change other
+  weeks"; later-week repetition violates the prompt's added confinement rule,
+  not the literal request. The true `ADD` request ("to Week 1 only") still
+  returns the section-choice card, so that instruction has not been
+  generation-tested. No deterministic rewrite or guard was added.
 - A non-empty Week 1 citation set for GAD/RAI: the generic books do not support
   those units, so the honest result is `partial` with two gaps. The catalog has
   no Omorog/PCW/CHED policy records.
@@ -138,6 +140,8 @@ This is the good ambiguity, not the fixed misroute.
 - `backend/tests/ai-empty-generated-cell-repair.test.js`: **17/17**
   (including 4 new authorized-path guard tests)
 - Broad guard regression (18 files): **374/374, 0 failures**
+- `backend/tests/ai-citation-assessment-budget.test.js`: **13/14**. Test 5
+  fails at base `98b73043` too, so it is pre-existing and unrelated.
 - ESLint on changed files: clean.
 
 ## 5. Cleanup
@@ -206,7 +210,13 @@ live; the stored artifact is the direct proof. The focused blank-cell file is
 
 ### Theme confinement samples after `ce7be477`
 
-| run | prompt variant | later-week theme rows | clean? |
+All six samples used `EXPLICIT` from `run.cjs`: "Create the learning plan for
+this course. For Week 1, explicitly include GAD policy ... and Responsible Use
+of AI as topics. ..." It does not say "only" or "do not change any other week."
+The table therefore records compliance with the prompt's **added exclusive
+interpretation**, not a violation of the literal request.
+
+| run | prompt variant | later-week theme rows | exclusive rule met? |
 |---|---|---|---|
 | `replan-1` | scoped branch replaces general rule | Weeks 2–3 (both themes) | no |
 | `replan-2` | same | none | yes |
@@ -215,9 +225,13 @@ live; the stored artifact is the direct proof. The focused blank-cell file is
 | `excl-1` | + `FOR Week 1 ONLY` header | Weeks 2–3 (both) | no |
 | `excl-2` | same | none | yes |
 
-Six samples, two clean. Week 1 itself always contains both requested topics.
-The prompt-level scope is the strongest wording tried; no deterministic guard or
-rewrite was added. This remains an unresolved model-variance limit.
+Six samples, two clean under that rule. Week 1 itself always contains both
+requested topics. Later-week repetition is **not a confirmed request
+violation**; the literal prompt asks for Week 1 inclusion and does not forbid
+later integration. The true `ADD` instruction ("Add ... to Week 1 only. Do not
+change any other week.") still returns the section-choice card, so confinement
+for that exact request remains untested. No deterministic guard or rewrite was
+added.
 
 Compact receipts are in `repaired-row-evidence.json`; full poll/proposal dumps
 remain in the working tree for audit.
