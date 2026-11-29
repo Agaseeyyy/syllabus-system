@@ -2521,7 +2521,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { additions, removals } = selection;
   const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
   for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = joinReferenceLines(mapping.renderedCitations);
-  const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
+  // Web-scoped only: retained weekly lines can repeat across rows, and the
+  // registry count must not treat the same verified line as a new citation.
+  // Book-only runs keep the exact previous accounting.
+  const mergedFinalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
+  const finalLines = selectedWebSources.length ? [...new Set(mergedFinalLines)] : mergedFinalLines;
   const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
