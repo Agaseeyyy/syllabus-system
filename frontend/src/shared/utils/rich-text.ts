@@ -29,17 +29,33 @@ export function getImportedListDisplayOrigin(html: string): number {
   return fixedOrigin ?? (origins.length ? Math.max(0, Math.min(...origins)) : 0);
 }
 
+// A "rich" field may still be stored as newline-delimited plain text with a
+// few inline marks (`<em>`, `<strong>`, …). Treating any tag as block HTML
+// collapses those newlines in the browser, so the blank lines the reference
+// pipeline writes with joinReferenceLines() disappear. Only block-level
+// markup owns its own layout; every other value keeps one <p> per line.
+const BLOCK_HTML_TAG = /<\/?(?:p|div|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|blockquote|pre|br)\b/i;
+const INLINE_HTML_TAG = /<\/?[a-z][^>]*>/i;
+const HTML_ENTITY = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)/g;
+
+function isBlockHtml(value: unknown): boolean {
+  return typeof value === "string" && BLOCK_HTML_TAG.test(value);
+}
+
+function escapePlainLine(line: string): string {
+  return line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export function plainTextToHtml(text: string): string {
   if (!text) return text;
-  if (isHtml(text)) return text;
+  if (isBlockHtml(text)) return text;
   return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .split(/\n/)
+    .split(/\r?\n/)
     // Empty lines must survive round-trip: the backend's parser treats each
     // <p></p> as a blank paragraph, which preserves the user's Enter breaks.
-    .map((line) => `<p>${line}</p>`)
+    // Inline-mark lines keep their tags; only bare ampersands are escaped so
+    // entities written by the reference pipeline are not double-encoded.
+    .map((line) => `<p>${INLINE_HTML_TAG.test(line) ? line.replace(HTML_ENTITY, "&amp;") : escapePlainLine(line)}</p>`)
     .join("")
     // Tiptap quirk: it strips leading/trailing empty paragraphs on load, so a
     // text that genuinely starts/ends with an Enter would lose one blank line
