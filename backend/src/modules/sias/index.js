@@ -10,8 +10,8 @@ const { runInstructorSync } = require("./faculty/instructor-sync.service");
 const { discoverInstructorScope } = require("./scope/discover.service");
 const { syncFacultyCache } = require("./faculty/cache");
 const { startRpaSyncJob } = require("./sync/job");
+const { parsePeriod } = require("./period");
 const {
-  parsePeriod,
   unwrapRows,
   readFacultyRow,
   readSubjectLoadRow,

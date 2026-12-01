@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  parsePeriod,
   unwrapRows,
   readFacultyRow,
   readSubjectLoadRow,
@@ -12,6 +11,7 @@ const {
   nameKey,
   firstLastKey,
 } = require("../src/modules/sias/normalize");
+const { parsePeriod } = require("../src/modules/sias/period");
 
 test("periods map to the app's academic year and semester", () => {
   assert.deepEqual(parsePeriod("25-1"), {

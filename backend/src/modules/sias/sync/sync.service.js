@@ -4,8 +4,8 @@ const { prisma } = require("../../../shared/lib/db");
 const { SiasClient } = require("../client");
 const { CONFIG_ID } = require("../constants");
 const { recordStatus } = require("./status");
+const { parsePeriod } = require("../period");
 const {
-  parsePeriod,
   unwrapRows,
   isLegacySubjectLoad,
   readLegacySubjectLoad,

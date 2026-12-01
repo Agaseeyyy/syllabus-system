@@ -3,14 +3,6 @@
 // SIAS strings live here so the sync service sees one stable shape.
 // The readers accept common wrappers and key spellings. They never guess.
 
-const PERIOD_PATTERN = /^(\d{2})-([0-9S])$/i;
-const SEMESTER_BY_CODE = {
-  1: "1st Semester",
-  2: "2nd Semester",
-  3: "Summer",
-  S: "Summer",
-};
-
 function text(value) {
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -84,21 +76,6 @@ function firstLastKey(value) {
   return `${tokens[0]} ${tokens[tokens.length - 1]}`;
 }
 
-/** Parse "25-1" into period, academic year, and semester. */
-function parsePeriod(period) {
-  const match = PERIOD_PATTERN.exec(String(period ?? "").trim());
-  if (!match) return null;
-  const semesterCode = match[2].toUpperCase();
-  const semester = SEMESTER_BY_CODE[semesterCode];
-  if (!semester) return null;
-  const startYear = 2000 + Number(match[1]);
-  return {
-    periodCode: `${match[1]}-${semesterCode}`,
-    academicYear: `${startYear}-${startYear + 1}`,
-    semester,
-  };
-}
-
 /** Return rows from an array, a wrapper key, or a code-keyed map. */
 function unwrapRows(payload, keys = ["data", "rows", "items", "results"]) {
   if (Array.isArray(payload)) return payload;
@@ -119,13 +96,6 @@ function unwrapRows(payload, keys = ["data", "rows", "items", "results"]) {
     return entries.map(([key, value]) => ({ code: key, ...value }));
   }
   return [];
-}
-
-function firstObject(payload) {
-  const rows = unwrapRows(payload);
-  return rows.length > 0 && rows[0] && typeof rows[0] === "object"
-    ? Object.keys(rows[0])
-    : [];
 }
 
 function readFacultyRow(row) {
@@ -373,21 +343,8 @@ function readNormalizedRow(row, { instructorCode, instructorName }) {
   };
 }
 
-/** Idempotent key for a term row. */
-function assignmentKey({ courseId, instructorId, term, sectionKey }) {
-  return [
-    courseId,
-    instructorId,
-    term.academicYear,
-    term.semester,
-    sectionKey || "default",
-  ].join("|");
-}
-
 module.exports = {
-  parsePeriod,
   unwrapRows,
-  firstObject,
   readFacultyRow,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
@@ -400,5 +357,4 @@ module.exports = {
   nameKey,
   firstLastKey,
   text,
-  assignmentKey,
 };
