@@ -1,16 +1,16 @@
 "use strict";
 
-const { prisma } = require("../../../shared/lib/db");
-const { SiasClient } = require("../client");
-const { CONFIG_ID } = require("../constants");
-const { mapLimit, withRetry } = require("../concurrency");
-const { syncFacultyCache } = require("../faculty/cache");
+const { prisma } = require("../../shared/lib/db");
+const { SiasClient } = require("./client");
+const { CONFIG_ID } = require("./constants");
+const { mapLimit, withRetry } = require("./concurrency");
+const { syncFacultyCache } = require("./faculty/cache");
 const {
   unwrapRows,
   isLegacySubjectLoad,
   readLegacySubjectLoad,
   parseSection,
-} = require("../normalize");
+} = require("./normalize");
 
 const CONCURRENCY = 4;
 const MAX_ATTEMPTS = 2;

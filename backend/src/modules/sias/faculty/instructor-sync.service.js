@@ -2,7 +2,7 @@
 
 const { prisma } = require("../../../shared/lib/db");
 const { nameKey, firstLastKey, normalizeCode } = require("../normalize");
-const { runRpaSync } = require("../sync/sync.service");
+const { runRpaSync } = require("../sync/service");
 
 // Match a user to one SIAS faculty row: saved code, unique full name, then first+last.
 // Ambiguous matches are returned, never guessed.

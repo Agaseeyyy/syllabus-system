@@ -11,12 +11,12 @@ const {
   planPlacements,
 } = require("../src/modules/sias/sync/planner");
 const { readLegacySubjectLoad } = require("../src/modules/sias/normalize");
-const { runRpaSync } = require("../src/modules/sias/sync/sync.service");
+const { runRpaSync } = require("../src/modules/sias/sync/service");
 const {
   findSiasFacultyForUser,
   runInstructorSync,
 } = require("../src/modules/sias/faculty/instructor-sync.service");
-const { discoverInstructorScope } = require("../src/modules/sias/scope/discover.service");
+const { discoverInstructorScope } = require("../src/modules/sias/scope.service");
 const { normalizeLoad } = require("../scripts/mock-sias");
 
 const USERS = [

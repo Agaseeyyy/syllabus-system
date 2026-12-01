@@ -9,8 +9,7 @@
 const { config } = require("dotenv");
 config({ quiet: true });
 
-const { SiasClient } = require("../src/modules/sias/client");
-const { discoverInstructorScope } = require("../src/modules/sias/scope/discover.service");
+const { SiasClient, discoverInstructorScope } = require("../src/modules/sias");
 const { prisma } = require("../src/shared/lib/db");
 
 function usage() {

@@ -13,7 +13,7 @@ const usersRoutes = require("../modules/users/users.routes");
 const bookLookupRoutes = require("../modules/book-lookup/book-lookup.routes");
 const settingsRoutes = require("../modules/settings/settings.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
-const siasRoutes = require("../modules/sias/sias.routes");
+const siasRoutes = require("../modules/sias/routes");
 const notificationsRoutes = require("../modules/notifications/notifications.routes");
 
 const router = Router();

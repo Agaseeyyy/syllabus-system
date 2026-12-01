@@ -4,7 +4,7 @@ const { Router } = require("express");
 
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
-const { getStatus, runSyncNow } = require("./sias.controller");
+const { getStatus, runSyncNow } = require("./controller");
 
 const router = Router();
 router.use(requireRole(ROLES.PC));

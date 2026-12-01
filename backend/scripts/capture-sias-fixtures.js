@@ -13,7 +13,7 @@ require("dotenv").config({
   quiet: true,
 });
 
-const { SiasClient } = require("../src/modules/sias/client");
+const { SiasClient } = require("../src/modules/sias");
 
 function parseArgs(argv) {
   const args = {

@@ -4,10 +4,10 @@
 // first sign-in sync, faculty cache, and the scheduled job.
 
 const { SiasClient, SiasApiError, readConfig, assertConfigured } = require("./client");
-const { runRpaSync } = require("./sync/sync.service");
+const { runRpaSync } = require("./sync/service");
 const { getRpaSyncStatus } = require("./sync/status");
 const { runInstructorSync } = require("./faculty/instructor-sync.service");
-const { discoverInstructorScope } = require("./scope/discover.service");
+const { discoverInstructorScope } = require("./scope.service");
 const { syncFacultyCache } = require("./faculty/cache");
 const { startRpaSyncJob } = require("./sync/job");
 const { parsePeriod } = require("./period");

@@ -2,7 +2,7 @@
 
 const { ROLES } = require("../../shared/constants/roles");
 const { SiasClient } = require("./client");
-const { runRpaSync } = require("./sync/sync.service");
+const { runRpaSync } = require("./sync/service");
 const { getRpaSyncStatus } = require("./sync/status");
 
 async function getStatus(_req, res, next) {
