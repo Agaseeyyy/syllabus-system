@@ -1,9 +1,9 @@
 "use strict";
 
-const { prisma } = require("../../shared/lib/db");
-const { SiasClient } = require("./client");
-const { CONFIG_ID } = require("./sias.constants");
-const { unwrapRows, readFacultyRow, text } = require("./normalize");
+const { prisma } = require("../../../shared/lib/db");
+const { SiasClient } = require("../client");
+const { CONFIG_ID } = require("../constants");
+const { unwrapRows, readFacultyRow, text } = require("../normalize");
 
 const FACULTY_KEYS = ["data", "faculties", "faculty", "rows", "items", "results"];
 

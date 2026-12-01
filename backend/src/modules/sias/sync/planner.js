@@ -11,7 +11,7 @@ const {
   isLegacySubjectLoad,
   readLegacySubjectLoad,
   text,
-} = require("./normalize");
+} = require("../normalize");
 
 function normalizeTitle(value) {
   const raw = text(value);

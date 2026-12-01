@@ -1,7 +1,7 @@
 "use strict";
 
-const { getSyncConfig, bootSchedule } = require("./sias-sync-config.service");
-const { runRpaSync } = require("./rpa-sync.service");
+const { getSyncConfig, bootSchedule } = require("../config/sync-config.service");
+const { runRpaSync } = require("../sync/sync.service");
 
 let inFlight = null;
 

@@ -1,6 +1,6 @@
 "use strict";
 
-const { nameKey } = require("./normalize");
+const { nameKey } = require("../normalize");
 
 // Replace this run's course-load history for the covered programs.
 // A partial run replaces only visible rows, so a failed fetch cannot erase history.

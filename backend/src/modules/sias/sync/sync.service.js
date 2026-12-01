@@ -1,9 +1,9 @@
 "use strict";
 
-const { prisma } = require("../../shared/lib/db");
-const { SiasClient } = require("./client");
-const { CONFIG_ID } = require("./sias.constants");
-const { recordStatus } = require("./sias-status.service");
+const { prisma } = require("../../../shared/lib/db");
+const { SiasClient } = require("../client");
+const { CONFIG_ID } = require("../constants");
+const { recordStatus } = require("./status.service");
 const {
   parsePeriod,
   unwrapRows,
@@ -14,15 +14,15 @@ const {
   firstLastKey,
   readNormalizedRow,
   text,
-} = require("./normalize");
-const { syncFacultyCache } = require("./faculty-cache.service");
-const { mapLimit, withRetry } = require("./concurrency");
-const { writeRpaSync } = require("./rpa-sync.writer");
+} = require("../normalize");
+const { syncFacultyCache } = require("../faculty/cache.service");
+const { mapLimit, withRetry } = require("../concurrency");
+const { writeRpaSync } = require("./writer");
 const {
   buildSubjectCatalog,
   planCourses,
   applyElectiveMappings,
-} = require("./rpa-sync.planner");
+} = require("./planner");
 
 const LOAD_CONCURRENCY = 3;
 const LOAD_KEYS = [

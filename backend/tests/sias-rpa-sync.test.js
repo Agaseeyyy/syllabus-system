@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { syncFacultyCache } = require("../src/modules/sias/faculty-cache.service");
+const { syncFacultyCache } = require("../src/modules/sias/faculty/cache.service");
 const {
   matchCourse,
   buildSubjectCatalog,
@@ -9,14 +9,14 @@ const {
   applyElectiveMappings,
   planRosterLinks,
   planPlacements,
-} = require("../src/modules/sias/rpa-sync.planner");
+} = require("../src/modules/sias/sync/planner");
 const { readLegacySubjectLoad } = require("../src/modules/sias/normalize");
-const { runRpaSync } = require("../src/modules/sias/rpa-sync.service");
+const { runRpaSync } = require("../src/modules/sias/sync/sync.service");
 const {
   findSiasFacultyForUser,
   runInstructorSync,
-} = require("../src/modules/sias/instructor-sync.service");
-const { discoverInstructorScope } = require("../src/modules/sias/scope.service");
+} = require("../src/modules/sias/faculty/instructor-sync.service");
+const { discoverInstructorScope } = require("../src/modules/sias/scope/discover.service");
 const { normalizeLoad } = require("../scripts/mock-sias");
 
 const USERS = [

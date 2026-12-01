@@ -1,13 +1,13 @@
 "use strict";
 
-const { prisma } = require("../../shared/lib/db");
+const { prisma } = require("../../../shared/lib/db");
 const {
   CONFIG_ID,
   DEFAULT_CRON,
   DEFAULT_TIMEZONE,
   DEFAULT_DEPARTMENT,
   DEFAULT_LEVEL,
-} = require("./sias.constants");
+} = require("../constants");
 
 async function recordStatus(prismaClient, lastStatus, lastStats) {
   await prismaClient.siasSyncConfig.upsert({

@@ -1,14 +1,14 @@
 "use strict";
 
 const cron = require("node-cron");
-const { prisma } = require("../../shared/lib/db");
+const { prisma } = require("../../../shared/lib/db");
 const {
   CONFIG_ID,
   DEFAULT_CRON,
   DEFAULT_TIMEZONE,
   DEFAULT_DEPARTMENT,
   DEFAULT_LEVEL,
-} = require("./sias.constants");
+} = require("../constants");
 
 let currentTask = null;
 
@@ -45,7 +45,7 @@ function applySyncSchedule({ enabled, cronExpression, timezone }) {
       try {
         // Deferred require breaks the boot-time cycle: the schedule is needed
         // at boot, the job only at tick time.
-        const { runScheduledSync } = require("./rpa-sync.job");
+        const { runScheduledSync } = require("../sync/job");
         await runScheduledSync();
         console.log("[sias-rpa] scheduled tick completed");
       } catch (err) {
