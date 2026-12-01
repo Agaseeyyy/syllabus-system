@@ -4,7 +4,7 @@ const { prisma } = require("../../../shared/lib/db");
 const { SiasClient } = require("../client");
 const { CONFIG_ID } = require("../constants");
 const { mapLimit, withRetry } = require("../concurrency");
-const { syncFacultyCache } = require("../faculty/cache.service");
+const { syncFacultyCache } = require("../faculty/cache");
 const {
   unwrapRows,
   isLegacySubjectLoad,

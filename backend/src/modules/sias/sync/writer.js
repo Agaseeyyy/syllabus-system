@@ -1,6 +1,6 @@
 "use strict";
 
-const { captureCourseLoadSnapshots } = require("../history/snapshot.service");
+const { captureCourseLoadSnapshots } = require("../history/snapshot");
 const {
   planPlacements,
   planClassComponents,

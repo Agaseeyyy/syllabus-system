@@ -3,7 +3,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { SiasClient } = require("../client");
 const { CONFIG_ID } = require("../constants");
-const { recordStatus } = require("./status.service");
+const { recordStatus } = require("./status");
 const {
   parsePeriod,
   unwrapRows,
@@ -15,7 +15,7 @@ const {
   readNormalizedRow,
   text,
 } = require("../normalize");
-const { syncFacultyCache } = require("../faculty/cache.service");
+const { syncFacultyCache } = require("../faculty/cache");
 const { mapLimit, withRetry } = require("../concurrency");
 const { writeRpaSync } = require("./writer");
 const {

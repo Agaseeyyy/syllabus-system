@@ -45,7 +45,7 @@ function applySyncSchedule({ enabled, cronExpression, timezone }) {
       try {
         // Deferred require breaks the boot-time cycle: the schedule is needed
         // at boot, the job only at tick time.
-        const { runScheduledSync } = require("../sync/job");
+        const { runScheduledSync } = require("./job");
         await runScheduledSync();
         console.log("[sias-rpa] scheduled tick completed");
       } catch (err) {

@@ -1,6 +1,6 @@
 "use strict";
 
-const { getSyncConfig, bootSchedule } = require("../config/sync-config.service");
+const { getSyncConfig, bootSchedule } = require("./schedule");
 const { runRpaSync } = require("../sync/sync.service");
 
 let inFlight = null;

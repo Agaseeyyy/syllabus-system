@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { syncFacultyCache } = require("../src/modules/sias/faculty/cache.service");
+const { syncFacultyCache } = require("../src/modules/sias/faculty/cache");
 const {
   matchCourse,
   buildSubjectCatalog,

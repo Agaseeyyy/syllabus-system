@@ -5,10 +5,10 @@
 
 const { SiasClient, SiasApiError, readConfig, assertConfigured } = require("./client");
 const { runRpaSync } = require("./sync/sync.service");
-const { getRpaSyncStatus } = require("./sync/status.service");
+const { getRpaSyncStatus } = require("./sync/status");
 const { runInstructorSync } = require("./faculty/instructor-sync.service");
 const { discoverInstructorScope } = require("./scope/discover.service");
-const { syncFacultyCache } = require("./faculty/cache.service");
+const { syncFacultyCache } = require("./faculty/cache");
 const { startRpaSyncJob } = require("./sync/job");
 const {
   parsePeriod,
