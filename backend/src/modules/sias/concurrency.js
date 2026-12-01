@@ -15,4 +15,20 @@ async function mapLimit(items, limit, mapper) {
   return results;
 }
 
-module.exports = { mapLimit };
+/** Retry a failing operation with exponential backoff. */
+async function withRetry(fn, { attempts = 3, delayMs = 250 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < attempts && delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs * 2 ** attempt));
+      }
+    }
+  }
+  throw lastError;
+}
+
+module.exports = { mapLimit, withRetry };

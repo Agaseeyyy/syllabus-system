@@ -4,11 +4,6 @@
 // codes that may or may not match this app's course codes. Everything that
 // touches those strings lives here so the sync service only sees a stable
 // shape.
-//
-// The Postman collection has no response examples. These readers accept the
-// common wrappers and key spellings, but they never guess between two
-// candidates: an ambiguous row is reported as unmatched instead of being
-// attached to the wrong teacher or course.
 
 const PERIOD_PATTERN = /^(\d{2})-([0-9S])$/i;
 const SEMESTER_BY_CODE = {
@@ -356,10 +351,55 @@ function readSubjectLoadRow(row) {
   };
 }
 
-/**
- * The idempotent key for a term row. The sync never writes two rows that this
- * key cannot tell apart.
- */
+function asNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/** Normalize one /subject-load/ row and stamp the queried instructor. */
+function readNormalizedRow(row, { instructorCode, instructorName }) {
+  if (!row || typeof row !== "object") return null;
+  const subject = text(row.subjectCode ?? row.subject ?? row.courseCode);
+  if (!subject) return null;
+  const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
+  const readable = schedules
+    .map((entry) => {
+      const time = [entry?.start, entry?.end].filter(Boolean).join("-");
+      return [entry?.day, time].filter(Boolean).join(" ");
+    })
+    .filter(Boolean)
+    .join("; ");
+  return {
+    subject,
+    subjectTitle: text(row.subjectName ?? row.subjectTitle ?? row.descriptiveTitle),
+    section: text(row.sectionCode ?? row.section ?? row.sectionName),
+    classCode: text(row.classCode ?? row.class ?? row.classId),
+    // Use subject units, never load units. A 5.0 load can still be 3.0 units.
+    units: asNumber(row.subjectUnits ?? row.units),
+    schedule: readable || row.schedule || null,
+    room:
+      text(row.room) ||
+      schedules.map((entry) => text(entry?.room)).filter(Boolean).join(", ") ||
+      null,
+    component:
+      text(row.component) ||
+      [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))].join(", ") ||
+      null,
+    classSchedules: schedules,
+    lectureHours: asNumber(row.lectureHours),
+    laboratoryHours: asNumber(row.laboratoryHours),
+    lectureUnits: asNumber(row.lectureUnits),
+    laboratoryUnits: asNumber(row.laboratoryUnits),
+    loadUnits: asNumber(row.loadUnits),
+    classDuration: row.classDuration ?? null,
+    classSize: asNumber(row.classSize),
+    instructorCode,
+    instructorName,
+  };
+}
+
+/** Idempotent key for a term row. */
 function assignmentKey({ courseId, instructorId, term, sectionKey }) {
   return [
     courseId,
@@ -379,6 +419,7 @@ module.exports = {
   readLegacySubjectLoad,
   readLegacySubjects,
   readSubjectLoadRow,
+  readNormalizedRow,
   parseSection,
   normalizeCode,
   normalizeName,

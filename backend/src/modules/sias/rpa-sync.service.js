@@ -12,10 +12,11 @@ const {
   normalizeCode,
   nameKey,
   firstLastKey,
+  readNormalizedRow,
   text,
 } = require("./normalize");
 const { syncFacultyCache } = require("./faculty-cache.service");
-const { mapLimit } = require("./concurrency");
+const { mapLimit, withRetry } = require("./concurrency");
 const { captureCourseLoadSnapshots } = require("./course-load-snapshot.service");
 const {
   buildSubjectCatalog,
@@ -27,7 +28,6 @@ const {
 } = require("./rpa-sync.planner");
 
 const LOAD_CONCURRENCY = 3;
-const MAX_ATTEMPTS = 3;
 const LOAD_KEYS = [
   "data",
   "subjectLoad",
@@ -76,72 +76,6 @@ async function resolvePeriod(period, { client }) {
     );
   }
   return parsed;
-}
-
-async function withRetry(fn, { attempts = MAX_ATTEMPTS, delayMs = 250 } = {}) {
-  let lastError;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      return await fn();
-    } catch (error) {
-      lastError = error;
-      if (attempt + 1 < attempts && delayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs * 2 ** attempt));
-      }
-    }
-  }
-  throw lastError;
-}
-
-function asNumber(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
-/**
- * Normalized loads do not carry instructor identity and name their fields
- * differently from the legacy raw reader. Stamp the queried code and the
- * roster name, then use one stable row shape for catalog, assignments and
- * class components.
- */
-function readNormalizedRow(row, { instructorCode, instructorName }) {
-  if (!row || typeof row !== "object") return null;
-  const subject = text(row.subjectCode ?? row.subject ?? row.courseCode);
-  if (!subject) return null;
-  const schedules = Array.isArray(row.classSchedules) ? row.classSchedules : [];
-  const readable = schedules
-    .map((entry) => {
-      const time = [entry?.start, entry?.end].filter(Boolean).join("-");
-      return [entry?.day, time].filter(Boolean).join(" ");
-    })
-    .filter(Boolean)
-    .join("; ");
-  return {
-    subject,
-    subjectTitle: text(row.subjectName ?? row.subjectTitle ?? row.descriptiveTitle),
-    section: text(row.sectionCode ?? row.section ?? row.sectionName),
-    classCode: text(row.classCode ?? row.class ?? row.classId),
-    // Course units are subject units, never load units. CCIT 106 is 3 subject
-    // units with a 5.0 load, so falling back to loadUnits would corrupt it.
-    units: asNumber(row.subjectUnits ?? row.units),
-    schedule: readable || row.schedule || null,
-    room: text(row.room) || schedules.map((entry) => text(entry?.room)).filter(Boolean).join(", ") || null,
-    component:
-      text(row.component) ||
-      [...new Set(schedules.map((entry) => text(entry?.type)).filter(Boolean))].join(", ") ||
-      null,
-    classSchedules: schedules,
-    lectureHours: asNumber(row.lectureHours),
-    laboratoryHours: asNumber(row.laboratoryHours),
-    lectureUnits: asNumber(row.lectureUnits),
-    laboratoryUnits: asNumber(row.laboratoryUnits),
-    loadUnits: asNumber(row.loadUnits),
-    classDuration: row.classDuration ?? null,
-    classSize: asNumber(row.classSize),
-    instructorCode,
-    instructorName,
-  };
 }
 
 /**

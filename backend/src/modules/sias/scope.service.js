@@ -3,7 +3,7 @@
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
 const { CONFIG_ID } = require("./sias.constants");
-const { mapLimit } = require("./concurrency");
+const { mapLimit, withRetry } = require("./concurrency");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const {
   unwrapRows,
@@ -33,25 +33,9 @@ function sectionOf(row) {
   return row?.section ?? row?.sectionCode ?? row?.sectionName ?? null;
 }
 
-async function fetchWithRetry(fn, { attempts = MAX_ATTEMPTS, delayMs = 150 } = {}) {
-  let lastError;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      return await fn();
-    } catch (error) {
-      lastError = error;
-      if (attempt + 1 < attempts && delayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs * 2 ** attempt));
-      }
-    }
-  }
-  throw lastError;
-}
-
 /**
- * Discover which SIAS instructors teach at least one section in a program the
- * app knows about. This is the only step that queries every faculty code; its
- * result is persisted so the weekly sync never has to. Dry-run by default.
+ * Discover instructors who teach at least one section in an app program.
+ * The weekly sync reuses the stored result. Dry-run by default.
  */
 async function discoverInstructorScope({
   period,
@@ -102,9 +86,9 @@ async function discoverInstructorScope({
 
   const results = await mapLimit(targets, concurrency, async (target) => {
     try {
-      const payload = await fetchWithRetry(
+      const payload = await withRetry(
         () => sias.getSubjectLoad({ period, level, instructor: target.code }),
-        { delayMs: retryDelayMs },
+        { attempts: MAX_ATTEMPTS, delayMs: retryDelayMs },
       );
       const rows = rowsOf(payload);
       const ccsRows = rows.filter((row) =>
