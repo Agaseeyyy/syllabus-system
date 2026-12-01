@@ -33,10 +33,7 @@ function sectionOf(row) {
   return row?.section ?? row?.sectionCode ?? row?.sectionName ?? null;
 }
 
-/**
- * Discover instructors who teach at least one section in an app program.
- * The weekly sync reuses the stored result. Dry-run by default.
- */
+/** Discover instructors who teach in an app program. The sync reuses the result. */
 async function discoverInstructorScope({
   period,
   level = process.env.SIAS_LEVEL || "college",
@@ -108,9 +105,8 @@ async function discoverInstructorScope({
   const codes = [...new Set(scoped.map((result) => result.code))].sort();
   const discoveredAt = new Date();
 
-  // Placeholder codes that SIAS says do not exist are expected; a timeout or
-  // an auth failure is not. Refuse to replace the stored scope when a real
-  // request failed, so one transient error cannot silently drop an instructor.
+  // Placeholder codes that SIAS rejects are expected. A timeout or auth failure
+  // is not. Refuse to replace the stored scope when a real request failed.
   const blockingFailures = failures.filter(
     (result) => !/doesn't exist/i.test(String(result.error)),
   );

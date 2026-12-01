@@ -37,11 +37,8 @@ const LOAD_KEYS = [
   "results",
 ];
 
-/**
- * SIAS owns the active period: with no explicit period, ask /academic-year and
- * use its periodCode ("26-1"). The app's SystemSettings term is never a
- * substitute, because it can be set to a different academic year.
- */
+// SIAS owns the active period. Without an explicit period, read /academic-year.
+// SystemSettings is never a substitute.
 async function resolvePeriod(period, { client }) {
   if (period) {
     const parsed = parsePeriod(period);
@@ -75,11 +72,8 @@ async function resolvePeriod(period, { client }) {
   return parsed;
 }
 
-/**
- * Refresh the faculty cache, sync all CCS courses from instructor loads, and
- * add SIAS instructors to their course rosters. Requisites and existing roster
- * links are never removed. Always records a status row for a full run.
- */
+// Refresh faculty, sync courses from instructor loads, and add roster links.
+// Requisites and existing links are never removed.
 async function runRpaSync({
   period = null,
   department = process.env.SIAS_DEPARTMENT || "CCS",
@@ -126,11 +120,8 @@ async function runRpaSync({
         select: { id: true, name: true, siasInstructorCode: true },
       }),
     ]);
-    // All CCS faculty plus department-missing faculty that a signed-in user
-    // can be matched to, either by saved SIAS code or by a unique name. The
-    // roster cache stores no link; this is evaluated fresh every run.
-    // A scoped run is requested by one user: matching only against that user
-    // keeps a same-named account from making the instructor ambiguous.
+    // Match CCS faculty plus empty-department faculty to app users by saved code
+    // or unique name. A scoped run matches only its own user.
     const matchableUsers =
       scoped && instructorUserId
         ? users.filter((user) => user.id === instructorUserId)
@@ -217,8 +208,8 @@ async function runRpaSync({
       .filter((result) => result.payload)
       .flatMap(({ code, payload }) => {
         const instructorName = facultyByCode.get(normalizeCode(code))?.name ?? null;
-        // Raw captures stay readable; the RPA path itself asks for normalized
-        // loads, which carry LEC/LAB contact hours.
+        // Raw captures stay readable. The RPA path asks for normalized loads,
+        // which carry LEC/LAB contact hours.
         if (isLegacySubjectLoad(payload)) {
           return readLegacySubjectLoad(payload).map((row) => ({
             ...row,
@@ -272,8 +263,8 @@ async function runRpaSync({
     }
 
     const syncedAt = new Date();
-    // The slot still feeds the catalog and class components; only placement and
-    // roster planning see the chair's mapped course.
+    // The slot still feeds the catalog and class components.
+    // Only placement and roster planning see the chair's mapped course.
     const electivePlan = applyElectiveMappings({
       subjectRows,
       mappings: electiveMappings,
@@ -381,7 +372,7 @@ async function runRpaSync({
       try {
         await recordStatus(prismaClient, "FAILED", { error: message });
       } catch {
-        // The original failure is the useful one; a status write must not hide it.
+        // The original failure is the useful one. Do not hide it with a status write.
       }
     }
     throw error;

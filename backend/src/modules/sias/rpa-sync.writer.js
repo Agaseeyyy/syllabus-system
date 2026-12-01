@@ -102,12 +102,8 @@ async function writeRpaSync(tx, {
       stats.placementsUpdated += 1;
     }
 
-    // A complete run replaces the plan for every program it covers, so
-    // courses that are no longer offered do not linger. A partial run
-    // (failed fetch or ambiguous code) keeps stale rows: deleting them
-    // would remove courses the run could not see. The exception is a
-    // mapped elective slot: the chair's mapping is explicit input, so the
-    // generic course is stale even when another fetch failed.
+    // A complete run replaces the plan for covered programs. A partial run keeps
+    // stale rows because it could not see them. A mapped elective is explicit input.
     const plannedKeys = new Set(
       placementPlan.placements.map(
         (placement) => `${placement.programId}|${placement.courseId}`,
@@ -163,9 +159,8 @@ async function writeRpaSync(tx, {
     stats.classComponentsUpdated += write.components.length;
   }
 
-  // SIAS adds instructors to the standing course roster. A full run uses
-  // the placements it just seated; a scoped run uses existing placements
-  // only and skips courses that have not been placed yet.
+  // SIAS adds instructors to the standing roster. A full run uses the placements
+  // it just seated. A scoped run uses existing placements only.
   const allPlacements = await tx.programCourse.findMany({
     where: { courseId: { in: courses.map((course) => course.id) } },
     select: {
@@ -228,9 +223,8 @@ async function writeRpaSync(tx, {
     stats.rostersUpdated += 1;
   }
 
-  // Capture after the roster writes so history sees the final instructor
-  // list, not the pre-sync one. SIAS names are included even when the
-  // instructor has no app account; the live roster still links users only.
+  // Capture after the roster writes so history sees the final instructor list.
+  // SIAS names are included even without an app account. The live roster links users.
   if (!scoped && placementPlan.placements.length > 0) {
     stats.snapshotsCaptured = await captureCourseLoadSnapshots(tx, {
       term,

@@ -4,11 +4,8 @@ const { prisma } = require("../../shared/lib/db");
 const { nameKey, firstLastKey, normalizeCode } = require("./normalize");
 const { runRpaSync } = require("./rpa-sync.service");
 
-/**
- * Resolve a signed-in user to one SIAS faculty row. The stored code wins; a
- * unique normalized full name is next; first+last is the Google fallback.
- * Ambiguous matches are returned, never guessed.
- */
+// Match a user to one SIAS faculty row: saved code, unique full name, then first+last.
+// Ambiguous matches are returned, never guessed.
 async function findSiasFacultyForUser({ user, prismaClient = prisma }) {
   const storedCode = normalizeCode(user.siasInstructorCode);
   if (storedCode) {
@@ -55,11 +52,8 @@ async function findSiasFacultyForUser({ user, prismaClient = prisma }) {
   return { reason: "not_mapped" };
 }
 
-/**
- * Fetch and apply only this instructor's current load. The weekly/manual full
- * sync places courses; this scoped run writes only this instructor's roster
- * links and leaves placements, class components, and sync status alone.
- */
+// Apply only this instructor's current load.
+// Placements, class components, and sync status stay unchanged.
 async function runInstructorSync({
   userId,
   client,

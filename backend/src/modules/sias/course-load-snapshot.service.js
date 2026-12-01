@@ -2,15 +2,8 @@
 
 const { nameKey } = require("./normalize");
 
-/**
- * Replace this run's course-load history for the programs it covers.
- *
- * The snapshot is a denormalized copy of the final roster: names are frozen so
- * a later rename, unlink, or catalog deletion cannot rewrite a past term. A
- * complete run replaces the term's rows for the covered programs; a partial run
- * only replaces the rows it can see, so a failed instructor fetch cannot erase
- * history for the courses it missed.
- */
+// Replace this run's course-load history for the covered programs.
+// A partial run replaces only visible rows, so a failed fetch cannot erase history.
 async function captureCourseLoadSnapshots(
   tx,
   {

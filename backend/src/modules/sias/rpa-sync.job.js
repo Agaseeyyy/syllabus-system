@@ -5,7 +5,7 @@ const { runRpaSync } = require("./rpa-sync.service");
 
 let inFlight = null;
 
-/** One scheduled run per tick; no overlapping faculty/course scans. */
+/** Run one sync per tick. Do not overlap faculty or course scans. */
 async function runScheduledSync() {
   if (inFlight) {
     console.warn("[sias-rpa] previous run still in flight, skipping tick");

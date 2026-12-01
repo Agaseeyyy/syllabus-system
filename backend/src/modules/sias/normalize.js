@@ -1,9 +1,7 @@
 "use strict";
 
-// SIAS speaks period codes ("25-1"), faculty codes ("AZZLER"), and subject
-// codes that may or may not match this app's course codes. Everything that
-// touches those strings lives here so the sync service only sees a stable
-// shape.
+// SIAS strings live here so the sync service sees one stable shape.
+// The readers accept common wrappers and key spellings. They never guess.
 
 const PERIOD_PATTERN = /^(\d{2})-([0-9S])$/i;
 const SEMESTER_BY_CODE = {
@@ -48,13 +46,8 @@ function normalizeName(value) {
     : "";
 }
 
-/**
- * Order-insensitive name key for matching app users to the SIAS faculty list.
- *
- * SIAS returns "Paguio, Noel V." while the app stores "Noel Paguio". Sort the
- * tokens and drop middle initials and suffixes so both forms meet. Keep
- * multi-letter middle names: "Maria Cruz Santos" must not match "Maria Santos".
- */
+// Order-insensitive name key. Drop middle initials and suffixes so
+// "Paguio, Noel V." matches "Noel Paguio". Keep multi-letter middle names.
 const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
 
 function nameKey(value) {
@@ -65,11 +58,8 @@ function nameKey(value) {
     .join(" ");
 }
 
-/**
- * Loose first+last key for Google accounts, which often omit the middle name
- * or middle initial that SIAS stores. Handles both "First Middle Last" and
- * the SIAS "Last, First Middle" form. Only use this after nameKey misses.
- */
+// Loose first+last key for Google accounts that omit the middle name.
+// Use it only after nameKey misses.
 function firstLastKey(value) {
   const raw = text(value);
   if (!raw) return "";
@@ -94,12 +84,7 @@ function firstLastKey(value) {
   return `${tokens[0]} ${tokens[tokens.length - 1]}`;
 }
 
-/**
- * Parse a SIAS period into the app's academic year and semester.
- *
- * @param {string} period "25-1", "25-2", "25-3"
- * @returns {{ periodCode: string, academicYear: string, semester: string } | null}
- */
+/** Parse "25-1" into period, academic year, and semester. */
 function parsePeriod(period) {
   const match = PERIOD_PATTERN.exec(String(period ?? "").trim());
   if (!match) return null;
@@ -114,10 +99,7 @@ function parsePeriod(period) {
   };
 }
 
-/**
- * Turn a response body into the row array it carries. Accepts an array, a
- * named array under a wrapper key, or an object map keyed by code.
- */
+/** Return rows from an array, a wrapper key, or a code-keyed map. */
 function unwrapRows(payload, keys = ["data", "rows", "items", "results"]) {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== "object") return [];
@@ -186,12 +168,8 @@ function parseSection(section) {
   };
 }
 
-/**
- * The SIAS web UI and the REST /subject-load/raw endpoint share one shape:
- * a positional row list plus id dictionaries. The UI uses it because the
- * normalized REST endpoint can be empty for an account whose department is not
- * set. Expand it into the same object rows readSubjectLoadRow understands.
- */
+// The UI and /subject-load/raw return positional rows plus dictionaries.
+// Expand them into the object shape readSubjectLoadRow accepts.
 function isLegacySubjectLoad(payload) {
   return Boolean(
     payload &&
@@ -250,12 +228,8 @@ function readLegacySubjectLoad(payload) {
   return rows;
 }
 
-/**
- * The same payload's subject dictionary is the department's course catalog.
- * Return only subjects that appear in the load, deduplicated by code. Lab
- * component rows can carry fewer units than the lecture, so the largest value
- * is the course unit.
- */
+// The raw dictionary is the course catalog. Keep only subjects in this load,
+// deduplicated by code, with the largest unit value.
 function readLegacySubjects(payload) {
   if (!isLegacySubjectLoad(payload)) return [];
   const subjects = new Map();

@@ -157,8 +157,8 @@ class SiasClient {
       throw error;
     }
 
-    // The token expires after 30 idle minutes. One re-login is enough; a
-    // second 401 is a configuration problem, not a race.
+    // The token expires after 30 idle minutes. One re-login is enough.
+    // A second 401 is a configuration problem, not a race.
     if (response.status === 401 && auth) {
       this.token = null;
       token = await this.login();

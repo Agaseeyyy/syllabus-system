@@ -1,8 +1,7 @@
 "use strict";
 
-// Pure planning for the RPA path. Course and placement planners prepare the
-// standing program-plan rows; the roster planner seats SIAS instructors on
-// those placements. Neither planner keeps a term-scoped assignment.
+// Pure planning for the RPA path. Course and placement planners prepare
+// program-plan rows. The roster planner seats SIAS instructors on them.
 
 const {
   normalizeCode,
@@ -19,11 +18,8 @@ function normalizeTitle(value) {
   return raw ? raw.toLowerCase().replace(/\s+/g, " ").trim() : "";
 }
 
-/**
- * Duplicate course codes are legal in this database. Match by the explicit
- * SIAS alias first, then by code, then by code + title when the code repeats.
- * Never guess between candidates: report them as ambiguous instead.
- */
+// Match by explicit SIAS alias, then code, then code + title.
+// Ambiguous candidates are reported, never guessed.
 function matchCourse({ code, title, id }, courses) {
   // An explicit course id comes from an elective mapping: the chair already
   // chose the course, so never re-guess by code.
@@ -55,13 +51,8 @@ function matchCourse({ code, title, id }, courses) {
   return { reason: "not_found", candidates: [] };
 }
 
-/**
- * SIAS has no /subjects/ endpoint. The normalized load's subjectCode,
- * subjectName and subjectUnits are the catalog for this run. Legacy raw
- * payloads are still accepted (capture/replay callers use them), but no
- * subjectDict lookup is needed for the RPA path. Dedupe by normalized code and
- * keep the largest unit value across lecture/lab components.
- */
+// The normalized load is the catalog for this run. Dedupe by code and
+// keep the largest unit value. Legacy captures are accepted too.
 function buildSubjectCatalog(input) {
   const rows = input.flatMap((item) =>
     isLegacySubjectLoad(item) ? readLegacySubjectLoad(item) : [item],
@@ -95,11 +86,8 @@ function contactHours(value) {
   return number !== null && number > 0 ? Math.round(number) : 0;
 }
 
-/**
- * Decide which courses this run creates, updates, or leaves alone. Only title
- * and units are ever written; courseCode, placements, requisites, class
- * components, and syllabi are untouched.
- */
+// Decide which courses to create, update, or leave alone.
+// Write title and units only.
 function planCourses({ catalog, courses, overwriteManualCourses = false, syncedAt = new Date() }) {
   const coursesToCreate = [];
   const updatesById = new Map();
@@ -192,12 +180,8 @@ function resolveInstructor(row, { usersByCode, usersByName, usersByFirstLast }) 
   };
 }
 
-/**
- * Add-only roster links from the raw load. A row is linked only when it names a
- * known user, a known course, and a placement in the program of its section.
- * The caller owns the write: every link is a `connect`, so manual instructors
- * on the same placement survive.
- */
+// Add-only roster links. Link only when the row names a known user, course,
+// and placement. Manual instructors on the placement survive.
 function planRosterLinks({ subjectRows, courses, users, programs, placements }) {
   const usersByCode = new Map();
   const usersByName = new Map();
@@ -232,15 +216,15 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
   }
 
   const links = new Map();
-  // Every SIAS name on a placement, including instructors with no app
-  // account. History captions use this; the live roster still links only users.
+  // Every SIAS name on a placement, including instructors with no app account.
+  // History captions use this. The live roster links only users.
   const instructorsByPlacement = new Map();
   const unmatchedInstructors = new Map();
   const unmatchedSubjects = new Map();
   let unrecognizedRows = 0;
 
   for (const rawRow of subjectRows) {
-    // The legacy row reader names this field `instructor`; accept both shapes
+    // The legacy row reader names this field `instructor`. Accept both shapes
     // so the RPA path can reuse the raw load without a second parser.
     const row = { ...rawRow, instructorCode: rawRow.instructorCode ?? rawRow.instructor };
     if (!row.subject) {
@@ -332,11 +316,8 @@ function planRosterLinks({ subjectRows, courses, users, programs, placements }) 
   };
 }
 
-/**
- * Class components use contact hours, never units. A course is written only
- * when every section in this run agrees on its LEC/LAB hours; conflicting
- * sections are reported and left untouched.
- */
+// Use contact hours, not units. Write a course only when all sections agree.
+// Conflicts are reported and left untouched.
 function planClassComponents({ subjectRows, courses, overwriteManualCourses = false }) {
   const grouped = new Map();
   const skipped = new Set();
@@ -374,15 +355,8 @@ function planClassComponents({ subjectRows, courses, overwriteManualCourses = fa
   return { writes, conflicts, skippedManual: skipped.size };
 }
 
-/**
- * Rewrite SIAS elective slots to the course the chair picked for the term.
- * The load names only the slot ("ELECT 1B"), so a mapping is the only way to
- * place the real course. Rows without a mapping are returned untouched.
- *
- * The rewrite covers placement and roster planning. The course catalog and
- * class components still see the original rows: the mapped course keeps its
- * own title, units, and hours instead of inheriting the slot's values.
- */
+// Rewrite a SIAS elective slot to the chair's mapped course for placement and
+// roster planning. Catalog and class components keep the original rows.
 function applyElectiveMappings({ subjectRows, mappings, courses, programs }) {
   if (!Array.isArray(mappings) || mappings.length === 0) {
     return { rows: subjectRows, applied: 0, replacedPlacements: [] };
@@ -445,13 +419,8 @@ function applyElectiveMappings({ subjectRows, mappings, courses, programs }) {
   };
 }
 
-/**
- * Seat each offered course in its program plan. The program and year come from
- * the section code; the semester is the active term. One program has exactly
- * one plan, so there is nothing to guess between. Existing placements are
- * updated by the caller. Prerequisites, co-requisites, descriptions, and
- * instructor rosters are never written here.
- */
+// Seat each offered course in its program plan. Program and year come from the
+// section code. The semester is the active term.
 function planPlacements({ subjectRows, courses, programs, semester }) {
   const programById = new Map(
     programs.map((program) => [String(program.id).toUpperCase(), program]),

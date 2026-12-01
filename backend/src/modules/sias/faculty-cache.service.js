@@ -7,10 +7,7 @@ const { unwrapRows, readFacultyRow, text } = require("./normalize");
 
 const FACULTY_KEYS = ["data", "faculties", "faculty", "rows", "items", "results"];
 
-/**
- * One SIAS faculty row -> one cache row. `facultyId` is the stable identity;
- * `facultyCode` may repeat and is therefore only indexed.
- */
+/** Map one SIAS faculty row to one cache row. The code may repeat. */
 function readSiasFaculty(row) {
   const parsed = readFacultyRow(row);
   if (!parsed) return null;
@@ -25,11 +22,8 @@ function readSiasFaculty(row) {
   };
 }
 
-/**
- * Refresh the roster cache from one /faculties/ call. There is no User link:
- * instructors are matched to signed-in accounts at sync time by SIAS code and
- * then by unique normalized name. No User rows are read or created.
- */
+// Refresh the roster cache from one /faculties/ call.
+// Instructors are matched to users at sync time. No User rows are read or created.
 async function syncFacultyCache({ client, prismaClient = prisma } = {}) {
   const sias = client || SiasClient.fromEnv();
   const payload = await sias.getFaculties();
