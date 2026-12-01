@@ -36,7 +36,7 @@ test("unsafe supplied URLs are rejected without any network requests", async con
   assert.equal(web.records.size, 0);
 });
 
-test("search summaries need page evidence; reads use DeepSeek and share cached records", async context => {
+test("search results are candidates only; every citation URL must be fetched", async context => {
   const requests = [];
   context.mock.method(globalThis, "fetch", async (url, init) => {
     requests.push({ url, body: JSON.parse(init.body), redirect: init.redirect });
@@ -46,7 +46,7 @@ test("search summaries need page evidence; reads use DeepSeek and share cached r
   });
   const web = createWebReferenceTools();
   const search = await web.tools.searchReferenceWeb.execute({ query: "example docs" });
-  assert.equal(search.results[0].verifiedSource, null);
+  assert.equal(search.results[0].verifiedSource, undefined, "search results carry no verified source");
   assert.equal(web.records.size, 0);
   assert.deepEqual(await web.tools.searchReferenceWeb.execute({ query: "example docs" }), search);
   const page = await web.tools.readReferencePage.execute({ url: search.results[0].url });
@@ -58,17 +58,37 @@ test("search summaries need page evidence; reads use DeepSeek and share cached r
   assert.ok(requests.every(request => request.redirect === "error"));
 });
 
-test("readable search content is reused without a second page fetch", async context => {
-  let calls = 0;
-  context.mock.method(globalThis, "fetch", async () => {
-    calls++;
-    return Response.json({ results: [{ title: "Product docs", url: "https://example.com/docs", content: "# Product docs\nInstallation instructions." }] });
+test("readable search content is NOT reused; readReferencePage performs the fetch", async context => {
+  const requests = [];
+  context.mock.method(globalThis, "fetch", async (url, init) => {
+    requests.push({ url, body: JSON.parse(init.body) });
+    return Response.json(url.endsWith("/search")
+      ? { results: [{ title: "Product docs", url: "https://example.com/docs", content: "# Product docs\nInstallation instructions." }] }
+      : { title: "Product docs", content: "# Product docs\nInstallation instructions." });
   });
   const web = createWebReferenceTools();
   const result = await web.tools.searchReferenceWeb.execute({ query: "product documentation" });
-  assert.ok(result.results[0].verifiedSource);
-  await web.tools.readReferencePage.execute({ url: "https://example.com/docs" });
-  assert.equal(calls, 1);
+  assert.equal(result.results[0].verifiedSource, undefined);
+  assert.equal(web.records.size, 0, "search content never creates a verified record");
+  const page = await web.tools.readReferencePage.execute({ url: result.results[0].url });
+  assert.equal(page.title, "Product docs");
+  assert.equal(web.records.size, 1);
+  assert.deepEqual(requests.map(request => request.url),
+    ["https://api.deepseek.com/v1/tools/search", "https://api.deepseek.com/v1/tools/fetch"]);
+});
+
+test("a 404 from the fetch endpoint returns an error and records nothing", async context => {
+  context.mock.method(globalThis, "fetch", async url => url.endsWith("/search")
+    ? Response.json({ results: [{ title: "Dead PNA", url: "https://www.pna.gov.ph/index.php/articles/1284624", content: "Cached AI guidelines summary." }] })
+    : new Response("", { status: 404 }));
+  const web = createWebReferenceTools();
+  const search = await web.tools.searchReferenceWeb.execute({ query: "CHED responsible AI" });
+  assert.equal(search.results[0].verifiedSource, undefined);
+  assert.equal(web.records.size, 0);
+  const result = await web.tools.readReferencePage.execute({ url: search.results[0].url });
+  assert.match(result.error, /could not read this page/u);
+  assert.equal(web.records.size, 0);
+  assert.match(web.lastError, /could not read this page/u);
 });
 
 test("provider rejection is explicit and never produces verified evidence", async context => {
@@ -89,10 +109,10 @@ test("early search candidates cannot exhaust later requested page reads", async 
   });
   const web = createWebReferenceTools();
   for (const query of ["first", "second", "third"]) await web.tools.searchReferenceWeb.execute({ query });
-  assert.equal(web.records.size, 15);
+  assert.equal(web.records.size, 0, "searches never record verified sources");
   const page = await web.tools.readReferencePage.execute({ url: "https://example.com/requested" });
   assert.equal(page.title, "Requested documentation");
-  assert.equal(web.records.size, 16);
+  assert.equal(web.records.size, 1);
 });
 
 test("web citation formatting preserves its evidence title and URL without invented metadata", () => {
@@ -185,4 +205,41 @@ test("§106 the web normalizer never touches catalog identity text", () => {
   const catalogRaw = "Russ-Eft, Darlene F, Sleezer, Catherine M. 2020. <em>Case studies in needs assessment</em>. SAGE. https://library.example.org/?biblionumber=11734.";
   assert.notEqual(normalizeWebCitationIdentity(catalogRaw), catalogRaw, "the helper does strip <em> — callers must keep it web-only");
   assert.equal(normalizeWebCitationIdentity(catalogRaw).includes("<em>"), false);
+});
+
+test("a verified publisher prefix or subtitle is normalized to the verified title", () => {
+  const record = { title: "CHED sets guidelines for responsible AI use", url: "https://pna.gov.ph/article",
+    content: "The Commission on Higher Education (CHED) issued the guidelines." };
+  assert.equal(resolveWebCitation("Commission on Higher Education. (n.d.). CHED sets guidelines for responsible AI use. https://pna.gov.ph/article", record),
+    "CHED sets guidelines for responsible AI use. (n.d.). https://pna.gov.ph/article");
+  assert.equal(resolveWebCitation("CHED sets guidelines for responsible AI use: a subtitle. (n.d.). https://pna.gov.ph/article", record),
+    "CHED sets guidelines for responsible AI use. (n.d.). https://pna.gov.ph/article");
+  assert.equal(resolveWebCitation("Invented, A. (n.d.). CHED sets guidelines for responsible AI use. https://pna.gov.ph/article", record), null);
+});
+
+test("a section-title record keeps only the document name the page verifies", () => {
+  const record = { title: "Section 7: Policy Formation", url: "https://ched.gov.ph/cmo01.pdf",
+    content: "Section 7: Policy Formation. CHED Memorandum Order gender and development policy." };
+  const cited = "Commission on Higher Education. (n.d.). CHED MEMORANDUM ORDER No. 01 Series of 2015: Establishing the policies and guidelines on gender and development. https://ched.gov.ph/cmo01.pdf";
+  assert.equal(resolveWebCitation(cited, record), "CHED MEMORANDUM ORDER. (n.d.). https://ched.gov.ph/cmo01.pdf");
+});
+
+test("a fetched title repeated around a dash is reduced to one segment; genuine subtitles stay", async context => {
+  const requests = [];
+  context.mock.method(globalThis, "fetch", async (url, init) => {
+    const target = String(JSON.parse(init.body).url ?? "");
+    requests.push(target);
+    return Response.json({ title: target.includes("/dup")
+      ? "CHED sets guidelines for responsible AI use in higher education - CHED sets guidelines for responsible AI use in higher education"
+      : "A guide - Practical exercises", content: "Verified page content about the topic." });
+  });
+  const web = createWebReferenceTools();
+  const duplicated = await web.tools.readReferencePage.execute({ url: "https://pia.gov.ph/dup" });
+  assert.equal(duplicated.title, "CHED sets guidelines for responsible AI use in higher education");
+  assert.equal(duplicated.citation, `${duplicated.title}. (n.d.). ${duplicated.url}`);
+  assert.equal(matchesWebCitation(duplicated.citation, duplicated), true);
+  const subtitle = await web.tools.readReferencePage.execute({ url: "https://example.org/guide" });
+  assert.equal(subtitle.title, "A guide - Practical exercises");
+  assert.equal(web.records.size, 2);
+  assert.deepEqual(requests, ["https://pia.gov.ph/dup", "https://example.org/guide"]);
 });

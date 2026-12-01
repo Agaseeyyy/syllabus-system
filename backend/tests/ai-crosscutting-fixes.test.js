@@ -234,9 +234,13 @@ test("planner prompt carries the theme-shape rule and the narrowed SDG rule", as
       return { approved: true, reason: "valid", message: null };
     },
   }).catch(() => {});
-  assert.ok(plannerRules.some(rule => /CROSS-CUTTING THEME REQUEST/.test(rule) && /learning_content/.test(rule) && /learning_outcome/.test(rule)));
+  const themeRule = plannerRules.find(rule => /CROSS-CUTTING THEME REQUEST/.test(rule));
+  assert.ok(themeRule && /learning_content/.test(themeRule) && /learning_outcome/.test(themeRule));
+  assert.ok(themeRule.includes("Do NOT add or change teaching activities or assessment tasks unless"));
+  assert.ok(themeRule.includes("concise theme wording"));
   assert.ok(plannerRules.some(rule => /SDG-only topic request is ONLY one that explicitly asks/.test(rule)));
   assert.ok(plannerRules.some(rule => /never append a second line/i.test(rule)));
+  assert.ok(plannerRules.some(rule => rule.includes("target the LAST existing list_item") && rule.includes("findText null")));
 });
 
 const topicField = { name: "content_area", label: "Content Area", valueSource: "user", binding: "learning_content",
@@ -328,6 +332,17 @@ test("reprojection: a week-targeted LP edit updates only the matching outline we
   assert.deepEqual(result.changes, { 1: { learning_content: "<p>Computer systems with responsible AI use</p>" } });
   assert.deepEqual(result.sourceWeeks, ["Week 2"]);
   assert.equal(baseline.course_outline[0].learning_content, "<p>Orientation</p>", "unrelated outline row is untouched");
+});
+
+test("reprojection: the plan's SDG footer is not copied into the outline topic", () => {
+  const candidate = structuredClone(baseline);
+  candidate.learning_plan[0].content_area = "<p>Orientation and responsible AI use</p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(5) Gender Equality</p>";
+  const result = reprojectOutlineWeeks({ baselineContents: baseline, candidateContents: candidate, structure: reprojectionStructure });
+  assert.ok(result);
+  const topic = result.changes[0].learning_content;
+  assert.match(topic, /Orientation and responsible AI use/);
+  assert.doesNotMatch(topic, /data-sdg-focus/);
+  assert.doesNotMatch(topic, /SDG Focus/);
 });
 
 test("reprojection: no outline, no teaching change, or an excluded outline is a no-op", () => {

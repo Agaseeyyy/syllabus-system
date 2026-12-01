@@ -1523,6 +1523,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const { resolveCitationRegistry } = require("../references/citation-registry");
   const { resolveVerifiedWebSource, normalizeWebCitationIdentity } = require("../references/web-reference-tools");
   const referenceEvidence = groups.flatMap(group => group.metadata?.referenceEvidence ?? []);
+  // Web-only planner semantics. Absent/empty keeps the v5/v6 book contract
+  // byte-identical; these hints are never derived from a global concept regex.
+  const webPlanThemes = [...new Set(groups.flatMap(group =>
+    Array.isArray(group.metadata?.webThemes) ? group.metadata.webThemes : []))].slice(0, 10);
+  const webPlanIntent = groups.find(group => group.metadata?.webCitationIntent)?.metadata.webCitationIntent ?? "none";
   for (const entry of (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")) {
     const { referencesField } = learningPlanColumnRoles(entry);
     for (const row of currentContents[entry.name] ?? []) {
@@ -1622,6 +1627,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         return record ? [{ record: { kind: record.kind, refId: record.refId, title: record.title, url: record.url,
           retrievedAt: record.retrievedAt, content: record.content, contentHash: record.contentHash }, renderedCitation: citation }] : [];
       });
+      // Theme-based required units apply ONLY to a row with verified web
+      // sources and an explicit add/find-online intent.
+      const webConceptUnits = selectedWebSources.length > 0 && webPlanThemes.length > 0 &&
+        ["add_online_reference", "find_online"].includes(webPlanIntent);
       const catalogReferenceText = citationLinesFromReferenceText([referenceText, weeklyReferenceText].filter(Boolean).join("\n"))
         .filter(citation => !resolveVerifiedWebSource(citation, [...referenceEvidence, ...previousSources])).join("\n");
       registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
@@ -1923,6 +1932,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const planned = await planWeeklyCitations(trial, columns, {
         citationScope: "week",
         ...(requestedConcepts.length ? { requestedConcepts } : {}),
+        ...(webConceptUnits ? { webConceptUnits: true, webThemes: webPlanThemes } : {}),
         // The trial is one row, but the cap must scale to the TARGET section's
         // week rows (§82): a 13-row plan allows 39 citations, not 30. Without
         // this, adding a third citation to a ~29-entry registry falsely trips
@@ -2088,6 +2098,12 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
         } catch (_) {}
       }
+      // Web partial: a verified theme that the assessor did not cover leaves a
+      // unit gap. Keep the supported mapping/cell/group exactly as planned and
+      // report the shortfall as an event; no include-anyway card (book-only).
+      const webPartial = !partialQuestion && selectedWebSources.length > 0 && expectedSourceCount > 0 &&
+        mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount &&
+        (mapping.status === "partial" || (mapping.gaps ?? []).some(gap => gap.unitId));
       // The override lifts the evidence requirement ONLY for the flagged books
       // named in the payload; `effectiveMatchedCount` counts them alongside the
       // genuinely supported sources. Everything else faces the unchanged gate.
@@ -2141,6 +2157,16 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           try {
             const titles = additionalSources.map(source => source.title).filter(Boolean).join("; ");
             options.onEvent?.("over_match_notice", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${verifiedCount} catalog sources were verified for ${expectedSourceCount} requested citation${expectedSourceCount === 1 ? "" : "s"}. Exactly ${expectedSourceCount} ${expectedSourceCount === 1 ? "is" : "are"} proposed (deterministic, requested-first rank pick); ${extra.length} additional verified source${extra.length === 1 ? " was" : "s were"} not added${titles ? `: ${titles}` : ""}. The proposal can be accepted as-is; ask for more if wanted.`);
+          } catch (_) {}
+        } else if (webPartial) {
+          const uncovered = [...new Set((mapping.gaps ?? [])
+            .filter(gap => gap.unitId && gap.status !== "covered")
+            .map(gap => gap.phrase).filter(Boolean))];
+          const uncoveredText = uncovered.length
+            ? ` Uncovered theme${uncovered.length === 1 ? "" : "s"}: ${uncovered.join("; ")}.`
+            : "";
+          try {
+            options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citations were requested and ${mapping.sources.length} could be matched to supported verified evidence; the supported citations are proposed.${uncoveredText}`);
           } catch (_) {}
         } else if (!partialQuestion) {
           // The planner dropped every requested line: it found no supported

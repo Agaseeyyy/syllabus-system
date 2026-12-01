@@ -385,5 +385,215 @@
         }
       }
     }
+  },
+  "topicEditContextAwareness": {
+    "date": "2026-11-30",
+    "commits": {
+      "fix": "84cd9603",
+      "merge": "5cc9d6c9"
+    },
+    "sourceDraft": "cmx267hmv0004swsectkypu88",
+    "sourceUpdatedAt": "2026-11-29T18:29:31.419Z",
+    "request": "add AI responsible use and GAD policy in the week 1 of learning plan",
+    "originalProposal": {
+      "id": "prop_a7ec60f25d02b39e47b73429",
+      "status": "PROPOSED",
+      "operations": [
+        {
+          "field": "content_area",
+          "targetKind": "block",
+          "findText": null,
+          "position": "after",
+          "value": "AI responsible use and GAD policy: institutional guidelines on responsible AI use in coursework, and gender and development (GAD) policy on inclusive, non-discriminatory and safe use of computing resources."
+        },
+        {
+          "field": "desired_learning_outcomes",
+          "targetKind": "cell",
+          "findText": null,
+          "position": "after",
+          "value": "Explain the institutional AI responsible use guidelines and the GAD policy as they apply to academic work and computing practice."
+        },
+        {
+          "field": "teaching_learning_activities",
+          "targetKind": "cell",
+          "findText": null,
+          "position": "after",
+          "value": "Orientation briefing on AI responsible use and GAD policy"
+        },
+        {
+          "field": "assessment_tasks",
+          "targetKind": "cell",
+          "findText": null,
+          "position": "after",
+          "value": "Learning Task: AI Responsible Use and GAD Policy Acknowledgment"
+        }
+      ],
+      "assessmentAdded": true,
+      "activityAdded": true,
+      "outlineSdgFooter": true
+    },
+    "preFixProbes": [
+      {
+        "label": "A",
+        "jobId": "10de58528a404f085c6f9686",
+        "proposalId": "prop_060ceca8b98bea15de9c9fcd",
+        "error": null,
+        "reasonCode": null,
+        "assessmentOrActivity": false,
+        "outlineSdgFooter": true,
+        "operations": [
+          {
+            "field": "content_area",
+            "targetKind": "block",
+            "findText": null,
+            "position": "after",
+            "value": "AI responsible use and GAD (Gender and Development) policy\nInstitutional AI responsible use policy: acceptable AI assistance, disclosure of AI-generated content, academic integrity and data privacy\nGAD policy: gender-fair language, inclusive and non-discriminatory classroom and online conduct, and respect for diverse learners"
+          },
+          {
+            "field": "desired_learning_outcomes",
+            "targetKind": "cell",
+            "findText": null,
+            "position": "end",
+            "value": "Explain the AI responsible use and GAD policy requirements that govern coursework, AI-assisted outputs and inclusive classroom conduct."
+          }
+        ]
+      },
+      {
+        "label": "B",
+        "jobId": "c7ce2c0b40dc19c74eec7009",
+        "proposalId": "prop_13329e6c60dfec867db03e29",
+        "error": null,
+        "reasonCode": null,
+        "assessmentOrActivity": false,
+        "outlineSdgFooter": true,
+        "operations": [
+          {
+            "field": "content_area",
+            "targetKind": "list_item",
+            "findText": "Computing discipline and professional roles in the IT industry",
+            "position": "after",
+            "value": "AI responsible use and GAD policy"
+          },
+          {
+            "field": "desired_learning_outcomes",
+            "targetKind": "list_item",
+            "findText": "Identify the computing discipline and the professional roles of IT practitioners.",
+            "position": "after",
+            "value": "Explain the AI responsible use and GAD policy and its implications for ethical and inclusive computing practice."
+          }
+        ]
+      },
+      {
+        "label": "C",
+        "jobId": "cadc4392cd71430511afcd99",
+        "proposalId": null,
+        "error": "Week 1, Week 1 appears in the Learning Plan and the Course Outline. Which should I update?",
+        "reasonCode": "SECTION_CHOICE",
+        "assessmentOrActivity": null,
+        "outlineSdgFooter": null,
+        "operations": []
+      },
+      {
+        "label": "C2",
+        "jobId": "1abe2074abc85d04af0b4ba6",
+        "proposalId": "prop_2b71a5581699827c664de22f",
+        "error": null,
+        "reasonCode": null,
+        "assessmentOrActivity": false,
+        "outlineSdgFooter": true,
+        "operations": [
+          {
+            "field": "content_area",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "AI responsible use and GAD policy"
+          },
+          {
+            "field": "desired_learning_outcomes",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "Apply AI responsible use and GAD policy guidelines in computing coursework and professional practice."
+          }
+        ]
+      }
+    ],
+    "postFixProbes": [
+      {
+        "label": "A2",
+        "jobId": "08c2f131ab611981ad2d813c",
+        "proposalId": "prop_53e36870225d2fee69631852",
+        "pass": true,
+        "assessmentOrActivity": false,
+        "outlineSdgFooter": false,
+        "operations": [
+          {
+            "field": "content_area",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "AI responsible use and GAD policy"
+          },
+          {
+            "field": "desired_learning_outcomes",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "Explain AI responsible use and GAD policy as they apply to responsible computing practice."
+          }
+        ]
+      },
+      {
+        "label": "A3",
+        "jobId": "a010cfbe39314de1611ecffb",
+        "proposalId": "prop_7dd3a9f02a3c30b1361a63b5",
+        "pass": true,
+        "assessmentOrActivity": false,
+        "outlineSdgFooter": false,
+        "operations": [
+          {
+            "field": "content_area",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "AI responsible use and GAD policy"
+          },
+          {
+            "field": "desired_learning_outcomes",
+            "targetKind": "list_item",
+            "findText": null,
+            "position": "after",
+            "value": "Explain responsible use of AI tools and the application of GAD policy in computing practice."
+          }
+        ]
+      }
+    ],
+    "tests": {
+      "focusedCrosscutting": "21/21",
+      "nineteenFileRegression": "397/397",
+      "parentPipelineFile": "48/48",
+      "backendEslint": "clean"
+    },
+    "deployment": {
+      "fixCommit": "84cd9603",
+      "mergeCommit": "5cc9d6c9",
+      "lookupHealth": 200,
+      "residualQaV6Clones": 0,
+      "behaviorRefs": {
+        "feature": "5cc9d6c9",
+        "localMain": "5cc9d6c9",
+        "parent": "5cc9d6c9",
+        "remoteMain": "5cc9d6c9",
+        "remoteFeature": "5cc9d6c9"
+      },
+      "docsNote": "The docs commit containing the report is the final converged HEAD."
+    },
+    "receipt": "test-records/edit-context-awareness/receipt.json",
+    "knownLimits": [
+      "prompt-layer enforcement; schema still permits assessment/activity operations if the model ignores the rule and reviewer",
+      "outline reprojection still updates the outline for a learning-plan-only prompt",
+      "extractRequestedConcepts still returns GAD and responsible use and GAD for this prompt"
+    ]
   }
 }

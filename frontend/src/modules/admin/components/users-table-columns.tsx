@@ -138,7 +138,7 @@ function SiasCodeCell({ user }: { user: AdminUser }) {
     <Input
       value={value}
       disabled={isPending}
-      placeholder="AZZLER"
+      placeholder="USER123"
       aria-label={`SIAS code for ${user.name}`}
       className="h-8 w-28"
       onChange={(event) => setValue(event.target.value.toUpperCase())}

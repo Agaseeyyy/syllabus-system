@@ -1331,3 +1331,105 @@ test("a resolvable retained, an unresolvable retained and a new selected book ar
   assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId),
     [retainedBook.id, selected.id], "the resolvable retained book and the new book are the planned sources");
 });
+
+// W2C live edge: a verified GAD page plus the retained Verma line, while the
+// second theme (Responsible AI use) has a unit gap. The finalizer must keep the
+// partial mapping as a reviewable proposal instead of throwing a 422.
+function webSourceFor(url, title, content) {
+  return { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title, url, content,
+    contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" };
+}
+
+async function runWebPartialCell() {
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const verma = catalogBook("verma-web-partial", 31949, { title: "Introduction to computing",
+    authors: [{ name: "Verma, Manoj" }], publishYear: 2023, publisher: "Random Publications LLP" });
+  const vermaLine = composeCatalogCitation(verma);
+  const ai = webSourceFor("https://www.pna.gov.ph/index.php/articles/1284624",
+    "CHED sets guidelines for responsible, human-centered AI use in PH HEIs", "Responsible AI use guidelines for higher education.");
+  const gad = webSourceFor(WEB_URL, WEB_TITLE, WEB_CONTENT);
+  const aiLine = `${ai.title}. (n.d.). ${ai.url}`;
+  const gadLine = `${gad.title}. (n.d.). ${gad.url}`;
+  const rendered = [vermaLine, gadLine, aiLine].join("\n");
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_w2c", week: "Week 1",
+    topic: "Responsible AI use and GAD policy", refs: vermaLine }] };
+  const groups = [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
+    changes: { 0: { refs: rendered } }, metadata: {
+      referenceEvidence: [{ bookId: verma.id, renderedCitation: vermaLine },
+        { ...ai, renderedCitation: aiLine }, { ...gad, renderedCitation: gadLine }],
+      webThemes: ["Responsible AI use", "GAD policy"], webCitationIntent: "find_online",
+    } }];
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    [verma].filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
+      bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows, columns) => {
+      rows[0][columns.referencesField] = rendered;
+      return { mappings: [{
+      contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_w2c", rowIndex: 0,
+      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }],
+        requiredUnits: [{ id: "u1", text: "Responsible AI use" }, { id: "u2", text: "GAD policy" }] }],
+      sources: [{ kind: "catalog", sourceId: verma.id, bookId: verma.id, citationId: `b:${verma.id}`, title: verma.title,
+        identityFingerprint: catalogSourceFingerprint(verma), role: "credited", campus: true, inBibliography: false },
+      { kind: "web", sourceId: gad.refId, citationId: gad.refId, title: gad.title,
+        identityFingerprint: webRecordFingerprint(gad), role: "credited", campus: false, inBibliography: false, record: gad }],
+      evidence: [{ evidenceId: `e:${verma.id}`, sourceId: verma.id, basis: "catalog_title", contentHash: "c".repeat(64),
+        text: verma.title, locator: null },
+      { evidenceId: `web_${gad.refId}`, sourceId: gad.refId, basis: "web_record", contentHash: gad.contentHash,
+        text: gad.content, locator: gad.url }],
+      assignments: [{ componentId: "t1:c1", sourceId: verma.id, evidenceId: `e:${verma.id}`, basis: "catalog_title", method: "direct_phrase", quote: verma.title },
+        { componentId: "t1:c1", sourceId: gad.refId, evidenceId: `web_${gad.refId}`, basis: "web_record", method: "semantic_judgment", quote: gad.title }],
+      gaps: [{ componentId: "t1:c1", unitId: "u1", phrase: "Responsible AI use", status: "unsupported", reason: "requested_topic_uncited" }],
+      status: "partial", citationCellHash: citationCellHash(rendered), renderedCitations: [vermaLine, gadLine],
+      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+    }], summary: {} }; },
+  } };
+  const events = [];
+  const options = { course: { title: "IT" }, instruction: "find the memorandum online",
+    citationRequest: defaultCitationRequest(), onEvent: (type, message) => events.push({ type, message }) };
+  try {
+    await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options);
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+  return { groups, options, events, rendered, vermaLine, gadLine };
+}
+
+test("a web partial with one covered theme stays a proposal with an uncovered-subtopic review", async () => {
+  const { groups, options, events, rendered, vermaLine, gadLine } = await runWebPartialCell();
+  const mapping = groups[0].metadata.referenceMapping[0];
+  assert.equal(mapping.status, "partial");
+  assert.ok(mapping.gaps.some(gap => gap.unitId === "u1" && gap.phrase === "Responsible AI use"));
+  assert.ok(groups[0].metadata.referenceReview[0].uncoveredSubtopics.includes("Responsible AI use"));
+  assert.equal(groups[0].changes[0].refs, rendered, "the supported cell and group changes are untouched");
+  assert.ok(groups[0].changes[0].refs.includes(vermaLine), "Verma 2023 is preserved");
+  assert.ok(groups[0].changes[0].refs.includes(gadLine), "the verified GAD citation is preserved");
+  assert.equal(options.partialFulfillment?.question, undefined, "no unsupported_selection card for web sources");
+  assert.equal(groups[0].metadata.clarification, undefined);
+  const notice = events.find(event => event.type === "partial_fulfillment");
+  assert.ok(notice, JSON.stringify(events));
+  assert.match(notice.message, /3 citations were requested and 2 could be matched/);
+  assert.match(notice.message, /Responsible AI use/);
+});
+
+test("book-only zero-match and partial shortfalls still use the existing refusal/question path", async () => {
+  const books = [catalogBook("shortfall-supported", 71), catalogBook("shortfall-missing", 72)];
+  const partial = await runWeeklyCell({ books, catalog: books, plannerBooks: [books[0]],
+    options: { course: { title: "IT" }, instruction: "Add the selected books.", citationRequest: defaultCitationRequest() } });
+  assert.equal(partial.options.partialFulfillment?.question?.kind, "unsupported_selection");
+  assert.deepEqual(partial.options.partialFulfillment.question.bookIds, [books[1].id]);
+  const zero = await runWeeklyCell({ books, catalog: books, plannerBooks: [],
+    options: { course: { title: "IT" }, instruction: "Add the selected books.", citationRequest: defaultCitationRequest() } });
+  assert.equal(zero.options.partialFulfillment?.question?.kind, "unsupported_selection");
+  assert.match(zero.options.partialFulfillment.refusalMessage, /2 citations were requested but only 0 could be matched/);
+});

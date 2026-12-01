@@ -267,3 +267,224 @@ test("repair path: capOverMatchedMapping keeps a unit gap and cannot restore com
   assert.equal(mapping.status, "partial", "a surviving unit gap never becomes complete");
   assert.ok(validateRowMapping(mapping).ok);
 });
+
+// Web-only required units: planner themes become units for rows with verified
+// web sources. Book-only rows keep the whole-line a63073cc contract.
+const WEB_THEME_UNITS = [{ text: "Responsible AI use" }, { text: "GAD policy" }];
+const WEB_LINE = "Responsible AI use and GAD policy based on CHED latest guidelines and memorandum";
+const webRow = () => ({ week: "Week 1", topic: `<p><strong>Course Orientation</strong></p><p>${WEB_LINE}</p>`, refs: "" });
+function verifiedWebSource(url, title, content) {
+  const { createHash } = require("node:crypto");
+  return { kind: "web", record: { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title, url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-29T00:00:00.000Z" },
+    renderedCitation: `${title}. (n.d.). ${url}` };
+}
+function webJudge() {
+  return async ({ syllabusPrompt, systemPrompt }) => {
+    const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => {
+      const decision = verdict => ({ id: item.id, verdict, sameInstructionalMeaning: verdict === "supported",
+        substantiveCoverage: verdict === "supported",
+        coverageRelation: verdict === "supported" ? weekScope ? "partial_component" : "full_component" : "none",
+        reason: verdict === "supported" ? "Names a requested theme." : "No treatment of this theme.",
+        quote: item.evidence.slice(0, 24) });
+      const quoted = /gender and development/i.test(item.evidence) ? "Gender and development policy" : "Responsible AI use guidelines";
+      const anchored = verdict => ({ ...decision(verdict), ...(verdict === "supported" ? { quote: quoted } : {}) });
+      if (weekScope) return anchored("supported");
+      if (/responsible ai use/i.test(item.topic)) return anchored("supported");
+      if (/gad/i.test(item.topic) && /gender and development/i.test(item.evidence)) return anchored("supported");
+      return decision("unsupported");
+    }) };
+  };
+}
+async function planWeb({ sources, books = [], themes = [], webConceptUnits = false, requestedConcepts = [], row = null, judge = webJudge() }) {
+  const out = await planWeeklyCitations([row ?? webRow()], COLUMNS, {
+    citationScope: "week", selectedBooks: books, priorityBookIds: books.map(item => item.id), selectedWebSources: sources, exclusiveBooks: true,
+    referenceText: "", courseSubject: COURSE, callModel: judge,
+    ...(themes.length ? { webThemes: themes } : {}),
+    ...(webConceptUnits ? { webConceptUnits: true } : {}),
+    ...(requestedConcepts.length ? { requestedConcepts } : {}),
+  });
+  return out?.mappings?.[0];
+}
+
+// Supports the week scope, refuses every component-scope unit. Used to prove
+// the web-only term-presence guard without weakening the actual judge path.
+function webUnitRefusal() {
+  return async ({ syllabusPrompt, systemPrompt }) => {
+    const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => weekScope
+      ? { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+        coverageRelation: "partial_component", reason: "Supports one substantive constituent of the week.", quote: item.evidence.slice(0, 24) }
+      : { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+        coverageRelation: "none", reason: "The unit judge refused this phrase." }) };
+  };
+}
+
+test("web-only: two planner themes with two verified sources produce two covered units", async () => {
+  const ai = verifiedWebSource("https://ched.example.org/ai-web", "Responsible AI use", "Responsible AI use guidelines in higher education.");
+  const gad = verifiedWebSource("https://ched.example.org/gad-web", "GAD policy", "Gender and development policy guidelines.");
+  const mapping = await planWeb({ sources: [ai, gad], themes: WEB_THEME_UNITS, webConceptUnits: true });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["Responsible AI use", "GAD policy"]);
+  assert.deepEqual(mapping.gaps, []);
+  assert.equal(mapping.status, "complete");
+  assert.ok(mapping.sources.some(source => source.kind === "web" && source.sourceId === ai.record.refId));
+  assert.ok(mapping.sources.some(source => source.kind === "web" && source.sourceId === gad.record.refId));
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("web-only: one verifiable theme is partial, never a complete mapping claiming GAD coverage", async () => {
+  const ai = verifiedWebSource("https://ched.example.org/ai-only-web", "Responsible AI use", "Responsible AI use guidelines in higher education.");
+  const mapping = await planWeb({ sources: [ai], themes: WEB_THEME_UNITS, webConceptUnits: true });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["Responsible AI use", "GAD policy"]);
+  assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.phrase, gap.status, gap.reason]),
+    [["u2", "GAD policy", "unsupported", "requested_topic_uncited"]]);
+  assert.equal(mapping.status, "partial");
+  assert.ok(mapping.assignments.length > 0);
+  assert.deepEqual(reviewFromMapping(mapping).uncoveredSubtopics, ["GAD policy"]);
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("web hints on a book-only row keep the exact whole-line unit behavior", async () => {
+  const mapping = await planWeb({ sources: [], themes: WEB_THEME_UNITS, webConceptUnits: true,
+    requestedConcepts: CONCEPTS, row: gadAiRow() });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), [GAD_UNIT, AI_UNIT],
+    "book-only rows still use authored whole lines, never planner theme phrases");
+  assert.equal(Object.hasOwn(mapping.topics[0], "requiredUnits"), true);
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("web-only: a refused theme unit is covered when the verified page names every term", async () => {
+  const gad = verifiedWebSource("https://ched.example.org/gad-terms", "Commission on Higher Education",
+    "Gender and Development (GAD). CHED issued policies and guidelines on gender and development in higher education.");
+  const mapping = await planWeb({ sources: [gad], themes: [WEB_THEME_UNITS[1]], webConceptUnits: true, judge: webUnitRefusal() });
+  assert.deepEqual(mapping.topics[0].requiredUnits.map(unit => unit.text), ["GAD policy"]);
+  assert.deepEqual(mapping.gaps, [], "the verified page names GAD and policies");
+  assert.equal(mapping.status, "complete");
+  assert.ok(mapping.sources.some(source => source.kind === "web" && source.sourceId === gad.record.refId));
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("book-only: the same term presence does not rescue a refused catalog unit", async () => {
+  const mapping = await planWeb({ sources: [], books: [gadBook()], themes: [], requestedConcepts: CONCEPTS, row: gadAiRow(), judge: webUnitRefusal() });
+  const unitGaps = mapping.gaps.filter(gap => gap.unitId);
+  assert.deepEqual(unitGaps.map(gap => [gap.unitId, gap.status]), [["u1", "unsupported"], ["u2", "unsupported"]],
+    "catalog books never use the web term-presence guard");
+  assert.equal(mapping.status, "partial");
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+// 645c8ff0 — web-scoped total_limit_exceeded accounting. Duplicate retained
+// weekly lines are one physical registry entry; distinct lines still count.
+async function policyGapsFor(lines, webSources = []) {
+  const row = { week: "Week 1", topic: "<p>Topic</p>", refs: lines.join("\n") };
+  const out = await planWeeklyCitations([row], COLUMNS, {
+    citationScope: "week", referenceText: lines.join("\n"), weekRowCount: 1,
+    ...(webSources.length ? { selectedBooks: [], selectedWebSources: webSources } : {}),
+    callModel: async () => ({ decisions: [] }), courseSubject: COURSE,
+  });
+  return out?.summary?.policyGaps ?? [];
+}
+
+test("web-scoped dedupe: repeated retained lines do not trip total_limit_exceeded", async () => {
+  const duplicate = "Dup, A. 2024. Same source. Press.";
+  const web = verifiedWebSource("https://example.org/web-dedupe", "Web source", "Web source content about the topic.");
+  const withWeb = await policyGapsFor(Array(31).fill(duplicate), [web]);
+  assert.equal(withWeb.includes("total_limit_exceeded"), false, JSON.stringify(withWeb));
+  const bookOnly = await policyGapsFor(Array(31).fill(duplicate));
+  assert.equal(bookOnly.includes("total_limit_exceeded"), true, JSON.stringify(bookOnly));
+  const distinct = Array.from({ length: 31 }, (_, index) => `Source ${index}, A. 2024. Distinct ${index}. Press.`);
+  const mixedWithWeb = await policyGapsFor(distinct, [web]);
+  assert.equal(mixedWithWeb.includes("total_limit_exceeded"), true, JSON.stringify(mixedWithWeb));
+});
+
+// W1E: the component judge refuses the responsible-AI page even though the
+// verified page names every term of that planner theme. Web-only term presence
+// must keep it in mapping.sources so the cell and the mapping agree.
+function refusingWebThemeJudge({ syllabusPrompt, systemPrompt }) {
+  const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+  const payload = JSON.parse(syllabusPrompt);
+  return { decisions: (payload.cases ?? []).map(item => {
+    const gadEvidence = /gender and development/i.test(item.evidence);
+    const aiEvidence = /responsible ai use/i.test(item.evidence);
+    const decision = supported => ({ id: item.id, verdict: supported ? "supported" : "unsupported",
+      sameInstructionalMeaning: supported, substantiveCoverage: supported,
+      coverageRelation: supported ? weekScope ? "partial_component" : "full_component" : "none",
+      reason: supported ? "Names a requested theme." : "Judge refuses this theme.",
+      ...(supported ? { quote: gadEvidence ? "Gender and development policy" : aiEvidence ? "Responsible AI use guidelines" : item.evidence.slice(0, 24) } : {}) });
+    if (weekScope) return decision(true);
+    if (/responsible ai use/i.test(item.topic)) return decision(false);
+    if (/gad/i.test(item.topic)) return decision(gadEvidence);
+    return decision(false);
+  }) };
+}
+
+test("web-only theme presence keeps a judge-refused verified source in mapping.sources", async () => {
+  const ai = verifiedWebSource("https://example.org/pia-responsible-ai",
+    "CHED sets guidelines for responsible AI use in higher education",
+    "Responsible AI use guidelines in higher education.");
+  const gad = verifiedWebSource("https://example.org/ched-gad", "GAD policy",
+    "Gender and development policy guidelines.");
+  const mapping = await planWeb({ sources: [ai, gad], themes: WEB_THEME_UNITS, webConceptUnits: true,
+    judge: refusingWebThemeJudge });
+  const sourceIds = mapping.sources.map(source => source.sourceId);
+  assert.ok(sourceIds.includes(ai.record.refId), JSON.stringify(sourceIds));
+  assert.ok(sourceIds.includes(gad.record.refId), JSON.stringify(sourceIds));
+  assert.deepEqual(mapping.gaps, []);
+  assert.equal(mapping.status, "complete");
+  assert.equal(mapping.renderedCitations.length, 2);
+  assert.ok(mapping.renderedCitations.some(line => /responsible AI use/i.test(line)));
+  assert.ok(mapping.renderedCitations.some(line => /GAD policy/i.test(line)));
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+test("a catalog source with the same theme terms is not rescued when the judge refuses it", async () => {
+  const termBook = book("term-book", "Responsible AI use", { biblio: 29290,
+    description: "Responsible AI use guidelines in higher education.",
+    tableOfContents: ["Responsible AI use -- Guidelines"] });
+  const row = { week: "Week 1", topic: "<p>Responsible AI use</p>", refs: "" };
+  const judge = async ({ syllabusPrompt, systemPrompt }) => {
+    const weekScope = /scheduled week's topic scope/.test(String(systemPrompt ?? ""));
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => ({ id: item.id,
+      verdict: weekScope ? "supported" : "unsupported",
+      sameInstructionalMeaning: weekScope, substantiveCoverage: weekScope,
+      coverageRelation: weekScope ? "partial_component" : "none",
+      reason: weekScope ? "Names the week's theme." : "Judge refuses this book.",
+      ...(weekScope ? { quote: "Responsible AI use" } : {}) })) };
+  };
+  const { mapping } = await plan({ row, books: [termBook], requestedConcepts: ["Responsible AI use"], judge });
+  assert.deepEqual(mapping.gaps.filter(gap => gap.unitId).map(gap => [gap.unitId, gap.status]), [["u1", "unsupported"]]);
+  assert.equal(mapping.status, "partial");
+  assert.ok(validateRowMapping(mapping).ok);
+});
+
+// U5 — an "add N" count shortfall is a CATALOG accounting gap. Verified web
+// additions arrive via selectedWebSources and must not raise a false warning.
+async function planCountGaps({ sources = [], books = [], requestedCount }) {
+  const { citationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const policy = citationPolicy({ ...defaultCitationRequest(), requestedCount, countMode: "add" }, []);
+  const out = await planWeeklyCitations([webRow()], COLUMNS, {
+    citationScope: "week", referenceText: "", courseSubject: COURSE,
+    selectedBooks: books, priorityBookIds: books.map(book => book.id), exclusiveBooks: books.length > 0,
+    selectedWebSources: sources, citationPolicy: policy,
+    callModel: sources.length ? webJudge() : fakeJudge(),
+  });
+  return out?.summary?.policyGaps ?? [];
+}
+
+test("two verified web additions do not raise a requested_addition_count_unmet gap", async () => {
+  const ai = verifiedWebSource("https://example.org/u5-pia", "Responsible AI use",
+    "Responsible AI use guidelines in higher education.");
+  const gad = verifiedWebSource("https://example.org/u5-gad", "GAD policy",
+    "Gender and development policy guidelines.");
+  const gaps = await planCountGaps({ sources: [ai, gad], requestedCount: 2 });
+  assert.equal(gaps.includes("requested_addition_count_unmet"), false, JSON.stringify(gaps));
+});
+
+test("a book-only row with one of two requested additions keeps the count-unmet gap", async () => {
+  const gaps = await planCountGaps({ books: [genericBook()], requestedCount: 2 });
+  assert.ok(gaps.includes("requested_addition_count_unmet"), JSON.stringify(gaps));
+});
