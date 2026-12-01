@@ -2,6 +2,7 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
+const { CONFIG_ID } = require("./sias.constants");
 const { mapLimit } = require("./concurrency");
 const { syncFacultyCache } = require("./faculty-cache.service");
 const {
@@ -11,7 +12,6 @@ const {
   parseSection,
 } = require("./normalize");
 
-const CONFIG_ID = "default";
 const CONCURRENCY = 4;
 const MAX_ATTEMPTS = 2;
 const LOAD_KEYS = [

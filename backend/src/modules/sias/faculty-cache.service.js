@@ -2,10 +2,10 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
+const { CONFIG_ID } = require("./sias.constants");
 const { unwrapRows, readFacultyRow, text } = require("./normalize");
 
 const FACULTY_KEYS = ["data", "faculties", "faculty", "rows", "items", "results"];
-const CONFIG_ID = "default";
 
 /**
  * One SIAS faculty row -> one cache row. `facultyId` is the stable identity;

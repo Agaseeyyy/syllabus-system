@@ -2,9 +2,13 @@
 
 const cron = require("node-cron");
 const { prisma } = require("../../shared/lib/db");
-
-const CONFIG_ID = "default";
-const DEFAULT_TIMEZONE = "Asia/Manila";
+const {
+  CONFIG_ID,
+  DEFAULT_CRON,
+  DEFAULT_TIMEZONE,
+  DEFAULT_DEPARTMENT,
+  DEFAULT_LEVEL,
+} = require("./sias.constants");
 
 let currentTask = null;
 
@@ -13,10 +17,10 @@ async function getSyncConfig() {
   const row = await prisma.siasSyncConfig.findUnique({ where: { id: CONFIG_ID } });
   return {
     enabled: row?.enabled ?? false,
-    cronExpression: row?.cronExpression ?? "0 2 * * 0",
+    cronExpression: row?.cronExpression ?? DEFAULT_CRON,
     timezone: row?.timezone ?? DEFAULT_TIMEZONE,
-    department: row?.department ?? "CCS",
-    level: row?.level ?? "college",
+    department: row?.department ?? DEFAULT_DEPARTMENT,
+    level: row?.level ?? DEFAULT_LEVEL,
     source: row ? "db" : "defaults",
     updatedAt: row?.updatedAt ?? null,
   };

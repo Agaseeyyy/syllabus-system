@@ -2,6 +2,8 @@
 
 const { prisma } = require("../../shared/lib/db");
 const { SiasClient } = require("./client");
+const { CONFIG_ID } = require("./sias.constants");
+const { recordStatus } = require("./sias-status.service");
 const {
   parsePeriod,
   unwrapRows,
@@ -24,7 +26,6 @@ const {
   planPlacements,
 } = require("./rpa-sync.planner");
 
-const CONFIG_ID = "default";
 const LOAD_CONCURRENCY = 3;
 const MAX_ATTEMPTS = 3;
 const LOAD_KEYS = [
@@ -140,44 +141,6 @@ function readNormalizedRow(row, { instructorCode, instructorName }) {
     classSize: asNumber(row.classSize),
     instructorCode,
     instructorName,
-  };
-}
-
-async function recordStatus(prismaClient, lastStatus, lastStats) {
-  await prismaClient.siasSyncConfig.upsert({
-    where: { id: CONFIG_ID },
-    update: { lastRunAt: new Date(), lastStatus, lastStats },
-    create: { id: CONFIG_ID, lastRunAt: new Date(), lastStatus, lastStats },
-  });
-}
-
-/** Read-only status for the Courses-page sync card. */
-async function getRpaSyncStatus({ prismaClient = prisma } = {}) {
-  const [config, facultyCount, managedCourses, manualCourses] = await Promise.all([
-    prismaClient.siasSyncConfig.findUnique({ where: { id: CONFIG_ID } }),
-    prismaClient.siasFaculty.count(),
-    prismaClient.courses.count({ where: { manualOverride: false } }),
-    prismaClient.courses.count({ where: { manualOverride: true } }),
-  ]);
-
-  return {
-    config: {
-      enabled: config?.enabled ?? false,
-      cronExpression: config?.cronExpression ?? "0 2 * * 0",
-      timezone: config?.timezone ?? "Asia/Manila",
-      department: config?.department ?? "CCS",
-      level: config?.level ?? "college",
-      lastFacultySyncAt: config?.lastFacultySyncAt ?? null,
-      scopeCodes: config?.scopeCodes?.length ?? 0,
-      scopePeriod: config?.scopePeriod ?? null,
-      scopeDiscoveredAt: config?.scopeDiscoveredAt ?? null,
-    },
-    lastRunAt: config?.lastRunAt ?? null,
-    lastStatus: config?.lastStatus ?? null,
-    lastStats: config?.lastStats ?? null,
-    facultyCount,
-    managedCourses,
-    manualCourses,
   };
 }
 
@@ -716,8 +679,6 @@ async function runRpaSync({
 
 module.exports = {
   runRpaSync,
-  getRpaSyncStatus,
   resolvePeriod,
   withRetry,
-  recordStatus,
 };
