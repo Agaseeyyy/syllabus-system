@@ -1,11 +1,9 @@
 "use strict";
 
 const { captureCourseLoadSnapshots } = require("./snapshot");
-const {
-  planPlacements,
-  planClassComponents,
-  planRosterLinks,
-} = require("../sync/planner");
+const { planPlacements } = require("./placement-plan");
+const { planClassComponents } = require("./class-plan");
+const { planRosterLinks } = require("./roster-plan");
 
 /** Apply one RPA plan inside a transaction. */
 async function writeRpaSync(tx, {

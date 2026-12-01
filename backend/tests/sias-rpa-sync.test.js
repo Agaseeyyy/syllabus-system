@@ -6,10 +6,12 @@ const {
   matchCourse,
   buildSubjectCatalog,
   planCourses,
+} = require("../src/modules/sias/sync/course-plan");
+const {
   applyElectiveMappings,
-  planRosterLinks,
   planPlacements,
-} = require("../src/modules/sias/sync/planner");
+} = require("../src/modules/sias/sync/placement-plan");
+const { planRosterLinks } = require("../src/modules/sias/sync/roster-plan");
 const { readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/sync/service");
 const {

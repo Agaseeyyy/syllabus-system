@@ -18,11 +18,8 @@ const {
 const { syncFacultyCache } = require("../faculty/cache");
 const { mapLimit, withRetry } = require("../concurrency");
 const { writeRpaSync } = require("./writer");
-const {
-  buildSubjectCatalog,
-  planCourses,
-  applyElectiveMappings,
-} = require("./planner");
+const { buildSubjectCatalog, planCourses } = require("./course-plan");
+const { applyElectiveMappings } = require("./placement-plan");
 
 const LOAD_CONCURRENCY = 3;
 const LOAD_KEYS = [
