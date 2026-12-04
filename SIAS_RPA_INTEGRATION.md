@@ -94,11 +94,13 @@ A second identical run reports zero added links.
 
 ### Sync safety & metadata freeze
 
-- **In-flight guard & advisory lock**: `runRpaSync` rejects concurrent in-process
-  calls with `A SIAS sync is already running.` (clearing in `finally`), and
-  `writeRpaSync` acquires `pg_advisory_xact_lock(hashtext('sias-rpa-sync'))` at
-  the start of its transaction so two syncs cannot run concurrently across
-  processes.
+- **In-flight guard & advisory lock**: Unscoped `runRpaSync` and
+  `applyRpaSyncPreview` share an in-process `syncInFlight` guard that rejects
+  concurrent full syncs with `A SIAS sync is already running.` (clearing in
+  `finally`). Scoped instructor sign-in syncs (`instructorCode`) bypass this
+  in-process guard and serialize on `pg_advisory_xact_lock(hashtext('sias-rpa-sync'))`,
+  which `writeRpaSync` acquires at the start of its transaction so two syncs
+  cannot write concurrently across processes.
 - **Duplicate course guard**: Before creating a course, `writeRpaSync` checks
   for an existing `Courses` row matching `courseCode` (trimmed,
   case-insensitive). If found, it skips creation and records the conflict in
@@ -109,6 +111,23 @@ A second identical run reports zero added links.
   (`submitForReview`) or `APPROVED` (`approveSyllabus`), `freezeCourseMetadata`
   populates any empty bound course metadata fields in `Syllabus.contents`
   without overwriting existing values.
+- **Two-phase sync preview and apply**:
+  - `POST /v1/sias/sync-preview` runs `previewRpaSync` (read-only: does not
+    refresh the faculty cache, does not write sync status, and does not take
+    the sync lock). It returns a preview report (`coursesToCreate`,
+    `coursesToUpdate` with `previousTitle`/`previousUnits`,
+    `coursesSkippedManual`, `ambiguousCourses`, `protectedSyllabi` for
+    `PENDING`/`APPROVED` syllabi, `failedInstructors`) and a one-time `token`.
+    If the faculty cache is empty, it fails with `The SIAS faculty cache is empty. Run a sync or scope discovery first.`
+  - `POST /v1/sias/sync-apply` runs `applyRpaSyncPreview`, consuming the
+    one-time `token` (enforcing actor ownership with 403 and expiration/reuse
+    with 410) and applying the stored plan without fetching SIAS again.
+  - `POST /v1/sias/sync-now` remains as the one-shot compatibility path.
+  - **In-memory preview store limitation**: Pending preview plans are held in
+    an in-memory `Map` (`backend/src/modules/sias/sync/preview-store.js`) with
+    a 10-minute TTL and a cap of 10 entries. This assumes a single Node
+    process; tokens do not survive process restarts or scale across multiple
+    app instances.
 
 ### Scope discovery
 
