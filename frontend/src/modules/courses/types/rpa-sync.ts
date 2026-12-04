@@ -45,4 +45,65 @@ export type RpaSyncReport = {
   placementSkipped: { code: string; section: string | null; reason: string }[];
   unmatchedInstructors: { code: string | null; name: string | null; reason: string }[];
   unmatchedSubjects: { code: string; section: string | null; reason: string }[];
+  duplicateCourses?: {
+    code: string;
+    title: string;
+    existingId: string;
+    existingTitle: string;
+  }[];
+};
+
+export type RpaSyncCourseCreate = {
+  courseCode: string;
+  title: string;
+  units: number | null;
+};
+
+export type RpaSyncCourseUpdate = {
+  id: string;
+  courseCode: string | null;
+  title: string;
+  units: number;
+  previousTitle: string | null;
+  previousUnits: number | null;
+};
+
+export type RpaSyncCourseSkip = {
+  id: string;
+  courseCode: string;
+  title: string;
+};
+
+export type RpaSyncProtectedSyllabus = {
+  courseId: string;
+  courseCode: string | null;
+  syllabi: {
+    id: string;
+    status: "PENDING" | "APPROVED";
+    academicYear: string;
+    semester: string;
+  }[];
+};
+
+export type RpaSyncPreview = {
+  mode: "preview";
+  token: string;
+  expiresAt: string;
+  term: { periodCode: string; academicYear: string; semester: string };
+  department: string;
+  level: string;
+  fullSnapshot: boolean;
+  scopeSource?: "instructor" | "discovered" | "department";
+  scopePeriod?: string | null;
+  scopeCodes?: number | null;
+  stats: RpaSyncStats & {
+    protectedSyllabi?: number;
+    duplicateCourses?: number;
+  };
+  coursesToCreate: RpaSyncCourseCreate[];
+  coursesToUpdate: RpaSyncCourseUpdate[];
+  coursesSkippedManual: RpaSyncCourseSkip[];
+  ambiguousCourses: RpaSyncReport["ambiguousCourses"];
+  protectedSyllabi: RpaSyncProtectedSyllabus[];
+  failedInstructors: { code: string; reason: string }[];
 };

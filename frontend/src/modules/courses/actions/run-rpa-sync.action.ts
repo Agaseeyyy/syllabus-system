@@ -12,6 +12,7 @@ export type RpaSyncResult =
 /**
  * Run the all-CCS RPA sync. The backend owns the role check: Program Chairs can
  * run the normal sync, while the per-run overwrite is administrator-only.
+ * Kept for compatibility; the UI now uses preview/apply.
  */
 export async function runRpaSyncAction(input: {
   overwriteManualCourses: boolean;
