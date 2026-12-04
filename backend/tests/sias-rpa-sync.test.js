@@ -14,6 +14,7 @@ const {
 const { planRosterLinks } = require("../src/modules/sias/sync/roster-plan");
 const { readLegacySubjectLoad } = require("../src/modules/sias/normalize");
 const { runRpaSync } = require("../src/modules/sias/sync/service");
+const { writeRpaSync } = require("../src/modules/sias/sync/writer");
 const {
   findSiasFacultyForUser,
   runInstructorSync,
@@ -165,6 +166,7 @@ function fakeDb({
     catalogCreates: [],
     audits: [],
     statuses: [],
+    rawExecutions: [],
     userQueries: 0,
   };
   const facultyRows = [];
@@ -191,6 +193,17 @@ function fakeDb({
     systemSettings: { findUnique: async () => systemSettings },
     courses: {
       findMany: async () => courses.map((course) => ({ ...course })),
+      findFirst: async ({ where } = {}) => {
+        const equals = where?.courseCode?.equals;
+        if (!equals) return null;
+        const target = String(equals).trim().toLowerCase();
+        return (
+          courses.find(
+            (course) =>
+              String(course.courseCode ?? "").trim().toLowerCase() === target,
+          ) ?? null
+        );
+      },
       create: async ({ data }) => {
         calls.courseCreates.push(data);
         const created = { id: `new-${nextId++}`, ...data };
@@ -350,6 +363,10 @@ function fakeDb({
         calls.audits.push(data);
         return data;
       },
+    },
+    $executeRawUnsafe: async (sql) => {
+      calls.rawExecutions.push(sql);
+      return 0;
     },
     $transaction: async (callback) => callback(db),
   };
@@ -1849,4 +1866,332 @@ test("first sign-in adds only that instructor to their course rosters", async ()
   assert.equal(calls.placementCreates.length, 0);
   assert.equal(calls.classComponentCreates.length, 0);
   assert.equal(calls.statuses.length, 0);
+});
+
+test("writeRpaSync acquires the advisory lock once and skips duplicate course codes", async () => {
+  const existingRow = {
+    id: "c-existing",
+    courseCode: "IT 101",
+    title: "Existing Title",
+    manualOverride: false,
+  };
+  let createCalls = 0;
+  const rawSql = [];
+  const tx = {
+    $executeRawUnsafe: async (sql) => {
+      rawSql.push(sql);
+      return 0;
+    },
+    courses: {
+      findFirst: async ({ where }) => {
+        assert.equal(where.courseCode.mode, "insensitive");
+        assert.equal(where.courseCode.equals, "IT 101");
+        return existingRow;
+      },
+      create: async () => {
+        createCalls += 1;
+        throw new Error("courses.create should not be called for duplicate code");
+      },
+    },
+    programCourse: {
+      findMany: async () => [],
+    },
+    auditLog: {
+      create: async ({ data }) => data,
+    },
+  };
+
+  const stats = {
+    coursesCreated: 0,
+    coursesUpdated: 0,
+    duplicateCourses: 0,
+    placementsSkipped: 0,
+    classComponentConflicts: 0,
+    classComponentsSkippedManual: 0,
+    rosterLinks: 0,
+    unmatchedInstructors: 0,
+    unmatchedSubjects: 0,
+    unrecognizedRows: 0,
+    rosterLinksUnchanged: 0,
+    rostersUnchanged: 0,
+    rosterLinksAdded: 0,
+    rostersUpdated: 0,
+  };
+
+  const result = await writeRpaSync(tx, {
+    scoped: true,
+    coursePlan: {
+      coursesToCreate: [
+        {
+          courseCode: " IT 101 ",
+          title: "Introduction to Computing",
+          units: 3,
+          siasCourseCode: "IT 101",
+          manualOverride: false,
+          siasSyncedAt: new Date(),
+        },
+      ],
+      courseUpdates: [],
+      ambiguousCourses: [],
+    },
+    courses: [],
+    placementRows: [],
+    programs: PROGRAMS,
+    settings: { academicYear: "2026-2027", semester: "1st Semester" },
+    term: { periodCode: "26-1", academicYear: "2026-2027", semester: "1st Semester" },
+    electivePlan: { replacedPlacements: [] },
+    subjectRows: [],
+    overwriteManualCourses: false,
+    fullSnapshot: false,
+    stats,
+    matchableUsers: USERS,
+    syncedAt: new Date(),
+    failures: [],
+    actorId: null,
+    codes: ["AZZLER"],
+  });
+
+  assert.equal(rawSql.length, 1);
+  assert.match(rawSql[0], /pg_advisory_xact_lock\(hashtext\('sias-rpa-sync'\)\)/);
+  assert.equal(createCalls, 0);
+  assert.equal(stats.coursesCreated, 0);
+  assert.equal(stats.duplicateCourses, 1);
+  assert.deepEqual(result.duplicateCourses, [
+    {
+      code: " IT 101 ",
+      title: "Introduction to Computing",
+      existingId: "c-existing",
+      existingTitle: "Existing Title",
+    },
+  ]);
+});
+
+test("runRpaSync includes duplicateCourses in report and stats when courses.findFirst finds a match", async () => {
+  const { db, calls } = fakeDb({ courses: [] });
+  const existingRow = {
+    id: "c-dup",
+    courseCode: "IT 101",
+    title: "Different Title",
+    manualOverride: false,
+  };
+  db.courses.findFirst = async () => existingRow;
+  const client = fakeClient({ loads: { AZZLER: [normalizedRow()] } });
+
+  const report = await runRpaSync({
+    client,
+    prismaClient: db,
+    retryDelayMs: 0,
+    writeStatus: false,
+  });
+
+  assert.equal(calls.courseCreates.length, 0);
+  assert.equal(report.stats.coursesCreated, 0);
+  assert.equal(report.stats.duplicateCourses, 1);
+  assert.equal(report.duplicateCourses.length, 1);
+  assert.equal(report.duplicateCourses[0].code, "IT 101");
+  assert.equal(report.duplicateCourses[0].existingId, "c-dup");
+});
+
+test("planCourses returns coursesSkippedManualList with skipped manual-override courses", () => {
+  const plan = planCourses({
+    catalog: [
+      { code: "IT 101", title: "New Title", units: 3 },
+      { code: "IT 102", title: "Data Structures", units: 3 },
+    ],
+    courses: [
+      {
+        id: "c-manual",
+        courseCode: "IT 101",
+        title: "Manual Title",
+        units: 3,
+        siasCourseCode: "IT 101",
+        manualOverride: true,
+      },
+      {
+        id: "c-auto",
+        courseCode: "IT 102",
+        title: "Data Structures",
+        units: 3,
+        siasCourseCode: "IT 102",
+        manualOverride: false,
+      },
+    ],
+    overwriteManualCourses: false,
+  });
+
+  assert.equal(plan.coursesSkippedManual, 1);
+  assert.deepEqual(plan.coursesSkippedManualList, [
+    {
+      id: "c-manual",
+      courseCode: "IT 101",
+      title: "Manual Title",
+    },
+  ]);
+});
+
+test("writeRpaSync preserves existing manualOverride, courseCode, and title on same-title duplicate attach", async () => {
+  const existingRow = {
+    id: "c-manual-existing",
+    courseCode: "IT 101",
+    title: "Introduction to Computing",
+    manualOverride: true,
+  };
+  let classComponentDeletes = 0;
+  let classComponentCreates = 0;
+  const tx = {
+    $executeRawUnsafe: async () => 0,
+    courses: {
+      findFirst: async ({ where }) => {
+        assert.equal(where.courseCode.equals, "it 101");
+        assert.equal(where.courseCode.mode, "insensitive");
+        return existingRow;
+      },
+      create: async () => {
+        throw new Error("courses.create should not be called for same-title duplicate");
+      },
+    },
+    programCourse: {
+      findMany: async () => [],
+    },
+    classComponent: {
+      deleteMany: async () => {
+        classComponentDeletes += 1;
+      },
+      createMany: async () => {
+        classComponentCreates += 1;
+      },
+    },
+    auditLog: {
+      create: async ({ data }) => data,
+    },
+  };
+
+  const courses = [];
+  const stats = {
+    coursesCreated: 0,
+    coursesUpdated: 0,
+    duplicateCourses: 0,
+    placementsSkipped: 0,
+    classComponentConflicts: 0,
+    classComponentsSkippedManual: 0,
+    classComponentsUpdated: 0,
+    rosterLinks: 0,
+    unmatchedInstructors: 0,
+    unmatchedSubjects: 0,
+    unrecognizedRows: 0,
+    rosterLinksUnchanged: 0,
+    rostersUnchanged: 0,
+    rosterLinksAdded: 0,
+    rostersUpdated: 0,
+  };
+
+  await writeRpaSync(tx, {
+    scoped: false,
+    coursePlan: {
+      coursesToCreate: [
+        {
+          courseCode: " it 101 ",
+          title: "  introduction to computing  ",
+          units: 3,
+          siasCourseCode: "IT 101",
+          manualOverride: false,
+          siasSyncedAt: new Date(),
+        },
+      ],
+      courseUpdates: [],
+      ambiguousCourses: [],
+    },
+    courses,
+    placementRows: [],
+    programs: PROGRAMS,
+    settings: { academicYear: "2026-2027", semester: "1st Semester" },
+    term: { periodCode: "26-1", academicYear: "2026-2027", semester: "1st Semester" },
+    electivePlan: { replacedPlacements: [] },
+    subjectRows: [
+      {
+        subject: "IT 101",
+        subjectTitle: "Introduction to Computing",
+        lectureHours: 2,
+        laboratoryHours: 3,
+      },
+    ],
+    overwriteManualCourses: false,
+    fullSnapshot: false,
+    stats,
+    matchableUsers: USERS,
+    syncedAt: new Date(),
+    failures: [],
+    actorId: null,
+    codes: ["AZZLER"],
+  });
+
+  assert.equal(classComponentDeletes, 0);
+  assert.equal(classComponentCreates, 0);
+  assert.equal(stats.classComponentsSkippedManual, 1);
+  assert.equal(courses.length, 1);
+  assert.equal(courses[0].id, "c-manual-existing");
+  assert.equal(courses[0].courseCode, "IT 101");
+  assert.equal(courses[0].title, "Introduction to Computing");
+  assert.equal(courses[0].manualOverride, true);
+});
+
+test("runRpaSync rejects concurrent full syncs with status 409, allows scoped syncs, and resets guard after failure", async () => {
+  let rejectPeriod;
+  const blockedPeriodPromise = new Promise((_, reject) => {
+    rejectPeriod = reject;
+  });
+
+  const { db } = fakeDb({ courses: [] });
+  const blockingClient = {
+    ...fakeClient({ loads: { AZZLER: [normalizedRow()] } }),
+    request: async (path) => {
+      if (path === "/academic-year") return blockedPeriodPromise;
+      throw new Error(`Unexpected SIAS request ${path}`);
+    },
+  };
+
+  const firstRun = runRpaSync({
+    client: blockingClient,
+    prismaClient: db,
+    retryDelayMs: 0,
+    writeStatus: false,
+  });
+
+  await assert.rejects(
+    () =>
+      runRpaSync({
+        client: fakeClient({ loads: { AZZLER: [normalizedRow()] } }),
+        prismaClient: db,
+        retryDelayMs: 0,
+        writeStatus: false,
+      }),
+    (err) => {
+      assert.match(err.message, /A SIAS sync is already running\./);
+      assert.equal(err.status, 409);
+      return true;
+    },
+  );
+
+  // Scoped instructor syncs bypass the full-sync in-flight guard.
+  const scopedReport = await runRpaSync({
+    instructorCode: "AZZLER",
+    instructorUserId: "u-azzler",
+    client: fakeClient({ loads: { AZZLER: [normalizedRow()] } }),
+    prismaClient: fakeDb({ courses: [] }).db,
+    retryDelayMs: 0,
+    writeStatus: false,
+  });
+  assert.equal(scopedReport.scope, "instructor");
+
+  rejectPeriod(new Error("SIAS unavailable"));
+  await assert.rejects(() => firstRun, /SIAS unavailable/);
+
+  // Guard resets in finally after failure, so a subsequent full sync succeeds.
+  const recoveryReport = await runRpaSync({
+    client: fakeClient({ loads: { AZZLER: [normalizedRow()] } }),
+    prismaClient: fakeDb({ courses: [] }).db,
+    retryDelayMs: 0,
+    writeStatus: false,
+  });
+  assert.equal(recoveryReport.scope, "department");
 });

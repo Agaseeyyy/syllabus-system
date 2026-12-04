@@ -22,6 +22,7 @@ const { buildSubjectCatalog, planCourses } = require("./course-plan");
 const { applyElectiveMappings } = require("./placement-plan");
 
 const LOAD_CONCURRENCY = 3;
+let syncInFlight = false;
 const LOAD_KEYS = [
   "data",
   "subjectLoad",
@@ -71,7 +72,25 @@ async function resolvePeriod(period, { client }) {
 
 // Refresh faculty, sync courses from instructor loads, and add roster links.
 // Requisites and existing links are never removed.
-async function runRpaSync({
+async function runRpaSync(options = {}) {
+  const scoped = Boolean(options?.instructorCode);
+  if (scoped) {
+    return runRpaSyncUnlocked(options);
+  }
+  if (syncInFlight) {
+    const err = new Error("A SIAS sync is already running.");
+    err.status = 409;
+    throw err;
+  }
+  syncInFlight = true;
+  try {
+    return await runRpaSyncUnlocked(options);
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+async function runRpaSyncUnlocked({
   period = null,
   department = process.env.SIAS_DEPARTMENT || "CCS",
   level = process.env.SIAS_LEVEL || "college",
@@ -285,6 +304,7 @@ async function runRpaSync({
       catalogSubjects: catalog.length,
       coursesCreated: 0,
       coursesUpdated: 0,
+      duplicateCourses: 0,
       coursesSkippedManual: coursePlan.coursesSkippedManual,
       coursesUnchanged: coursePlan.coursesUnchanged,
       ambiguousCourses: coursePlan.ambiguousCourses.length,
@@ -315,7 +335,7 @@ async function runRpaSync({
       failures.length === 0 &&
       coursePlan.ambiguousCourses.length === 0;
 
-    const { placementPlan, classComponentPlan, rosterPlan } =
+    const { placementPlan, classComponentPlan, rosterPlan, duplicateCourses = [] } =
       await prismaClient.$transaction((tx) =>
         writeRpaSync(tx, {
           scoped,
@@ -337,6 +357,7 @@ async function runRpaSync({
           codes,
         }),
       );
+    stats.duplicateCourses = duplicateCourses.length;
 
     const report = {
       mode: "apply",
@@ -352,6 +373,7 @@ async function runRpaSync({
       stats,
       failedInstructors: failures,
       ambiguousCourses: coursePlan.ambiguousCourses,
+      duplicateCourses,
       placementSkipped: placementPlan.skipped,
       classComponentConflicts: classComponentPlan.conflicts,
       unmatchedInstructors: rosterPlan.unmatchedInstructors,

@@ -84,6 +84,7 @@ function planCourses({ catalog, courses, overwriteManualCourses = false, syncedA
   const updatesById = new Map();
   const ambiguousCourses = [];
   let coursesSkippedManual = 0;
+  const coursesSkippedManualList = [];
   let coursesUnchanged = 0;
 
   for (const subject of catalog) {
@@ -118,6 +119,11 @@ function planCourses({ catalog, courses, overwriteManualCourses = false, syncedA
 
     if (course.manualOverride && !overwriteManualCourses) {
       coursesSkippedManual += 1;
+      coursesSkippedManualList.push({
+        id: course.id,
+        courseCode: course.courseCode,
+        title: course.title,
+      });
       continue;
     }
     // A forced overwrite adopts the remote values and resumes SIAS
@@ -140,6 +146,7 @@ function planCourses({ catalog, courses, overwriteManualCourses = false, syncedA
     courseUpdates: [...updatesById.values()],
     ambiguousCourses,
     coursesSkippedManual,
+    coursesSkippedManualList,
     coursesUnchanged,
   };
 }

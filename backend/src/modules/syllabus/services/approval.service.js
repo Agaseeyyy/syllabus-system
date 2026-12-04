@@ -3,6 +3,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { ROLES } = require("../../../shared/constants/roles");
 const settingsService = require("../../settings");
 const { assertSyllabusEditor, canViewSyllabus } = require("../syllabus.service");
+const { freezeCourseMetadata } = require("./course-metadata-freeze");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
   // The submit route hands this function only an actor id, so the ADMIN
@@ -27,6 +28,7 @@ async function submitForReview({ syllabusId, actorId } = {}) {
     await assertSyllabusEditor(current, { id: actorId, role: actor?.role }, tx);
     require("../../sdg").assertCourseSdgSelection(current.template.structure, current.choiceSelections, current.contents);
     await persistResolvedStandards(syllabusId, { client: tx, strict: true });
+    await freezeCourseMetadata(tx, syllabusId);
     const submitted = await tx.syllabus.update({ where: { id: syllabusId }, data: { status: "PENDING" } });
     await tx.activityLogs.create({ data: { syllabusId, actorId, action: "SUBMITTED" } });
     return submitted;
@@ -36,20 +38,22 @@ async function submitForReview({ syllabusId, actorId } = {}) {
 }
 
 async function approveSyllabus({ syllabusId, actorId, note } = {}) {
-  const [syllabus] = await prisma.$transaction([
-    prisma.syllabus.update({
+  const syllabus = await prisma.$transaction(async (tx) => {
+    await freezeCourseMetadata(tx, syllabusId);
+    const approved = await tx.syllabus.update({
       where: { id: syllabusId },
       data: { status: "APPROVED" },
-    }),
-    prisma.activityLogs.create({
+    });
+    await tx.activityLogs.create({
       data: {
         syllabusId,
         actorId,
         action: "APPROVED",
         note,
       },
-    }),
-  ]);
+    });
+    return approved;
+  });
 
   return syllabus;
 }

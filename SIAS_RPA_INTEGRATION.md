@@ -92,6 +92,24 @@ the per-run "overwrite manual course edits" checkbox.
 
 A second identical run reports zero added links.
 
+### Sync safety & metadata freeze
+
+- **In-flight guard & advisory lock**: `runRpaSync` rejects concurrent in-process
+  calls with `A SIAS sync is already running.` (clearing in `finally`), and
+  `writeRpaSync` acquires `pg_advisory_xact_lock(hashtext('sias-rpa-sync'))` at
+  the start of its transaction so two syncs cannot run concurrently across
+  processes.
+- **Duplicate course guard**: Before creating a course, `writeRpaSync` checks
+  for an existing `Courses` row matching `courseCode` (trimmed,
+  case-insensitive). If found, it skips creation and records the conflict in
+  `duplicateCourses` (attaching to the existing row when the title also
+  matches). `planCourses` also returns `coursesSkippedManualList` for skipped
+  manual-override courses.
+- **Course metadata freeze**: Before a syllabus transitions to `PENDING`
+  (`submitForReview`) or `APPROVED` (`approveSyllabus`), `freezeCourseMetadata`
+  populates any empty bound course metadata fields in `Syllabus.contents`
+  without overwriting existing values.
+
 ### Scope discovery
 
 SIAS has no bulk subject-load endpoint, so discovering who teaches an app

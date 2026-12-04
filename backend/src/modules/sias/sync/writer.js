@@ -25,14 +25,50 @@ async function writeRpaSync(tx, {
   actorId,
   codes,
 }) {
+  await tx.$executeRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext('sias-rpa-sync'))",
+  );
+
   const createdIds = [];
+  const duplicateCourses = [];
   for (const course of coursePlan.coursesToCreate) {
+    const existing = await tx.courses.findFirst({
+      where: {
+        courseCode: {
+          equals: String(course.courseCode ?? "").trim(),
+          mode: "insensitive",
+        },
+      },
+      select: { id: true, courseCode: true, title: true, manualOverride: true },
+    });
+    if (existing) {
+      duplicateCourses.push({
+        code: course.courseCode,
+        title: course.title,
+        existingId: existing.id,
+        existingTitle: existing.title,
+      });
+      const sameTitle =
+        String(existing.title ?? "").trim().toLowerCase() ===
+        String(course.title ?? "").trim().toLowerCase();
+      if (sameTitle) {
+        courses.push({
+          ...course,
+          id: existing.id,
+          courseCode: existing.courseCode,
+          title: existing.title,
+          manualOverride: existing.manualOverride,
+        });
+      }
+      continue;
+    }
     const created = await tx.courses.create({ data: course });
     createdIds.push(created.id);
     // Keep the local catalog in sync so roster rows map to the new ids.
     courses.push({ ...course, id: created.id });
   }
   stats.coursesCreated = createdIds.length;
+  stats.duplicateCourses = duplicateCourses.length;
 
   for (const update of coursePlan.courseUpdates) {
     const { id, ...data } = update;
@@ -260,7 +296,7 @@ async function writeRpaSync(tx, {
     },
   });
 
-  return { placementPlan, classComponentPlan, rosterPlan };
+  return { placementPlan, classComponentPlan, rosterPlan, duplicateCourses };
 }
 
 module.exports = { writeRpaSync };
