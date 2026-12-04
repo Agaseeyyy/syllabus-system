@@ -5,10 +5,13 @@ const {
   freezeCourseMetadata,
 } = require("../src/modules/syllabus/services/course-metadata-freeze");
 
-function buildTx(syllabus) {
+function buildTx(syllabus, programCourse = null) {
   const updates = [];
   return {
     updates,
+    programCourse: {
+      findFirst: async () => programCourse,
+    },
     syllabus: {
       findUnique: async () => syllabus,
       update: async ({ where, data }) => {
@@ -273,5 +276,40 @@ test("freezeCourseMetadata treats empty rich-text HTML as empty and freezes meta
     creditUnits: "3",
     semester: "1st Semester",
     academicYear: "<p>2025-2026</p>",
+  });
+});
+
+test("freezeCourseMetadata fills the course description from the program course", async () => {
+  const tx = buildTx(
+    {
+      id: "syl-desc",
+      academicYear: "2026-2027",
+      semester: "1st Semester",
+      yearLevel: 2,
+      programId: "prog-1",
+      courseId: "course-1",
+      contents: { courseDescription: "" },
+      courses: {
+        title: "Data Structures",
+        courseCode: "IT 201",
+        units: 3,
+      },
+      program: { name: "BSIT" },
+      template: {
+        structure: {
+          variables: [
+            { name: "courseDescription", binding: "course_description" },
+          ],
+        },
+      },
+    },
+    { courseDescription: "Study of algorithms and data structures." },
+  );
+
+  await freezeCourseMetadata(tx, "syl-desc");
+
+  assert.equal(tx.updates.length, 1);
+  assert.deepEqual(tx.updates[0].data.contents, {
+    courseDescription: "Study of algorithms and data structures.",
   });
 });

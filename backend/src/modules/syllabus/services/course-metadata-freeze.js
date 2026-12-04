@@ -22,11 +22,11 @@ function isEmpty(value) {
   );
 }
 
-function metadataFor(syllabus, course) {
+function metadataFor(syllabus, course, programCourse) {
   return {
     course_title: course?.title ?? "",
     course_code: course?.courseCode ?? "",
-    course_description: course?.courseDescription ?? null,
+    course_description: programCourse?.courseDescription ?? "",
     credit_units: course?.units == null ? "" : String(course.units),
     semester: syllabus.semester ?? "",
     academic_year: syllabus.academicYear ?? "",
@@ -48,6 +48,8 @@ async function freezeCourseMetadata(tx, syllabusId) {
       academicYear: true,
       semester: true,
       yearLevel: true,
+      courseId: true,
+      programId: true,
       courses: {
         select: {
           title: true,
@@ -61,10 +63,17 @@ async function freezeCourseMetadata(tx, syllabusId) {
   });
   if (!syllabus) return null;
 
+  const programCourse = syllabus.programId
+    ? await tx.programCourse.findFirst({
+        where: { programId: syllabus.programId, courseId: syllabus.courseId },
+        select: { courseDescription: true },
+      })
+    : null;
+
   const variables = Array.isArray(syllabus.template?.structure?.variables)
     ? syllabus.template.structure.variables
     : [];
-  const metadata = metadataFor(syllabus, syllabus.courses);
+  const metadata = metadataFor(syllabus, syllabus.courses, programCourse);
   const contents = { ...(syllabus.contents ?? {}) };
   let changed = false;
 
