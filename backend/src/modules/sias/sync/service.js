@@ -518,6 +518,10 @@ function buildPreviewReport({ plan, protectedSyllabusRows = [], token, expiresAt
       syllabi,
     }),
   );
+  const protectedSyllabusCount = protectedSyllabi.reduce(
+    (total, entry) => total + entry.syllabi.length,
+    0,
+  );
 
   return {
     mode: "preview",
@@ -537,7 +541,7 @@ function buildPreviewReport({ plan, protectedSyllabusRows = [], token, expiresAt
       coursesSkippedManual: coursesSkippedManual.length,
       coursesUnchanged: plan.coursePlan.coursesUnchanged,
       ambiguousCourses: plan.coursePlan.ambiguousCourses.length,
-      protectedSyllabi: protectedSyllabi.length,
+      protectedSyllabi: protectedSyllabusCount,
     },
     coursesToCreate,
     coursesToUpdate,

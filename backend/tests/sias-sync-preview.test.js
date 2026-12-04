@@ -238,7 +238,7 @@ test("buildPreviewReport maps creates, updates with previous values, skipped-man
   assert.equal(report.stats.coursesCreated, 1);
   assert.equal(report.stats.coursesUpdated, 1);
   assert.equal(report.stats.coursesSkippedManual, 1);
-  assert.equal(report.stats.protectedSyllabi, 1);
+  assert.equal(report.stats.protectedSyllabi, 2);
 });
 
 test("previewRpaSync fails with clear message when SIAS faculty cache is empty", async () => {
