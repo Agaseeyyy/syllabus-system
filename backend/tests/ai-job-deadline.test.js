@@ -1,8 +1,29 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// These tests exercise job lifecycle, not quota admission: keep the new
+// quota/usage layer inert so no DB row is reserved or written. finishUsage is
+// recorded so the deadline's ledger closure can be asserted.
+const usageFinalizations = [];
+let beforeCompletion = null;
+{
+  const resolved = require.resolve("../src/modules/ai/quota");
+  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
+    admitGeneration: async () => ({ allowed: true, reserved: false, usageId: "usage-test" }),
+    admissionError: () => null,
+    attachUsageJob: async () => {},
+    startUsage: async () => ({ id: "usage-test" }),
+    finishUsage: async (id, data) => {
+      usageFinalizations.push({ id, status: data.status });
+      if (data.status === "COMPLETED" && beforeCompletion) await beforeCompletion();
+    },
+    releaseQuota: async () => {},
+  } };
+}
+
 for (const instruction of ["Revise this sentence", "", "   "]) {
 test(`a deadline aborts ${instruction.trim() ? "editing" : "full generation"} and ignores late results and callbacks (${JSON.stringify(instruction)})`, async context => {
+  usageFinalizations.length = 0;
   let resolveGeneration;
   let signal;
   let callbacks;
@@ -29,6 +50,8 @@ test(`a deadline aborts ${instruction.trim() ? "editing" : "full generation"} an
   assert.equal(signal.aborted, true);
   assert.equal(job.status, "failed");
   assert.equal(job.reasonCode, "DEADLINE_EXCEEDED");
+  assert.ok(usageFinalizations.some((call) => call.id === "usage-test" && call.status === "FAILED"),
+    "the deadline closes the ledger even though the generation never settled");
   const eventCount = job.events.length;
   callbacks.onProgress({ current: "late" });
   callbacks.onPartial({ notes: "Late preview" });
@@ -40,8 +63,49 @@ test(`a deadline aborts ${instruction.trim() ? "editing" : "full generation"} an
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   assert.equal(job.status, "failed");
   assert.equal(job.result, null);
+  assert.equal(usageFinalizations.at(-1).status, "FAILED", "a late result never flips the ledger to COMPLETED");
+  assert.ok(!job.events.some((event) => event.type === "done"), "no done event on a deadline-failed job");
 });
 }
+
+test("a deadline during ledger finalization keeps the job failed and the ledger FAILED", async context => {
+  usageFinalizations.length = 0;
+  const servicePath = require.resolve("../src/modules/ai/ai.service");
+  require.cache[servicePath] = { id: servicePath, filename: servicePath, loaded: true, exports: {
+    generateSyllabusSuggestion: async () => ({}),
+  } };
+  delete require.cache[require.resolve("../src/modules/ai/ai.controller")];
+  const controller = require("../src/modules/ai/ai.controller");
+  const store = require("../src/modules/ai/jobStore");
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+
+  let response;
+  const res = { status() { return this; }, json(body) { response = body; } };
+  let markStarted;
+  let releaseCompletion;
+  const started = new Promise((resolve) => { markStarted = resolve; });
+  const gate = new Promise((resolve) => { releaseCompletion = resolve; });
+  beforeCompletion = async () => { markStarted(); await gate; };
+  try {
+    await controller.generateSyllabusSuggestion({ body: { courseId: "course" }, user: { id: "instructor" } }, res, error => { throw error; });
+    const job = store.getJob(response.jobId);
+    await started;
+    assert.equal(usageFinalizations.at(-1).status, "COMPLETED");
+
+    context.mock.timers.tick(12 * 60 * 1000 + 1);
+    assert.equal(job.status, "failed");
+    assert.equal(usageFinalizations.at(-1).status, "FAILED", "deadline closes the ledger while completion is pending");
+
+    releaseCompletion();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(usageFinalizations.at(-1).status, "FAILED", "late completion must not leave a COMPLETED row");
+    assert.equal(job.status, "failed");
+    assert.equal(job.result, null);
+    assert.ok(!job.events.some((event) => event.type === "done"), "no done event after the deadline");
+  } finally {
+    beforeCompletion = null;
+  }
+});
 
 test("D4: a retry supersedes a still-running job; that job still finishes but its proposal is demoted", async () => {
   const stub = (path, exports) => {
@@ -73,7 +137,9 @@ test("D4: a retry supersedes a still-running job; that job still finishes but it
   const firstRes = makeRes();
   await controller.generateSyllabusSuggestion(req, firstRes, error => { throw error; });
   const secondRes = makeRes();
-  await controller.generateSyllabusSuggestion(req, secondRes, error => { throw error; });
+  // A different user: production admission would 429 a second submission from
+  // u1 while the first job is active, before the supersede path is reached.
+  await controller.generateSyllabusSuggestion({ ...req, user: { id: "u2" } }, secondRes, error => { throw error; });
   const older = store.getJob(firstRes.body.jobId);
   const newer = store.getJob(secondRes.body.jobId);
   assert.equal(older.superseded, true, "the first, still-running job is superseded by the retry");

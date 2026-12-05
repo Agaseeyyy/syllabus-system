@@ -1,6 +1,20 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { prisma } = require("../src/shared/lib/db");
+
+// Quota/usage is exercised in ai-daily-quota.test.js; keep it inert here so
+// the $queryRaw stub below is only seen by the draft-context code.
+{
+  const resolved = require.resolve("../src/modules/ai/quota");
+  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
+    admitGeneration: async () => ({ allowed: true, reserved: false, usageId: "usage-test" }),
+    admissionError: () => null,
+    attachUsageJob: async () => {},
+    startUsage: async () => ({ id: "usage-test" }),
+    finishUsage: async () => {},
+    releaseQuota: async () => {},
+  } };
+}
 const standardsService = require("../src/modules/syllabus/services/standards.service");
 const settings = require("../src/modules/settings");
 

@@ -11,11 +11,13 @@ export type AiPublicConfig = {
   provider: string;
   model: string;
   baseUrl: string;
+  dailyGenerationLimit: number;
   source: {
     provider: "db" | "env";
     model: "db" | "env";
     baseUrl: "db" | "env";
     apiKey: "db" | "env";
+    dailyGenerationLimit: "db" | "default";
   };
   apiKeyMasked: string | null;
   hasApiKey: boolean;

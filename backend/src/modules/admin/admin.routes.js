@@ -104,17 +104,17 @@ router.get("/ai-config", async (req, res, next) => {
 });
 // Update the AI config from a request body and return the public (secret-free) view.
 async function updateAiConfigData(body) {
-  const { provider, model, baseUrl, apiKey } = body || {};
-  const data = await aiConfigService.update({ provider, model, baseUrl, apiKey });
+  const { provider, model, baseUrl, apiKey, dailyGenerationLimit } = body || {};
+  const data = await aiConfigService.update({ provider, model, baseUrl, apiKey, dailyGenerationLimit });
   const { _rawApiKey, _row, ...publicData } = data; // eslint-disable-line no-unused-vars -- rest-omission strips secrets
   return publicData;
 }
 
 router.put("/ai-config", async (req, res, next) => {
   try {
-    const { provider, model, baseUrl, apiKey } = req.body || {};
+    const { provider, model, baseUrl, apiKey, dailyGenerationLimit } = req.body || {};
     const publicData = await updateAiConfigData(req.body);
-    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey, dailyGenerationLimit }, ip: req.ip }); } catch {}
     // shared audit (fire-and-forget, keys only — no secret values)
     try { await audit(req, "UPDATE_AI_CONFIG", "ai-config", "global", { keys: Object.keys(req.body || {}) }); } catch {}
     res.json({ ok: true, data: publicData });
@@ -122,9 +122,9 @@ router.put("/ai-config", async (req, res, next) => {
 });
 router.patch("/ai-config", async (req, res, next) => {
   try {
-    const { provider, model, baseUrl, apiKey } = req.body || {};
+    const { provider, model, baseUrl, apiKey, dailyGenerationLimit } = req.body || {};
     const publicData = await updateAiConfigData(req.body);
-    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey }, ip: req.ip }); } catch {}
+    try { await recordAuditAi({ actorId: req.user?.id, action: AUDIT_ACTIONS_AI.AI_CONFIG_UPDATED, entityType: "ai_config", entityId: "default", metadata: { provider, model, baseUrl: !!baseUrl, hasApiKey: !!apiKey, dailyGenerationLimit }, ip: req.ip }); } catch {}
     res.json({ ok: true, data: publicData });
   } catch (err) { next(err); }
 });
@@ -146,6 +146,15 @@ router.get("/ai-config/balance", async (req, res, next) => {
   try {
     const data = await aiConfigService.getBalance();
     res.json({ ok: true, data, result: data });
+  } catch (err) { next(err); }
+});
+
+// AI generation requests and token usage, bucketed by Manila day. ADMIN-only
+// through the router guard above; no provider keys or prompt content are read.
+router.get("/ai-usage", async (req, res, next) => {
+  try {
+    const data = await require("./ai-usage.service").getUsage({ days: req.query.days });
+    res.json({ ok: true, data });
   } catch (err) { next(err); }
 });
 

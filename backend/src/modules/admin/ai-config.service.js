@@ -1,6 +1,10 @@
 const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 
 const CONFIG_ID = "default";
+const DEFAULT_DAILY_LIMIT = 15;
+const MIN_DAILY_LIMIT = 1;
+const MAX_DAILY_LIMIT = 1000;
 
 function maskKey(key) {
   if (!key) return null;
@@ -30,12 +34,19 @@ async function get() {
     model: row?.model != null ? "db" : "env",
     baseUrl: row?.baseUrl != null ? "db" : "env",
     apiKey: row?.apiKey != null ? "db" : "env",
+    dailyGenerationLimit: row?.dailyGenerationLimit != null ? "db" : "default",
   };
+
+  const dailyGenerationLimit = Number.isInteger(row?.dailyGenerationLimit) &&
+    row.dailyGenerationLimit >= MIN_DAILY_LIMIT && row.dailyGenerationLimit <= MAX_DAILY_LIMIT
+    ? row.dailyGenerationLimit
+    : DEFAULT_DAILY_LIMIT;
 
   return {
     provider,
     model,
     baseUrl,
+    dailyGenerationLimit,
     source,
     apiKeyMasked: maskKey(apiKey),
     hasApiKey: !!apiKey,
@@ -57,11 +68,18 @@ async function getEffectiveConfig() {
   };
 }
 
-async function update({ provider, model, baseUrl, apiKey }) {
+async function update({ provider, model, baseUrl, apiKey, dailyGenerationLimit } = {}) {
   const data = {};
   if (provider !== undefined) data.provider = provider || null;
   if (model !== undefined) data.model = model || null;
   if (baseUrl !== undefined) data.baseUrl = baseUrl || null;
+  if (dailyGenerationLimit !== undefined) {
+    if (!Number.isInteger(dailyGenerationLimit) ||
+        dailyGenerationLimit < MIN_DAILY_LIMIT || dailyGenerationLimit > MAX_DAILY_LIMIT) {
+      throw new AppError(`dailyGenerationLimit must be an integer between ${MIN_DAILY_LIMIT} and ${MAX_DAILY_LIMIT}.`, 400);
+    }
+    data.dailyGenerationLimit = dailyGenerationLimit;
+  }
   if (apiKey !== undefined) {
     // empty string means clear, undefined means no change, otherwise set
     if (apiKey === "" || apiKey === null) data.apiKey = null;

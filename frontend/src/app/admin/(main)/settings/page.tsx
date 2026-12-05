@@ -4,6 +4,7 @@ import { SyllabusStandardsPanel } from "@/modules/settings/components/syllabus-s
 
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { getAiConfig } from "@/modules/admin/data/get-ai-config";
+import { getAiUsage } from "@/modules/admin/data/get-ai-usage";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { SettingsForm } from "@/modules/settings/components/settings-form";
 import { SettingsAiPanel } from "@/modules/settings/components/settings-ai-panel";
@@ -33,6 +34,9 @@ export default async function AdminSettingsPage(props: {
   }
 
   const isAdmin = session.user.role === "ADMIN";
+  // Only admins can read the usage endpoint; a failed fetch must not break the
+  // settings page, so the card receives null and shows its own fallback.
+  const usageResult = isAdmin ? await getAiUsage() : null;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -44,6 +48,7 @@ export default async function AdminSettingsPage(props: {
           aiPanel={
             <SettingsAiPanel
               aiConfig={aiResult.ok ? aiResult.data : null}
+              aiUsage={usageResult?.ok ? usageResult.data : null}
               isAdmin={isAdmin}
             />
           }
