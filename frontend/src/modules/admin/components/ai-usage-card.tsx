@@ -94,12 +94,11 @@ export function AiUsageCard({ data }: { data: AiUsageData | null }) {
                       <TableHead>User</TableHead>
                       <TableHead>Today / limit</TableHead>
                       <TableHead className="text-right">{data.days}-day tokens</TableHead>
-                      <TableHead className="text-right">Requests / day</TableHead>
+                      <TableHead className="text-right">Requests ({data.days}d)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data.users.map((user) => {
-                      const perDayRequests = Math.round(user.totals.requests / Math.max(1, data.days));
                       return (
                         <TableRow key={user.userId}>
                           <TableCell>
@@ -120,7 +119,7 @@ export function AiUsageCard({ data }: { data: AiUsageData | null }) {
                             {formatTokens(user.totals.totalTokens)}
                           </TableCell>
                           <TableCell className="text-right">
-                            {formatTokens(perDayRequests)}
+                            {formatTokens(user.totals.requests)}
                           </TableCell>
                         </TableRow>
                       );

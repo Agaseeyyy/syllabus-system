@@ -3,19 +3,22 @@
 // Daily AI generation quota + token ledger.
 //
 // The counter is reserved with one atomic PostgreSQL upsert at admission, and
-// the per-user in-process lock below serializes the "is a job active?" check
-// with that reservation. Usage rows are created before the job starts and
-// finalized in its finally block so a crashed run is never counted as success.
+// the per-user in-process lock below serializes the "is a job active?" check,
+// the reservation AND the RUNNING usage-row insert. The row is created before
+// the lock is released, so a concurrent second submission sees it and is
+// refused as active instead of starting a second job.
 
 const { randomUUID } = require("node:crypto");
 const { prisma } = require("../../shared/lib/db");
 const { ROLES } = require("../../shared/constants/roles");
+const { AppError } = require("../../shared/utils/AppError");
 
 const DEFAULT_DAILY_LIMIT = 15;
 const MIN_DAILY_LIMIT = 1;
 const MAX_DAILY_LIMIT = 1000;
 const MANILA_TIME_ZONE = "Asia/Manila";
 const ACTIVE_JOB_TTL_MS = 30 * 60 * 1000;
+const STALE_USAGE_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
@@ -56,21 +59,16 @@ async function getDailyLimit() {
 
 /** A still-live RUNNING usage row means this user already has a job in flight. */
 async function findActiveUsage(userId) {
-  try {
-    return await prisma.aiGenerationUsage.findFirst({
-      where: {
-        userId,
-        status: "RUNNING",
-        startedAt: { gte: new Date(Date.now() - ACTIVE_JOB_TTL_MS) },
-      },
-      orderBy: { startedAt: "desc" },
-    });
-  } catch (error) {
-    // The active check is advisory: a transient read failure must not strand a
-    // user whose submission would otherwise be valid. Log and fall through.
-    console.warn("[ai/quota] active-usage lookup failed", error?.message);
-    return null;
-  }
+  // Fail closed: an unreadable ledger must never look like "no active job",
+  // because that would admit a second generation for the same user.
+  return prisma.aiGenerationUsage.findFirst({
+    where: {
+      userId,
+      status: "RUNNING",
+      startedAt: { gte: new Date(Date.now() - ACTIVE_JOB_TTL_MS) },
+    },
+    orderBy: { startedAt: "desc" },
+  });
 }
 
 // userId -> tail promise. Only one admission per user crosses the active check
@@ -93,52 +91,71 @@ async function withUserLock(userId, fn) {
 }
 
 /**
- * Reserve one generation slot for a user.
- * ADMINs skip the counter but still fail if another job is active.
+ * Reserve one generation slot and open its RUNNING ledger row while still
+ * holding the per-user lock. ADMINs skip the counter but still fail if another
+ * job is active. Denied admissions create neither a counter charge nor a row.
  * @returns {Promise<{allowed: boolean, reason?: string, limit: number, used: number|null,
- *   resetAt: string, dayKey: string, reserved: boolean}>}
+ *   resetAt: string, dayKey: string, reserved: boolean, usageId?: string}>}
  */
-async function admitGeneration({ userId, role } = {}) {
+async function admitGeneration({ userId, role, syllabusId = null, requestId = null } = {}) {
   return withUserLock(String(userId), async () => {
     const now = new Date();
     const dayKey = manilaDayKey(now);
     const resetAt = nextManilaMidnight(now).toISOString();
     const limit = await getDailyLimit();
 
-    const active = await findActiveUsage(userId);
+    let active;
+    try {
+      active = await findActiveUsage(userId);
+    } catch (error) {
+      console.warn("[ai/quota] active-usage lookup failed", error?.message);
+      throw new AppError("Generation admission is temporarily unavailable. Try again shortly.", 503);
+    }
     if (active) return { allowed: false, reason: "active", limit, used: null, resetAt, dayKey, reserved: false };
 
+    let admitted;
     if (role === ROLES.ADMIN) {
-      return { allowed: true, limit, used: null, resetAt, dayKey, reserved: false };
+      admitted = { allowed: true, limit, used: null, resetAt, dayKey, reserved: false };
+    } else {
+      const rows = await prisma.$queryRaw`
+        INSERT INTO "ai_generation_quota" ("id", "userId", "dayKey", "count", "updatedAt")
+        VALUES (${randomUUID()}, ${userId}, ${dayKey}, 1, NOW())
+        ON CONFLICT ("userId", "dayKey") DO UPDATE
+          SET "count" = "ai_generation_quota"."count" + 1, "updatedAt" = NOW()
+        WHERE "ai_generation_quota"."count" < ${limit}
+        RETURNING "count"
+      `;
+      const reservedCount = rows?.[0]?.count;
+      if (reservedCount == null) {
+        // No row returned: an existing counter is already at the limit. Report
+        // the real count in the 429 payload rather than the configured ceiling.
+        const current = await prisma.aiGenerationQuota
+          .findUnique({ where: { userId_dayKey: { userId, dayKey } }, select: { count: true } })
+          .catch(() => null);
+        return {
+          allowed: false,
+          reason: "limit",
+          limit,
+          used: current?.count ?? limit,
+          resetAt,
+          dayKey,
+          reserved: false,
+        };
+      }
+      admitted = { allowed: true, limit, used: Number(reservedCount), resetAt, dayKey, reserved: true };
     }
 
-    const rows = await prisma.$queryRaw`
-      INSERT INTO "ai_generation_quota" ("id", "userId", "dayKey", "count", "updatedAt")
-      VALUES (${randomUUID()}, ${userId}, ${dayKey}, 1, NOW())
-      ON CONFLICT ("userId", "dayKey") DO UPDATE
-        SET "count" = "ai_generation_quota"."count" + 1, "updatedAt" = NOW()
-      WHERE "ai_generation_quota"."count" < ${limit}
-      RETURNING "count"
-    `;
-    const reservedCount = rows?.[0]?.count;
-    if (reservedCount != null) {
-      return { allowed: true, limit, used: Number(reservedCount), resetAt, dayKey, reserved: true };
+    // Opening the row inside the lock is what closes the active-job race: a
+    // concurrent second request now fails the check above. jobId is linked by
+    // the controller after jobStore.createJob.
+    try {
+      const row = await startUsage({ userId, syllabusId, requestId, jobId: null });
+      return { ...admitted, usageId: row?.id ?? null };
+    } catch (error) {
+      console.error("[ai/quota] could not open usage row", error);
+      if (admitted.reserved) await releaseQuota(userId, dayKey);
+      throw new AppError("Generation admission is temporarily unavailable. Try again shortly.", 503);
     }
-
-    // No row returned: an existing counter is already at the limit. Report the
-    // real count in the 429 payload rather than the configured ceiling.
-    const current = await prisma.aiGenerationQuota
-      .findUnique({ where: { userId_dayKey: { userId, dayKey } }, select: { count: true } })
-      .catch(() => null);
-    return {
-      allowed: false,
-      reason: "limit",
-      limit,
-      used: current?.count ?? limit,
-      resetAt,
-      dayKey,
-      reserved: false,
-    };
   });
 }
 
@@ -170,6 +187,16 @@ async function startUsage({ userId, syllabusId = null, requestId = null, jobId =
   });
 }
 
+/** Link the already-created usage row to the in-memory job that now owns it. */
+async function attachUsageJob(usageId, jobId) {
+  if (!usageId) throw new Error("Cannot attach a job without a usage row id.");
+  return prisma.aiGenerationUsage.update({
+    where: { id: usageId },
+    data: { jobId: jobId ?? null },
+    select: { id: true },
+  });
+}
+
 /** Finalize a usage row. Never throws into the generation job path. */
 async function finishUsage(id, { status, inputTokens = 0, outputTokens = 0, totalTokens = 0, modelCalls = 0 } = {}) {
   if (!id) return;
@@ -187,6 +214,24 @@ async function finishUsage(id, { status, inputTokens = 0, outputTokens = 0, tota
     });
   } catch (error) {
     console.warn("[ai/quota] could not finalize usage row", id, error?.message);
+  }
+}
+
+/**
+ * Mark RUNNING rows left behind by a crashed worker as FAILED so a user is not
+ * blocked for the full active-job TTL. Called once at process startup.
+ */
+async function sweepStaleUsage() {
+  try {
+    await prisma.aiGenerationUsage.updateMany({
+      where: {
+        status: "RUNNING",
+        startedAt: { lt: new Date(Date.now() - STALE_USAGE_MS) },
+      },
+      data: { status: "FAILED", finishedAt: new Date() },
+    });
+  } catch (error) {
+    console.warn("[ai/quota] stale usage sweep failed", error?.message);
   }
 }
 
@@ -226,6 +271,7 @@ module.exports = {
   DEFAULT_DAILY_LIMIT,
   MANILA_TIME_ZONE,
   ACTIVE_JOB_TTL_MS,
+  STALE_USAGE_MS,
   manilaDayKey,
   nextManilaMidnight,
   getDailyLimit,
@@ -233,6 +279,8 @@ module.exports = {
   admitGeneration,
   releaseQuota,
   startUsage,
+  attachUsageJob,
   finishUsage,
+  sweepStaleUsage,
   admissionError,
 };

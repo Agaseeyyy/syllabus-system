@@ -6,8 +6,9 @@ const assert = require("node:assert/strict");
 {
   const resolved = require.resolve("../src/modules/ai/quota");
   require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
-    admitGeneration: async () => ({ allowed: true, reserved: false }),
+    admitGeneration: async () => ({ allowed: true, reserved: false, usageId: "usage-test" }),
     admissionError: () => null,
+    attachUsageJob: async () => {},
     startUsage: async () => ({ id: "usage-test" }),
     finishUsage: async () => {},
     releaseQuota: async () => {},
@@ -86,7 +87,9 @@ test("D4: a retry supersedes a still-running job; that job still finishes but it
   const firstRes = makeRes();
   await controller.generateSyllabusSuggestion(req, firstRes, error => { throw error; });
   const secondRes = makeRes();
-  await controller.generateSyllabusSuggestion(req, secondRes, error => { throw error; });
+  // A different user: production admission would 429 a second submission from
+  // u1 while the first job is active, before the supersede path is reached.
+  await controller.generateSyllabusSuggestion({ ...req, user: { id: "u2" } }, secondRes, error => { throw error; });
   const older = store.getJob(firstRes.body.jobId);
   const newer = store.getJob(secondRes.body.jobId);
   assert.equal(older.superseded, true, "the first, still-running job is superseded by the retry");

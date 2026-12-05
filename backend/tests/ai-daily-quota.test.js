@@ -37,9 +37,16 @@ function fakePrisma(options = {}) {
     },
     aiGenerationUsage: {
       findFirst: options.findActive ?? (async () => options.active ?? null),
-      create: async ({ data }) => { calls.create.push(data); return { id: "usage-1" }; },
-      update: async (args) => { calls.update.push(args); return args; },
-      findMany: options.findUsage ?? (async () => options.usageRows ?? []),
+      create: options.createUsage ?? (async ({ data }) => {
+        calls.create.push(data);
+        return { id: `usage-${calls.create.length}` };
+      }),
+      update: options.updateUsage ?? (async (args) => { calls.update.push(args); return args; }),
+      updateMany: options.updateMany ?? (async (args) => { calls.updateMany = args; return { count: 1 }; }),
+      findMany: options.findUsage ?? (async (args) => {
+        calls.findManyArgs = args;
+        return options.usageRows ?? [];
+      }),
     },
     $queryRaw: options.queryRaw ?? (async (strings, ...values) => {
       calls.raw.push({ sql: strings.join("?"), values });
@@ -91,18 +98,25 @@ test("getDailyLimit uses the DB value, falls back to 15, and clamps out-of-range
 test("admitGeneration reserves a slot and reports the daily key and reset", async () => {
   const prisma = fakePrisma({ reserveRows: [{ count: 4 }] });
   const quota = loadWithPrisma(QUOTA_PATH, prisma);
-  const result = await quota.admitGeneration({ userId: "u1", role: "INSTRUCTOR" });
+  const result = await quota.admitGeneration({
+    userId: "u1", role: "INSTRUCTOR", syllabusId: "syl-1", requestId: "req-1",
+  });
 
   assert.equal(result.allowed, true);
   assert.equal(result.reserved, true);
   assert.equal(result.used, 4);
   assert.equal(result.limit, 15);
+  assert.equal(result.usageId, "usage-1");
   assert.match(result.dayKey, /^\d{4}-\d{2}-\d{2}$/);
   assert.match(result.resetAt, /T00:00:00\.000Z$|^2026-/);
   assert.equal(prisma.calls.raw.length, 1);
   assert.match(prisma.calls.raw[0].sql, /ON CONFLICT \("userId", "dayKey"\)/);
   assert.match(prisma.calls.raw[0].sql, /"count" < \?/);
   assert.ok(prisma.calls.raw[0].values.includes(15), "the effective limit is bound as the reservation ceiling");
+  assert.deepEqual(prisma.calls.create[0], {
+    userId: "u1", syllabusId: "syl-1", requestId: "req-1", jobId: null,
+    feature: "syllabus_generation", status: "RUNNING",
+  }, "the RUNNING row exists inside the lock before any job is created");
 });
 
 test("admitGeneration denies at the limit without creating a job", async () => {
@@ -115,6 +129,7 @@ test("admitGeneration denies at the limit without creating a job", async () => {
     { allowed: false, reason: "limit", used: 15, limit: 15, reserved: false },
   );
   assert.ok(result.resetAt);
+  assert.equal(prisma.calls.create.length, 0, "a denied admission opens no usage row");
 });
 
 test("admins bypass the counter but still fail while a job is active", async () => {
@@ -123,7 +138,9 @@ test("admins bypass the counter but still fail while a job is active", async () 
   const allowed = await quota.admitGeneration({ userId: "admin", role: "ADMIN" });
   assert.equal(allowed.allowed, true);
   assert.equal(allowed.reserved, false);
+  assert.equal(allowed.usageId, "usage-1");
   assert.equal(bypassPrisma.calls.raw.length, 0, "admins never reserve a counter slot");
+  assert.equal(bypassPrisma.calls.create[0].jobId, null);
 
   const busyPrisma = fakePrisma({ active: { id: "usage-active", status: "RUNNING" } });
   const busyQuota = loadWithPrisma(QUOTA_PATH, busyPrisma);
@@ -131,28 +148,53 @@ test("admins bypass the counter but still fail while a job is active", async () 
   assert.equal(denied.allowed, false);
   assert.equal(denied.reason, "active");
   assert.equal(busyPrisma.calls.raw.length, 0);
+  assert.equal(busyPrisma.calls.create.length, 0);
 });
 
-test("the per-user lock serializes concurrent admissions for the same user", async () => {
-  let inFlight = 0;
+test("concurrent same-user admissions yield one allowed and one active", async () => {
+  const rows = [];
   let peak = 0;
+  let inFlight = 0;
   const prisma = fakePrisma({
-    queryRaw: async (_strings, ..._values) => {
+    findActive: async ({ where }) => {
+      await new Promise((resolve) => setImmediate(resolve));
+      return rows.find((row) => row.userId === where.userId && row.status === "RUNNING") ?? null;
+    },
+    createUsage: async ({ data }) => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       await new Promise((resolve) => setImmediate(resolve));
       inFlight -= 1;
-      return [{ count: inFlight + 1 }];
+      const row = { id: `usage-${rows.length + 1}`, ...data, status: "RUNNING" };
+      rows.push(row);
+      return { id: row.id };
     },
+    queryRaw: async (_strings, ..._values) => [{ count: rows.length + 1 }],
   });
   const quota = loadWithPrisma(QUOTA_PATH, prisma);
-  const results = await Promise.all([
-    quota.admitGeneration({ userId: "same", role: "INSTRUCTOR" }),
+  const [first, second] = await Promise.all([
     quota.admitGeneration({ userId: "same", role: "INSTRUCTOR" }),
     quota.admitGeneration({ userId: "same", role: "INSTRUCTOR" }),
   ]);
-  assert.equal(peak, 1);
-  assert.ok(results.every((result) => result.allowed));
+
+  assert.equal(first.allowed, true);
+  assert.equal(second.allowed, false);
+  assert.equal(second.reason, "active");
+  assert.equal(rows.length, 1, "only one RUNNING usage row exists");
+  assert.equal(peak, 1, "the active check and row insert never overlap");
+});
+
+test("active-usage read errors fail closed with a 503", async () => {
+  const prisma = fakePrisma({
+    findActive: async () => { throw new Error("db down"); },
+  });
+  const quota = loadWithPrisma(QUOTA_PATH, prisma);
+  await assert.rejects(
+    () => quota.admitGeneration({ userId: "u-fail", role: "INSTRUCTOR" }),
+    (error) => error.status === 503 && /temporarily unavailable/.test(error.message),
+  );
+  assert.equal(prisma.calls.raw.length, 0, "no counter is charged on a failed active check");
+  assert.equal(prisma.calls.create.length, 0, "no usage row is opened on a failed active check");
 });
 
 test("releaseQuota decrements only a positive counter and never throws", async () => {
@@ -201,6 +243,26 @@ test("startUsage opens a RUNNING row and finishUsage finalizes tokens without th
   const failingQuota = loadWithPrisma(QUOTA_PATH, failing);
   await assert.doesNotReject(() => failingQuota.finishUsage("usage-1", { status: "FAILED" }));
   await assert.doesNotReject(() => failingQuota.finishUsage(null, { status: "FAILED" }));
+});
+
+test("attachUsageJob links a job id and sweepStaleUsage fails crashed RUNNING rows", async () => {
+  const prisma = fakePrisma();
+  const quota = loadWithPrisma(QUOTA_PATH, prisma);
+  await quota.attachUsageJob("usage-1", "job-1");
+  assert.equal(prisma.calls.update[0].where.id, "usage-1");
+  assert.equal(prisma.calls.update[0].data.jobId, "job-1");
+  await assert.rejects(() => quota.attachUsageJob(null, "job-1"));
+
+  await quota.sweepStaleUsage();
+  const args = prisma.calls.updateMany;
+  assert.equal(args.where.status, "RUNNING");
+  assert.ok(args.where.startedAt.lt.getTime() < Date.now() - 14 * 60 * 1000);
+  assert.equal(args.data.status, "FAILED");
+  assert.ok(args.data.finishedAt instanceof Date);
+
+  const failing = fakePrisma({ updateMany: async () => { throw new Error("db down"); } });
+  const failingQuota = loadWithPrisma(QUOTA_PATH, failing);
+  await assert.doesNotReject(() => failingQuota.sweepStaleUsage());
 });
 
 test("admissionError maps denials to the exact 429 bodies and ignores admitted requests", async () => {
@@ -280,7 +342,7 @@ test("admin AI config validates the daily limit and exposes its source", async (
   assert.equal(fallback.source.dailyGenerationLimit, "default");
 });
 
-test("admin usage service buckets rows by Manila day and marks admins exempt", async () => {
+test("admin usage service buckets rows with an injected clock and marks admins exempt", async () => {
   const prisma = fakePrisma({
     usageRows: [
       { userId: "u1", inputTokens: 10, outputTokens: 5, totalTokens: 15, modelCalls: 1, startedAt: new Date("2026-12-05T15:00:00.000Z"), user: { name: "Teacher", email: "t@example.test", role: "INSTRUCTOR" } },
@@ -288,15 +350,38 @@ test("admin usage service buckets rows by Manila day and marks admins exempt", a
     ],
   });
   const { getUsage } = loadWithPrisma("../src/modules/admin/ai-usage.service", prisma);
-  const result = await getUsage({ days: 7 });
+  const now = new Date("2026-12-05T15:59:59.000Z"); // Manila 23:59:59, Dec 5
+  const result = await getUsage({ days: 7, now });
 
   assert.equal(result.days, 7);
   assert.equal(result.limit, 15);
+  assert.equal(result.resetAt, "2026-12-05T16:00:00.000Z");
+  assert.equal(prisma.calls.findManyArgs.where.startedAt.gte.toISOString(), "2026-11-28T16:00:00.000Z");
   assert.equal(result.users.length, 2);
   assert.equal(result.users.find((u) => u.userId === "u2").exempt, true);
   assert.equal(result.users.find((u) => u.userId === "u1").exempt, false);
   assert.equal(result.users.find((u) => u.userId === "u1").totals.inputTokens, 10);
   assert.equal(result.users[0].days[0].requests, 1);
-  assert.ok(result.today.requests >= 2);
+  assert.equal(result.users[0].days[0].dayKey, "2026-12-05");
+  assert.equal(result.today.requests, 2);
   await assert.rejects(() => getUsage({ days: 31 }), (error) => error.status === 400);
+});
+
+test("admin usage service splits the Asia/Manila 23:59:59 and 00:00:00 boundary", async () => {
+  const prisma = fakePrisma({
+    usageRows: [
+      { userId: "u1", inputTokens: 10, outputTokens: 5, totalTokens: 15, modelCalls: 1, startedAt: new Date("2026-12-05T15:59:59.000Z"), user: { name: "Teacher", email: "t@example.test", role: "INSTRUCTOR" } },
+      { userId: "u1", inputTokens: 2, outputTokens: 1, totalTokens: 3, modelCalls: 1, startedAt: new Date("2026-12-05T16:00:00.000Z"), user: { name: "Teacher", email: "t@example.test", role: "INSTRUCTOR" } },
+    ],
+  });
+  const { getUsage } = loadWithPrisma("../src/modules/admin/ai-usage.service", prisma);
+
+  const late = await getUsage({ days: 7, now: new Date("2026-12-05T15:59:59.000Z") });
+  assert.equal(late.today.requests, 1, "23:59:59 belongs to the Dec 5 bucket");
+  assert.deepEqual(late.users[0].days.map((d) => d.dayKey), ["2026-12-05", "2026-12-06"]);
+
+  const early = await getUsage({ days: 7, now: new Date("2026-12-05T16:00:00.000Z") });
+  assert.equal(early.today.requests, 1, "00:00:00 belongs to the Dec 6 bucket");
+  assert.equal(early.resetAt, "2026-12-06T16:00:00.000Z");
+  assert.equal(early.users[0].today.requests, 1);
 });

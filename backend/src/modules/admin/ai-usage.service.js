@@ -56,16 +56,16 @@ async function getLimit() {
 }
 
 /**
- * @param {{days?: unknown}} options - look-back window, 1..30 (default 7)
+ * @param {{days?: unknown, now?: Date}} options - look-back window, 1..30 (default 7);
+ *   `now` is injectable so day bucketing can be tested against fixed boundaries.
  * @returns {Promise<object>} admin usage payload (no secrets)
  */
-async function getUsage({ days } = {}) {
+async function getUsage({ days, now = new Date() } = {}) {
   const windowDays = days === undefined ? DEFAULT_DAYS : Number(days);
   if (!Number.isInteger(windowDays) || windowDays < MIN_DAYS || windowDays > MAX_DAYS) {
     throw new AppError(`days must be an integer between ${MIN_DAYS} and ${MAX_DAYS}.`, 400);
   }
 
-  const now = new Date();
   const todayKey = manilaDayKey(now);
   const firstKey = manilaDayKey(new Date(now.getTime() - (windowDays - 1) * DAY_MS));
   const since = midnightForDayKey(firstKey);

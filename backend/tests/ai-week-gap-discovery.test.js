@@ -13,8 +13,9 @@ const Module = require("node:module");
 {
   const resolved = require.resolve("../src/modules/ai/quota");
   require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
-    admitGeneration: async () => ({ allowed: true, reserved: false }),
+    admitGeneration: async () => ({ allowed: true, reserved: false, usageId: "usage-test" }),
     admissionError: () => null,
+    attachUsageJob: async () => {},
     startUsage: async () => ({ id: "usage-test" }),
     finishUsage: async () => {},
     releaseQuota: async () => {},

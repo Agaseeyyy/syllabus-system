@@ -1,7 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
-const { admitGeneration, admissionError, startUsage, finishUsage, releaseQuota } = require("./quota");
+const { admitGeneration, admissionError, attachUsageJob, finishUsage, releaseQuota } = require("./quota");
 const { runWithUsage } = require("./token-usage-context");
 // §54 FIX #5: surface the real grounding reason on the generic no-op terminal.
 const { withGroundingReasons } = require("./generation/failure-reasons");
@@ -157,12 +157,20 @@ function runJob(job, usageId = null) {
           console.warn("[ai/controller] could not demote superseded proposal", error?.message);
         }
       }
+      // Finalize the ledger BEFORE the terminal status: a retry arriving right
+      // after the job is visibly done must not be rejected as still active.
+      await finishUsage(usageId, { status: "COMPLETED", ...usage });
       // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
     })
-    .catch((error) => {
-      if (job.status === "failed") return;
+    .catch(async (error) => {
+      // A deadline may already have moved the job to failed; still close the
+      // ledger so the active-job check is released and tokens are not lost.
+      if (job.status === "failed") {
+        await finishUsage(usageId, { status: "FAILED", ...usage });
+        return;
+      }
       // §54 FIX #5: for the generic no-op, append the verbatim grounding/event
       // reasons already recorded on this job so the failed-alert explains WHY.
       // All other failures, and jobs with no reason events, stay byte-identical.
@@ -170,6 +178,7 @@ function runJob(job, usageId = null) {
         error?.message || "Generation failed. Please try again.",
         job.events,
       );
+      await finishUsage(usageId, { status: "FAILED", ...usage });
       jobStore.addJobEvent(job.id, "failed", terminalMessage);
       jobStore.updateJob(job.id, {
         status: "failed",
@@ -183,15 +192,7 @@ function runJob(job, usageId = null) {
         clarificationKind: error?.clarificationKind ?? null,
         clarificationAction: error?.clarificationAction ?? null,
       });
-    }).finally(() => {
-        clearTimeout(deadline);
-        // Best-effort ledger finalization; quota.js swallows its own failures
-        // so a logging problem can never change the job's terminal state.
-        void finishUsage(usageId, {
-          status: job.status === "done" ? "COMPLETED" : "FAILED",
-          ...usage,
-        });
-      });
+    }).finally(() => clearTimeout(deadline));
   });
 }
 
@@ -253,7 +254,13 @@ async function generateSyllabusSuggestion(req, res, next) {
     }
 
     // Admission is the only quota gate: no job is created for a denied request.
-    const admission = await admitGeneration({ userId: req.user?.id, role: req.user?.role });
+    // It also opens the RUNNING usage row while holding the per-user lock.
+    const admission = await admitGeneration({
+      userId: req.user?.id,
+      role: req.user?.role,
+      syllabusId: params.syllabusId,
+      requestId: typeof params.requestId === "string" ? params.requestId : null,
+    });
     const denial = admissionError(admission);
     if (denial) return res.status(denial.status).json(denial.body);
 
@@ -276,25 +283,20 @@ async function generateSyllabusSuggestion(req, res, next) {
         }
       }));
     }
-    const job = jobStore.createJob(params);
-    let usageId = null;
+    // createJob and the jobId attach are guarded together: any failure closes
+    // the ledger row, returns the reserved slot, and starts no background job.
+    let job;
     try {
-      const usageRow = await startUsage({
-        userId: req.user?.id,
-        syllabusId: params.syllabusId ?? null,
-        requestId: typeof params.requestId === "string" ? params.requestId : null,
-        jobId: job.id,
-      });
-      usageId = usageRow?.id ?? null;
+      job = jobStore.createJob(params);
+      await attachUsageJob(admission.usageId, job.id);
     } catch (error) {
-      // Never leave a live job with no ledger row: mark it failed, give the
-      // reserved slot back, and refuse the request.
-      console.error("[ai/controller] could not start usage row", error);
-      jobStore.updateJob(job.id, { status: "failed", error: "Generation could not start. Please try again." });
+      console.error("[ai/controller] could not start generation job", error);
+      if (job) jobStore.updateJob(job.id, { status: "failed", error: "Generation could not start. Please try again." });
+      await finishUsage(admission.usageId, { status: "FAILED" });
       if (admission.reserved) await releaseQuota(req.user?.id, admission.dayKey);
       return next(new AppError("Generation could not start. Please try again.", 503));
     }
-    runJob(job, usageId);
+    runJob(job, admission.usageId);
 
     res.status(202).json({ jobId: job.id, status: "pending", standardsRevision: params.standardsRevision });
   } catch (error) {
