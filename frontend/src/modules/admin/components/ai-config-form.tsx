@@ -39,10 +39,11 @@ import type {
   AiPublicConfig,
 } from "@/modules/admin/data/get-ai-config";
 
-function SourceBadge({ source }: { source: "db" | "env" }) {
+function SourceBadge({ source }: { source: "db" | "env" | "default" }) {
+  const label = source === "db" ? "DB override" : source === "default" ? "default" : "from env";
   return (
     <Badge variant={source === "db" ? "default" : "secondary"}>
-      {source === "db" ? "DB override" : "from env"}
+      {label}
     </Badge>
   );
 }
@@ -82,6 +83,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
   const [provider, setProvider] = useState(config.provider);
   const [model, setModel] = useState(config.model);
   const [baseUrl, setBaseUrl] = useState(config.baseUrl);
+  const [dailyGenerationLimit, setDailyGenerationLimit] = useState(String(config.dailyGenerationLimit));
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -109,11 +111,17 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
   }, []);
 
   function handleSave() {
+    const limit = Number(dailyGenerationLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) {
+      toast.error("Daily generation limit must be a whole number between 1 and 1000.");
+      return;
+    }
     startTransition(async () => {
       const input: Parameters<typeof updateAiConfig>[0] = {
         provider,
         model,
         baseUrl,
+        dailyGenerationLimit: limit,
       };
       if (apiKey.trim()) input.apiKey = apiKey.trim();
       const result = await updateAiConfig(input);
@@ -172,6 +180,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
     provider !== config.provider ||
     model !== config.model ||
     baseUrl !== config.baseUrl ||
+    dailyGenerationLimit !== String(config.dailyGenerationLimit) ||
     apiKey.trim().length > 0;
 
   return (
@@ -218,6 +227,25 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
                 placeholder="deepseek-chat"
               />
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="daily-generation-limit">Daily generation limit</Label>
+              <SourceBadge source={config.source.dailyGenerationLimit} />
+            </div>
+            <Input
+              id="daily-generation-limit"
+              type="number"
+              min={1}
+              max={1000}
+              step={1}
+              value={dailyGenerationLimit}
+              onChange={(e) => setDailyGenerationLimit(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Per user, resets at midnight Asia/Manila. Admins are exempt.
+            </p>
           </div>
 
           <div className="flex flex-col gap-2">

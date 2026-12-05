@@ -18,6 +18,7 @@ const { startBookSyncJob } = require("./src/modules/book-sync");
 const { startNotificationOutboxJob } = require("./src/modules/notifications");
 const { startRpaSyncJob, runInstructorSync } = require("./src/modules/sias");
 const { onUserCreated } = require("./src/shared/lib/auth-events");
+const { sweepStaleUsage } = require("./src/modules/ai/quota");
 
 // A new user row may be a SIAS instructor. Run their scoped load sync once,
 // right after sign-up, instead of waiting for the weekly full sync.
@@ -94,5 +95,12 @@ app.use(errorHandler);
 startBookSyncJob();
 startNotificationOutboxJob();
 startRpaSyncJob();
+// A worker that died mid-generation leaves a RUNNING row. Fail it once at
+// startup so the user can submit again before the 30-minute active TTL lapses.
+void sweepStaleUsage();
+// Also sweep in a long-lived process: a mid-run finishUsage DB failure must
+// not block a user until the next restart. Unref so it never holds the process.
+const sweep = setInterval(() => void sweepStaleUsage(), 10 * 60 * 1000);
+sweep.unref?.();
 
 module.exports = app;

@@ -8,4 +8,6 @@
 // AiPublicConfig is type-only, so it erases at compile time and never drags the
 // server-only data layer into a client bundle.
 export { AiConfigForm } from "./components/ai-config-form";
+export { AiUsageCard } from "./components/ai-usage-card";
 export type { AiPublicConfig } from "./data/get-ai-config";
+export type { AiUsageData } from "./data/get-ai-usage";

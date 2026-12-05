@@ -23,6 +23,7 @@ const { getVercelModel } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
 const { parseAndValidate } = require("./parse-validate");
 const { MAX_BOOK_SEARCHES } = require("../references");
+const { recordUsage } = require("../token-usage-context");
 
 // Agent-loop ceiling for tool-carrying calls: the model gets 12 steps to
 // finish searching and emit JSON.
@@ -277,6 +278,9 @@ async function generateOnce(options) {
   }
 
   if (Array.isArray(usageCollector) && usage) usageCollector.push(usage);
+  // Existing chunk-log collector is untouched; the active job (if any) also
+  // accumulates the same usage into its persisted token ledger.
+  recordUsage(usage);
   try {
     return parseAndValidate(resultText, responseSchema, structure, schemaOptions);
   } catch (error) {
