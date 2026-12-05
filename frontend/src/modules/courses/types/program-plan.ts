@@ -37,12 +37,19 @@ export type InstructorOption = {
   role: string;
 };
 
+export type SyllabusLock = {
+  id: string;
+  status: "PENDING" | "APPROVED";
+};
+
 export type AdminCourse = {
   id: string;
   courseCode: string;
   title: string;
   units: number;
   classes: { type: string; hours: number }[];
+  /** Present on catalog rows; null when the course has no submitted syllabus. */
+  syllabusLock?: SyllabusLock | null;
   programCourses: {
     id: string;
     programId: string;

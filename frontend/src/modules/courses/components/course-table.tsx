@@ -10,6 +10,7 @@ import type {
 } from "@/modules/courses/types/program-plan";
 import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
 import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
+import { getSyllabusLockReason } from "@/modules/courses/utils/syllabus-lock";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
@@ -133,6 +134,7 @@ export function CourseTable({
           const course = row.original;
           const syllabusActions = syllabusActionsByCourseId[course.id];
           const electiveInfo = electiveInfoByCourseId.get(course.id);
+          const lockReason = getSyllabusLockReason(course.syllabusLock);
           const assignBlockedReason =
             getElectiveAssignBlockedReason(electiveInfo) ??
             "Add course to a program first to assign instructors";
@@ -140,17 +142,39 @@ export function CourseTable({
             <div className="flex items-center justify-end gap-1.5">
               {canEdit ? (
                 <>
-                  <Button
-                    type="button"
-                    size="bare"
-                    variant="ghost"
-                    onClick={() => onEdit(course)}
-                    className="size-7"
-                    title="Edit Course"
-                    aria-label="Edit Course"
-                  >
-                    <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
-                  </Button>
+                  {lockReason ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex">
+                          <Button
+                            type="button"
+                            size="bare"
+                            variant="ghost"
+                            disabled
+                            className="size-7"
+                            aria-label={lockReason}
+                          >
+                            <Pencil className="size-3.5 text-muted-foreground" />
+                          </Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="left" sideOffset={6}>
+                        {lockReason}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="bare"
+                      variant="ghost"
+                      onClick={() => onEdit(course)}
+                      className="size-7"
+                      title="Edit Course"
+                      aria-label="Edit Course"
+                    >
+                      <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
+                    </Button>
+                  )}
                   {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -226,7 +250,9 @@ export function CourseTable({
           paginationLabel={paginationLabel}
           {...queuePaginationProps(page, pageSize, pushHref)}
           onRowClick={(row) => {
-            if (!readOnly && canEdit) onEdit(row.original);
+            if (!readOnly && canEdit && !row.original.syllabusLock) {
+              onEdit(row.original);
+            }
           }}
           renderRowContextMenu={(row) => {
             if (readOnly || !canEdit) return null;

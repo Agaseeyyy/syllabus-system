@@ -4,6 +4,7 @@ import { Pencil, UserPlus } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/program-plan";
 import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
 import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
+import { getSyllabusLockReason } from "@/modules/courses/utils/syllabus-lock";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -32,13 +33,23 @@ export function CourseContextMenuContent({
   const assignBlockedReason =
     getElectiveAssignBlockedReason(electiveInfo) ??
     "Add course to a program first to assign instructors";
+  const lockReason = getSyllabusLockReason(course.syllabusLock);
 
   return (
     <ContextMenuContent className="w-48">
       {canEdit ? (
-        <ContextMenuItem onClick={() => onEdit(course)}>
+        <ContextMenuItem
+          disabled={Boolean(lockReason)}
+          title={lockReason || undefined}
+          onClick={() => onEdit(course)}
+        >
           <Pencil className="size-3.5" />
           <span>Edit Course</span>
+          {lockReason ? (
+            <span className="ml-auto text-xs text-muted-foreground">
+              Locked
+            </span>
+          ) : null}
         </ContextMenuItem>
       ) : null}
       {canEdit ? (

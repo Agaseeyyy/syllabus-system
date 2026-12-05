@@ -74,6 +74,30 @@ const COURSE_SELECT = (placement) => ({
  * @param {{actor: Object, query?: Object}} input `query` is the request query
  *   string: `q`, `programId`, `mine`, `sort`, `page`, `pageSize`.
  */
+async function attachSyllabusLocks(courses) {
+  if (courses.length === 0) return courses;
+
+  const locks = await prisma.syllabus.findMany({
+    where: {
+      courseId: { in: courses.map((course) => course.id) },
+      status: { in: ["PENDING", "APPROVED"] },
+    },
+    select: { id: true, courseId: true, status: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  const byCourse = new Map();
+  for (const lock of locks) {
+    if (!byCourse.has(lock.courseId)) {
+      byCourse.set(lock.courseId, { id: lock.id, status: lock.status });
+    }
+  }
+
+  return courses.map((course) => ({
+    ...course,
+    syllabusLock: byCourse.get(course.id) ?? null,
+  }));
+}
+
 async function findCourses({ actor, query = {} }) {
   // This page is the chair's program catalog: a course belongs to the program
   // through ProgramCourseCatalog, not through the current placement. A full
@@ -98,7 +122,8 @@ async function findCourses({ actor, query = {} }) {
   const select = COURSE_SELECT(placement);
 
   if (query.page === undefined && query.pageSize === undefined) {
-    return prisma.courses.findMany({ where: scope, select, orderBy });
+    const courses = await prisma.courses.findMany({ where: scope, select, orderBy });
+    return attachSyllabusLocks(courses);
   }
 
   const { skip, limit } = clampPage(query);
@@ -118,7 +143,7 @@ async function findCourses({ actor, query = {} }) {
   ]);
 
   return {
-    courses,
+    courses: await attachSyllabusLocks(courses),
     total,
     page: Math.floor(skip / limit) + 1,
     pageSize: limit,

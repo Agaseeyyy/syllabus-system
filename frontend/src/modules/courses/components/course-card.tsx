@@ -7,6 +7,7 @@ import type {
 } from "@/modules/courses/types/program-plan";
 import type { ElectiveCourseInfo } from "@/modules/courses/utils/elective";
 import { getElectiveAssignBlockedReason } from "@/modules/courses/utils/elective";
+import { getSyllabusLockReason } from "@/modules/courses/utils/syllabus-lock";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -43,8 +44,9 @@ export function CourseCard({
   electiveInfo,
 }: CourseCardProps) {
   // Clicking the card body opens the edit drawer, so it is a pointer only for
-  // viewers who can edit.
-  const canEditCourse = !readOnly && canEdit;
+  // viewers who can edit and the course is not locked by a syllabus.
+  const lockReason = getSyllabusLockReason(course.syllabusLock);
+  const canEditCourse = !readOnly && canEdit && !lockReason;
   const hasSyllabusActions = Boolean(syllabusActions?.createHref || syllabusActions?.viewHref);
   const hasActions = canEdit || hasSyllabusActions;
   const assignBlockedReason =
@@ -112,15 +114,37 @@ export function CourseCard({
             <div className="flex w-full gap-2">
               {canEdit ? (
                 <>
-                  <Button
-                    variant="muted"
-                    size="sm"
-                    className="h-8 flex-1"
-                    onClick={() => onEdit(course)}
-                  >
-                    <Pencil className="size-3.5" />
-                    <span className="text-xs font-semibold">Edit</span>
-                  </Button>
+                  {lockReason ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="flex-1 inline-flex">
+                          <Button
+                            variant="muted"
+                            size="sm"
+                            disabled
+                            aria-label={lockReason}
+                            className="h-8 w-full"
+                          >
+                            <Pencil className="size-3.5" />
+                            <span className="text-xs font-semibold">Edit</span>
+                          </Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>
+                        {lockReason}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Button
+                      variant="muted"
+                      size="sm"
+                      className="h-8 flex-1"
+                      onClick={() => onEdit(course)}
+                    >
+                      <Pencil className="size-3.5" />
+                      <span className="text-xs font-semibold">Edit</span>
+                    </Button>
+                  )}
                   {course.programCourses.length === 0 ? (
                     <Tooltip>
                       <TooltipTrigger asChild>

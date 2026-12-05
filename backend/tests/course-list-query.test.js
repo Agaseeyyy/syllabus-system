@@ -68,6 +68,9 @@ function makeStub({ programId = null } = {}) {
         return rows.programs.length;
       },
     },
+    syllabus: {
+      findMany: async () => [],
+    },
   };
 
   return { prisma, calls, rows };
@@ -331,5 +334,25 @@ test("a paged plan request carries its own placements so the dialog needs no cou
       { total: result.total, page: result.page, pageSize: result.pageSize },
       { total: 2, page: 1, pageSize: 1 },
     );
+  });
+});
+
+test("a paged course row carries its syllabus lock", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    stub.rows.courses = [{ id: "c1" }];
+    stub.prisma.syllabus.findMany = async () => [
+      { id: "s1", courseId: "c1", status: "APPROVED" },
+    ];
+    const { result } = await firstCourseQuery(stub, TEACHER, {
+      page: "1",
+      pageSize: "9",
+    });
+
+    assert.deepEqual(result.courses[0].syllabusLock, {
+      id: "s1",
+      status: "APPROVED",
+    });
   });
 });
