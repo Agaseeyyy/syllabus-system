@@ -1,6 +1,8 @@
 const { AppError } = require("../../shared/utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
+const { admitGeneration, admissionError, startUsage, finishUsage, releaseQuota } = require("./quota");
+const { runWithUsage } = require("./token-usage-context");
 // §54 FIX #5: surface the real grounding reason on the generic no-op terminal.
 const { withGroundingReasons } = require("./generation/failure-reasons");
 
@@ -92,7 +94,7 @@ async function validateOverrideEvidenceForBooks({ syllabusId, actorId, requested
   return ids;
 }
 
-function runJob(job) {
+function runJob(job, usageId = null) {
   const controller = new AbortController();
   // Bound every job, including blank-instruction full generation. The ceiling
   // accommodates split editing phases without leaving finalization unbounded.
@@ -105,7 +107,10 @@ function runJob(job) {
     jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
   }, deadlineMinutes * 60 * 1000);
   jobStore.updateJob(job.id, { status: "running" });
-  aiService
+  const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, modelCalls: 0 };
+  // Every nested LLM call records into this accumulator while the job runs.
+  runWithUsage(usage, () => {
+    aiService
     .generateSyllabusSuggestion({
       ...job.params,
       signal: controller.signal,
@@ -178,7 +183,16 @@ function runJob(job) {
         clarificationKind: error?.clarificationKind ?? null,
         clarificationAction: error?.clarificationAction ?? null,
       });
-    }).finally(() => clearTimeout(deadline));
+    }).finally(() => {
+        clearTimeout(deadline);
+        // Best-effort ledger finalization; quota.js swallows its own failures
+        // so a logging problem can never change the job's terminal state.
+        void finishUsage(usageId, {
+          status: job.status === "done" ? "COMPLETED" : "FAILED",
+          ...usage,
+        });
+      });
+  });
 }
 
 async function generateSyllabusSuggestion(req, res, next) {
@@ -238,6 +252,11 @@ async function generateSyllabusSuggestion(req, res, next) {
       return next(new AppError("syllabusId or courseId is required.", 400));
     }
 
+    // Admission is the only quota gate: no job is created for a denied request.
+    const admission = await admitGeneration({ userId: req.user?.id, role: req.user?.role });
+    const denial = admissionError(admission);
+    if (denial) return res.status(denial.status).json(denial.body);
+
     // A new generation for a draft supersedes any still-running job for that
     // draft. Those jobs are NOT aborted — they finish server-side — but their
     // eventual proposal is demoted so a retry cannot leave an orphan PROPOSED.
@@ -258,7 +277,24 @@ async function generateSyllabusSuggestion(req, res, next) {
       }));
     }
     const job = jobStore.createJob(params);
-    runJob(job);
+    let usageId = null;
+    try {
+      const usageRow = await startUsage({
+        userId: req.user?.id,
+        syllabusId: params.syllabusId ?? null,
+        requestId: typeof params.requestId === "string" ? params.requestId : null,
+        jobId: job.id,
+      });
+      usageId = usageRow?.id ?? null;
+    } catch (error) {
+      // Never leave a live job with no ledger row: mark it failed, give the
+      // reserved slot back, and refuse the request.
+      console.error("[ai/controller] could not start usage row", error);
+      jobStore.updateJob(job.id, { status: "failed", error: "Generation could not start. Please try again." });
+      if (admission.reserved) await releaseQuota(req.user?.id, admission.dayKey);
+      return next(new AppError("Generation could not start. Please try again.", 503));
+    }
+    runJob(job, usageId);
 
     res.status(202).json({ jobId: job.id, status: "pending", standardsRevision: params.standardsRevision });
   } catch (error) {

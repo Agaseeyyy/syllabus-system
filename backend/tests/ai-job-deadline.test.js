@@ -1,6 +1,19 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// These tests exercise job lifecycle, not quota admission: keep the new
+// quota/usage layer inert so no DB row is reserved or written.
+{
+  const resolved = require.resolve("../src/modules/ai/quota");
+  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
+    admitGeneration: async () => ({ allowed: true, reserved: false }),
+    admissionError: () => null,
+    startUsage: async () => ({ id: "usage-test" }),
+    finishUsage: async () => {},
+    releaseQuota: async () => {},
+  } };
+}
+
 for (const instruction of ["Revise this sentence", "", "   "]) {
 test(`a deadline aborts ${instruction.trim() ? "editing" : "full generation"} and ignores late results and callbacks (${JSON.stringify(instruction)})`, async context => {
   let resolveGeneration;

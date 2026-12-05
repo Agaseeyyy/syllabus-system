@@ -9,6 +9,18 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// Quota/usage is exercised in ai-daily-quota.test.js; keep it inert here.
+{
+  const resolved = require.resolve("../src/modules/ai/quota");
+  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports: {
+    admitGeneration: async () => ({ allowed: true, reserved: false }),
+    admissionError: () => null,
+    startUsage: async () => ({ id: "usage-test" }),
+    finishUsage: async () => {},
+    releaseQuota: async () => {},
+  } };
+}
+
 const { AppError } = require("../src/shared/utils/AppError");
 
 function stub(path, exports) {
