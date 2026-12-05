@@ -111,9 +111,8 @@ A second identical run reports zero added links.
 - **Course metadata freeze**: Before a syllabus transitions to `PENDING`
   (`submitForReview`) or `APPROVED` (`approveSyllabus`), `freezeCourseMetadata`
   populates any empty bound course metadata fields in `Syllabus.contents`
-  without overwriting existing values. Manual course metadata edits freeze the
-  same fields on affected `PENDING`/`APPROVED` syllabi inside the update
-  transaction before the course row changes.
+  without overwriting existing values. Manual course edits are rejected while
+  a `PENDING` or `APPROVED` syllabus uses the course.
 - **Two-phase sync preview and apply**:
   - `POST /v1/sias/sync-preview` runs `previewRpaSync` (read-only: does not
     refresh the faculty cache, does not write sync status, and does not take

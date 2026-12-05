@@ -181,14 +181,6 @@ export default defineConfig([
               },
             },
             {
-              // Course metadata edits freeze the bound fields of submitted
-              // and approved syllabi before the course row changes.
-              from: { element: { type: 'module', captured: { moduleName: 'courses' } } },
-              allow: {
-                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'syllabus' } }, file: { categories: 'modulePublic' } },
-              },
-            },
-            {
               from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
               allow: {
                 to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },

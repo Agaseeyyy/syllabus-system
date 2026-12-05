@@ -8,13 +8,11 @@
 
 const syllabusService = require("./syllabus.service");
 const { extractImportedSections, serializeSectionsForLlm } = require("./import/extractor");
-const { freezeCourseMetadata } = require("./services/course-metadata-freeze");
 
 module.exports = {
   ...syllabusService,
   extractImportedSections,
   serializeSectionsForLlm,
-  freezeCourseMetadata,
 };
 
 Object.assign(module.exports, require("./services/standards.service"));

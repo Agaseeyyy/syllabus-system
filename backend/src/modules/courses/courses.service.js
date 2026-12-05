@@ -12,7 +12,6 @@ const {
   clampPage,
   buildCourseFilters,
 } = require("./courses.query");
-const { freezeCourseMetadata } = require("../syllabus");
 
 const PLACEMENT_SELECT = {
   select: {
@@ -763,15 +762,18 @@ async function updateCourse({ courseId, data, actor }) {
     updatedPayload.manualOverride = true;
   }
 
-  const metadataChanged =
-    (data.courseCode !== undefined &&
-      String(data.courseCode).trim() !== String(existing.courseCode).trim()) ||
-    (data.title !== undefined &&
-      String(data.title).trim() !== String(existing.title).trim()) ||
-    (data.units !== undefined && Number(data.units) !== Number(existing.units));
+  const lockedSyllabus = await prisma.syllabus.findFirst({
+    where: { courseId, status: { in: ["PENDING", "APPROVED"] } },
+    select: { id: true, status: true },
+  });
 
-  // Submitted and approved syllabi keep the metadata they had when they left
-  // the draft state. Fill empty bound fields before the course row changes.
+  if (lockedSyllabus) {
+    throw new AppError(
+      "This course has a submitted or approved syllabus. It cannot be edited until that syllabus is revised or archived.",
+      409,
+    );
+  }
+
   if (Array.isArray(classes)) {
     if (classes.length === 0) {
       throw new AppError("At least one class component is required.", 400);
@@ -789,28 +791,13 @@ async function updateCourse({ courseId, data, actor }) {
 
   const courseRead = scopedCourseRead(await getUserProgramScope(actor));
 
-  const result = await prisma.$transaction(async (tx) => {
-    const protectedSyllabi = metadataChanged
-      ? await tx.syllabus.findMany({
-          where: { courseId, status: { in: ["PENDING", "APPROVED"] } },
-          select: { id: true, status: true, academicYear: true, semester: true },
-        })
-      : [];
-
-    for (const syllabus of protectedSyllabi) {
-      await freezeCourseMetadata(tx, syllabus.id);
-    }
-
-    const course = await tx.courses.update({
-      where: { id: courseId },
-      data: updatedPayload,
-      include: courseRead.include,
-    });
-
-    return { course, protectedSyllabi };
+  const course = await prisma.courses.update({
+    where: { id: courseId },
+    data: updatedPayload,
+    include: courseRead.include,
   });
 
-  return { ...result, notices };
+  return { course, notices };
 }
 
 /**
