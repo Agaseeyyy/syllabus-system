@@ -52,7 +52,7 @@ async function createNewCourse(req, res, next) {
 
 async function updateCourse(req, res, next) {
   try {
-    const { course, notices } = await courseService.updateCourse({
+    const { course, notices, protectedSyllabi } = await courseService.updateCourse({
       courseId: req.params.id,
       data: { ...req.body },
       actor: req.user,
@@ -61,6 +61,7 @@ async function updateCourse(req, res, next) {
       message: "Course updated successfully",
       resources: course,
       notices,
+      protectedSyllabi,
     });
   } catch (err) {
     next(err);

@@ -193,6 +193,7 @@ function makeStub({
     },
     syllabus: {
       findMany: async () => [{ id: "syllabus-1" }],
+      findUnique: async () => null,
       update: async (args) => {
         calls.syllabusUpdates.push(args);
         return { id: args.where.id };
@@ -683,5 +684,54 @@ test("manual update rejects changing a course code to an existing code", async (
       409,
     );
     assert.equal(stub.calls.courseUpdates.length, 0);
+  });
+});
+
+test("manual metadata update freezes submitted syllabi before changing the course", async () => {
+  const stub = makeStub();
+  stub.prisma.syllabus.findMany = async () => [
+    {
+      id: "syllabus-1",
+      status: "PENDING",
+      academicYear: "2026-2027",
+      semester: "1st Semester",
+    },
+  ];
+  stub.prisma.syllabus.findUnique = async () => ({
+    id: "syllabus-1",
+    contents: { courseTitle: "", courseCode: "", creditUnits: "" },
+    academicYear: "2026-2027",
+    semester: "1st Semester",
+    yearLevel: 2,
+    courseId: "course-1",
+    programId: BSIT,
+    courses: { title: "Intro", courseCode: "CS101", units: 3 },
+    program: { name: "BSIT 2024" },
+    template: {
+      structure: {
+        variables: [
+          { name: "courseTitle", binding: "course_title" },
+          { name: "courseCode", binding: "course_code" },
+          { name: "creditUnits", binding: "credit_units" },
+        ],
+      },
+    },
+  });
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    const result = await service.updateCourse({
+      courseId: "course-1",
+      data: { title: "Updated Intro" },
+      actor: CHAIR,
+    });
+
+    assert.equal(result.protectedSyllabi.length, 1);
+    assert.deepEqual(stub.calls.syllabusUpdates[0].data.contents, {
+      courseTitle: "Intro",
+      courseCode: "CS101",
+      creditUnits: "3",
+    });
+    assert.equal(stub.calls.courseUpdates[0].data.title, "Updated Intro");
   });
 });

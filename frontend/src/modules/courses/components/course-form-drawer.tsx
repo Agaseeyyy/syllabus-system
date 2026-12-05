@@ -213,18 +213,29 @@ export function CourseFormDrawer({
 
           const notices = "notices" in result ? (result.notices ?? []) : [];
           const attached = "attached" in result && result.attached;
+          const protectedCount =
+            "protectedSyllabi" in result ? result.protectedSyllabi.length : 0;
+          const description: string[] = [];
+          if (notices.length > 0) {
+            description.push(
+              attached
+                ? notices.join(" ")
+                : `${notices.length} placements were not changed. ${notices.join(" ")}`,
+            );
+          }
+          if (protectedCount > 0) {
+            description.push(
+              `${protectedCount} submitted or approved syllabi kept their frozen metadata.`,
+            );
+          }
           toast.success(
             attached
               ? "Attached existing course."
               : mode === "create"
                 ? "Created course."
                 : "Updated course.",
-            notices.length > 0
-              ? {
-                  description: attached
-                    ? notices.join(" ")
-                    : `${notices.length} placements were not changed. ${notices.join(" ")}`,
-                }
+            description.length > 0
+              ? { description: description.join(" ") }
               : {},
           );
           onOpenChange(false);
@@ -246,7 +257,9 @@ export function CourseFormDrawer({
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
           <DrawerDescription>
-            Define the course details and the program it belongs to.
+            {mode === "create"
+              ? "Define the course details and the program it belongs to."
+              : "Update the course. Submitted and approved syllabi keep their frozen metadata."}
           </DrawerDescription>
         </DrawerHeader>
 
