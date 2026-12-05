@@ -184,6 +184,10 @@ export function SyncPreviewSummary({ preview }: Props) {
                       {preview.coursesSkippedManual.length}
                     </span>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    These course codes already exist, so the sync did not add
+                    them.
+                  </p>
                   <ul className="divide-y divide-border rounded-lg border border-border">
                     {preview.coursesSkippedManual.map((course) => (
                       <li

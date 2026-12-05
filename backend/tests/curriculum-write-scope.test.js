@@ -464,7 +464,11 @@ test("attaching an already placed course does not duplicate the placement", asyn
     instructors: [],
   };
   const stub = makeStub({ placements: [existing] });
-  stub.prisma.courses.findFirst = async () => existing;
+  stub.prisma.courses.findFirst = async () => ({
+    id: "course-existing",
+    courseCode: "TEST1",
+    title: "Test Course",
+  });
   stub.prisma.courses.findUnique = async () => existing;
 
   await withStub(stub, async () => {
@@ -634,5 +638,50 @@ test("a placement-only save does not mark the course manual", async () => {
     await saveEntries(stub, { actor: CHAIR, programEntries: [entry(BSIT)] });
     assert.equal(stub.calls.courseUpdates.length, 1);
     assert.equal("manualOverride" in stub.calls.courseUpdates[0].data, false);
+  });
+});
+
+test("manual create rejects an existing code with a different title", async () => {
+  const existing = {
+    id: "course-existing",
+    courseCode: "TEST1",
+    title: "Test Course",
+    units: 3,
+  };
+  const stub = makeStub();
+  stub.prisma.courses.findFirst = async () => existing;
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await rejectedWith(
+      service.createCourse(
+        { courseCode: "TEST1", title: "Another Course", units: 3 },
+        CHAIR,
+      ),
+      'Course code "TEST1" is already used by "Test Course". Use a different code.',
+      409,
+    );
+  });
+});
+
+test("manual update rejects changing a course code to an existing code", async () => {
+  const stub = makeStub();
+  stub.prisma.courses.findFirst = async () => ({
+    id: "course-2",
+    title: "Other Course",
+  });
+
+  await withStub(stub, async () => {
+    const service = fresh(COURSES_SERVICE);
+    await rejectedWith(
+      service.updateCourse({
+        courseId: "course-1",
+        data: { courseCode: "CS102" },
+        actor: CHAIR,
+      }),
+      'Course code "CS102" is already used by "Other Course". Choose a different code.',
+      409,
+    );
+    assert.equal(stub.calls.courseUpdates.length, 0);
   });
 });

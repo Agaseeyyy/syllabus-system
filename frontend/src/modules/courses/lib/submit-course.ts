@@ -21,10 +21,12 @@ export async function submitCourse(
     });
 
     if (!res.ok) {
-      const text = await res.text();
+      const body = await res.json().catch(() => null);
+      const detail =
+        body?.message || body?.error || `${res.status} ${res.statusText}`;
       return {
         success: false,
-        errors: `${failureMessage}: ${res.status} ${text}`,
+        errors: `${failureMessage}: ${detail}`,
       };
     }
 

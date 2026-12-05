@@ -359,6 +359,9 @@ A placement is the current term's offering; catalog membership is longer lived.
   adds membership and, when requested, a placement for that program only; the
   course record, its units/classes, and other programs' placements stay
   untouched. An existing placement in the target program is left unchanged.
+- If the code exists with a different title, **New Course** is rejected with
+  409. Editing a course to use another course's code is rejected too. Codes are
+  compared trimmed and case-insensitively.
 - Saving an elective mapping upserts the mapped course, so it appears in the
   catalog before the next sync.
 - The PC Courses page and its add/mapping pickers scope to membership, so a

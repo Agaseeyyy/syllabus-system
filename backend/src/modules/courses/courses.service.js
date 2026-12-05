@@ -454,20 +454,28 @@ async function createCourse(payload, actor) {
     programIds: programEntries.map((entry) => entry.programId),
   });
 
-  // Allow duplicate course code alone, but NOT the same code AND title. An
-  // exact match is the attach path: the existing course joins the caller's
-  // program instead of creating a second row.
-  const duplicate = await prisma.courses.findFirst({
-    where: {
-      courseCode: { equals: trimmedCode, mode: "insensitive" },
-      title: { equals: trimmedTitle, mode: "insensitive" },
-    },
-    select: { id: true, courseCode: true },
+  // A code can belong to only one course. The exact code + title match is the
+  // attach path: the existing course joins the caller's program. Any other
+  // collision is rejected so manual creation cannot add a second code row.
+  const existingByCode = await prisma.courses.findFirst({
+    where: { courseCode: { equals: trimmedCode, mode: "insensitive" } },
+    select: { id: true, courseCode: true, title: true },
   });
 
-  if (duplicate) {
+  if (existingByCode) {
+    const sameTitle =
+      String(existingByCode.title ?? "").trim().toLowerCase() ===
+      trimmedTitle.toLowerCase();
+
+    if (!sameTitle) {
+      throw new AppError(
+        `Course code "${trimmedCode}" is already used by "${existingByCode.title}". Use a different code.`,
+        409,
+      );
+    }
+
     const notices = await attachExistingCourse({
-      course: duplicate,
+      course: existingByCode,
       programEntries,
       catalogOnly,
       actor,
@@ -475,7 +483,7 @@ async function createCourse(payload, actor) {
     const courseRead = scopedCourseRead(await getUserProgramScope(actor));
     return {
       course: await prisma.courses.findUnique({
-        where: { id: duplicate.id },
+        where: { id: existingByCode.id },
         include: courseRead.include,
       }),
       attached: true,
@@ -702,23 +710,26 @@ async function updateCourse({ courseId, data, actor }) {
     classes,
   } = data;
 
-  if (data.courseCode !== undefined || data.title !== undefined) {
-    const checkCode = (data.courseCode !== undefined ? data.courseCode : existing.courseCode).trim();
-    const checkTitle = (data.title !== undefined ? data.title : existing.title).trim();
+  if (data.courseCode !== undefined) {
+    const nextCode = String(data.courseCode).trim();
+    const codeChanged =
+      nextCode.toLowerCase() !== String(existing.courseCode).trim().toLowerCase();
 
-    const duplicate = await prisma.courses.findFirst({
-      where: {
-        id: { not: courseId },
-        courseCode: { equals: checkCode, mode: "insensitive" },
-        title: { equals: checkTitle, mode: "insensitive" },
-      },
-    });
+    if (codeChanged) {
+      const conflict = await prisma.courses.findFirst({
+        where: {
+          id: { not: courseId },
+          courseCode: { equals: nextCode, mode: "insensitive" },
+        },
+        select: { id: true, title: true },
+      });
 
-    if (duplicate) {
-      throw new AppError(
-        `A course with code "${checkCode}" and title "${checkTitle}" already exists.`,
-        409,
-      );
+      if (conflict) {
+        throw new AppError(
+          `Course code "${nextCode}" is already used by "${conflict.title}". Choose a different code.`,
+          409,
+        );
+      }
     }
   }
 
@@ -726,7 +737,13 @@ async function updateCourse({ courseId, data, actor }) {
 
   for (const key of ["courseCode", "title", "units"]) {
     if (data[key] !== undefined) {
-      updatedPayload[key] = key === "units" ? Number(data[key]) : data[key];
+      if (key === "units") {
+        updatedPayload[key] = Number(data[key]);
+      } else if (key === "courseCode") {
+        updatedPayload[key] = String(data[key]).trim();
+      } else {
+        updatedPayload[key] = data[key];
+      }
     }
   }
   // Only changes to SIAS-owned fields take the course out of SIAS management.
