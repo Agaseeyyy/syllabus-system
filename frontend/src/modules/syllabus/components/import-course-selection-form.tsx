@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
-import { commitImportCourseSelectionAction } from "@/modules/syllabus/actions/commit-import.action";
 
 export type ImportCourseOption = {
   courseId: string;
@@ -15,6 +13,28 @@ export type ImportCourseOption = {
   title: string;
   programName: string;
   unavailableReason?: string | null;
+};
+
+export type ImportCourseDecisionData = {
+  templateId?: string;
+  detectedCourse?: {
+    courseCode?: string;
+    title?: string;
+    units?: number;
+    lectureHours?: number;
+    labHours?: number;
+  };
+  selectedCourse?: {
+    courseId?: string;
+    programId?: string | null;
+    courseCode?: string;
+    title?: string;
+  } | null;
+  availableCourses: ImportCourseOption[];
+  courseNotFound?: boolean;
+  courseCodeMissing?: boolean;
+  courseMismatch?: boolean;
+  requiresCourseDecision?: boolean;
 };
 
 function titleSimilarity(first: string, second: string) {
@@ -34,15 +54,15 @@ function titleSimilarity(first: string, second: string) {
   return 1 - previous[candidate.length] / Math.max(source.length, candidate.length);
 }
 
-export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated }: {
-  courseSetupData: {
-    templateId: string;
-    contents: Record<string, unknown>;
-    detectedCourse?: { courseCode?: string; title?: string };
-    availableCourses: ImportCourseOption[];
-  };
+// Decision panel shown before any content mapping runs. Confirming a course
+// here calls back to the parent dialog, which re-runs the import with the
+// chosen course/program; there are no mapped contents to commit at this point.
+export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseCourse, submissionError = "", isSubmitting = false }: {
+  courseSetupData: ImportCourseDecisionData;
   onCancel: () => void;
-  onCreated: (result: { id: string }) => void;
+  onChooseCourse: (choice: { courseId: string; programId: string }) => void;
+  submissionError?: string;
+  isSubmitting?: boolean;
 }) {
   const importedTitle = courseSetupData.detectedCourse?.title?.trim() ?? "";
   const options = [...courseSetupData.availableCourses].sort((a, b) =>
@@ -50,56 +70,68 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onCreated
   const nearestAvailable = options.find(option => !option.unavailableReason);
   const [selectedPlacement, setSelectedPlacement] = useState(() =>
     importedTitle && nearestAvailable ? `${nearestAvailable.courseId}:${nearestAvailable.programId}` : "");
-  const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [showAnother, setShowAnother] = useState(false);
   const selected = options.find(option => `${option.courseId}:${option.programId}` === selectedPlacement);
 
-  function handleImport() {
-    if (!selected || selected.unavailableReason) return;
-    setError("");
-    startTransition(async () => {
-      const result = await commitImportCourseSelectionAction({
-        templateId: courseSetupData.templateId, contents: courseSetupData.contents,
-        courseId: selected.courseId, programId: selected.programId,
-      });
-      if (result.success) {
-        toast.success("Imported syllabus draft.");
-        onCreated(result.data);
-      } else {
-        setError(result.error);
-        toast.error(result.error);
-      }
-    });
+  const isMismatch = Boolean(courseSetupData.courseMismatch);
+  const isMissingCode = Boolean(courseSetupData.courseCodeMissing);
+  const selectedCourse = courseSetupData.selectedCourse ?? null;
+  const canContinueWithSelected = Boolean(selectedCourse?.courseId && selectedCourse?.programId);
+  const showDropdown = !isMismatch || showAnother;
+  const detectedLabel = [courseSetupData.detectedCourse?.courseCode, courseSetupData.detectedCourse?.title].filter(Boolean).join(" · ");
+  const selectedLabel = [selectedCourse?.courseCode, selectedCourse?.title].filter(Boolean).join(" · ");
+
+  function handleChooseSelectedCourse() {
+    if (!selected || selected.unavailableReason || isSubmitting) return;
+    onChooseCourse({ courseId: selected.courseId, programId: selected.programId });
+  }
+
+  function handleContinueWithSelectedCourse() {
+    if (!selectedCourse?.courseId || !selectedCourse.programId || isSubmitting) return;
+    onChooseCourse({ courseId: selectedCourse.courseId, programId: selectedCourse.programId });
   }
 
   return <div className="space-y-4 py-2">
     <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3.5 text-sm">
       <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="space-y-1">
-        <p className="font-semibold">Select the current course</p>
-        <p className="text-muted-foreground">The imported course code does not match a current course record. It may belong to an older program.</p>
-        <p>{[courseSetupData.detectedCourse?.courseCode, courseSetupData.detectedCourse?.title].filter(Boolean).join(" · ")}</p>
+        {isMismatch ? <>
+          <p className="font-semibold">Course code mismatch</p>
+          <p className="text-muted-foreground">The course code in this document does not match the selected course. Choose how to continue before the document is mapped.</p>
+          <p><span className="font-medium">Document course:</span> {detectedLabel || "No readable course code"}</p>
+          <p><span className="font-medium">Selected course:</span> {selectedLabel || "Not available"}</p>
+        </> : isMissingCode ? <>
+          <p className="font-semibold">Course code not found in document</p>
+          <p className="text-muted-foreground">No readable course code was found in the uploaded document. Select the assigned course this syllabus belongs to before mapping continues.</p>
+          {detectedLabel ? <p>{detectedLabel}</p> : null}
+        </> : <>
+          <p className="font-semibold">Select the current course</p>
+          <p className="text-muted-foreground">The imported course code does not match a current course record. It may belong to an older program.</p>
+          <p>{detectedLabel}</p>
+        </>}
       </div>
     </div>
-    {options.length > 0 && <div className="space-y-2">
+    {showDropdown && options.length > 0 && <div className="space-y-2">
       <Label htmlFor="import-existing-course">Assigned course ({options.length} placements)</Label>
-      <Select value={selectedPlacement} onValueChange={setSelectedPlacement} disabled={isPending}>
+      <Select value={selectedPlacement} onValueChange={setSelectedPlacement} disabled={isSubmitting}>
         <SelectTrigger id="import-existing-course" className="w-full"><SelectValue placeholder="Select the course this syllabus belongs to" /></SelectTrigger>
         <SelectContent>{options.map(option => <SelectItem key={`${option.courseId}:${option.programId}`} value={`${option.courseId}:${option.programId}`} disabled={Boolean(option.unavailableReason)}>
           {option.code} · {option.title} · {option.programName}
           {option.unavailableReason ? `: ${option.unavailableReason}` : importedTitle && option === nearestAvailable ? " (closest available title)" : ""}
         </SelectItem>)}</SelectContent>
       </Select>
-      <p className="text-xs text-muted-foreground">Course code, units, contact hours, and prerequisites will use the selected database record.</p>
+      <p className="text-xs text-muted-foreground">Course code, units, contact hours, and prerequisites will use the selected database record. Mapping will run after you confirm.</p>
     </div>}
-    <p className="text-sm text-muted-foreground">{options.length === 0 ? "No assigned courses are available for the current term. " : "If no course matches, cancel this import. "}Ask your Program Chair to update the course catalog or your teaching assignment.</p>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <div className="flex justify-end gap-2">
-      <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>Cancel</Button>
-      <Button type="button" onClick={handleImport} disabled={!selected || Boolean(selected.unavailableReason) || isPending}>
-        {isPending && <Loader2 className="size-4 animate-spin" />}
-        {isPending ? "Importing…" : "Import for selected course"}
-      </Button>
+    {showDropdown && <p className="text-sm text-muted-foreground">{options.length === 0 ? "No assigned courses are available for the current term. " : "If no course matches, cancel this import. "}Ask your Program Chair to update the course catalog or your teaching assignment.</p>}
+    {submissionError && <p role="alert" className="text-sm text-destructive">{submissionError}</p>}
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
+      {isMismatch && !showAnother ? <>
+        <Button type="button" variant="outline" onClick={() => setShowAnother(true)} disabled={isSubmitting}>Choose another</Button>
+        <Button type="button" onClick={handleContinueWithSelectedCourse} disabled={!canContinueWithSelected || isSubmitting}>Continue with selected course</Button>
+      </> : <Button type="button" onClick={handleChooseSelectedCourse} disabled={!selected || Boolean(selected.unavailableReason) || isSubmitting}>
+        {isMismatch ? "Continue with chosen course" : "Import for selected course"}
+      </Button>}
     </div>
   </div>;
 }

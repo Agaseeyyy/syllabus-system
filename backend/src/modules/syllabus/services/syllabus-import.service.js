@@ -38,6 +38,9 @@ const { assertCanCreateForPlacement } = require("../../../shared/lib/program-sco
 const {
   resolveLatestCourseMetadata,
   detectCourseAndProgram,
+  extractDocumentCourseIdentity,
+  parseCourseOverrideFlag,
+  evaluateImportCourseDecision,
 } = require("../import/course-resolver");
 const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
 
@@ -81,6 +84,12 @@ async function analyzeImportedFile({ file, body, user }) {
   if (ext !== ".docx" || isPdf) throw new AppError("Only .docx files are permitted.", 400);
   let courseId = (body.courseId || "").toString().trim() || null;
   let programId = (body.programId || "").toString().trim() || null;
+  const requestedCourseId = courseId;
+  const requestedProgramId = programId;
+  // Explicit user opt-in only: the client sends this solely after the user
+  // confirms a course decision. It skips the decision gate below, never the
+  // course/program existence or instructor-assignment validation.
+  const allowCourseOverride = parseCourseOverrideFlag(body.allowCourseOverride);
   const sharedSettings = await require("../../settings").getSettings();
   const templateId = sharedSettings.defaultTemplateId;
 
@@ -126,6 +135,73 @@ async function analyzeImportedFile({ file, body, user }) {
       if (!assignedPlacement) {
         throw new AppError("You are not assigned to this course in the selected program. Ask your Program Chair to update your teaching assignment before importing.", 403);
       }
+    }
+
+    // --- early course decision, before any AI mapping -----------------------
+    // The document identity is read even when the caller supplied explicit
+    // course/program ids (detectCourseAndProgram short-circuits those), so a
+    // selected-course mismatch or a missing document code asks first instead
+    // of being mapped silently. Existence checks above the gate run on every
+    // pass, override included.
+    let selectedCourse = null;
+    if (requestedCourseId) {
+      selectedCourse = await prisma.courses.findUnique({
+        where: { id: requestedCourseId },
+        select: { courseCode: true, title: true },
+      });
+      if (!selectedCourse) throw new AppError("Course not found.", 404);
+    }
+    if (requestedProgramId) {
+      const selectedProgram = await prisma.program.findUnique({
+        where: { id: requestedProgramId },
+        select: { id: true },
+      });
+      if (!selectedProgram) throw new AppError("Program not found.", 404);
+    }
+
+    const documentCourse = extractDocumentCourseIdentity(detectionText);
+    const courseDecision = evaluateImportCourseDecision({
+      documentCourseCode: documentCourse.courseCode,
+      selectedCourseCode: selectedCourse?.courseCode || null,
+      hasSelectedCourse: Boolean(requestedCourseId),
+      resolvedCourseId: courseId,
+      resolvedProgramId: programId,
+      courseNotFound: Boolean(detected.courseNotFound),
+      allowCourseOverride,
+    });
+
+    if (courseDecision.requiresCourseDecision) {
+      const availablePlacements = await prisma.programCourse.findMany({
+        where: { instructors: { some: { id: user.id } } },
+        select: { courseId: true, programId: true, semester: true,
+          course: { select: { courseCode: true, title: true } }, program: { select: { name: true } } },
+        orderBy: { course: { title: "asc" } },
+      });
+      return {
+        templateId,
+        courseId: courseId || null,
+        programId: programId || null,
+        courseNotFound: courseDecision.courseNotFound,
+        courseCodeMissing: courseDecision.courseCodeMissing,
+        courseMismatch: courseDecision.courseMismatch,
+        requiresCourseDecision: true,
+        detectedCourse: detected.detectedCourse ? { ...detected.detectedCourse } : { ...documentCourse },
+        selectedCourse: selectedCourse ? {
+          courseId: requestedCourseId,
+          programId: programId || requestedProgramId || null,
+          courseCode: selectedCourse.courseCode,
+          title: selectedCourse.title,
+        } : null,
+        suggestedProgramId: detected.suggestedProgramId || null,
+        availableCourses: availablePlacements.map(placement => ({ courseId: placement.courseId, programId: placement.programId,
+          code: placement.course.courseCode, title: placement.course.title, programName: placement.program.name,
+          unavailableReason: getPlacementTermBlockMessage(placement.semester, sharedSettings.semester) })),
+        contents: null,
+        unmapped: [],
+        stats: null,
+        warnings: [],
+        docPOs: null,
+      };
     }
 
     let { contents: sanitized, unmapped } = await mapImportedTextToContents({
@@ -199,24 +275,19 @@ async function analyzeImportedFile({ file, body, user }) {
       unmapped, stats, warnings, filename: originalname, importedAt: new Date().toISOString(),
     } };
 
-    const availablePlacements = detected.courseNotFound ? await prisma.programCourse.findMany({
-      where: { instructors: { some: { id: user.id } } },
-      select: { courseId: true, programId: true, semester: true,
-        course: { select: { courseCode: true, title: true } }, program: { select: { name: true } } },
-      orderBy: { course: { title: "asc" } },
-    }) : [];
     return {
       templateId,
       courseId: courseId || null,
       programId: programId || null,
-      courseNotFound: Boolean(detected.courseNotFound),
+      courseNotFound: courseDecision.courseNotFound,
+      courseCodeMissing: false,
+      courseMismatch: false,
+      requiresCourseDecision: false,
       detectedCourse: detected.detectedCourse ? { ...detected.detectedCourse,
         lectureHours: importedHours.contact_hours_lec, labHours: importedHours.contact_hours_lab,
       } : null,
       suggestedProgramId: detected.suggestedProgramId || null,
-      availableCourses: availablePlacements.map(placement => ({ courseId: placement.courseId, programId: placement.programId,
-        code: placement.course.courseCode, title: placement.course.title, programName: placement.program.name,
-        unavailableReason: getPlacementTermBlockMessage(placement.semester, sharedSettings.semester) })),
+      availableCourses: [],
       contents: returnContents,
       unmapped,
       stats,
@@ -429,11 +500,8 @@ async function createImportedDraftFromContents(payload) {
 async function importAndCreateDraft({ file, body, user }) {
   const analysis = await analyzeImportedFile({ file, body, user });
 
-  if (analysis.courseNotFound) {
-    return {
-      courseNotFound: true,
-      ...analysis,
-    };
+  if (analysis.requiresCourseDecision || analysis.courseNotFound) {
+    return analysis;
   }
 
   const syllabus = await createImportedDraftFromContents({

@@ -139,7 +139,7 @@ const COURSE_CODE_PATTERN = /\b([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)\b/g;
 const NON_COURSE_CODE_PREFIXES = new Set(["ISO", "SY", "AY"]);
 
 const LABELED_COURSE_CODE_PATTERN =
-  /(?:COURSE\s*CODE|COURSE\s*NO\.?|SUBJECT\s*CODE)\s*[:\-]\s*([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)/g;
+  /(?:COURSE\s*CODE|COURSE\s*NO\.?|SUBJECT\s*CODE)\s*[-:]\s*([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)/g;
 
 function codeCandidateForms(match) {
   const raw = `${match[1]} ${match[2]}`.replace(/\s+/g, " ").trim();
@@ -173,7 +173,7 @@ function extractCourseCodeCandidates(extractedText) {
 // Two-column layouts (CSPC template) share one physical line between the left
 // VMGO column and the course-info block, so the label must be searched
 // mid-line rather than anchored at line start.
-const DEGREE_PROGRAM_LINE_PATTERN = /DEGREE\s*PROGRAM\s*[:\-]\s*(.+)$/i;
+const DEGREE_PROGRAM_LINE_PATTERN = /DEGREE\s*PROGRAM\s*[-:]\s*(.+)$/i;
 
 function extractDegreeProgram(extractedText) {
   for (const line of String(extractedText || "").split(/\r?\n/)) {
@@ -265,6 +265,90 @@ function extractCandidateCourseDetails(extractedText) {
   };
 }
 
+// Course-code comparison for the early import decision: case-insensitive and
+// spacing-insensitive, so "ITEC 321", "itec321" and " ITEC  321 " are the
+// same code. Comparison only; the stored/displayed code is never rewritten.
+function normalizeCourseCode(code) {
+  return String(code || "").toUpperCase().replace(/\s+/g, "");
+}
+
+function courseCodesMatch(firstCode, secondCode) {
+  const first = normalizeCourseCode(firstCode);
+  const second = normalizeCourseCode(secondCode);
+  return Boolean(first && second && first === second);
+}
+
+// The document's own course identity, read from the extracted text alone.
+// Exported so the import service can run the course decision even when the
+// caller supplied explicit course/program ids (detectCourseAndProgram still
+// short-circuits in that case, unchanged).
+function extractDocumentCourseIdentity(extractedText) {
+  return {
+    ...extractCandidateCourseDetails(extractedText),
+    degreeProgram: extractDegreeProgram(extractedText),
+  };
+}
+
+// Only an explicit opt-in counts: the second-pass form field arrives as the
+// string "true" through multipart, JSON callers may send a real boolean.
+function parseCourseOverrideFlag(value) {
+  return value === true || value === "true" || value === "1";
+}
+
+/**
+ * Pure early-decision gate for syllabus import, evaluated after extraction/
+ * detection and assignment validation and before any AI mapping.
+ *
+ * `allowCourseOverride` skips the decision only when a concrete course and
+ * program target already resolved; without one there is nothing safe to
+ * continue with, so the decision still fires. Course existence, program
+ * existence, and instructor assignment are validated by the caller and are
+ * never bypassed here.
+ */
+function evaluateImportCourseDecision({
+  documentCourseCode,
+  selectedCourseCode = null,
+  hasSelectedCourse = false,
+  resolvedCourseId = null,
+  resolvedProgramId = null,
+  courseNotFound = false,
+  allowCourseOverride = false,
+} = {}) {
+  const proceed = {
+    requiresCourseDecision: false,
+    decision: null,
+    courseCodeMissing: false,
+    courseNotFound: false,
+    courseMismatch: false,
+  };
+  const decide = (decision) => ({
+    requiresCourseDecision: true,
+    decision,
+    courseCodeMissing: decision === "missing_code",
+    courseNotFound: decision === "not_found",
+    courseMismatch: decision === "mismatch",
+  });
+
+  if (allowCourseOverride && resolvedCourseId && resolvedProgramId) return proceed;
+
+  if (!normalizeCourseCode(documentCourseCode)) return decide("missing_code");
+
+  if (hasSelectedCourse) {
+    if (!courseCodesMatch(documentCourseCode, selectedCourseCode)) {
+      return decide("mismatch");
+    }
+    // The document matches the selected course, but without a program
+    // placement there is still no complete target to file the import under.
+    if (!resolvedProgramId) return decide("not_found");
+    return proceed;
+  }
+
+  if (courseNotFound || !resolvedCourseId || !resolvedProgramId) {
+    return decide("not_found");
+  }
+  return proceed;
+}
+
 /**
  * Resolve the import target from the document's own course code. Returns
  * courseNotFound when no DB course matches, so the user is prompted.
@@ -353,4 +437,9 @@ async function detectCourseAndProgram({ extractedText, courseId, programId, user
 module.exports = {
   resolveLatestCourseMetadata,
   detectCourseAndProgram,
+  normalizeCourseCode,
+  courseCodesMatch,
+  extractDocumentCourseIdentity,
+  parseCourseOverrideFlag,
+  evaluateImportCourseDecision,
 };

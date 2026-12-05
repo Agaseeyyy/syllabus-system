@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { ImportCourseSelectionForm, type ImportCourseOption } from "./import-course-selection-form";
+import { ImportCourseSelectionForm, type ImportCourseDecisionData } from "./import-course-selection-form";
 import { ImportProcessingProgress } from "./import-processing-progress";
 import { ImportSubmitButton } from "./import-submit-button";
 import { Label } from "@/shared/components/ui/label";
@@ -62,19 +62,12 @@ export function ImportSyllabusDialog({
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  // Ask the user to select an assigned placement when the uploaded code is outdated.
-  const [courseSetupData, setCourseSetupData] = useState<{
-    templateId: string;
-    contents: Record<string, unknown>;
-    detectedCourse?: {
-      courseCode?: string;
-      title?: string;
-      units?: number;
-      lectureHours?: number;
-      labHours?: number;
-    };
-    availableCourses: ImportCourseOption[];
-  } | null>(null);
+  // Course decision pending: the first pass returns before any AI mapping
+  // when the document code is missing, unknown, or differs from the selected
+  // course. The uploaded file stays in state so confirming a choice re-runs
+  // the import with the same file.
+  const [courseSetupData, setCourseSetupData] = useState<ImportCourseDecisionData | null>(null);
+  const [courseDecisionId, setCourseDecisionId] = useState(0);
 
   const finishNavigation = (syllabusId: string) => {
     setOpen(false);
@@ -107,14 +100,18 @@ export function ImportSyllabusDialog({
     setFile(f);
   };
 
-  const handleImport = () => {
+  // One import run for both passes. The first pass sends no override; the
+  // override is appended only by handleChooseCourse after the user confirms
+  // a course in the decision panel. Errors leave any decision panel and the
+  // selected file untouched so the user can retry.
+  const runImport = (choice?: { courseId: string; programId: string; allowCourseOverride: true }) => {
     if (!file) {
       toast.error("Select a file to import.");
       setError("Select a file to import.");
       return;
     }
-    const cid = courseId || initialCourseId || "";
-    const cur = programId || initialProgramPlanId || "";
+    const cid = choice?.courseId || courseId || initialCourseId || "";
+    const cur = choice?.programId || programId || initialProgramPlanId || "";
     setError("");
     startTransition(async () => {
       try {
@@ -122,6 +119,7 @@ export function ImportSyllabusDialog({
         fd.append("file", file);
         if (cid) fd.append("courseId", cid);
         if (cur) fd.append("programId", cur);
+        if (choice?.allowCourseOverride) fd.append("allowCourseOverride", "true");
         if (selectedProgramOutcomeIds?.length) fd.append("selectedProgramOutcomeIds", JSON.stringify(selectedProgramOutcomeIds));
         if (choiceSelections && Object.keys(choiceSelections).length) fd.append("choiceSelections", JSON.stringify(choiceSelections));
         if (standardsRevision) fd.append("standardsRevision", standardsRevision);
@@ -133,20 +131,34 @@ export function ImportSyllabusDialog({
 
         const data = result.data as Record<string, unknown>;
         const r = (data?.resources ?? data) as Record<string, unknown>;
+        const analysis = (r?.analysis || r || data) as Record<string, unknown>;
 
-        if (r?.courseNotFound || data?.courseNotFound) {
-          const analysis = (r?.analysis || r || data) as Record<string, unknown>;
-          const det = (analysis.detectedCourse || {}) as { courseCode?: string; title?: string; units?: number; lectureHours?: number; labHours?: number };
+        if (analysis?.requiresCourseDecision || analysis?.courseNotFound || analysis?.courseCodeMissing || analysis?.courseMismatch) {
           setCourseSetupData({
             templateId: (analysis.templateId as string) || initialTemplateId || "",
-            contents: (analysis.contents as Record<string, unknown>) || {},
-            detectedCourse: det,
-            availableCourses: (analysis.availableCourses as ImportCourseOption[]) || [],
+            detectedCourse: (analysis.detectedCourse || {}) as ImportCourseDecisionData["detectedCourse"],
+            selectedCourse: (analysis.selectedCourse || null) as ImportCourseDecisionData["selectedCourse"],
+            availableCourses: (analysis.availableCourses as ImportCourseDecisionData["availableCourses"]) || [],
+            courseNotFound: Boolean(analysis.courseNotFound),
+            courseCodeMissing: Boolean(analysis.courseCodeMissing),
+            courseMismatch: Boolean(analysis.courseMismatch),
+            requiresCourseDecision: Boolean(analysis.requiresCourseDecision),
           });
+          setCourseDecisionId((id) => id + 1);
 
-          toast.info("Course not found in database", {
-            description: "Select an assigned course or ask your Program Chair to update the catalog.",
-          });
+          if (analysis.courseMismatch) {
+            toast.info("Course code mismatch", {
+              description: "Review the document course and the selected course, then choose how to continue.",
+            });
+          } else if (analysis.courseCodeMissing) {
+            toast.info("Course code not found in document", {
+              description: "Select an assigned course before mapping continues.",
+            });
+          } else {
+            toast.info("Course not found in database", {
+              description: "Select an assigned course or ask your Program Chair to update the catalog.",
+            });
+          }
           return;
         }
 
@@ -171,6 +183,11 @@ export function ImportSyllabusDialog({
       }
     });
   };
+
+  const handleImport = () => runImport();
+
+  const handleChooseCourse = (choice: { courseId: string; programId: string }) =>
+    runImport({ ...choice, allowCourseOverride: true });
 
   return (
     <Dialog
@@ -217,21 +234,28 @@ export function ImportSyllabusDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {isPending ? (
+        {courseSetupData ? (
+          // Keep the panel mounted (hidden) during the second pass so a
+          // failed retry returns to the same decision with its selection
+          // intact; the processing progress replaces it visually meanwhile.
+          <>
+            {isPending ? <ImportProcessingProgress /> : null}
+            <div className={isPending ? "hidden" : undefined}>
+              <ImportCourseSelectionForm
+                key={courseDecisionId}
+                courseSetupData={courseSetupData}
+                submissionError={error}
+                isSubmitting={isPending}
+                onCancel={() => {
+                  setCourseSetupData(null);
+                  setError("");
+                }}
+                onChooseCourse={handleChooseCourse}
+              />
+            </div>
+          </>
+        ) : isPending ? (
           <ImportProcessingProgress />
-        ) : courseSetupData ? (
-          <ImportCourseSelectionForm
-            courseSetupData={courseSetupData}
-            onCancel={() => {
-              setCourseSetupData(null);
-              setError("");
-            }}
-            onCreated={(created) => {
-              setCourseSetupData(null);
-              setError("");
-              finishNavigation(created.id);
-            }}
-          />
         ) : (
           <div className="space-y-4 py-2">
             <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
