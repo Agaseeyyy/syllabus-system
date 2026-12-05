@@ -206,6 +206,8 @@ model Program {
 
 model Courses {
   id         String @id @default(cuid())
+  // Unique on lower(btrim(courseCode)) in
+  // 20261205000000_courses_course_code_unique, not expressible here.
   courseCode String
   title      String
   units      Int

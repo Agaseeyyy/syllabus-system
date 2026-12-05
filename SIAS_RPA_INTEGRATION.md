@@ -106,7 +106,8 @@ A second identical run reports zero added links.
   case-insensitive). If found, it skips creation and records the conflict in
   `duplicateCourses` (attaching to the existing row when the title also
   matches). `planCourses` also returns `coursesSkippedManualList` for skipped
-  manual-override courses.
+  manual-override courses. A database unique index on
+  `lower(btrim("courseCode"))` enforces the same rule against direct writes.
 - **Course metadata freeze**: Before a syllabus transitions to `PENDING`
   (`submitForReview`) or `APPROVED` (`approveSyllabus`), `freezeCourseMetadata`
   populates any empty bound course metadata fields in `Syllabus.contents`
