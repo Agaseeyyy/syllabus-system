@@ -11,6 +11,7 @@ export type UpdateAiConfigInput = {
   model?: string;
   baseUrl?: string;
   apiKey?: string | null;
+  dailyGenerationLimit?: number;
 };
 
 export type UpdateAiConfigResult =

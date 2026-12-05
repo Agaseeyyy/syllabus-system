@@ -8,10 +8,16 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
-import { AiConfigForm, type AiPublicConfig } from "@/modules/admin";
+import {
+  AiConfigForm,
+  AiUsageCard,
+  type AiPublicConfig,
+  type AiUsageData,
+} from "@/modules/admin";
 
 interface SettingsAiPanelProps {
   aiConfig: AiPublicConfig | null;
+  aiUsage?: AiUsageData | null;
   isAdmin: boolean;
 }
 
@@ -19,7 +25,7 @@ interface SettingsAiPanelProps {
  * Server-rendered: the staff-facing view is pure presentation of `aiConfig`,
  * and the admin view delegates to the interactive form. Neither needs client state.
  */
-export function SettingsAiPanel({ aiConfig, isAdmin }: SettingsAiPanelProps) {
+export function SettingsAiPanel({ aiConfig, aiUsage = null, isAdmin }: SettingsAiPanelProps) {
   if (isAdmin) {
     if (!aiConfig) {
       return (
@@ -34,7 +40,12 @@ export function SettingsAiPanel({ aiConfig, isAdmin }: SettingsAiPanelProps) {
         </Card>
       );
     }
-    return <AiConfigForm config={aiConfig} />;
+    return (
+      <div className="flex flex-col gap-4">
+        <AiConfigForm config={aiConfig} />
+        <AiUsageCard data={aiUsage} />
+      </div>
+    );
   }
 
   // Safe view for Dean Staff / Program Chair (no secret keys or credentials exposed)
