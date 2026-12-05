@@ -98,5 +98,9 @@ startRpaSyncJob();
 // A worker that died mid-generation leaves a RUNNING row. Fail it once at
 // startup so the user can submit again before the 30-minute active TTL lapses.
 void sweepStaleUsage();
+// Also sweep in a long-lived process: a mid-run finishUsage DB failure must
+// not block a user until the next restart. Unref so it never holds the process.
+const sweep = setInterval(() => void sweepStaleUsage(), 10 * 60 * 1000);
+sweep.unref?.();
 
 module.exports = app;

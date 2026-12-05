@@ -99,15 +99,20 @@ function runJob(job, usageId = null) {
   // Bound every job, including blank-instruction full generation. The ceiling
   // accommodates split editing phases without leaving finalization unbounded.
   const deadlineMinutes = 12;
+  // Declared above the timer so its closure can close the ledger even when the
+  // generation promise never settles and the .then/.catch paths never run.
+  const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, modelCalls: 0 };
   const deadline = setTimeout(() => {
     const error = new Error(`This generation request exceeded ${deadlineMinutes} minutes. No late proposal will be applied. Try fewer sections or operations.`);
     error.reasonCode = "DEADLINE_EXCEEDED";
     controller.abort(error);
     jobStore.addJobEvent(job.id, "failed", error.message);
     jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
+    // Best-effort: finishUsage swallows its own errors. Without this, a worker
+    // that ignores the abort leaves the user blocked by the active-job check.
+    void finishUsage(usageId, { status: "FAILED", ...usage });
   }, deadlineMinutes * 60 * 1000);
   jobStore.updateJob(job.id, { status: "running" });
-  const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, modelCalls: 0 };
   // Every nested LLM call records into this accumulator while the job runs.
   runWithUsage(usage, () => {
     aiService
@@ -142,7 +147,12 @@ function runJob(job, usageId = null) {
       onPartial: (partial) => !controller.signal.aborted && jobStore.updateJob(job.id, { partialResult: partial }),
     })
     .then(async (result) => {
-      controller.signal.throwIfAborted();
+      // A deadline can win while this success path is still running. Never
+      // surface a late result or write COMPLETED over an already-failed job.
+      if (controller.signal.aborted || job.status === "failed" || job.status !== "running") {
+        await finishUsage(usageId, { status: "FAILED", ...usage });
+        return;
+      }
       // A retry for the same draft may have superseded this job while it kept
       // running. Its work still completes, but the proposal must not appear as
       // a second pending proposal the instructor never asked for (breadth §42).
@@ -160,6 +170,13 @@ function runJob(job, usageId = null) {
       // Finalize the ledger BEFORE the terminal status: a retry arriving right
       // after the job is visibly done must not be rejected as still active.
       await finishUsage(usageId, { status: "COMPLETED", ...usage });
+      // The deadline may have fired while that await was in flight. Downgrade
+      // the ledger again and suppress the done event instead of leaving a
+      // failed job paired with a COMPLETED row.
+      if (controller.signal.aborted || job.status === "failed") {
+        await finishUsage(usageId, { status: "FAILED", ...usage });
+        return;
+      }
       // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
