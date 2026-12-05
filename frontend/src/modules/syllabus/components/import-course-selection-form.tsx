@@ -77,7 +77,12 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseC
   const isMissingCode = Boolean(courseSetupData.courseCodeMissing);
   const selectedCourse = courseSetupData.selectedCourse ?? null;
   const canContinueWithSelected = Boolean(selectedCourse?.courseId && selectedCourse?.programId);
-  const showDropdown = !isMismatch || showAnother;
+  // Mismatch (and missing code with a complete selected course) keeps the
+  // selected course explicit: the user either continues with it or picks
+  // another from the dropdown. A missing code without a selected course
+  // falls back to the dropdown directly.
+  const usesSelectedChoice = isMismatch || (isMissingCode && canContinueWithSelected);
+  const showDropdown = !usesSelectedChoice || showAnother;
   const detectedLabel = [courseSetupData.detectedCourse?.courseCode, courseSetupData.detectedCourse?.title].filter(Boolean).join(" · ");
   const selectedLabel = [selectedCourse?.courseCode, selectedCourse?.title].filter(Boolean).join(" · ");
 
@@ -102,8 +107,9 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseC
           <p><span className="font-medium">Selected course:</span> {selectedLabel || "Not available"}</p>
         </> : isMissingCode ? <>
           <p className="font-semibold">Course code not found in document</p>
-          <p className="text-muted-foreground">No readable course code was found in the uploaded document. Select the assigned course this syllabus belongs to before mapping continues.</p>
+          <p className="text-muted-foreground">{usesSelectedChoice ? "No readable course code was found in the uploaded document. Continue with the selected course or choose another assigned course before mapping continues." : "No readable course code was found in the uploaded document. Select the assigned course this syllabus belongs to before mapping continues."}</p>
           {detectedLabel ? <p>{detectedLabel}</p> : null}
+          {usesSelectedChoice ? <p><span className="font-medium">Selected course:</span> {selectedLabel || "Not available"}</p> : null}
         </> : <>
           <p className="font-semibold">Select the current course</p>
           <p className="text-muted-foreground">The imported course code does not match a current course record. It may belong to an older program.</p>
@@ -126,11 +132,11 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseC
     {submissionError && <p role="alert" className="text-sm text-destructive">{submissionError}</p>}
     <div className="flex flex-wrap justify-end gap-2">
       <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
-      {isMismatch && !showAnother ? <>
+      {usesSelectedChoice && !showAnother ? <>
         <Button type="button" variant="outline" onClick={() => setShowAnother(true)} disabled={isSubmitting}>Choose another</Button>
         <Button type="button" onClick={handleContinueWithSelectedCourse} disabled={!canContinueWithSelected || isSubmitting}>Continue with selected course</Button>
       </> : <Button type="button" onClick={handleChooseSelectedCourse} disabled={!selected || Boolean(selected.unavailableReason) || isSubmitting}>
-        {isMismatch ? "Continue with chosen course" : "Import for selected course"}
+        {usesSelectedChoice ? "Continue with chosen course" : "Import for selected course"}
       </Button>}
     </div>
   </div>;

@@ -273,13 +273,16 @@ export function CreateSyllabusWizard({
           </Button>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Deliberately not seeded with the current course, placement, or outcome
-                picks: the importer resolves those from the file, and a preselected
-                course makes it skip detection and bind the draft to the wrong course. */}
+            {/* Seeded with the wizard's selected course and placement: the first
+                pass sends them without any override, the backend reads the
+                document's own course code, and a mismatch or missing code stops
+                for an explicit user decision before any AI mapping runs. */}
             {!importedDraft && <ImportSyllabusDialog
               triggerLabel="Import from File"
               hideLabelOnMobile
               variant="secondary"
+              courseId={selectedCourseId || undefined}
+              programId={placementId || undefined}
               templateId={template || undefined}
               sharedTemplate={isSharedTemplate || !!sharedDefaultTemplateId}
               templates={templates}
