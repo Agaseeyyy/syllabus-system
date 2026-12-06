@@ -61,6 +61,18 @@ function normalizeText(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+// Columns fixed in every saved row snapshot of a loop stay fixed even when the
+// field's own locked flag was lost on re-analysis. An empty snapshot fixes no
+// column; the whole-collection lock is judged separately.
+function pinnedLoopFieldNames(loop, lockedFields) {
+  const pinnedRows = loop?.name ? lockedFields?.[loop.name] : null;
+  if (!Array.isArray(pinnedRows) || pinnedRows.length === 0) return new Set();
+  return new Set((loop.fields ?? [])
+    .map(field => field?.name)
+    .filter(name => name && pinnedRows.every(row =>
+      row && typeof row === "object" && !Array.isArray(row) && Object.hasOwn(row, name))));
+}
+
 // A program field can live inside a loop that is not itself program-sourced
 // (rev4's constructive alignment matrix). The field's role, binding or source
 // is the authority, never the parent loop.
@@ -182,8 +194,11 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
       continue;
     }
 
+    const pinnedFields = pinnedLoopFieldNames(entry, lockedFields);
     const courseFields = fields
-      .filter(field => isAiEditableTemplateField(field, entry))
+      // A column fixed in every saved row snapshot is authoritative even when
+      // the field's own locked flag was lost on re-analysis.
+      .filter(field => isAiEditableTemplateField(field, entry) && !pinnedFields.has(field.name))
       .map(field => ({ field, kind: courseFieldKind(field) }))
       .filter(item => item.kind)
       .map(({ field, kind }) => ({ key: field.name, label: entryLabel(field) || field.name, kind }));
