@@ -23,6 +23,8 @@ export interface ProcessingStepProgressProps {
   /** Intervals in ms to spend on each step before advancing (last step stays active until complete). Defaults to [3000, 5000, 8000, 10000]. */
   stepIntervals?: number[];
   showElapsed?: boolean;
+  /** Optional ETA text (e.g. "~45s left") shown in place of elapsed time when provided. */
+  etaLabel?: string | null;
   className?: string;
   variant?: "card" | "banner" | "compact" | "actions";
 }
@@ -34,6 +36,7 @@ export function ProcessingStepProgress({
   activeStep: controlledStep,
   stepIntervals = [3000, 5000, 8000, 12000],
   showElapsed = true,
+  etaLabel,
   className,
   variant = "card",
 }: ProcessingStepProgressProps) {
@@ -46,13 +49,14 @@ export function ProcessingStepProgress({
   const isControlled = controlledStep !== undefined;
   const currentStep = hasSteps ? (isControlled ? controlledStep : internalStep) : 0;
 
-  // Track elapsed seconds
+  // Track elapsed seconds only when elapsed time is displayed
   useEffect(() => {
+    if (!showElapsed || etaLabel) return;
     const timer = setInterval(() => {
       setElapsedSeconds((s) => s + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [showElapsed, etaLabel]);
 
   // Auto-advance through steps if uncontrolled
   useEffect(() => {
@@ -123,7 +127,11 @@ export function ProcessingStepProgress({
               </span>
             </div>
           </div>
-          {showElapsed ? (
+          {etaLabel ? (
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {etaLabel}
+            </span>
+          ) : showElapsed ? (
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
               {elapsedSeconds}s
             </span>
@@ -245,7 +253,9 @@ export function ProcessingStepProgress({
             <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
             {steps[currentStep]?.label || title}
           </span>
-          {showElapsed ? (
+          {etaLabel ? (
+            <span className="text-xs text-muted-foreground tabular-nums">{etaLabel}</span>
+          ) : showElapsed ? (
             <span className="text-xs text-muted-foreground font-mono tabular-nums">
               {elapsedSeconds}s
             </span>
@@ -281,7 +291,9 @@ export function ProcessingStepProgress({
               ) : null}
             </div>
           </div>
-          {showElapsed ? (
+          {etaLabel ? (
+            <span className="text-xs text-muted-foreground shrink-0 tabular-nums">{etaLabel}</span>
+          ) : showElapsed ? (
             <span className="text-xs text-muted-foreground font-mono shrink-0 tabular-nums">
               {elapsedSeconds}s elapsed
             </span>
@@ -352,7 +364,11 @@ export function ProcessingStepProgress({
             </p>
           ) : null}
         </div>
-        {showElapsed ? (
+        {etaLabel ? (
+          <div className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-xs tabular-nums text-muted-foreground border">
+            {etaLabel}
+          </div>
+        ) : showElapsed ? (
           <div className="shrink-0 rounded-md bg-muted/60 px-2 py-0.5 text-xs font-mono tabular-nums text-muted-foreground border">
             {elapsedSeconds}s
           </div>

@@ -269,6 +269,7 @@ export type AICopilotPanelProps = {
   onFullDraftInstructionChange: (value: string) => void;
   isGeneratingFull: boolean;
   generationProgress?: GenerationProgress | null;
+  generationTiming?: GenerationTiming | null;
   generationEvents?: GenerationEvent[];
   scopeOptions?: { id: string; label: string; value: string }[];
   selectedSectionIds: string[];
@@ -323,6 +324,24 @@ export type AICopilotPanelProps = {
   exclusiveBooks?: boolean;
   onExclusiveBooksChange?: (value: boolean) => void;
   isBookChecked?: (book: BookSearchResult) => boolean;
+};
+
+export type GenerationPhaseTiming = {
+  name: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  ms: number;
+  route?: string;
+  units?: number;
+  status?: string;
+};
+
+export type GenerationTiming = {
+  createdAt?: number;
+  startedAt?: number;
+  updatedAt?: number;
+  serverNow?: number;
+  phases?: GenerationPhaseTiming[];
 };
 
 export type GenerationProgress = {

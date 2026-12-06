@@ -22,6 +22,7 @@ import type {
   CopilotStructuredRequest,
   GenerationEvent,
   GenerationProgress,
+  GenerationTiming,
   LinkedUpdateFinding,
   ReplaceContentConfirm,
   SelectedBookOverrideTarget,
@@ -137,6 +138,7 @@ export function useDraftSyllabusAi({
   const [isApplyingSuggestion, setIsApplyingSuggestion] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
+  const [generationTiming, setGenerationTiming] = useState<GenerationTiming | null>(null);
   // Pipeline decision history (guard rejections, library checks, repairs) —
   // kept per-run so the AI panel timeline persists for the session.
   const [generationEvents, setGenerationEvents] = useState<GenerationEvent[]>([]);
@@ -326,6 +328,7 @@ export function useDraftSyllabusAi({
 
       setIsGenerating(true);
       setGenerationProgress(null);
+      setGenerationTiming(null);
       setGenerationEvents([]);
       setFailureMessage(null);
       setGenerationReasonCode(null);
@@ -484,6 +487,7 @@ export function useDraftSyllabusAi({
           }
         }
         if (polled.progress) setGenerationProgress(polled.progress);
+        if (polled.timing !== undefined) setGenerationTiming(polled.timing);
       }
 
       setIsGenerating(false);
@@ -494,6 +498,7 @@ export function useDraftSyllabusAi({
       // clarification card is the only terminal surface (title/message/buttons).
       if (terminalClarificationPayload) {
         setGenerationProgress(null);
+        setGenerationTiming(null);
         setFailureMessage(null);
         setClarificationPrompt((prompt) => prompt ?? failed ?? null);
         setGenerationEvents(events => events.filter(event => event.type !== "failed"));
@@ -1181,6 +1186,7 @@ export function useDraftSyllabusAi({
     pendingSuggestionSectionIds,
     isGenerating,
     generationProgress,
+    generationTiming,
     generationEvents,
     fullDraftInstruction,
     setFullDraftInstruction,

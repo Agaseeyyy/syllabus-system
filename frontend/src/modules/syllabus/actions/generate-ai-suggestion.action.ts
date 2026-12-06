@@ -8,7 +8,9 @@ import type {
   AiUpdateProposal,
   CopilotStructuredRequest,
   GenerationEvent,
+  GenerationPhaseTiming,
   GenerationProgress,
+  GenerationTiming,
   SyllabusAiSuggestion,
   TerminalClarificationAction,
   TerminalClarificationKind,
@@ -141,6 +143,7 @@ export type GetSyllabusGenerationJobResult =
       status: "pending" | "running";
       standardsRevision?: string;
       progress: GenerationProgress | null;
+      timing?: GenerationTiming | null;
       events: GenerationEvent[];
       partialSuggestion: Partial<SyllabusContents> | null;
       proposal?: AiUpdateProposal | null;
@@ -275,11 +278,26 @@ export async function getSyllabusGenerationJob(
           reasonCode,
         };
       }
+      const timing: GenerationTiming | null =
+        typeof body.createdAt === "number" ||
+        typeof body.startedAt === "number" ||
+        typeof body.updatedAt === "number" ||
+        typeof body.serverNow === "number" ||
+        Array.isArray(body.phases)
+          ? {
+              ...(typeof body.createdAt === "number" ? { createdAt: body.createdAt } : {}),
+              ...(typeof body.startedAt === "number" ? { startedAt: body.startedAt } : {}),
+              ...(typeof body.updatedAt === "number" ? { updatedAt: body.updatedAt } : {}),
+              ...(typeof body.serverNow === "number" ? { serverNow: body.serverNow } : {}),
+              ...(Array.isArray(body.phases) ? { phases: body.phases as GenerationPhaseTiming[] } : {}),
+            }
+          : null;
       return {
         ok: true,
         status: body.status,
         standardsRevision: body.standardsRevision,
         progress: (body.progress as GenerationProgress | null) ?? null,
+        timing,
         events,
         partialSuggestion,
         proposal,

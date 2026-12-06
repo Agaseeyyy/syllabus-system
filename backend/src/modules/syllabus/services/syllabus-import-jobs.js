@@ -21,23 +21,54 @@ function view(job) {
     jobId: job.id,
     status: job.status,
     progress: job.progress,
+    timing: {
+      createdAt: job.createdAt,
+      // Pending jobs have not started; the client falls back to createdAt.
+      startedAt: job.startedAt ?? null,
+      updatedAt: job.updatedAt,
+      serverNow: Date.now(),
+      steps: job.stepTimings.map((step) => ({ ...step })),
+    },
     ...(job.status === "done" ? { result: { ok: true, resources: job.result } } : {}),
     ...(job.status === "failed" ? { error: job.error } : {}),
   };
 }
 
+function startStep(job, current, at) {
+  if (!current) return;
+  job.currentStep = current;
+  job.stepTimings.push({ name: current, startedAt: at, endedAt: null, ms: 0 });
+}
+
+function finishStep(job, at) {
+  const open = job.stepTimings[job.stepTimings.length - 1];
+  if (!open || open.endedAt !== null) return;
+  open.endedAt = at;
+  open.ms = Math.max(0, at - open.startedAt);
+}
+
+function recordProgress(job, progress) {
+  const at = Date.now();
+  if (progress.current !== job.currentStep) {
+    finishStep(job, at);
+    startStep(job, progress.current, at);
+  }
+  job.progress = progress;
+  job.updatedAt = at;
+}
+
 async function run(job) {
   job.status = "running";
+  job.startedAt = Date.now();
+  job.updatedAt = job.startedAt;
+  startStep(job, job.progress?.current ?? null, job.startedAt);
   try {
     const service = require("./syllabus-import.service");
     job.result = await service.importAndCreateDraft({
       file: job.file,
       body: job.body,
       user: job.user,
-      onProgress: (progress) => {
-        job.progress = progress;
-        job.updatedAt = Date.now();
-      },
+      onProgress: (progress) => recordProgress(job, progress),
     });
     job.status = "done";
   } catch (error) {
@@ -50,6 +81,8 @@ async function run(job) {
     job.status = "failed";
   } finally {
     job.finishedAt = Date.now();
+    job.updatedAt = job.finishedAt;
+    finishStep(job, job.finishedAt);
     delete job.file;
     delete job.body;
     delete job.user;
@@ -70,8 +103,11 @@ function startImportJob({ file, body, user }) {
     result: null,
     error: null,
     createdAt: Date.now(),
+    startedAt: null,
     updatedAt: Date.now(),
     finishedAt: null,
+    currentStep: null,
+    stepTimings: [],
   };
   jobs.set(job.id, job);
   // Let the 202 response flush before the parser starts.

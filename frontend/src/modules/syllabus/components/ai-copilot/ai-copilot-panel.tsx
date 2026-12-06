@@ -22,6 +22,7 @@ import {
   ProcessingStepProgress,
   type ProcessingStep,
 } from "@/shared/components/feedback/processing-step-progress";
+import { estimateGenerationEta } from "@/modules/syllabus/utils/generation-eta";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
 // Backend chunk names → what the generator is actually doing. Unknown names
@@ -57,6 +58,7 @@ export function AICopilotPanel({
   onFullDraftInstructionChange,
   isGeneratingFull,
   generationProgress = null,
+  generationTiming = null,
   generationEvents = [],
   scopeOptions = [],
   selectedSectionIds,
@@ -174,6 +176,10 @@ export function AICopilotPanel({
         ? currentStepIndex
         : Math.min(generationProgress.done.length, liveSteps.length - 1)
       : undefined;
+  const generationEta = estimateGenerationEta({
+    progress: generationProgress,
+    timing: generationTiming,
+  });
 
   function handleQuickPrompt(prompt: string) {
     const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${prompt}` : prompt;
@@ -444,6 +450,8 @@ export function AICopilotPanel({
                   }
                   steps={liveSteps}
                   activeStep={liveActiveStep}
+                  showElapsed={false}
+                  etaLabel={generationProgress ? generationEta.label : null}
                 />
               ) : null}
 

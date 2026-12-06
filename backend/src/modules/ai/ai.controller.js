@@ -112,7 +112,7 @@ function runJob(job, usageId = null) {
     // that ignores the abort leaves the user blocked by the active-job check.
     void finishUsage(usageId, { status: "FAILED", ...usage });
   }, deadlineMinutes * 60 * 1000);
-  jobStore.updateJob(job.id, { status: "running" });
+  jobStore.updateJob(job.id, { status: "running", startedAt: Date.now() });
   // Every nested LLM call records into this accumulator while the job runs.
   runWithUsage(usage, () => {
     aiService

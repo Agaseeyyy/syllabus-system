@@ -60,6 +60,7 @@ function createJob(params) {
     // the full result on completion.
     partialResult: null,
     createdAt: Date.now(),
+    startedAt: null,
     updatedAt: Date.now(),
   };
   jobs.set(id, job);
@@ -102,6 +103,7 @@ function updateJobPhase(jobId, phase) {
     ms: Math.max(0, Number(phase.ms) || 0),
     ...(phase.route == null ? {} : { route: phase.route }),
     ...(phase.units == null ? {} : { units: phase.units }),
+    ...(phase.status == null ? {} : { status: phase.status }),
   };
   const index = job.phases.findIndex(item => item.name === name);
   if (index >= 0) job.phases[index] = { ...job.phases[index], ...entry };
@@ -130,6 +132,9 @@ function updateJob(id, patch) {
   // a JSON string containing literal control chars, parse it so the object is
   // stored — res.json's JSON.stringify will then correctly escape \n as \\n.
   const safePatch = { ...patch };
+  if (safePatch.status === "running" && !job.startedAt && safePatch.startedAt == null) {
+    safePatch.startedAt = Date.now();
+  }
   if (typeof safePatch.result === "string") {
     const t = safePatch.result.trim();
     if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
@@ -209,6 +214,10 @@ function publicView(job) {
     progress: job.progress ?? undefined,
     // §138 — only present once at least one phase_timing event was emitted.
     phases: job.phases?.length ? job.phases : undefined,
+    createdAt: job.createdAt ?? undefined,
+    startedAt: job.startedAt ?? undefined,
+    updatedAt: job.updatedAt ?? undefined,
+    serverNow: Date.now(),
     events: job.events ?? undefined,
     // §68 — structured week-gap detail, present for done AND failed runs.
     weekGapDiagnostics: job.weekGapDiagnostics ?? undefined,

@@ -74,4 +74,35 @@ it("shows every step completed once the run finishes", () => {
   expect(referencesRow?.textContent).toContain("completed");
   expect(screen.getByText("5/5 steps")).toBeTruthy();
   expect(screen.getByText("Completed")).toBeTruthy();
+  expect(screen.getByText("Finishing…")).toBeTruthy();
+  expect(screen.queryByText(/^\d+s$/)).toBeNull();
+});
+
+it("shows ETA instead of elapsed time during generation", () => {
+  const startMs = 1_700_000_000_000;
+  render(
+    <AICopilotPanel
+      {...baseProps}
+      generationProgress={progress({
+        done: ["outcomes"],
+        current: "learning_plan",
+      })}
+      generationTiming={{
+        startedAt: startMs,
+        serverNow: startMs + 15_000,
+        phases: [
+          {
+            name: "section.outcomes",
+            startedAt: new Date(startMs).toISOString(),
+            endedAt: new Date(startMs + 15_000).toISOString(),
+            ms: 15_000,
+            status: "fulfilled",
+          },
+        ],
+      }}
+    />,
+  );
+
+  expect(screen.getByText(/left$/)).toBeTruthy();
+  expect(screen.queryByText(/^\d+s$/)).toBeNull();
 });

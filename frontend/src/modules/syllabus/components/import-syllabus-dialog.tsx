@@ -7,7 +7,7 @@ import {
   getImportSyllabusJobAction,
   startImportSyllabusAction,
 } from "@/modules/syllabus/actions/import-syllabus.action";
-import type { ImportProgress } from "@/modules/syllabus/types/import";
+import type { ImportProgress, ImportTiming } from "@/modules/syllabus/types/import";
 import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import {
@@ -74,6 +74,7 @@ export function ImportSyllabusDialog({
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
+  const [importTiming, setImportTiming] = useState<ImportTiming | null>(null);
 
   // Course decision pending: the first pass returns before any AI mapping
   // when the document code is missing, unknown, or differs from the selected
@@ -88,6 +89,7 @@ export function ImportSyllabusDialog({
     setFile(null);
     setError("");
     setImportProgress(null);
+    setImportTiming(null);
     if (onSuccess) onSuccess(syllabusId);
     else router.push(`${detailBase}/create-syllabus?importedDraftId=${encodeURIComponent(syllabusId)}`);
   };
@@ -132,6 +134,7 @@ export function ImportSyllabusDialog({
     const cur = choice?.programId || programId || initialProgramPlanId || "";
     setError("");
     setImportProgress(UPLOAD_PROGRESS);
+    setImportTiming(null);
     setIsPending(true);
     try {
       const fd = new FormData();
@@ -150,6 +153,7 @@ export function ImportSyllabusDialog({
         throw new Error(started.error || "Could not import syllabus. Try again.");
       }
       if (started.progress) setImportProgress(started.progress);
+      if (started.timing !== undefined) setImportTiming(started.timing);
 
       let resultData: unknown = null;
       let consecutivePollErrors = 0;
@@ -163,6 +167,7 @@ export function ImportSyllabusDialog({
         }
         consecutivePollErrors = 0;
         if (polled.progress) setImportProgress(polled.progress);
+        if (polled.timing !== undefined) setImportTiming(polled.timing);
         if (polled.status === "failed") {
           throw new Error(polled.error || "Could not import syllabus. Try again.");
         }
@@ -231,6 +236,7 @@ export function ImportSyllabusDialog({
       finishNavigation(newId);
     } catch (e) {
       setImportProgress(null);
+      setImportTiming(null);
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
       toast.error(msg);
@@ -258,6 +264,7 @@ export function ImportSyllabusDialog({
             setCourseSetupData(null);
             setError("");
             setImportProgress(null);
+            setImportTiming(null);
           }
         }}
     >
@@ -298,7 +305,7 @@ export function ImportSyllabusDialog({
           // failed retry returns to the same decision with its selection
           // intact; the processing progress replaces it visually meanwhile.
           <>
-            {isPending ? <ImportProcessingProgress progress={importProgress ?? UPLOAD_PROGRESS} /> : null}
+            {isPending ? <ImportProcessingProgress progress={importProgress ?? UPLOAD_PROGRESS} timing={importTiming} /> : null}
             <div className={isPending ? "hidden" : undefined}>
               <ImportCourseSelectionForm
                 key={courseDecisionId}
@@ -309,13 +316,14 @@ export function ImportSyllabusDialog({
                   setCourseSetupData(null);
                   setError("");
                   setImportProgress(null);
+                  setImportTiming(null);
                 }}
                 onChooseCourse={handleChooseCourse}
               />
             </div>
           </>
         ) : isPending ? (
-          <ImportProcessingProgress progress={importProgress ?? UPLOAD_PROGRESS} />
+          <ImportProcessingProgress progress={importProgress ?? UPLOAD_PROGRESS} timing={importTiming} />
         ) : (
           <div className="space-y-4 py-2">
             <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">

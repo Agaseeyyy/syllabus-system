@@ -5,28 +5,52 @@ import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { readApiError } from "@/modules/syllabus/utils/api-error";
-import type { ImportProgress } from "@/modules/syllabus/types/import";
+import type { ImportProgress, ImportTiming } from "@/modules/syllabus/types/import";
 
 export type StartImportResult =
-  | { success: true; jobId: string; progress: ImportProgress | null }
+  | { success: true; jobId: string; progress: ImportProgress | null; timing: ImportTiming | null }
   | { success: false; error: string };
+
+function parseImportTiming(data: Record<string, unknown> | null | undefined): ImportTiming | null {
+  const timing = data?.timing;
+  if (!timing || typeof timing !== "object") return null;
+  const value = timing as Partial<ImportTiming>;
+  if (
+    typeof value.createdAt !== "number" ||
+    typeof value.updatedAt !== "number" ||
+    typeof value.serverNow !== "number" ||
+    !Array.isArray(value.steps)
+  ) {
+    return null;
+  }
+  return {
+    createdAt: value.createdAt,
+    startedAt: typeof value.startedAt === "number" ? value.startedAt : null,
+    updatedAt: value.updatedAt,
+    serverNow: value.serverNow,
+    steps: value.steps,
+  };
+}
 
 export type ImportJobResult =
   | {
       success: true;
       status: "pending" | "running";
       progress: ImportProgress | null;
+      timing: ImportTiming | null;
     }
   | {
       success: true;
       status: "done";
       progress: ImportProgress | null;
+      timing: ImportTiming | null;
       result: unknown;
     }
   | {
       success: true;
       status: "failed";
       progress: ImportProgress | null;
+      timing: ImportTiming | null;
       error: string;
     }
   | { success: false; error: string };
@@ -67,6 +91,7 @@ export async function startImportSyllabusAction(formData: FormData): Promise<Sta
       success: true,
       jobId: data.jobId,
       progress: (data.progress as ImportProgress | undefined) ?? null,
+      timing: parseImportTiming(data as Record<string, unknown>),
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -98,24 +123,27 @@ export async function getImportSyllabusJobAction(jobId: string): Promise<ImportJ
       };
     }
 
-    const data = await response.json().catch(() => ({}));
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     const progress = (data?.progress as ImportProgress | undefined) ?? null;
+    const timing = parseImportTiming(data);
     if (data?.status === "done") {
       updateTag("syllabus");
-      return { success: true, status: "done", progress, result: data.result ?? null };
+      return { success: true, status: "done", progress, timing, result: data.result ?? null };
     }
     if (data?.status === "failed") {
       return {
         success: true,
         status: "failed",
         progress,
-        error: data.error || "Import failed. Please try again.",
+        timing,
+        error: (data.error as string | undefined) || "Import failed. Please try again.",
       };
     }
     return {
       success: true,
       status: data?.status === "pending" ? "pending" : "running",
       progress,
+      timing,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);

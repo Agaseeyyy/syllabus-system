@@ -1,9 +1,16 @@
 import { Loader2 } from "lucide-react";
 
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
-import type { ImportProgress } from "@/modules/syllabus/types/import";
+import type { ImportProgress, ImportTiming } from "@/modules/syllabus/types/import";
+import { estimateImportEta } from "@/modules/syllabus/utils/import-eta";
 
-export function ImportProcessingProgress({ progress }: { progress: ImportProgress }) {
+export function ImportProcessingProgress({
+  progress,
+  timing,
+}: {
+  progress: ImportProgress;
+  timing?: ImportTiming | null;
+}) {
   // Upload is the only client-observed phase. Show it as indeterminate rather
   // than assigning a fake percentage before the backend job exists.
   if (progress.steps.length === 1) {
@@ -27,6 +34,7 @@ export function ImportProcessingProgress({ progress }: { progress: ImportProgres
   const activeStep = progress.current
     ? Math.max(0, progress.steps.indexOf(progress.current))
     : Math.max(0, progress.steps.length - 1);
+  const eta = estimateImportEta({ progress, timing });
 
   return (
     <div className="py-3 space-y-4">
@@ -40,6 +48,8 @@ export function ImportProcessingProgress({ progress }: { progress: ImportProgres
             : {}),
         }))}
         activeStep={activeStep}
+        showElapsed={false}
+        etaLabel={eta.label}
         className="border-primary/20 bg-primary/5 shadow-xs"
       />
       <p className="text-center text-xs text-muted-foreground">

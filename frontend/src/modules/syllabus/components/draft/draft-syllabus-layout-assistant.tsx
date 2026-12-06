@@ -67,6 +67,7 @@ export function buildDraftCopilotProps({
     onFullDraftInstructionChange: ai.setFullDraftInstruction,
     isGeneratingFull: ai.isGenerating,
     generationProgress: ai.generationProgress,
+    generationTiming: ai.generationTiming,
     generationEvents: ai.generationEvents,
     scopeOptions,
     selectedSectionIds: ai.selectedSectionIds,
