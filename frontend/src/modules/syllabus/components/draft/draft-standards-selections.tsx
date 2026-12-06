@@ -140,10 +140,11 @@ export function DraftStandardsSelections({
           variant="outline"
           size="sm"
           disabled={disabled}
+          aria-label="Selections"
           title="Program outcomes and selection lists"
         >
           <ListChecks data-icon="inline-start" />
-          Selections
+          <span className="hidden sm:inline">Selections</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="flex min-h-0 flex-col data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
