@@ -687,13 +687,23 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   });
   if (entityVerdict.verdict !== "ok") {
     const descriptor = entityClarification(entityVerdict);
-    const editableTargets = unique((raw?.targets ?? [])
-      .flatMap(target => target.keys ?? [])
-      .map(key => normalizeRequestedKey(key, structure, sections))
-      .filter(key => available.has(key)));
-    const strictCompound = ["locked", "read_only"].includes(entityVerdict.verdict) && editableTargets.length > 0;
+    // Only the editable half of a genuine compound request is named. A target
+    // whose phrase IS the managed entity is the classifier duplicating its own
+    // misroute, not an editable part the instructor asked for.
+    const managedPhrase = normalizeText(entityVerdict.entity?.phrase ?? "");
+    const namedTargets = (raw?.targets ?? [])
+      .filter(target => !managedPhrase || normalizeText(target.phrase) !== managedPhrase)
+      .flatMap(target => target.keys ?? []);
+    const editableTargets = unique([
+      ...namedTargets,
+      // The instructor's own explicit selection is part of the request even
+      // when the classifier returned no target for it.
+      ...(selectionBound ? explicitSections : []),
+    ].map(key => normalizeRequestedKey(key, structure, sections)).filter(key => available.has(key)));
+    const editableLabels = unique(editableTargets.map(key => sectionByKey.get(key)?.label ?? key));
+    const strictCompound = ["locked", "read_only", "locked_collection"].includes(entityVerdict.verdict) && editableLabels.length > 0;
     const message = strictCompound
-      ? `${descriptor.message} The editable parts of this request (${editableTargets.join(", ")}) were not applied.`
+      ? `${descriptor.message} The editable parts of this request (${editableLabels.join(", ")}) were not applied.`
       : descriptor.message;
     return clarification(message, {
       clarificationKind: descriptor.clarificationKind,
@@ -857,10 +867,13 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // target did resolve. The typed gate above handles known classes; this keeps
   // genuinely unknown phrases explicit instead of executing one half.
   if (raw?.unresolvedTargets?.length) {
-    return clarification(
-      `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`,
-      { clarificationKind: "unmapped_target" },
-    );
+    const unmapped = `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`;
+    // Never silently narrow an explicit whole-syllabus request: state that the
+    // whole update was not applied instead of pretending the scope was met.
+    const message = coverage === "whole"
+      ? `The whole-syllabus update was not applied because the named target could not be mapped. ${unmapped}`
+      : unmapped;
+    return clarification(message, { clarificationKind: "unmapped_target" });
   }
   if (coverage === "targets" && scopeTargetKeys.length === 0 && !hasStructuralTarget) {
     return clarification("I could not determine which syllabus section to update. Select a section or name the content to change.");

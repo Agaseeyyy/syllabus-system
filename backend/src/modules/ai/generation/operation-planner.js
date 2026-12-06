@@ -223,6 +223,13 @@ function operationsOverlap(document, previous, operation) {
 // with managedKind instead of guessing a course cell; the refusal then uses the
 // SAME message and clarification kind as the strategy gate, so the instructor
 // sees one policy whichever path (strategy or raw-null fallback) reached it.
+function managedKindForEntry(entry) {
+  if (!entry) return "locked_field";
+  if (entry.reason === "course_metadata") return "course_metadata";
+  if (entry.reason === "locked") return "locked_field";
+  return entry.role === "program_indicator" ? "program_indicator" : "program_outcome";
+}
+
 function managedEntityFailure(managedKind) {
   const verdict = managedKind === "course_metadata"
     ? { verdict: "read_only", entity: { kind: "course_metadata" }, metadataField: "other" }
@@ -363,6 +370,17 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       if (result.outcome === "unsupported") throw failure(result.message || "This edit is not supported. Use the editor toolbar or select an editable target.", "UNSUPPORTED_OPERATION");
       if (!result.operations.length) throw new Error(result.message || "The plan omitted the requested operations.");
       if (result.webReferencesRequested && !webReferencesAvailable) throw failure("External reference discovery is unavailable. Configure a DeepSeek search credential before adding online sources.", "UNSUPPORTED_OPERATION");
+      // A plan that targets a managed/non-editable section gets the SAME typed
+      // clarification as an explicit managedKind, even when the model omitted
+      // the kind. Misrouting an editable course cell for a managed instruction
+      // remains the documented residual (no second model call).
+      for (const operation of result.operations) {
+        const target = document.targets.get(operation.targetId);
+        if (!target || target.editable || !document.managedKeys.includes(target.key)) continue;
+        const managed = document.managed.find(entry =>
+          entry.key === target.key || entry.key.startsWith(`${target.key}.`));
+        throw managedEntityFailure(managedKindForEntry(managed));
+      }
       const operations = result.operations.map(plan => ({ ...plan, id: `op_${randomUUID()}`, dependsOn: [] }));
       const groups = new Map();
       for (const operation of operations) {

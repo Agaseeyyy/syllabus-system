@@ -49,8 +49,6 @@ const METADATA_FIELD_BY_BINDING = new Map([
   ["course_code", "code"],
 ]);
 
-const PROGRAM_ROLES = new Set([...PROGRAM_ROLE_KINDS.keys()]);
-
 function declaredRole(entry) {
   return entry?.semantic?.role ?? entry?.binding ?? null;
 }
@@ -59,22 +57,54 @@ function entryLabel(entry) {
   return entry?.label ?? entry?.title ?? entry?.name ?? "";
 }
 
-function programKindOf(entry) {
-  const kind = PROGRAM_ROLE_KINDS.get(declaredRole(entry));
-  if (kind) return kind;
-  // A program-sourced LOOP without a declared role is the program outcome table
-  // (legacy analysis). A program-sourced scalar is a sign-off/fixed field, not
-  // a program outcome, so it must not be named as one.
+function normalizeText(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// A program field can live inside a loop that is not itself program-sourced
+// (rev4's constructive alignment matrix). The field's role, binding or source
+// is the authority, never the parent loop.
+function programFieldKind(field) {
+  const roleKind = PROGRAM_ROLE_KINDS.get(declaredRole(field));
+  if (roleKind) return roleKind;
+  const bindingKind = PROGRAM_ROLE_KINDS.get(field?.binding ?? "");
+  if (bindingKind) return bindingKind;
+  return field?.valueSource === "program" ? "program_outcome" : null;
+}
+
+// A loop is program-managed when it declares a program role/binding or is a
+// program-sourced table. A program-sourced scalar is a sign-off/fixed field,
+// not a program outcome, so it must not be named as one.
+function loopProgramKind(entry) {
+  const roleKind = PROGRAM_ROLE_KINDS.get(declaredRole(entry));
+  if (roleKind) return roleKind;
   return entry?.valueSource === "program" && Array.isArray(entry.fields) ? "program_outcome" : null;
+}
+
+// A course outcome/indicator column is identified by its declared role first,
+// then by its binding, and only for a generic/unmapped role by its canonical
+// column name (rev4's course_indicator carries role "generic" and no binding).
+function courseFieldKind(field) {
+  const role = field?.semantic?.role ?? null;
+  const fromRole = COURSE_FIELD_KINDS.get(role);
+  if (fromRole) return fromRole;
+  const fromBinding = COURSE_FIELD_KINDS.get(field?.binding ?? "");
+  if (fromBinding) return fromBinding;
+  if (role == null || role === "generic") return COURSE_FIELD_KINDS.get(field?.name ?? "") ?? null;
+  return null;
 }
 
 function metadataKindOf(entry) {
   const role = declaredRole(entry);
   const binding = entry?.binding ?? null;
-  const isMetadata = entry?.valueSource === "course" ||
-    COURSE_METADATA_BINDINGS.has(role) || COURSE_METADATA_BINDINGS.has(binding) ||
+  const valueSourceMatch = entry?.valueSource === "course";
+  const bindingMatch = COURSE_METADATA_BINDINGS.has(role) || COURSE_METADATA_BINDINGS.has(binding) ||
     METADATA_FIELD_BY_BINDING.has(role) || METADATA_FIELD_BY_BINDING.has(binding);
-  if (!isMetadata) return null;
+  if (!valueSourceMatch && !bindingMatch) return null;
+  // A binding names the owning record, but the template's own flags decide
+  // whether this field is writable. An unlocked, AI-enabled user field is
+  // editable content, not course metadata (synthetic sdg_focus case).
+  if (!valueSourceMatch && isAiEditableTemplateField(entry)) return null;
   return {
     kind: "course_metadata",
     // The declared semantic role may be a generic label while the binding still
@@ -107,28 +137,35 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
   };
 
   for (const entry of entries) {
-    const programKind = programKindOf(entry);
-    const programEntry = Boolean(programKind) || (entry.valueSource === "program" && Array.isArray(entry.fields));
+    const fields = Array.isArray(entry.fields) ? entry.fields : [];
+    const isLoop = Array.isArray(entry.fields);
+    const pinned = lockedNames.has(entry.name);
+    const metadata = metadataKindOf(entry);
+    const fieldPrograms = fields
+      .map(field => ({ field, kind: programFieldKind(field) }))
+      .filter(item => item.kind);
+    const loopKind = loopProgramKind(entry);
+    // A pinned role-less loop is a managed table whose flags were lost on
+    // re-analysis; the lock is the only surviving signal, so it stays named.
+    const pinnedProgramLoop = pinned && isLoop && !declaredRole(entry) && !metadata;
+    const programEntry = Boolean(loopKind) || pinnedProgramLoop || fieldPrograms.length > 0;
+
     if (programEntry) {
-      const fields = Array.isArray(entry.fields) ? entry.fields : [];
-      const fieldKinds = fields
-        .map(field => ({ field, kind: PROGRAM_ROLE_KINDS.get(declaredRole(field)) }))
-        .filter(item => item.kind);
-      if (fieldKinds.length > 0) {
-        for (const { field, kind } of fieldKinds) {
+      if (fieldPrograms.length > 0) {
+        for (const { field, kind } of fieldPrograms) {
           pushProgram(`${entry.name}.${field.name}`, entryLabel(field), kind);
         }
       } else {
-        const kind = programKind ?? "program_outcome";
-        // A lockedFields key pins a program entry even when a re-analysis lost
-        // the source/role flags. It stays listed as program-managed.
-        const pinned = lockedNames.has(entry.name) || !programKind;
-        if (programKind || pinned) pushProgram(entry.name, entryLabel(entry), kind);
+        pushProgram(entry.name, entryLabel(entry), loopKind ?? "program_outcome");
       }
-      continue;
+      // A loop that is itself program-managed is fully consumed here. A loop
+      // that merely CARRIES program fields may also carry editable course
+      // columns, so it keeps flowing through the collection scan below. A pinned
+      // role-less loop with no program fields is fully managed; one with fields
+      // already listed them and may still carry course columns.
+      if (loopKind || (pinnedProgramLoop && fieldPrograms.length === 0)) continue;
     }
 
-    const metadata = metadataKindOf(entry);
     if (metadata) {
       readOnlyMetadata.push({
         key: entry.name,
@@ -139,10 +176,9 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
       continue;
     }
 
-    const fields = Array.isArray(entry.fields) ? entry.fields : [];
     const courseFields = fields
       .filter(field => isAiEditableTemplateField(field, entry))
-      .map(field => ({ field, kind: COURSE_FIELD_KINDS.get(declaredRole(field)) }))
+      .map(field => ({ field, kind: courseFieldKind(field) }))
       .filter(item => item.kind)
       .map(({ field, kind }) => ({ key: field.name, label: entryLabel(field) || field.name, kind }));
     if (courseFields.length > 0) {
@@ -182,14 +218,33 @@ function isCanonicalCourseCollection(structure, key) {
   return declaredRole(loop) === "course_outcomes" || loop.name === "course_outcomes";
 }
 
-function resolveCourseEntity(entity, structure, currentContents) {
-  const manifest = buildManagedManifest(structure);
+function hasBothCourseKinds(collection) {
+  const kinds = new Set(collection.fields.map(field => field.kind));
+  return kinds.has("course_outcome") && kinds.has("course_indicator");
+}
+
+// Tie-break order:
+//   1. the one collection the classifier explicitly named;
+//   2. a collection carrying BOTH the outcome and indicator columns (the CO/CI
+//      table, not an alignment summary);
+//   3. a canonical course_outcomes loop;
+//   4. otherwise every matching collection is a genuine ambiguity.
+function chooseCourseCollection({ matching, structure, targetKeys }) {
+  const named = matching.filter(collection => targetKeys.has(collection.key));
+  if (named.length > 0) return named;
+  const both = matching.filter(hasBothCourseKinds);
+  if (both.length > 0) return both;
+  const canonical = matching.filter(collection => isCanonicalCourseCollection(structure, collection.key));
+  return canonical.length > 0 ? canonical : matching;
+}
+
+function resolveCourseEntity(entity, structure, currentContents, { lockedFields = {}, targetKeys = new Set() } = {}) {
+  const manifest = buildManagedManifest(structure, { lockedFields });
   const matching = manifest.courseCollections.filter(collection =>
     collection.fields.some(field => field.kind === entity.kind));
   if (matching.length === 0) return { verdict: "unmapped", entity };
 
-  const canonical = matching.filter(collection => isCanonicalCourseCollection(structure, collection.key));
-  const candidates = canonical.length > 0 ? canonical : matching;
+  const candidates = chooseCourseCollection({ matching, structure, targetKeys });
   if (candidates.length > 1) {
     return {
       verdict: "ambiguous",
@@ -203,6 +258,11 @@ function resolveCourseEntity(entity, structure, currentContents) {
   }
 
   const [collection] = candidates;
+  // A locked collection is locked even when every column still looks editable.
+  if (Object.hasOwn(lockedFields ?? {}, collection.key)) {
+    return { verdict: "locked_collection", entity, section: collection.key, label: collection.label };
+  }
+
   const field = collection.fields.find(candidate => candidate.kind === entity.kind);
   if (entity.ordinal != null) {
     const rows = currentContents?.[collection.key];
@@ -220,9 +280,28 @@ function resolveCourseEntity(entity, structure, currentContents) {
   return { verdict: "ok", entity, section: collection.key, field };
 }
 
+function matchProgramEntry(entries, entity) {
+  const phrase = normalizeText(entity.phrase);
+  return entries.find(entry => entry.kind === entity.kind ||
+    normalizeText(entry.key) === phrase || normalizeText(entry.label) === phrase) ?? null;
+}
+
+function matchMetadataEntry(entries, entity) {
+  const phrase = normalizeText(entity.phrase);
+  const matched = entries.find(entry =>
+    (entity.metadataField && entry.metadataField === entity.metadataField) ||
+    normalizeText(entry.key) === phrase || normalizeText(entry.label) === phrase);
+  if (matched) return matched;
+  // A metadata entity that named no field still matches a template that does
+  // manage course metadata; an empty manifest (legacy role-less shape) does not.
+  return entity.metadataField ? null : entries[0] ?? null;
+}
+
 /**
  * Resolve the classifier's typed entities against the template.
  * Precedence: LOCKED > READ_ONLY_METADATA > OUT_OF_RANGE > AMBIGUOUS > UNMAPPED > OK.
+ * A kind alone is not proof: the template must declare a matching managed entry,
+ * otherwise the request falls through to the ordinary target/operations path.
  *
  * @param {{raw?: object, structure?: object, currentContents?: object, selectedProgramOutcomes?: Array, lockedFields?: object}} params
  * @returns {{verdict: string}}
@@ -237,32 +316,41 @@ function resolveRequestEntities({
   const named = Array.isArray(raw?.namedEntities) ? raw.namedEntities : [];
   if (named.length === 0) return { verdict: "ok" };
 
+  const manifest = buildManagedManifest(structure, { lockedFields });
+  const targetKeys = new Set((raw?.targets ?? []).flatMap(target => target.keys ?? []));
+
   const program = named.find(entity => entity.kind === "program_outcome" || entity.kind === "program_indicator");
   if (program) {
-    const selectedCount = Array.isArray(selectedProgramOutcomes) ? selectedProgramOutcomes.length : 0;
-    return { verdict: "locked", entity: program, selectedCount };
+    const matched = matchProgramEntry(manifest.program, program);
+    if (matched) {
+      const selectedCount = Array.isArray(selectedProgramOutcomes) ? selectedProgramOutcomes.length : 0;
+      return { verdict: "locked", entity: program, entry: matched, selectedCount };
+    }
+    // No managed program entry in this template: do not invent a refusal.
   }
 
   const metadata = named.find(entity => entity.kind === "course_metadata");
   if (metadata) {
-    const manifest = buildManagedManifest(structure, { lockedFields });
-    const entry = manifest.readOnlyMetadata.find(candidate =>
-      candidate.metadataField === metadata.metadataField) ?? manifest.readOnlyMetadata[0] ?? null;
-    return {
-      verdict: "read_only",
-      entity: metadata,
-      metadataField: metadata.metadataField ?? entry?.metadataField ?? "other",
-      label: entry?.label ?? null,
-    };
+    const matched = matchMetadataEntry(manifest.readOnlyMetadata, metadata);
+    if (matched) {
+      return {
+        verdict: "read_only",
+        entity: metadata,
+        metadataField: metadata.metadataField ?? matched.metadataField ?? "other",
+        label: matched.label ?? null,
+      };
+    }
+    // No managed metadata entry: fall through to the ordinary target mapping.
   }
 
-  const rank = { ok: 0, unmapped: 1, ambiguous: 2, out_of_range: 3 };
+  const rank = { ok: 0, unmapped: 1, ambiguous: 2, out_of_range: 3, locked_collection: 4 };
   let worst = { verdict: "ok" };
   let resolvedOk = null;
   for (const entity of named.filter(candidate =>
     candidate.kind === "course_outcome" || candidate.kind === "course_indicator")) {
-    const resolved = resolveCourseEntity(entity, structure, currentContents);
+    const resolved = resolveCourseEntity(entity, structure, currentContents, { lockedFields, targetKeys });
     if (resolved.verdict === "ok") resolvedOk = resolved;
+    else if (resolved.verdict === "locked_collection") return resolved;
     else if (rank[resolved.verdict] > rank[worst.verdict]) worst = resolved;
   }
   if (worst.verdict !== "ok") return worst;
@@ -285,7 +373,7 @@ function metadataNoun(metadataField) {
 
 /**
  * Instructor-facing message and clarification descriptor for one verdict.
- * @param {{verdict: string, entity?: object, section?: string, max?: number, candidates?: Array, metadataField?: string, selectedCount?: number}} verdict
+ * @param {{verdict: string, entity?: object, section?: string, label?: string, max?: number, candidates?: Array, metadataField?: string, selectedCount?: number}} verdict
  */
 function entityClarification(verdict) {
   if (verdict?.verdict === "locked") {
@@ -319,6 +407,15 @@ function entityClarification(verdict) {
       message: `${subject} is course metadata, not a syllabus section. Update it in the course record; SAM cannot edit it here.`,
       clarificationKind: "read_only_metadata",
       clarificationAction: { type: "read_only_metadata", metadataField },
+    };
+  }
+
+  if (verdict?.verdict === "locked_collection") {
+    const label = verdict.label ?? "The requested section";
+    return {
+      message: `${label} is locked in this template, so SAM cannot edit it here. Unlock the field or update its source, then regenerate.`,
+      clarificationKind: "locked_field",
+      clarificationAction: { type: "locked_field", entityKind: "locked_field", section: verdict.section ?? null },
     };
   }
 
@@ -366,7 +463,6 @@ module.exports = {
   resolveRequestEntities,
   entityClarification,
   canonicalRoleLabel,
-  PROGRAM_ROLES,
   COURSE_FIELD_KINDS,
   COURSE_METADATA_BINDINGS,
 };

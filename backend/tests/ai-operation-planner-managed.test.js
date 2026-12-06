@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+const { buildManagedManifest } = require("../src/modules/ai/generation/request-entities");
 
 function field(name, role, binding, overrides = {}) {
   return { name, label: name, binding, valueSource: "user",
@@ -178,4 +180,126 @@ test("an ordinary plan with managedKind null keeps the existing planner behavior
   assert.equal(result.groups.length, 1);
   assert.equal(result.groups[0].targetSection, "authored");
   assert.ok(!("managedKind" in (result.groups[0].changes ?? {})));
+});
+
+test("the planner managed list is derived from the same manifest as the strategy gate", () => {
+  const rev4 = {
+    variables: [
+      { name: "course_description", label: "Course Description", valueSource: "course",
+        binding: "course_description", semantic: { confirmed: true, role: "generic" } },
+    ],
+    loops: [
+      {
+        name: "constructive_alignment_matrix",
+        label: "Constructive Alignment Matrix",
+        semantic: { confirmed: true, role: "alignment" },
+        fields: [
+          { name: "program_outcome", label: "Program Outcomes", binding: "program_outcomes",
+            valueSource: "program", semantic: { confirmed: true, role: "program_outcome" } },
+          { name: "program_indicator", label: "Program Indicators", binding: "program_indicators",
+            valueSource: "program", semantic: { confirmed: true, role: "program_indicator" } },
+        ],
+      },
+      {
+        name: "course_outcomes_alignment",
+        label: "Course Outcomes Alignment",
+        semantic: { confirmed: true, role: "alignment" },
+        fields: [
+          { name: "course_outcome", label: "Course Outcomes", binding: "course_outcomes",
+            valueSource: "user", semantic: { confirmed: true, role: "course_outcome" } },
+          { name: "course_indicator", label: "Course Indicators",
+            semantic: { confirmed: true, role: "generic" } },
+        ],
+      },
+    ],
+  };
+  const contents = {
+    course_description: "<p>Networks.</p>",
+    constructive_alignment_matrix: [{ program_outcome: "PO1", program_indicator: "PI1" }],
+    course_outcomes_alignment: [{ course_outcome: "CO1", course_indicator: "CI1" }],
+  };
+  const manifest = buildManagedManifest(rev4, { lockedFields: {} });
+  const document = buildOperationDocument({ contents, structure: rev4, keys: [], locked: new Set() });
+  const managedByKey = new Map(document.managed.map(entry => [entry.key, entry]));
+
+  for (const entry of manifest.program) {
+    assert.equal(managedByKey.get(entry.key)?.reason, "program_managed", entry.key);
+  }
+  for (const entry of manifest.readOnlyMetadata) {
+    assert.equal(managedByKey.get(entry.key)?.reason, "course_metadata", entry.key);
+  }
+  const manifestProgramKeys = new Set(manifest.program.map(entry => entry.key));
+  for (const entry of document.managed.filter(candidate => candidate.reason === "program_managed")) {
+    assert.ok(manifestProgramKeys.has(entry.key), `planner-only program entry: ${entry.key}`);
+  }
+  assert.ok(document.managedKeys.includes("constructive_alignment_matrix"), "loop prefix is targetable for the guard");
+});
+
+test("a plan targeting a managed program section is refused with the typed locked clarification", async () => {
+  const counter = { calls: 0, input: null };
+  await assert.rejects(
+    require("../src/modules/ai/generation/operation-run").runOperationUpdate({
+      instruction: "Revise program indicator 1.",
+      keys: [],
+      currentContents,
+      structure,
+      locked: new Set(["program_outcomes", "course_description"]),
+      course: { title: "Networking" },
+      planningContext: {},
+      callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          counter.calls += 1;
+          counter.input = plannerInput(args);
+          const section = counter.input.catalogue.find(entry => entry.sectionId === "program-id");
+          return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+            operations: [{ kind: "replace_text", targetId: section.id, selectionIds: [], anchorId: null,
+              position: "end", findText: null, mark: null, listType: null, count: 1,
+              instruction: "Edit the program indicator." }] };
+        }
+        throw new Error("the value stage must not run for a managed refusal");
+      },
+    }),
+    error => {
+      assert.equal(error.statusCode ?? error.status, 422);
+      assert.equal(error.clarificationKind, "locked_field");
+      assert.match(error.message, /program-managed and locked/);
+      return true;
+    },
+  );
+  assert.equal(counter.calls, 1);
+});
+
+test("a plan targeting course metadata is refused with the typed read-only clarification", async () => {
+  const counter = { calls: 0, input: null };
+  await assert.rejects(
+    require("../src/modules/ai/generation/operation-run").runOperationUpdate({
+      instruction: "Update the course description.",
+      keys: [],
+      currentContents,
+      structure,
+      locked: new Set(["program_outcomes", "course_description"]),
+      course: { title: "Networking" },
+      planningContext: {},
+      callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          counter.calls += 1;
+          counter.input = plannerInput(args);
+          const section = counter.input.catalogue.find(entry => entry.sectionId === "description-id");
+          const text = section.targets.find(target => target.kind === "text" || target.kind === "block");
+          return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+            operations: [{ kind: "replace_text", targetId: text.id, selectionIds: [], anchorId: null,
+              position: "end", findText: null, mark: null, listType: null, count: 1,
+              instruction: "Rewrite the course description." }] };
+        }
+        throw new Error("the value stage must not run for a managed refusal");
+      },
+    }),
+    error => {
+      assert.equal(error.statusCode ?? error.status, 422);
+      assert.equal(error.clarificationKind, "read_only_metadata");
+      assert.match(error.message, /is course metadata, not a syllabus section/);
+      return true;
+    },
+  );
+  assert.equal(counter.calls, 1);
 });

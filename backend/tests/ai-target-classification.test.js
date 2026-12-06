@@ -94,7 +94,7 @@ const lockedFields = {
 
 const selectedProgramOutcomes = Array.from({ length: 6 }, (_, index) => ({ id: `PO${index + 1}` }));
 
-function strategyRaw({ targets = [], namedEntities = [], unresolvedTargets = [] }) {
+function strategyRaw({ targets = [], namedEntities = [], unresolvedTargets = [], ...overrides }) {
   return {
     coverage: "targets",
     wholeDocumentEvidence: null,
@@ -112,6 +112,7 @@ function strategyRaw({ targets = [], namedEntities = [], unresolvedTargets = [] 
     fillMissingScope: "targets",
     preserveExplicit: false,
     confidence: 0.9,
+    ...overrides,
   };
 }
 
@@ -119,11 +120,12 @@ function entity(phrase, kind, ordinal = null, metadataField = null) {
   return { phrase, kind, ordinal, metadataField };
 }
 
-async function resolve(instruction, raw) {
+async function resolve(instruction, raw, { mode = "full", includeKeys } = {}) {
   const calls = [];
   const result = await resolveRequestStrategy({
     instruction,
-    mode: "full",
+    mode,
+    includeKeys,
     currentContents,
     structure,
     course: { title: "Networking 2", courseCode: "IT 316" },
@@ -259,4 +261,50 @@ test("a legacy raw without namedEntities still yields the unchanged ordinary pol
   // The fallback is the rule interpreter; it still routes a literal section
   // name. The point is that no new gate fires for legacy output.
   assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+});
+
+test("a duplicated misrouted phrase is not reported as an editable part", async () => {
+  const { result } = await resolve("revise program outcome 6", strategyRaw({
+    targets: [{ phrase: "program outcome 6", keys: ["course_outcomes"], fieldKeys: [] }],
+    namedEntities: [entity("program outcome 6", "program_outcome", 6)],
+  }));
+  assert.equal(result.clarificationKind, "locked_field");
+  assert.doesNotMatch(result.clarificationPrompt, /editable parts/);
+  assert.doesNotMatch(result.clarificationPrompt, /course_outcomes/);
+});
+
+test("a genuine compound names the human section label, never the internal key", async () => {
+  const { result } = await resolve("Revise program outcome 6 and refine the course outcomes.", strategyRaw({
+    targets: [
+      { phrase: "program outcome 6", keys: ["course_outcomes"], fieldKeys: [] },
+      { phrase: "course outcomes", keys: ["course_outcomes"], fieldKeys: [] },
+    ],
+    namedEntities: [entity("program outcome 6", "program_outcome", 6)],
+  }));
+  assert.equal(result.clarificationKind, "locked_field");
+  assert.match(result.clarificationPrompt, /The editable parts of this request \(III\. COURSE OUTCOMES\) were not applied\./);
+  assert.doesNotMatch(result.clarificationPrompt, /course_outcomes/);
+});
+
+test("the instructor's explicit selection is named even when the classifier returned no target", async () => {
+  const { result } = await resolve("revise program outcome 6", strategyRaw({
+    targets: [],
+    namedEntities: [entity("program outcome 6", "program_outcome", 6)],
+  }), { mode: "segment", includeKeys: ["course_outcomes"] });
+  assert.equal(result.clarificationKind, "locked_field");
+  assert.match(result.clarificationPrompt, /editable parts of this request \(III\. COURSE OUTCOMES\)/);
+});
+
+test("whole coverage with an unresolved target states that the whole update was not applied", async () => {
+  const { result } = await resolve("Regenerate the complete syllabus and update the schedule thing.", strategyRaw({
+    coverage: "whole",
+    wholeDocumentEvidence: "complete syllabus",
+    action: "regenerate_full",
+    targets: [],
+    unresolvedTargets: ["the schedule thing"],
+  }));
+  assert.equal(result.requiresClarification, true);
+  assert.equal(result.clarificationKind, "unmapped_target");
+  assert.match(result.clarificationPrompt, /^The whole-syllabus update was not applied because the named target could not be mapped\./);
+  assert.match(result.clarificationPrompt, /could not map "the schedule thing"/);
 });
