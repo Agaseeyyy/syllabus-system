@@ -90,6 +90,7 @@ function fakeGenerateOnce(args) {
       coverage: "selection",
       wholeDocumentEvidence: null,
       targets: [],
+      namedEntities: [],
       excludedKeys: [],
       unresolvedTargets: [],
       action: "edit",

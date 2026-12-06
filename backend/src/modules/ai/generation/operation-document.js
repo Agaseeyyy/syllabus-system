@@ -3,6 +3,7 @@
 const { createHash } = require("node:crypto");
 const parse5 = require("parse5");
 const { isAiEditableTemplateField, getGradingColumnRole, formatGradingCriteria } = require("@syllabus-system/shared");
+const { PROGRAM_ROLES, COURSE_METADATA_BINDINGS } = require("./request-entities");
 
 const TEXT_ACTIONS = ["replace_text", "insert_text", "delete_text", "format_text", "set_list"];
 const ROW_ACTIONS = ["insert_rows", "delete_rows", "move_rows"];
@@ -129,6 +130,23 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
   const targets = new Map();
   const containers = [];
   const sections = [];
+  // Managed entries stay OUT of the editable catalogue but must be visible to
+  // the planner: without them, a fallback run (no strategy) has no vocabulary
+  // for program-managed content or course metadata and can route the request to
+  // a writable course cell. Listed even when keys is empty.
+  const managed = [];
+  const seenManaged = new Set();
+  for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
+    if (!entry?.name || seenManaged.has(entry.name)) continue;
+    const roles = [entry.semantic?.role, entry.binding].filter(Boolean);
+    const program = roles.some(role => PROGRAM_ROLES.has(role)) ||
+      (entry.valueSource === "program" && Array.isArray(entry.fields));
+    const metadata = entry.valueSource === "course" || COURSE_METADATA_BINDINGS.has(entry.binding);
+    const reason = program ? "program_managed" : metadata ? "course_metadata" : locked.has(entry.name) ? "locked" : null;
+    if (!reason) continue;
+    seenManaged.add(entry.name);
+    managed.push({ key: entry.name, label: entry.label ?? entry.name, role: entry.semantic?.role ?? entry.binding ?? null, reason });
+  }
   const add = (target, publicValue) => { targets.set(target.id, target); target.public = { id: target.id, kind: target.kind, ...publicValue, actions: target.actions }; return target; };
   for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
     if (keys?.length && !keys.includes(entry.name) && !keys.includes(entry.semantic?.id)) continue;
@@ -195,7 +213,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
     }
     return next;
   }
-  return { contents: next, targets, sections, containers, finish,
+  return { contents: next, targets, sections, containers, managed, finish,
     catalogue: sections.map(section => ({ ...section.public, actions: section.actions, targets: [...targets.values()].filter(target => target.key === section.key && target !== section &&
       ["embedded_table", "block", "text", "list_item"].includes(target.kind)).map(target => target.public) })) };
 }

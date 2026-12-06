@@ -81,6 +81,7 @@ function strategy(overrides = {}) {
     coverage: "targets",
     wholeDocumentEvidence: null,
     targets: [],
+    namedEntities: [],
     excludedKeys: [],
     unresolvedTargets: [],
     action: "edit",

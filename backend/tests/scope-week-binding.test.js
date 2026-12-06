@@ -62,6 +62,7 @@ function classification(overrides = {}) {
     wholeDocumentEvidence: null,
     // The live misread: the word "topic" is mapped to the outline.
     targets: [{ phrase: "topic", keys: ["course_outline"], fieldKeys: [] }],
+    namedEntities: [],
     excludedKeys: [],
     unresolvedTargets: [],
     action: "edit",

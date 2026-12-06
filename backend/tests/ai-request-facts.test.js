@@ -76,7 +76,7 @@ const B4_BOOK = ["cmu1mlzzt06aif18kn07og7m2"];
 
 function classification(overrides = {}) {
   return {
-    coverage: "targets", wholeDocumentEvidence: null, targets: [], excludedKeys: [],
+    coverage: "targets", wholeDocumentEvidence: null, targets: [], namedEntities: [], excludedKeys: [],
     unresolvedTargets: [], action: "edit", structuralScope: "other", requestedTermWeeks: null,
     referenceActions: [], referenceSourcePolicy: "catalog_verified", existingContentPolicy: "preserve_existing",
     fillMissingRequested: false, fillMissingScope: "targets", preserveExplicit: false, confidence: 0.9,

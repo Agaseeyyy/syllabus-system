@@ -88,7 +88,15 @@ export type CopilotGenerateOptions = {
 // proposal-based class) stays at exactly three options. Absent/unknown kind
 // renders the plain alert text exactly as before (backward compatible).
 // ---------------------------------------------------------------------------
-export type TerminalClarificationKind = "full_mode_conflict" | "scope_conflict" | "section_choice";
+export type TerminalClarificationKind =
+  | "full_mode_conflict"
+  | "scope_conflict"
+  | "section_choice"
+  | "locked_field"
+  | "read_only_metadata"
+  | "out_of_range"
+  | "unmapped_target"
+  | "ambiguous_target";
 
 export type FullModeConflictAction = {
   type: "full_mode_conflict";
@@ -118,10 +126,27 @@ export type SectionChoiceAction = {
   message?: string;
 };
 
+/**
+ * Managed-target refusals are PROMPT-ONLY: the backend sends a kind and an
+ * explanatory action object, and the terminal renders the message as plain
+ * text. No choice card or rerun is offered, because the target is not editable
+ * from the syllabus.
+ */
+export type PlainClarificationAction = {
+  type: "locked_field" | "read_only_metadata" | "out_of_range" | "unmapped_target" | "ambiguous_target";
+  entityKind?: string | null;
+  metadataField?: string | null;
+  ordinal?: number | null;
+  rowCount?: number | null;
+  phrase?: string | null;
+  candidates?: Array<{ key: string; label: string; field?: string | null }>;
+};
+
 export type TerminalClarificationAction =
   | FullModeConflictAction
   | ScopeConflictAction
-  | SectionChoiceAction;
+  | SectionChoiceAction
+  | PlainClarificationAction;
 
 export type TerminalClarification = {
   kind: TerminalClarificationKind;

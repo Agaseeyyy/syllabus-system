@@ -14,6 +14,7 @@ const {
   resolveInterpretation,
 } = require("./request-interpretation");
 const { extractRequestFacts } = require("./request-facts");
+const { buildManagedManifest, entityClarification, resolveRequestEntities } = require("./request-entities");
 
 const TARGET_SCHEMA = z.object({
   phrase: z.string().min(1),
@@ -22,6 +23,20 @@ const TARGET_SCHEMA = z.object({
   // means the whole section, which is what every request that never names a
   // column still resolves to.
   fieldKeys: z.array(z.string()).max(10).default([]),
+}).strict();
+
+// What the instructor nouned, independent of where it could be written. A
+// program outcome is still a program outcome when the only writable table is
+// the course-outcome loop, so the class is carried separately from `targets`.
+const NAMED_ENTITY_SCHEMA = z.object({
+  phrase: z.string().min(1),
+  kind: z.enum([
+    "program_outcome", "program_indicator",
+    "course_outcome", "course_indicator",
+    "course_metadata", "syllabus_section", "unknown",
+  ]),
+  ordinal: z.number().int().min(1).max(60).nullable().default(null),
+  metadataField: z.enum(["description", "title", "code", "other"]).nullable().default(null),
 }).strict();
 
 // The model extracts the request's meaning. Execution policy is decided below
@@ -36,6 +51,10 @@ const STRATEGY_SCHEMA = z.object({
   coverage: z.enum(["whole", "targets", "selection"]),
   wholeDocumentEvidence: z.string().nullable().default(null),
   targets: z.array(TARGET_SCHEMA).max(20).default([]),
+  // Required, not defaulted: a model that ignores this facet must fail the
+  // parse and take the retry/fallback path (where the planner safety net runs)
+  // instead of silently bypassing the locked/read-only gate.
+  namedEntities: z.array(NAMED_ENTITY_SCHEMA).max(20),
   excludedKeys: z.array(z.string()).max(50).default([]),
   unresolvedTargets: z.array(z.string()).max(20).default([]),
   action: z.enum(["edit", "rewrite_sections", "regenerate_full", "structural"]),
@@ -128,7 +147,8 @@ function sectionCatalog(structure, currentContents) {
       resourceContent: entry.resourceContent ?? null,
       kind: Array.isArray(entry.fields) ? "table" : "field",
       populated: hasContent(currentContents?.[entry.name], findStructureEntry(structure, entry.name)),
-      editableFieldRoles: fields.map(field => field.semantic?.role ?? field.binding).filter(Boolean),
+      editableFieldRoles: fields.filter(field => isAiEditableTemplateField(field, entry))
+        .map(field => field.semantic?.role ?? field.binding).filter(Boolean),
       // §73: candidate detection for week binding reads the CATALOGUE's mapped
       // week field (confirmed role or explicit binding), the same signal the
       // row resolver uses. Content shape (hasWeekRows) and incidental prose
@@ -630,7 +650,7 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
   return { regenerateKeys: unique(regenerateKeys), fillMissingKeys: unique(fillMissingKeys) };
 }
 
-function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, interpretationMode, selectedBookIds = null, exclusiveBooks = false, explicitSections = [] }) {
+function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, interpretationMode, selectedBookIds = null, exclusiveBooks = false, explicitSections = [], lockedFields = {}, selectedProgramOutcomes = [] }) {
   // The model owns the semantics. The regex interpretation only decides them
   // when the classification is missing (mode "regex") or unconfident
   // (mode "supplement"); see request-interpretation.js.
@@ -653,6 +673,34 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   const available = new Set(sectionByKey.keys());
   const selected = new Set(selectedKeys.filter(key => available.has(key)));
   const allKeys = [...available];
+
+  // A typed entity outranks every mapped target: "revise program indicators 6"
+  // must not become a course-indicator edit merely because the model also
+  // returned a writable key. The resolver reads only the model's kind/ordinal
+  // and the template's declared roles, so no instruction prose is matched.
+  const entityVerdict = resolveRequestEntities({
+    raw,
+    structure,
+    currentContents,
+    selectedProgramOutcomes,
+    lockedFields,
+  });
+  if (entityVerdict.verdict !== "ok") {
+    const descriptor = entityClarification(entityVerdict);
+    const editableTargets = unique((raw?.targets ?? [])
+      .flatMap(target => target.keys ?? [])
+      .map(key => normalizeRequestedKey(key, structure, sections))
+      .filter(key => available.has(key)));
+    const strictCompound = ["locked", "read_only"].includes(entityVerdict.verdict) && editableTargets.length > 0;
+    const message = strictCompound
+      ? `${descriptor.message} The editable parts of this request (${editableTargets.join(", ")}) were not applied.`
+      : descriptor.message;
+    return clarification(message, {
+      clarificationKind: descriptor.clarificationKind,
+      clarificationAction: descriptor.clarificationAction,
+      reasonCode: descriptor.clarificationKind.toUpperCase(),
+    });
+  }
 
   const targetKeys = unique((raw?.targets ?? [])
     .flatMap(target => target.keys ?? [])
@@ -804,12 +852,17 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   const hasStructuralTarget = Number.isInteger(requestedTermWeeks) ||
     ["refresh", "replace", "add", "reformat"].includes(referenceAction) ||
     (fillMissingRequested && fillAll);
+  // A dropped phrase is never silent: when the model names content it could not
+  // place, that phrase is part of the instructor's request even if another
+  // target did resolve. The typed gate above handles known classes; this keeps
+  // genuinely unknown phrases explicit instead of executing one half.
+  if (raw?.unresolvedTargets?.length) {
+    return clarification(
+      `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`,
+      { clarificationKind: "unmapped_target" },
+    );
+  }
   if (coverage === "targets" && scopeTargetKeys.length === 0 && !hasStructuralTarget) {
-    if (raw?.unresolvedTargets?.length) {
-      return clarification(
-        `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`,
-      );
-    }
     return clarification("I could not determine which syllabus section to update. Select a section or name the content to change.");
   }
 
@@ -1067,7 +1120,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
 
 // The regex interpreter as a usable policy: it never asks the instructor to
 // clarify, because it is what runs when there is no model to confirm a guess.
-function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sections, instruction, structure, currentContents, selectedBookIds = null, exclusiveBooks = false, explicitSections = [] }) {
+function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sections, instruction, structure, currentContents, selectedBookIds = null, exclusiveBooks = false, explicitSections = [], lockedFields = {}, selectedProgramOutcomes = [] }) {
   const policy = applyStrategyPolicy({
     raw: null,
     selectedKeys,
@@ -1080,6 +1133,8 @@ function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sectio
     selectedBookIds,
     exclusiveBooks,
     explicitSections,
+    lockedFields,
+    selectedProgramOutcomes,
   });
   return policy?.requiresClarification ? null : { ...policy, fallback: true };
 }
@@ -1123,9 +1178,12 @@ async function resolveRequestStrategy({
   signal,
   selectedBookIds = null,
   exclusiveBooks = false,
+  lockedFields = {},
+  selectedProgramOutcomes = [],
 }) {
   const sections = sectionCatalog(structure, currentContents);
   if (!instruction?.trim() || sections.length === 0) return null;
+  const managed = buildManagedManifest(structure, { lockedFields, selectedProgramOutcomes });
 
   const hasExplicitSelection = Boolean(targetSection) || (includeKeys?.length > 0);
   const selectedKeys = targetSection
@@ -1160,10 +1218,16 @@ async function resolveRequestStrategy({
         requestMode: mode,
         course: { title: course?.title ?? null, code: course?.courseCode ?? null },
         sections,
+        managed,
         rules: [
           "Coverage is the breadth the instructor explicitly requests. Use whole only when the instruction explicitly covers the complete, entire, or whole syllabus, or all sections; quote that phrase in wholeDocumentEvidence. Use targets when the instruction names specific sections, outcomes, schedules, references, or other bounded content. Use selection only when the request is understood through requestMode rather than a named target.",
           "Set targets[].fieldKeys to the columns that the instruction limits work to inside a named section: 'fill only the empty assessment task cells' names the assessment column of every section carrying it. Copy the column name or label from the catalogue. Leave fieldKeys empty when the instructor named only the section, or spoke of its content generally — an empty list means the whole section, so never narrow a section on a guess and never widen one with a column name that is not in the catalogue.",
           "The verbs refine, improve, update, adjust, fix, or complete do not by themselves make a request whole-scope. A request to refine existing COs is coverage=targets for the course outcomes section, not whole.",
+          "List every content entity the instructor names in namedEntities, including program-managed and read-only ones. Classify by what the entity IS, not by where it could be written. Return namedEntities: [] when the instruction names no content entity.",
+          "program_outcome and program_indicator are program-managed and are never a target section. course_metadata (description, title, code) is course metadata, not a syllabus section. Do not put either in targets; put them in namedEntities with their kind (and metadataField for course_metadata).",
+          "A phrase that names a program outcome or indicator — in English, Tagalog, or an abbreviation (PO, PLO, PI, program outcome, program indicator, resulta ng programa) — is program_* and never course_*. A phrase that names a course outcome or indicator (CO, COs, CI, course outcome, course indicator) is course_*.",
+          "course_outcome and course_indicator must carry the ordinal the instructor spoke (6, sixth, ikaanim); use null when no row is named. Examples: 'revise program outcome 6' -> namedEntities [{phrase:'program outcome 6',kind:'program_outcome',ordinal:6}]; 'revise program indicators 6' -> program_indicator, ordinal 6; 'revise CI6' -> course_indicator, ordinal 6; 'palitan ang course description' -> course_metadata, metadataField 'description'.",
+          "Use the managed manifest to recognise these entities: program lists program-managed outcomes/indicators, readOnlyMetadata lists course metadata, and courseCollections lists the writable course outcome and indicator fields with their labels.",
           "Map every requested target phrase to exact section keys from sections. Use semanticRole, editableFieldRoles, label, and resourceContent. Put phrases that cannot be mapped in unresolvedTargets; do not guess.",
           "Action: edit for bounded wording, content, or formatting changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row/column/table shape, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
           "When action is structural, set structuralScope: rows or columns for changes to a table or list's shape (insert, delete, move, merge, renumber), table when the whole table must be rebuilt, schedule for a term-length or week-schedule rebuild, references for rebuilding a bibliography collection, and other otherwise.",
@@ -1175,7 +1239,7 @@ async function resolveRequestStrategy({
           "The facets are independent, not alternatives. A compound instruction must set every facet it asks for in one response: \"Update the references to recent sources, fill the empty fields, and do not change existing topics\" is referenceActions=[refresh] plus fillMissingRequested=true plus preserveExplicit=true, never just one of them.",
           "Use preserve_existing when the instructor asks to keep current content or only fill missing fields; use rewrite_existing only when they explicitly authorize replacing populated content.",
           "hasPartialContent means the section is populated but a required sub-part is missing, such as the descriptive text inside a combined grading criterion. Include it when the instructor asks to complete or update necessary content; regenerate it instead of treating it as merely missing empty fields.",
-          "Common aliases: COs means course outcomes; TLM or teaching-learning matrix means the learning plan; POs or PLOs means program outcomes; references or bibliography means the references section; deliverables means course requirements.",
+          "Common aliases: COs means course outcomes; TLM or teaching-learning matrix means the learning plan; POs or PLOs means program outcomes and belong in namedEntities, not targets; references or bibliography means the references section; deliverables means course requirements.",
           "For requestMode section or segment, coverage must be selection or targets within the supplied keys. Never widen beyond the supplied selection.",
           "Confidence is 0-1 for the scope decision. Use lower confidence for mixed, ambiguous, or unresolved requests.",
         ],
@@ -1189,10 +1253,10 @@ async function resolveRequestStrategy({
 
   // No usable classification: the semantic regexes carry the request alone.
   if (raw === null) {
-    return regexFallbackPolicy({ selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections });
+    return regexFallbackPolicy({ selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections, lockedFields, selectedProgramOutcomes });
   }
 
-  let policy = applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections });
+  let policy = applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections, lockedFields, selectedProgramOutcomes });
 
   if (needsVerification(raw, policy)) {
     try {
@@ -1252,6 +1316,8 @@ async function resolveRequestStrategy({
             selectedBookIds,
             exclusiveBooks,
             explicitSections,
+            lockedFields,
+            selectedProgramOutcomes,
             // The verifier re-read the instruction, so its answer replaces the
             // regexes rather than being re-overridden by them.
             interpretationMode: "model",
@@ -1272,7 +1338,7 @@ async function resolveRequestStrategy({
 // catalogue the semantic regexes interpret the whole request (they are the only
 // interpreter left); without one only an explicit whole-document request is
 // safe, because a bounded target cannot be resolved with no section list.
-function fallbackRequestStrategy({ instruction, mode, structure, currentContents }) {
+function fallbackRequestStrategy({ instruction, mode, structure, currentContents, lockedFields = {}, selectedProgramOutcomes = [] }) {
   if (mode !== "full" || !instruction?.trim()) return null;
   const sections = structure ? sectionCatalog(structure, currentContents) : [];
   if (sections.length === 0) {
@@ -1297,7 +1363,7 @@ function fallbackRequestStrategy({ instruction, mode, structure, currentContents
     };
   }
 
-  return regexFallbackPolicy({ sections, instruction, structure });
+  return regexFallbackPolicy({ sections, instruction, structure, lockedFields, selectedProgramOutcomes });
 }
 
 // Sections whose populated cells must survive the generation run. fillMissingKeys
