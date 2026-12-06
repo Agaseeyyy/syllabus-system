@@ -13,11 +13,6 @@ export const privacyDocument: LegalDocument = {
     "This Privacy Policy explains how personal data is processed in the Syllabus Assistant Manager (SAM), the syllabus system of Camarines Sur Polytechnic Colleges (CSPC), Nabua, Camarines Sur 4434, Philippines.",
     "This policy covers SAM only. It is not the privacy policy for the entire CSPC website or for other CSPC systems, which may process personal data for their own purposes.",
   ],
-  companion: {
-    label: "Terms of Service",
-    href: "/terms",
-    action: "Read the Terms of Service",
-  },
   sections: [
     {
       id: "scope-and-controller",

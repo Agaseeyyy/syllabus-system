@@ -34,8 +34,6 @@ export type LegalDocument = {
   title: string;
   intro: LegalRichText[];
   sections: LegalSection[];
-  /** The companion document, linked from under the title and in the footer. */
-  companion: { label: string; href: string; action: string };
 };
 
 export const LEGAL_EFFECTIVE_DATE = "6 December 2026";

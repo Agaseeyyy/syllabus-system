@@ -13,11 +13,6 @@ export const termsDocument: LegalDocument = {
     "These Terms of Service govern access to and use of the Syllabus Assistant Manager (SAM), the syllabus system provided by Camarines Sur Polytechnic Colleges (CSPC), Nabua, Camarines Sur 4434, Philippines.",
     "By signing in to SAM or by continuing to use it, you agree to these Terms. If you do not agree, do not use SAM. These Terms apply to authorized CSPC users of SAM. Other CSPC policies on academic work, records, and the acceptable use of technology also apply where relevant.",
   ],
-  companion: {
-    label: "Privacy Policy",
-    href: "/privacy",
-    action: "Read the Privacy Policy",
-  },
   sections: [
     {
       id: "acceptance-and-scope",
@@ -133,11 +128,7 @@ export const termsDocument: LegalDocument = {
       blocks: [
         {
           type: "paragraph",
-          text: [
-            "SAM processes personal data in the ways described in the ",
-            { text: "Privacy Policy", href: "/privacy" },
-            ". Please read that policy to understand what data SAM collects, why it is processed, how long it is kept, and the rights you may exercise through the CSPC Data Protection Officer.",
-          ],
+          text: "SAM processes personal data in the ways described in the Privacy Policy available from the sign-in page. Please read that policy to understand what data SAM collects, why it is processed, how long it is kept, and the rights you may exercise through the CSPC Data Protection Officer.",
         },
       ],
     },

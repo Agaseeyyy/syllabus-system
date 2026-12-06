@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { toast } from "sonner";
+import { LegalDialog, privacyDocument, termsDocument } from "@/shared/components/legal";
 
 const DEV_TEST_ACCOUNTS = [
   { role: "INSTRUCTOR", label: "Instructor", email: "qa-instructor@cspc.edu.ph" },
@@ -160,13 +160,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
         <p className="text-center text-xs leading-relaxed text-white/40">
           By continuing, you agree to our{" "}
-          <Link href="/terms" className="underline underline-offset-2 hover:text-white/60">
-            Terms of Service
-          </Link>{" "}
+          <LegalDialog document={termsDocument} triggerLabel="Terms of Service" />{" "}
           and{" "}
-          <Link href="/privacy" className="underline underline-offset-2 hover:text-white/60">
-            Privacy Policy
-          </Link>
+          <LegalDialog document={privacyDocument} triggerLabel="Privacy Policy" />
           .
         </p>
       </div>
