@@ -8,6 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { toast } from "sonner";
+import { LegalDialog, privacyDocument, termsDocument } from "@/shared/components/legal";
 
 const DEV_TEST_ACCOUNTS = [
   { role: "INSTRUCTOR", label: "Instructor", email: "qa-instructor@cspc.edu.ph" },
@@ -159,21 +160,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
         <p className="text-center text-xs leading-relaxed text-white/40">
           By continuing, you agree to our{" "}
-          <a
-            href="https://cspc.edu.ph/policies-and-manuals/"
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white/60"
-          >
-            Terms of Service
-          </a>{" "}
+          <LegalDialog document={termsDocument} triggerLabel="Terms of Service" />{" "}
           and{" "}
-          <a
-            href="https://cspc.edu.ph/governance/privacy-policy/"
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white/60"
-          >
-            Privacy Policy
-          </a>
+          <LegalDialog document={privacyDocument} triggerLabel="Privacy Policy" />
           .
         </p>
       </div>

@@ -21,6 +21,7 @@ const buttonVariants = cva(
         success:
           "bg-success text-success-foreground hover:bg-success/85 focus-visible:border-success/50 focus-visible:ring-success/30",
         link: "text-primary underline-offset-4 hover:underline",
+        "link-on-dark": "text-xs font-normal text-white/40 underline underline-offset-2 hover:text-white/60 focus-visible:ring-white/40",
         quiet:
           "text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         "quiet-destructive":
