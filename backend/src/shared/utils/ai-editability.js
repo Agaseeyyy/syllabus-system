@@ -5,10 +5,15 @@
 // imports beyond the shared package: keep this file side-effect free.
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 
-// Mirrors templates/analysis/bindings COURSE_INFO_BINDINGS. Kept local so this
-// pure module never loads the templates module or a database client; it is a
-// static vocabulary, not a second source of truth.
-const COURSE_INFO_BINDINGS = new Set([
+// SINGLE SOURCE OF TRUTH for the canonical course-info binding vocabulary.
+// These bindings are autofilled from the course record rather than authored by
+// the model, so every layer that decides what the AI may write reads this one
+// list: templates/analysis/bindings (which re-exports it as a Set for the
+// template validators) and the request-entity metadata resolver. A DB-free
+// module has to own it, because both of those consumers must load it without
+// pulling template.service or Prisma. Do not copy this list anywhere else —
+// the parity test fails if a consumer diverges.
+const COURSE_INFO_BINDINGS = Object.freeze([
   "course_title",
   "course_code",
   "degree_program",
@@ -21,6 +26,7 @@ const COURSE_INFO_BINDINGS = new Set([
   "contact_hours_lec",
   "contact_hours_lab",
   "consultation_hours",
+  "sdg_focus",
 ]);
 
 // Sign-off bindings carry the author's identity and course-info bindings are
@@ -67,18 +73,23 @@ function lockedFieldNames(options) {
 }
 
 // Loop row shape: the AI-editable columns, plus the care-week marker when the
-// loop supports care-week rows. Kept in sync with the templates schema by being
-// the single implementation both read.
+// loop supports care-week rows. ROW_TYPE_FIELD is declared here because a
+// shared util may not import a module; its single source is
+// templates/utils/constants.js (ROW_TYPE_FIELD = "row_type") and the parity
+// test asserts the two agree.
 const ROW_TYPE_FIELD = "row_type";
 
+// SINGLE SOURCE OF TRUTH for care-week column detection. A confirmed semantic
+// role wins over the binding, so a role-only care-week column is still found.
+// templates/analysis/bindings re-exports this exact function for the template
+// validators instead of keeping its own copy.
+function isCareWeekFlagField(field) {
+  if (field?.semantic?.confirmed) return field.semantic.role === "care_week_flag";
+  return Boolean(field) && field.binding === "care_week_flag";
+}
+
 function supportsCareWeekRows(loop) {
-  // Mirrors templates isCareWeekFlagField exactly: a confirmed role wins over
-  // the binding, so a role-only care-week column is still detected.
-  return (loop?.fields ?? []).some(field => {
-    if (!field) return false;
-    if (field.semantic?.confirmed) return field.semantic.role === "care_week_flag";
-    return field.binding === "care_week_flag";
-  });
+  return (loop?.fields ?? []).some(field => isCareWeekFlagField(field));
 }
 
 // A loop is fully locked when its name is snapshotted in lockedFields AND no
@@ -121,11 +132,15 @@ function editableLoops(structure, locked) {
 }
 
 module.exports = {
+  COURSE_INFO_BINDINGS,
+  NEVER_AI_BINDINGS,
   editableLoopFields,
   isAiEnabledVariable,
   isAiEnabledLoop,
   lockedFieldNames,
+  isCareWeekFlagField,
   supportsCareWeekRows,
+  ROW_TYPE_FIELD,
   isLoopFullyLocked,
   editableLoops,
 };

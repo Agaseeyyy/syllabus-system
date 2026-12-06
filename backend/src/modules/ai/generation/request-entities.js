@@ -8,25 +8,12 @@
 
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { pinnedLoopFieldNames } = require("./template-lock");
+const { COURSE_INFO_BINDINGS } = require("../../../shared/utils/ai-editability");
 
-// Mirrors templates/analysis/bindings COURSE_INFO_BINDINGS. Kept local so this
-// resolver (and its unit tests) never load the templates module or a database
-// client; it is a static vocabulary, not a second source of truth.
-const COURSE_METADATA_BINDINGS = new Set([
-  "course_title",
-  "course_code",
-  "degree_program",
-  "credit_units",
-  "course_description",
-  "prerequisites",
-  "semester",
-  "academic_year",
-  "instructor_email",
-  "contact_hours_lec",
-  "contact_hours_lab",
-  "consultation_hours",
-  "sdg_focus",
-]);
+// The canonical course-info vocabulary, owned by shared/utils/ai-editability.
+// This resolver keeps the historical export name (a Set, for callers that have
+// always imported COURSE_METADATA_BINDINGS) but holds no copy of the list.
+const COURSE_METADATA_BINDINGS = new Set(COURSE_INFO_BINDINGS);
 
 const PROGRAM_ROLE_KINDS = new Map([
   ["program_outcomes", "program_outcome"],
