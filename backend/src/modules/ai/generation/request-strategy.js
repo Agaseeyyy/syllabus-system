@@ -1,8 +1,8 @@
 "use strict";
 
 const { z } = require("zod");
-const { lockedFieldNames, editableLoops, isAiEnabledVariable } = require("../../templates");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { editableEntries } = require("./template-lock");
 const { findStructureEntry, hasContent, normalizeSectionTarget } = require("./intent-resolver");
 const { weekSpanFrom } = require("./delta-validator");
 const {
@@ -79,36 +79,6 @@ const VERIFIER_SCHEMA = z.object({
   confidence: z.number().min(0).max(1).default(0.5),
   reason: z.string().default(""),
 }).strict();
-
-// The DB fixed mapping (template.lockedFields) is authoritative, so a name
-// snapshotted there is fixed even when the entry's own `locked` flag was lost
-// on re-analysis. Scalars follow editableVariableNames; loops stay only while
-// they still own an unlocked field and then lose the columns fixed in every
-// saved row snapshot, even when that field's own flag says writable.
-function pinnedLoopFieldNames(loop, lockedFields) {
-  const pinnedRows = loop?.name ? lockedFields?.[loop.name] : null;
-  if (!Array.isArray(pinnedRows) || pinnedRows.length === 0) return new Set();
-  const names = (loop.fields ?? [])
-    .map(field => (typeof field === "string" ? field : field?.name))
-    .filter(Boolean);
-  return new Set(names.filter(name => pinnedRows.every(row =>
-    row && typeof row === "object" && !Array.isArray(row) && Object.hasOwn(row, name))));
-}
-
-function editableEntries(structure, lockedFields = {}) {
-  const fixed = lockedFieldNames({ lockedFields });
-  const fixedLoopFields = new Map((structure?.loops ?? [])
-    .map(loop => [loop.name, pinnedLoopFieldNames(loop, lockedFields)]));
-  return [
-    ...(structure?.variables ?? []).filter(variable =>
-      isAiEnabledVariable(variable) && !fixed.has(variable.name)),
-    ...editableLoops(structure, fixed).map(loop => {
-      const pinned = fixedLoopFields.get(loop.name);
-      if (!pinned || pinned.size === 0) return loop;
-      return { ...loop, fields: (loop.fields ?? []).filter(field => !pinned.has(field.name)) };
-    }).filter(loop => (loop.fields ?? []).length > 0),
-  ];
-}
 
 function stripHtml(value) {
   return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
@@ -397,7 +367,7 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
  * and the instruction's own section names. Returns the narrowed strategy shape
  * or null when the existing multi-key behavior must stand.
  */
-function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure } = {}) {
+function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure, lockedFields = {} } = {}) {
   const binding = requestStrategy?.effectiveBinding;
   if (binding?.basis !== "named_section") return null;
   const boundKeys = unique(binding.keys ?? []);
@@ -409,7 +379,7 @@ function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure
   if (!routeField) return null;
   const route = requestStrategy[routeField] ?? [];
   if (route.length <= 1 || !route.includes(key)) return null;
-  const named = unique(editableEntries(structure)
+  const named = unique(editableEntries(structure, lockedFields)
     .filter(entry => instructionNamesSection(instruction, {
       key: entry.name,
       label: entry.label ?? entry.title ?? entry.name,
@@ -1437,7 +1407,7 @@ function preservedContentKeys(strategy) {
   return keys;
 }
 
-function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy }) {
+function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy, lockedFields = {} }) {
   const protectedKeys = preservedContentKeys(strategy);
   // A named-week replace is a bounded cell edit on those rows (live B4). The
   // facts layer resolves the named weeks to `scopedRowIndices`; they must bind
@@ -1455,7 +1425,7 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
   // above, so a bounded wording edit is never merged back into a no-op.
   if (strategy?.preserveExplicit && strategy?.fillMissingRequested) {
     const regenerated = new Set(strategy.regenerateKeys ?? []);
-    for (const entry of editableEntries(structure)) {
+    for (const entry of editableEntries(structure, lockedFields)) {
       if (!regenerated.has(entry.name) && !protectedKeys.includes(entry.name) &&
         hasContent(currentContents?.[entry.name], entry)) protectedKeys.push(entry.name);
     }

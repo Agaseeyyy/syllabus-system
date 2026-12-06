@@ -208,6 +208,9 @@ function useDraft(draft) {
     effectiveCourseDescription: COURSE.description,
     effectiveSelectedPO: [],
     structure: draft.template.structure,
+    // The real gate returns the template at the top level as well as inside
+    // context; ai.service reads its lockedFields from there.
+    template: structuredClone(draft.template),
     context: {
       template: structuredClone(draft.template),
       contents: structuredClone(draft.contents),
@@ -2123,4 +2126,50 @@ test("§140: split fill issues one authorized pass per section and keeps the pro
     if (previousSplit === undefined) delete process.env.AI_SECTION_SPLIT;
     else process.env.AI_SECTION_SPLIT = previousSplit;
   }
+});
+
+// A fixed scalar in template.lockedFields must not be counted as an editable
+// section by the full-mode guard: the only editable sections are the two the
+// template declares, so an OK outcome after the guard is "everything editable".
+test("FIXED-MAP-01: a fixed scalar in lockedFields is not an editable section in the full-mode guard", async () => {
+  const structure = {
+    ...STRUCTURE,
+    variables: [
+      ...STRUCTURE.variables,
+      { name: "grading_policy", semantic: { confirmed: true, role: "generic" }, label: "Grading Policy" },
+    ],
+  };
+  const draft = createDraft({ id: "syl_fixed_map_1" });
+  draft.template = {
+    id: "template_locked",
+    structure,
+    // The scalar's own locked flag is false; only the DB mapping pins it.
+    lockedFields: { grading_policy: "<p>Percentage weight system.</p>" },
+  };
+  draft.contents = { ...draft.contents, grading_policy: "<p>Percentage weight system.</p>" };
+  useDraft(draft);
+  assert.deepEqual(Object.keys(GATE[draft.id].context.template), ["id", "structure", "lockedFields"]);
+  assert.deepEqual(Object.keys(GATE[draft.id].context.template.lockedFields), ["grading_policy"]);
+  const db = withDb(draft);
+  resetClarificationFlags();
+  scriptOutputs([]);
+  // The classifier routes every editable section the template still has, so a
+  // guard that counted the fixed scalar would ask, and a correct one proceeds.
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_sections",
+    action: "rewrite_sections",
+    coverage: "targets",
+    sectionKeys: ["table_instruction", "course_outcomes", "notes"],
+    scopeKeys: [],
+    effectiveBinding: classifierBinding(["table_instruction", "course_outcomes", "notes"]),
+  });
+  try {
+    const outcome = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full",
+      auto: false,
+      instruction: "Update the learning plan, course outcomes, and notes.",
+    })).then(() => "ran", (err) => err);
+    assert.notEqual(outcome?.clarificationKind, "full_mode_conflict", outcome?.message ?? "");
+    assert.equal(provider.calls.length > 0 || outcome !== "ran", true);
+  } finally { db.restore(); resetClarificationFlags(); }
 });

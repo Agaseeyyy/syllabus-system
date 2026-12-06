@@ -1,8 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildManagedManifest, resolveRequestEntities } = require("../src/modules/ai/generation/request-entities");
-const { resolveRequestStrategy } = require("../src/modules/ai/generation/request-strategy");
+const { buildManagedManifest, resolveRequestEntities, entityClarification } = require("../src/modules/ai/generation/request-entities");
+const { resolveRequestStrategy, narrowAutoRouteToNamedBinding, mergeMissingGeneratedContent } = require("../src/modules/ai/generation/request-strategy");
+const { editableEntries, editableSectionKeys, pinnedLoopFieldNames } = require("../src/modules/ai/generation/template-lock");
 
 // A flagged template whose DB fixed mapping (template.lockedFields) disagrees
 // with its per-entry flags. The mapping is authoritative: `grading_policy` is a
@@ -133,32 +134,21 @@ test("a whole-collection lock with no snapshot rows pins no column", async () =>
   assert.deepEqual(section.editableFieldRoles, ["references"]);
 });
 
-test("a fully locked loop is absent from the catalogue", async () => {
-  const pinnedStructure = {
-    ...structure,
-    loops: structure.loops.map(loop => loop.name === "references"
-      ? { ...loop, locked: true }
-      : loop),
-  };
-  const calls = [];
-  const result = await resolveRequestStrategy({
-    instruction: "refine existing COs",
-    mode: "full",
-    currentContents,
-    structure: pinnedStructure,
-    course: { title: "Networking 2", courseCode: "IT 316" },
-    callModel: async args => {
-      calls.push(args);
-      return strategyRaw();
-    },
-    llmModel: {},
-    lockedFields: { references: [{ citation: "Locked." }] },
-    selectedProgramOutcomes: [{ id: "PO1" }],
+test("a loop locked only through its full row snapshot is absent from the catalogue", async () => {
+  // No `locked: true` anywhere: the reference loop's flags all say writable and
+  // only the DB snapshot pins the whole table, so this fails at the parent.
+  const { result, calls } = await resolve({
+    ...lockedFields,
+    references: [{ citation: "Kurose, J. (2021). Computer Networking." }],
   });
   assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
   assert.equal(sectionOf(calls[0], "references"), undefined);
   assert.ok(sectionOf(calls[0], "course_outcomes"));
 });
+
+function entityClarificationKind(verdict) {
+  return entityClarification(verdict).clarificationKind;
+}
 
 test("a snapshot-pinned CO column is not offered as an editable collection field", () => {
   const manifest = buildManagedManifest(structure, { lockedFields });
@@ -181,4 +171,145 @@ test("a whole-collection lock is still judged as locked", () => {
     lockedFields: { ...lockedFields, course_outcomes: [] },
   });
   assert.equal(verdict.verdict, "locked_collection");
+});
+
+test("a full 5-row CO snapshot keeps its typed locked_collection verdict", () => {
+  // Every course column is in every saved row, so the manifest collection is
+  // empty. It must still answer locked, not unmapped (parent returned locked).
+  const fullSnapshot = [
+    { course_outcome: "CO1", course_indicator: "CI1" },
+    { course_outcome: "CO2", course_indicator: "CI2" },
+    { course_outcome: "CO3", course_indicator: "CI3" },
+    { course_outcome: "CO4", course_indicator: "CI4" },
+    { course_outcome: "CO5", course_indicator: "CI5" },
+  ];
+  const rows = fullSnapshot.map(row => ({ ...row }));
+  const verdict = resolveRequestEntities({
+    raw: {
+      namedEntities: [
+        { phrase: "course outcome 3", kind: "course_outcome", ordinal: 3, metadataField: null },
+      ],
+      targets: [],
+    },
+    structure,
+    currentContents: { ...currentContents, course_outcomes: rows },
+    lockedFields: { ...lockedFields, course_outcomes: fullSnapshot },
+  });
+  assert.equal(verdict.verdict, "locked_collection");
+  assert.equal(verdict.section, "course_outcomes");
+  assert.equal(entityClarificationKind(verdict), "locked_field");
+  assert.deepEqual(
+    buildManagedManifest(structure, { lockedFields: { ...lockedFields, course_outcomes: fullSnapshot } })
+      .courseCollections.find(entry => entry.key === "course_outcomes"),
+    undefined,
+  );
+});
+
+test("a partial snapshot keeps the whole-collection lock verdict of the parent", () => {
+  // Any saved key locks the whole collection, even when only one column is in
+  // every row. This must stay identical to the parent verdict.
+  const verdict = resolveRequestEntities({
+    raw: {
+      namedEntities: [
+        { phrase: "course indicator 1", kind: "course_indicator", ordinal: 1, metadataField: null },
+      ],
+      targets: [],
+    },
+    structure,
+    currentContents,
+    lockedFields: { course_outcomes: [{ course_outcome: "CO1" }, { course_outcome: "CO2" }] },
+  });
+  assert.equal(verdict.verdict, "locked_collection");
+  assert.equal(verdict.section, "course_outcomes");
+});
+
+test("a pinned column with no lockedFields key still resolves through the ordinary path", () => {
+  // No entry in lockedFields at all: a structure-only lock is not a mapping pin,
+  // so the collection is matched and the request resolves to it.
+  const verdict = resolveRequestEntities({
+    raw: {
+      namedEntities: [
+        { phrase: "course indicator 1", kind: "course_indicator", ordinal: 1, metadataField: null },
+      ],
+      targets: [],
+    },
+    structure,
+    currentContents,
+    lockedFields: {},
+  });
+  assert.equal(verdict.verdict, "ok");
+  assert.equal(verdict.section, "course_outcomes");
+  assert.equal(verdict.field.kind, "course_indicator");
+});
+
+test("one shared editable-entry helper serves the strategy and the entities call sites", () => {
+  // The helper is the single owner of the pinning rule. String-form and
+  // object-form fields both resolve through pinnedLoopFieldNames, and the
+  // strategy catalogue and the entities manifest read the same answer.
+  const stringForm = ["course_outcome", "course_indicator"];
+  const objectForm = [
+    { name: "course_outcome" },
+    { name: "course_indicator" },
+  ];
+  for (const fields of [stringForm, objectForm]) {
+    assert.deepEqual(
+      [...pinnedLoopFieldNames({ name: "course_outcomes", fields }, lockedFields)],
+      ["course_indicator"],
+    );
+  }
+  // Strategy side: the pinned column is gone from the catalogue.
+  const entries = editableEntries(structure, lockedFields);
+  assert.deepEqual(entries.map(entry => entry.name), ["course_outcomes", "references"]);
+  assert.deepEqual(entries[0].fields.map(field => field.name), ["course_outcome"]);
+  // Entities side: the same column is gone from the managed collection.
+  const collection = buildManagedManifest(structure, { lockedFields })
+    .courseCollections.find(entry => entry.key === "course_outcomes");
+  assert.deepEqual(collection.fields.map(field => field.key), ["course_outcome"]);
+});
+
+test("narrowAutoRouteToNamedBinding drops a section the fixed mapping locked", () => {
+  const requestStrategy = {
+    strategy: "regenerate_sections",
+    sectionKeys: ["course_outcomes", "references"],
+    effectiveBinding: { basis: "named_section", keys: ["references"], ambiguous: false },
+  };
+  const instruction = "Regenerate the Suggested Additional References.";
+  // Without the mapping the reference section is still editable, so the route
+  // narrows to it.
+  assert.deepEqual(
+    narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure }).sectionKeys,
+    ["references"],
+  );
+  // Once every one of its columns is pinned, the named section is no longer an
+  // editable section and the classifier's multi-key route stands.
+  const locked = narrowAutoRouteToNamedBinding({
+    requestStrategy,
+    instruction,
+    structure,
+    lockedFields: { references: [{ citation: "Kurose, J. (2021). Computer Networking." }] },
+  });
+  assert.equal(locked, null);
+});
+
+test("mergeMissingGeneratedContent honours the fixed mapping when preserving content", () => {
+  const generated = {
+    grading_policy: "",
+    course_outcomes: currentContents.course_outcomes,
+  };
+  const strategy = { preserveExplicit: true, fillMissingRequested: true, regenerateKeys: [] };
+  // A fixed scalar is never part of the editable set, so it is not a section
+  // mergeMissingGeneratedContent must round-trip on its own.
+  assert.deepEqual(
+    editableSectionKeys(structure, lockedFields).includes("grading_policy"),
+    false,
+  );
+  const merged = mergeMissingGeneratedContent({
+    generated,
+    currentContents,
+    structure,
+    strategy,
+    lockedFields,
+  });
+  // The editable CO rows are preserved as authored.
+  assert.deepEqual(merged.course_outcomes, currentContents.course_outcomes);
 });

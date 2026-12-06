@@ -7,6 +7,7 @@
 // resolve through the same rules.
 
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { pinnedLoopFieldNames } = require("./template-lock");
 
 // Mirrors templates/analysis/bindings COURSE_INFO_BINDINGS. Kept local so this
 // resolver (and its unit tests) never load the templates module or a database
@@ -59,18 +60,6 @@ function entryLabel(entry) {
 
 function normalizeText(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-// Columns fixed in every saved row snapshot of a loop stay fixed even when the
-// field's own locked flag was lost on re-analysis. An empty snapshot fixes no
-// column; the whole-collection lock is judged separately.
-function pinnedLoopFieldNames(loop, lockedFields) {
-  const pinnedRows = loop?.name ? lockedFields?.[loop.name] : null;
-  if (!Array.isArray(pinnedRows) || pinnedRows.length === 0) return new Set();
-  return new Set((loop.fields ?? [])
-    .map(field => field?.name)
-    .filter(name => name && pinnedRows.every(row =>
-      row && typeof row === "object" && !Array.isArray(row) && Object.hasOwn(row, name))));
 }
 
 // A program field can live inside a loop that is not itself program-sourced
@@ -263,11 +252,37 @@ function chooseCourseCollection({ matching, structure, targetKeys }) {
   return canonical.length > 0 ? canonical : matching;
 }
 
+// A collection whose course columns the fixed mapping pins is still a typed
+// course collection; it is locked, not unmapped. Reads the structure directly
+// (not the manifest) because the pinning is exactly what removed it there.
+function pinnedCourseCollection(entity, structure, lockedFields, targetKeys) {
+  const matching = (structure?.loops ?? []).flatMap(loop => {
+    const pinned = pinnedLoopFieldNames(loop, lockedFields);
+    if (pinned.size === 0) return [];
+    const fields = (loop.fields ?? []).filter(field =>
+      pinned.has(field.name) && courseFieldKind(field) === entity.kind);
+    return fields.length === 0 ? [] : [{ key: loop.name, label: entryLabel(loop) || loop.name, fields }];
+  });
+  if (matching.length === 0) return null;
+  const [collection] = chooseCourseCollection({ matching, structure, targetKeys });
+  // Any saved key locks the whole collection, exactly as the matched path
+  // below decides. A partial snapshot is still a locked collection.
+  if (!Object.hasOwn(lockedFields ?? {}, collection.key)) return null;
+  return { verdict: "locked_collection", entity, section: collection.key, label: collection.label };
+}
+
 function resolveCourseEntity(entity, structure, currentContents, { lockedFields = {}, targetKeys = new Set() } = {}) {
   const manifest = buildManagedManifest(structure, { lockedFields });
   const matching = manifest.courseCollections.filter(collection =>
     collection.fields.some(field => field.kind === entity.kind));
-  if (matching.length === 0) return { verdict: "unmapped", entity };
+  if (matching.length === 0) {
+    // A full row snapshot pins every course column, so the collection drops out
+    // of the manifest before it can be matched. The pinned collection is still
+    // the typed answer: it is locked, not unmapped.
+    const pinned = pinnedCourseCollection(entity, structure, lockedFields, targetKeys);
+    if (pinned) return pinned;
+    return { verdict: "unmapped", entity };
+  }
 
   const candidates = chooseCourseCollection({ matching, structure, targetKeys });
   if (candidates.length > 1) {
