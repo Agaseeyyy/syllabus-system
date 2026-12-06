@@ -7,7 +7,7 @@
 // resolve through the same rules.
 
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
-const { pinnedLoopFieldNames } = require("./template-lock");
+const { fixedEntries, pinnedLoopFieldNames } = require("./template-lock");
 const { COURSE_INFO_BINDINGS } = require("../../../shared/utils/ai-editability");
 
 // The canonical course-info vocabulary, owned by shared/utils/ai-editability.
@@ -98,6 +98,118 @@ function metadataKindOf(entry) {
     // The declared semantic role may be a generic label while the binding still
     // names the metadata field, so check both.
     metadataField: METADATA_FIELD_BY_BINDING.get(binding) ?? METADATA_FIELD_BY_BINDING.get(role) ?? "other",
+  };
+}
+
+function normalizeFixedText(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(?:a|an|and|for|in|of|on|the|to|with|adjust|change|complete|edit|fix|improve|modify|refine|revise|update)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// One deterministic comparison against the DB labels, never against the
+// instruction's intent. The classifier still owns semantics; this only
+// prevents a phrase it returned from being mapped onto an unrelated editable
+// section when the same phrase names a fixed entry.
+function fixedEntryScore(entry, phrase) {
+  const text = normalizeFixedText(phrase);
+  if (!text) return 0;
+  const label = normalizeFixedText(entry.label);
+  const key = normalizeFixedText(entry.key);
+  const section = normalizeFixedText(entry.sectionLabel);
+  const field = normalizeFixedText(entry.field);
+  if (label && text === label) return 6;
+  if (key && text === key) return 6;
+  if (section && field && text.includes(section) && text.includes(field)) return 6;
+  if (label.length >= 3 && text.includes(label)) return 5;
+  if (key.length >= 3 && text.includes(key)) return 5;
+  // "program chair" names the variable `program_chair_name` even when the
+  // document's own label is the generic "Reviewed:".
+  if (text.includes(" ") && label.length >= 3 && label.includes(text)) return 5;
+  if (text.includes(" ") && key.length >= 3 && key.includes(text)) return 5;
+  if (field.length >= 3 && text.includes(field)) return 4;
+  if (entry.kind === "table") {
+    for (const candidate of entry.fields ?? []) {
+      const names = [candidate.label];
+      // A generic single-word column name ("outcome", "indicator") is not a
+      // safe alias: it would match every course-outcome phrase. Only a
+      // multi-word key such as `project_tasks` adds information beyond the label.
+      const keyName = normalizeFixedText(candidate.name);
+      if (keyName.includes(" ")) names.push(candidate.name);
+      for (const name of names.map(normalizeFixedText)) {
+        if (name.length >= 3 && text.includes(name)) return 3;
+      }
+    }
+  }
+  return 0;
+}
+
+function fixedEntryForExplicitKey(entry, keys) {
+  if (keys.size === 0) return false;
+  const candidates = [
+    // A partial loop's key names the whole table, not its pinned column. Only
+    // a whole table or a scalar may claim the bare key.
+    entry.kind === "table" || !entry.section ? entry.key : null,
+    entry.field,
+    entry.field ? `${entry.key}.${entry.field}` : null,
+  ].filter(Boolean);
+  return candidates.some(candidate => keys.has(candidate));
+}
+
+// Resolve a fixed scalar/table/column the same way typed program and course
+// entities are resolved: from the classifier's declared names, then against
+// the template's DB-owned labels. A fixed entry outranks the ordinary target
+// path, so "grading computation" cannot become the editable assessment rubric.
+function resolveFixedEntity({ raw, structure, lockedFields = {} }) {
+  const entries = fixedEntries(structure, lockedFields);
+  if (entries.length === 0) return null;
+  const explicitKeys = new Set([
+    ...(raw?.fixedTargets ?? []),
+    ...(raw?.targets ?? []).flatMap(target => target.keys ?? []),
+  ]);
+  const phrases = [
+    ...(raw?.namedEntities ?? []).map(entity => entity.phrase),
+    ...(raw?.targets ?? []).map(target => target.phrase),
+    ...(raw?.unresolvedTargets ?? []),
+    ...(raw?.fixedTargets ?? []),
+  ].filter(Boolean);
+
+  let best = null;
+  for (const entry of entries) {
+    let score = fixedEntryForExplicitKey(entry, explicitKeys) ? 7 : 0;
+    let matchedPhrase = score > 0 ? phrases[0] ?? null : null;
+    for (const phrase of phrases) {
+      const phraseScore = fixedEntryScore(entry, phrase);
+      if (phraseScore > score) {
+        score = phraseScore;
+        matchedPhrase = phrase;
+      }
+    }
+    if (score === 0) continue;
+    if (!best || score > best.score) best = { entry, score, phrase: matchedPhrase ?? entry.label };
+  }
+  if (!best) return null;
+
+  const metadata = metadataKindOf(best.entry.entry);
+  const phrase = best.phrase ?? best.entry.label;
+  if (metadata) {
+    return {
+      verdict: "read_only",
+      entity: { phrase, kind: "course_metadata" },
+      metadataField: metadata.metadataField,
+      label: best.entry.label,
+    };
+  }
+  return {
+    verdict: "fixed",
+    entity: { phrase, kind: "locked_field" },
+    section: best.entry.section ?? best.entry.key,
+    label: best.entry.label,
+    field: best.entry.field ?? null,
+    entry: best.entry.entry,
   };
 }
 
@@ -363,7 +475,7 @@ function matchMetadataEntry(entries, entity) {
 
 /**
  * Resolve the classifier's typed entities against the template.
- * Precedence: LOCKED > READ_ONLY_METADATA > OUT_OF_RANGE > AMBIGUOUS > UNMAPPED > OK.
+ * Precedence: LOCKED > READ_ONLY_METADATA > OUT_OF_RANGE > AMBIGUOUS > FIXED > UNMAPPED > OK.
  * A kind alone is not proof: the template must declare a matching managed entry,
  * otherwise the request falls through to the ordinary target/operations path.
  *
@@ -378,7 +490,10 @@ function resolveRequestEntities({
   lockedFields = {},
 }) {
   const named = Array.isArray(raw?.namedEntities) ? raw.namedEntities : [];
-  if (named.length === 0) return { verdict: "ok" };
+  const hasFixedSignal = (raw?.fixedTargets?.length ?? 0) > 0 ||
+    (raw?.targets?.length ?? 0) > 0 ||
+    (raw?.unresolvedTargets?.length ?? 0) > 0;
+  if (named.length === 0 && !hasFixedSignal) return { verdict: "ok" };
 
   const manifest = buildManagedManifest(structure, { lockedFields });
   const targetKeys = new Set((raw?.targets ?? []).flatMap(target => target.keys ?? []));
@@ -395,6 +510,12 @@ function resolveRequestEntities({
 
   const metadata = named.find(entity => entity.kind === "course_metadata");
   if (metadata) {
+    // A classifier can call a custom fixed signatory "course_metadata"
+    // because its valueSource is program/course. The DB label still wins when
+    // it names a fixed entry, so the refusal says "fixed", not the generic
+    // metadata message.
+    const fixed = resolveFixedEntity({ raw, structure, lockedFields });
+    if (fixed) return fixed;
     const matched = matchMetadataEntry(manifest.readOnlyMetadata, metadata);
     if (matched) {
       return {
@@ -418,6 +539,13 @@ function resolveRequestEntities({
     else if (rank[resolved.verdict] > rank[worst.verdict]) worst = resolved;
   }
   if (worst.verdict !== "ok") return worst;
+
+  // A fixed custom scalar/table is not part of the editable catalogue, but it
+  // is still a typed target. Resolve it before falling through to the generic
+  // unresolved/unknown path so a compound request can name its editable half.
+  const fixed = resolveFixedEntity({ raw, structure, lockedFields });
+  if (fixed) return fixed;
+
   if (resolvedOk) return resolvedOk;
 
   const unknown = named.find(entity => entity.kind === "unknown");
@@ -480,6 +608,20 @@ function entityClarification(verdict) {
       message: `${label} is locked in this template, so SAM cannot edit it here. Unlock the field or update its source, then regenerate.`,
       clarificationKind: "locked_field",
       clarificationAction: { type: "locked_field", entityKind: "locked_field", section: verdict.section ?? null },
+    };
+  }
+
+  if (verdict?.verdict === "fixed") {
+    const label = verdict.label ?? "The requested field";
+    return {
+      message: `${label} is fixed by this template's locked mapping, so SAM cannot edit it here. Update its source or unlock it, then regenerate.`,
+      clarificationKind: "locked_field",
+      clarificationAction: {
+        type: "locked_field",
+        entityKind: "locked_field",
+        section: verdict.section ?? null,
+        field: verdict.field ?? null,
+      },
     };
   }
 
