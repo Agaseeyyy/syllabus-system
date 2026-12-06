@@ -43,6 +43,7 @@ const {
   evaluateImportCourseDecision,
 } = require("../import/course-resolver");
 const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
+const { importProgressAt } = require("../import/import-progress");
 
 // Temp-file helpers: multer may deliver memory buffers or disk paths depending
 // on upload size; both cases must land in tmpdir so extraction tools get a real
@@ -75,7 +76,8 @@ async function cleanupUploadTempFiles(tmpPath, file) {
  * @throws {AppError} 400 on bad file/template, 404 on missing template,
  *   502 on LLM mapping failure
  */
-async function analyzeImportedFile({ file, body, user }) {
+async function analyzeImportedFile({ file, body, user, onProgress = null }) {
+  onProgress?.(importProgressAt("Validating document"));
   if (!file) throw new AppError("A file upload is required.", 400);
   const originalname = file.originalname || "upload";
   const ext = path.extname(originalname).toLowerCase();
@@ -111,6 +113,10 @@ async function analyzeImportedFile({ file, body, user }) {
       throw new AppError("Invalid file upload.", 400);
     }
 
+    onProgress?.(importProgressAt(
+      "Extracting sections and tables",
+      "Parsing the DOCX sections and tables.",
+    ));
     const sections = await extractImportedSections(tmpPath);
     const extracted = serializeSectionsForLlm(sections);
     if (!extracted) throw new AppError("Failed to extract text from file.", 400);
@@ -118,6 +124,10 @@ async function analyzeImportedFile({ file, body, user }) {
     const sourceBlocks = buildImportSourceBlocks(sections);
     const warnings = [];
 
+    onProgress?.(importProgressAt(
+      "Checking course details",
+      "Comparing the document course code with the selected course.",
+    ));
     // Detection needs contiguous labels and values; rich HTML can split a
     // course code across styled runs and leave only prerequisites readable.
     const detectionText = sections.map((section) => section.type === "table"
@@ -204,6 +214,10 @@ async function analyzeImportedFile({ file, body, user }) {
       };
     }
 
+    onProgress?.(importProgressAt(
+      "Mapping content to template",
+      "Mapping extracted content to template variables and loops.",
+    ));
     let { contents: sanitized, unmapped } = await mapImportedTextToContents({
       rawText: mappingText,
       structure,
@@ -255,6 +269,10 @@ async function analyzeImportedFile({ file, body, user }) {
       base = reconciled.contents;
     }
 
+    onProgress?.(importProgressAt(
+      "Synchronizing course metadata",
+      "Applying the current course record to the imported content.",
+    ));
     if (courseId) {
       const latestMeta = await resolveLatestCourseMetadata({ courseId, programId, user });
       if (latestMeta) {
@@ -315,7 +333,7 @@ async function analyzeImportedFile({ file, body, user }) {
  * @returns {Promise<Syllabus>} created DRAFT syllabus
  */
 async function createImportedDraftFromContents(payload) {
-  let { templateId, courseId, programId, contents, user, newCourse } = payload;
+  let { templateId, courseId, programId, contents, user, newCourse, onProgress = null } = payload;
   const selections = Syllabus.pick({ selectedProgramOutcomeIds: true, choiceSelections: true, standardsRevision: true }).parse(payload);
   if (newCourse) {
     throw new AppError("Course creation is not available during import. Select an assigned course or ask your Program Chair to update the catalog.", 403);
@@ -437,6 +455,10 @@ async function createImportedDraftFromContents(payload) {
   const assignedInstructorIds = latestMeta.programCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : (user?.id ? [user.id] : []);
 
+  onProgress?.(importProgressAt(
+    "Resolving standards and SDGs",
+    "Resolving SDG mappings and program standards.",
+  ));
   let importMeta = contents._importMeta || null;
   let storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
   const sdgMapping = await require("../../sdg").mapDocumentSdgs(storedContents, structure);
@@ -465,6 +487,10 @@ async function createImportedDraftFromContents(payload) {
     importedRowIdentities: importedSelections.importedRowIdentities, standardsRevision: selections.standardsRevision });
   if (standards.snapshot) storedContents = standards.contents;
 
+  onProgress?.(importProgressAt(
+    "Creating draft syllabus",
+    "Saving the imported draft syllabus.",
+  ));
   const syllabus = await prisma.syllabus.create({
     data: {
       courseId,
@@ -497,8 +523,8 @@ async function createImportedDraftFromContents(payload) {
  * syllabus, persisting analysis provenance (_importMeta) with the row for
  * later review of what the LLM skipped.
  */
-async function importAndCreateDraft({ file, body, user }) {
-  const analysis = await analyzeImportedFile({ file, body, user });
+async function importAndCreateDraft({ file, body, user, onProgress = null }) {
+  const analysis = await analyzeImportedFile({ file, body, user, onProgress });
 
   if (analysis.requiresCourseDecision || analysis.courseNotFound) {
     return analysis;
@@ -511,6 +537,7 @@ async function importAndCreateDraft({ file, body, user }) {
     selectedProgramOutcomeIds: typeof body.selectedProgramOutcomeIds === "string" ? JSON.parse(body.selectedProgramOutcomeIds) : body.selectedProgramOutcomeIds,
     choiceSelections: typeof body.choiceSelections === "string" ? JSON.parse(body.choiceSelections) : body.choiceSelections,
     standardsRevision: body.standardsRevision,
+    onProgress,
     contents: {
       ...analysis.contents,
       _importMeta: {

@@ -9,6 +9,7 @@ const syllabusLockService = require("./services/syllabus-lock.service");
 const publicSyllabusService = require("./services/public-syllabus.service");
 const { notifySyllabusEvent } = require("../notifications");
 const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/http");
+const { AppError } = require("../../shared/utils/AppError");
 
 async function listSyllabus(req, res, next) {
   try {
@@ -468,6 +469,17 @@ async function returnForRevision(req, res, next) {
 
 async function importSyllabusDraft(req, res, next) {
   try {
+    if (req.query.async === "true") {
+      if (!req.file) throw new AppError("A file upload is required.", 400);
+      const { startImportJob } = require("./services/syllabus-import-jobs");
+      const job = startImportJob({
+        file: req.file,
+        body: req.body,
+        user: req.user,
+      });
+      return res.status(202).json(job);
+    }
+
     if (req.query.analyzeOnly === "true") {
       const analysis = await syllabusImportService.analyzeImportedFile({
         file: req.file,
@@ -487,6 +499,18 @@ async function importSyllabusDraft(req, res, next) {
       message: "Syllabus draft created from imported file",
       resources: syllabus,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function importSyllabusJob(req, res, next) {
+  try {
+    const { getImportJob } = require("./services/syllabus-import-jobs");
+    const job = getImportJob(req.params.jobId, req.user);
+    return res
+      .status(job.status === "done" || job.status === "failed" ? 200 : 202)
+      .json(job);
   } catch (err) {
     next(err);
   }
@@ -625,6 +649,7 @@ module.exports = {
   checkSyllabus,
   returnForRevision,
   importSyllabusCommit,
+  importSyllabusJob,
   importPreviewPdf,
   importSyllabus,
   acquireLock,

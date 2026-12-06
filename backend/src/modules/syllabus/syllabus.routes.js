@@ -80,6 +80,11 @@ router
     syllabusController.importSyllabus,
   );
 
+// Poll a real import job started with POST /import?async=true
+router
+  .route("/import/:jobId")
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.importSyllabusJob);
+
 // Commit must be declared BEFORE "/:id" so "commit" is not treated as an id
 router
   .route("/import/commit")

@@ -96,10 +96,10 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseC
     onChooseCourse({ courseId: selectedCourse.courseId, programId: selectedCourse.programId });
   }
 
-  return <div className="space-y-4 py-2">
-    <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3.5 text-sm">
+  return <div className="min-w-0 space-y-4 py-2">
+    <div className="flex min-w-0 items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3.5 text-sm">
       <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1 break-words">
         {isMismatch ? <>
           <p className="font-semibold">Course code mismatch</p>
           <p className="text-muted-foreground">The course code in this document does not match the selected course. Choose how to continue before the document is mapped.</p>
@@ -117,10 +117,10 @@ export function ImportCourseSelectionForm({ courseSetupData, onCancel, onChooseC
         </>}
       </div>
     </div>
-    {showDropdown && options.length > 0 && <div className="space-y-2">
+    {showDropdown && options.length > 0 && <div className="min-w-0 space-y-2">
       <Label htmlFor="import-existing-course">Assigned course ({options.length} placements)</Label>
       <Select value={selectedPlacement} onValueChange={setSelectedPlacement} disabled={isSubmitting}>
-        <SelectTrigger id="import-existing-course" className="w-full"><SelectValue placeholder="Select the course this syllabus belongs to" /></SelectTrigger>
+        <SelectTrigger id="import-existing-course" className="w-full min-w-0"><SelectValue className="min-w-0" placeholder="Select the course this syllabus belongs to" /></SelectTrigger>
         <SelectContent>{options.map(option => <SelectItem key={`${option.courseId}:${option.programId}`} value={`${option.courseId}:${option.programId}`} disabled={Boolean(option.unavailableReason)}>
           {option.code} · {option.title} · {option.programName}
           {option.unavailableReason ? `: ${option.unavailableReason}` : importedTitle && option === nearestAvailable ? " (closest available title)" : ""}

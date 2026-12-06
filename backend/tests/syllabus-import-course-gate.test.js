@@ -527,3 +527,38 @@ test("analyze: override does not bypass instructor assignment", async () => {
     assertNoAiCalls();
   });
 });
+
+test("analyze reports the real backend stage order", async () => {
+  const stub = makeStub();
+  stub.seedCourse({ id: "c-itec", courseCode: "ITEC321", title: "Web Systems 3", units: 3, programId: "p1" });
+  stubSections = sectionWith("Course Code: ITEC 321\nCourse Title: Web Systems 3");
+
+  await withStub(stub, async () => {
+    const { analyzeImportedFile } = freshService();
+    const progress = [];
+    await analyzeImportedFile({
+      file: fakeFile(),
+      body: { courseId: "c-itec", programId: "p1" },
+      user: PC,
+      onProgress: (state) => progress.push(state),
+    });
+
+    assert.deepEqual(
+      progress.map((state) => state.current),
+      [
+        "Validating document",
+        "Extracting sections and tables",
+        "Checking course details",
+        "Mapping content to template",
+        "Synchronizing course metadata",
+      ],
+    );
+    assert.deepEqual(progress.at(-1).done, [
+      "Validating document",
+      "Extracting sections and tables",
+      "Checking course details",
+      "Mapping content to template",
+    ]);
+    assert.equal(progress.at(-1).steps.length, 7);
+  });
+});
