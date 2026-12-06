@@ -4,12 +4,16 @@
 // that enumerates "what the AI may write" must read this module instead of
 // re-deriving the rules (the strategy catalogue, the managed manifest and the
 // full-mode conflict guard all did, and drifted apart).
+//
+// Deliberately free of project imports beyond the shared package: requiring the
+// templates module (or its utils) here pulled template.service and the Prisma
+// client into the request-entity resolver.
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const {
   lockedFieldNames,
-  editableLoops,
   isAiEnabledVariable,
-} = require("../../templates");
+  editableLoops,
+} = require("../../../shared/utils/ai-editability");
 
 // Columns fixed in every saved row snapshot of a loop stay fixed even when the
 // field's own locked flag says writable. An empty snapshot fixes no column; a

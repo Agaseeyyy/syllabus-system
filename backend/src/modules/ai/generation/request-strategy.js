@@ -1430,8 +1430,19 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
         hasContent(currentContents?.[entry.name], entry)) protectedKeys.push(entry.name);
     }
   }
-  if (protectedKeys.length === 0) return generated;
+  // A fixed scalar is not an editable entry, so it never reaches the protected
+  // set above; without this a generated blank would overwrite the value the DB
+  // fixed mapping owns. Row-array markers pin cells (handled per column below),
+  // so only non-array keys are restored whole here.
+  const fixedScalarKeys = Object.keys(lockedFields ?? {})
+    .filter(key => !Array.isArray(lockedFields[key]))
+    .filter(key => !(structure?.loops ?? []).some(loop => loop.name === key));
+  if (protectedKeys.length === 0 && fixedScalarKeys.length === 0) return generated;
   const merged = { ...generated };
+  for (const key of fixedScalarKeys) {
+    const current = currentContents?.[key];
+    if (hasContent(current)) merged[key] = current;
+  }
   for (const key of protectedKeys) {
     const entry = findStructureEntry(structure, key);
     const current = currentContents?.[key];

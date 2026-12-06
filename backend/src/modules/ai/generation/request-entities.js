@@ -252,23 +252,39 @@ function chooseCourseCollection({ matching, structure, targetKeys }) {
   return canonical.length > 0 ? canonical : matching;
 }
 
-// A collection whose course columns the fixed mapping pins is still a typed
-// course collection; it is locked, not unmapped. Reads the structure directly
-// (not the manifest) because the pinning is exactly what removed it there.
+// A whole collection is locked when the marker holds no rows (an intentionally
+// locked, empty table), is not a row array, or pins every course column in
+// every row. Any other marker is a column-level partial lock.
+function isWholeCollectionLock(lockedFields, loop) {
+  if (!Object.hasOwn(lockedFields ?? {}, loop?.name)) return false;
+  const marker = lockedFields[loop.name];
+  if (!Array.isArray(marker) || marker.length === 0) return true;
+  const courseColumns = (loop.fields ?? []).filter(field => courseFieldKind(field));
+  if (courseColumns.length === 0) return true;
+  const pinned = pinnedLoopFieldNames(loop, lockedFields);
+  return courseColumns.every(field => pinned.has(field.name));
+}
+
+// A collection whose course column the fixed mapping pins is still a typed
+// course collection; for that column it is locked, not unmapped. Reads the
+// structure directly (not the manifest) because the pinning is exactly what
+// removed the column there.
 function pinnedCourseCollection(entity, structure, lockedFields, targetKeys) {
   const matching = (structure?.loops ?? []).flatMap(loop => {
+    if (!Object.hasOwn(lockedFields ?? {}, loop.name)) return [];
     const pinned = pinnedLoopFieldNames(loop, lockedFields);
     if (pinned.size === 0) return [];
     const fields = (loop.fields ?? []).filter(field =>
       pinned.has(field.name) && courseFieldKind(field) === entity.kind);
-    return fields.length === 0 ? [] : [{ key: loop.name, label: entryLabel(loop) || loop.name, fields }];
+    return fields.length === 0 ? [] : [{ key: loop.name, label: entryLabel(loop) || loop.name, fields, loop }];
   });
   if (matching.length === 0) return null;
   const [collection] = chooseCourseCollection({ matching, structure, targetKeys });
-  // Any saved key locks the whole collection, exactly as the matched path
-  // below decides. A partial snapshot is still a locked collection.
-  if (!Object.hasOwn(lockedFields ?? {}, collection.key)) return null;
-  return { verdict: "locked_collection", entity, section: collection.key, label: collection.label };
+  // A whole-collection lock names the table; a partial one names the column.
+  const label = isWholeCollectionLock(lockedFields, collection.loop)
+    ? collection.label
+    : entryLabel(collection.fields[0]);
+  return { verdict: "locked_collection", entity, section: collection.key, label };
 }
 
 function resolveCourseEntity(entity, structure, currentContents, { lockedFields = {}, targetKeys = new Set() } = {}) {
@@ -276,9 +292,9 @@ function resolveCourseEntity(entity, structure, currentContents, { lockedFields 
   const matching = manifest.courseCollections.filter(collection =>
     collection.fields.some(field => field.kind === entity.kind));
   if (matching.length === 0) {
-    // A full row snapshot pins every course column, so the collection drops out
-    // of the manifest before it can be matched. The pinned collection is still
-    // the typed answer: it is locked, not unmapped.
+    // Either the whole collection is locked or every one of its course columns
+    // is pinned, so it dropped out of the manifest. A locked table is locked;
+    // a column-pinned table is only locked for the pinned column below.
     const pinned = pinnedCourseCollection(entity, structure, lockedFields, targetKeys);
     if (pinned) return pinned;
     return { verdict: "unmapped", entity };
@@ -298,12 +314,29 @@ function resolveCourseEntity(entity, structure, currentContents, { lockedFields 
   }
 
   const [collection] = candidates;
+  const loop = loopFor(structure, collection.key);
   // A locked collection is locked even when every column still looks editable.
-  if (Object.hasOwn(lockedFields ?? {}, collection.key)) {
+  if (isWholeCollectionLock(lockedFields, loop)) {
     return { verdict: "locked_collection", entity, section: collection.key, label: collection.label };
   }
 
   const field = collection.fields.find(candidate => candidate.kind === entity.kind);
+  // The manifest only offers unlocked columns, so a missing field is one the DB
+  // snapshot pins. That is a locked column, not an unmapped request.
+  if (!field) {
+    const pinned = pinnedCourseCollection(entity, structure, lockedFields, targetKeys);
+    if (pinned) return pinned;
+    const lockedField = (loop?.fields ?? []).find(candidate => courseFieldKind(candidate) === entity.kind);
+    if (lockedField) {
+      return {
+        verdict: "locked_collection",
+        entity,
+        section: collection.key,
+        label: entryLabel(lockedField) || collection.label,
+      };
+    }
+    return { verdict: "unmapped", entity };
+  }
   if (entity.ordinal != null) {
     const rows = currentContents?.[collection.key];
     const rowCount = Array.isArray(rows) ? rows.length : 0;

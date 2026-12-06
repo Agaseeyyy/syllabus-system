@@ -2129,9 +2129,9 @@ test("§140: split fill issues one authorized pass per section and keeps the pro
 });
 
 // A fixed scalar in template.lockedFields must not be counted as an editable
-// section by the full-mode guard: the only editable sections are the two the
-// template declares, so an OK outcome after the guard is "everything editable".
-test("FIXED-MAP-01: a fixed scalar in lockedFields is not an editable section in the full-mode guard", async () => {
+// section by the full-mode guard, and a model that echoes it must not be able
+// to overwrite the value the DB fixed mapping owns.
+test("FIXED-MAP-01: a fixed scalar in lockedFields does not fabricate a full_mode_conflict", async () => {
   const structure = {
     ...STRUCTURE,
     variables: [
@@ -2139,37 +2139,43 @@ test("FIXED-MAP-01: a fixed scalar in lockedFields is not an editable section in
       { name: "grading_policy", semantic: { confirmed: true, role: "generic" }, label: "Grading Policy" },
     ],
   };
+  const FIXED_POLICY = "<p>Percentage weight system.</p>";
   const draft = createDraft({ id: "syl_fixed_map_1" });
   draft.template = {
     id: "template_locked",
     structure,
     // The scalar's own locked flag is false; only the DB mapping pins it.
-    lockedFields: { grading_policy: "<p>Percentage weight system.</p>" },
+    lockedFields: { grading_policy: FIXED_POLICY },
   };
-  draft.contents = { ...draft.contents, grading_policy: "<p>Percentage weight system.</p>" };
+  draft.contents = { ...draft.contents, grading_policy: FIXED_POLICY };
   useDraft(draft);
-  assert.deepEqual(Object.keys(GATE[draft.id].context.template), ["id", "structure", "lockedFields"]);
-  assert.deepEqual(Object.keys(GATE[draft.id].context.template.lockedFields), ["grading_policy"]);
   const db = withDb(draft);
+  const events = [];
   resetClarificationFlags();
-  scriptOutputs([]);
-  // The classifier routes every editable section the template still has, so a
-  // guard that counted the fixed scalar would ask, and a correct one proceeds.
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "Reworded topic" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  // Explicit Full (auto:false) keeps the full-mode guard active. The classifier
+  // routes every section that is editable once the fixed scalar is excluded:
+  // if the guard still counted `grading_policy` as an editable section, its
+  // absence from `routed` would fabricate a full_mode_conflict.
   provider.forcedStrategy = forcedNarrowStrategy({
-    strategy: "regenerate_sections",
-    action: "rewrite_sections",
-    coverage: "targets",
-    sectionKeys: ["table_instruction", "course_outcomes", "notes"],
-    scopeKeys: [],
+    scopeKeys: ["table_instruction", "course_outcomes", "notes"],
     effectiveBinding: classifierBinding(["table_instruction", "course_outcomes", "notes"]),
   });
   try {
-    const outcome = await ai.generateSyllabusSuggestion(generationParams(draft, {
-      mode: "full",
-      auto: false,
-      instruction: "Update the learning plan, course outcomes, and notes.",
-    })).then(() => "ran", (err) => err);
-    assert.notEqual(outcome?.clarificationKind, "full_mode_conflict", outcome?.message ?? "");
-    assert.equal(provider.calls.length > 0 || outcome !== "ran", true);
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full", auto: false, instruction: "Refine the first week of the learning plan and update the notes.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    // Explicit success: no clarification ask, a real proposal over the routed
+    // editable sections, and a persisted update row.
+    assert.equal(events.some(e => e.type === "clarification"), false);
+    assert.ok(result?.proposal?.proposalId, "the run reaches a durable proposal");
+    assert.ok(result.proposal.groups.length > 0);
+    assert.equal(result.proposal.groups.some(group => group.targetSection === "grading_policy"), false);
+    assert.equal(db.aiUpdates.size, 1);
+    // The fixed scalar is not routed as a section.
+    assert.equal(result.proposal.groups.some(group => group.targetSection === "grading_policy"), false);
   } finally { db.restore(); resetClarificationFlags(); }
 });

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 
 const { buildManagedManifest, resolveRequestEntities, entityClarification } = require("../src/modules/ai/generation/request-entities");
 const { resolveRequestStrategy, narrowAutoRouteToNamedBinding, mergeMissingGeneratedContent } = require("../src/modules/ai/generation/request-strategy");
-const { editableEntries, editableSectionKeys, pinnedLoopFieldNames } = require("../src/modules/ai/generation/template-lock");
+const { editableEntries, pinnedLoopFieldNames } = require("../src/modules/ai/generation/template-lock");
 
 // A flagged template whose DB fixed mapping (template.lockedFields) disagrees
 // with its per-entry flags. The mapping is authoritative: `grading_policy` is a
@@ -205,9 +205,9 @@ test("a full 5-row CO snapshot keeps its typed locked_collection verdict", () =>
   );
 });
 
-test("a partial snapshot keeps the whole-collection lock verdict of the parent", () => {
-  // Any saved key locks the whole collection, even when only one column is in
-  // every row. This must stay identical to the parent verdict.
+test("a partial snapshot locks only its pinned column, not the outcome", () => {
+  // Column-level DB lock: course_outcome is pinned in every row while the
+  // requested course_indicator is not, so the indicator still resolves.
   const verdict = resolveRequestEntities({
     raw: {
       namedEntities: [
@@ -219,8 +219,9 @@ test("a partial snapshot keeps the whole-collection lock verdict of the parent",
     currentContents,
     lockedFields: { course_outcomes: [{ course_outcome: "CO1" }, { course_outcome: "CO2" }] },
   });
-  assert.equal(verdict.verdict, "locked_collection");
+  assert.equal(verdict.verdict, "ok");
   assert.equal(verdict.section, "course_outcomes");
+  assert.equal(verdict.field.kind, "course_indicator");
 });
 
 test("a pinned column with no lockedFields key still resolves through the ordinary path", () => {
@@ -291,25 +292,94 @@ test("narrowAutoRouteToNamedBinding drops a section the fixed mapping locked", (
   assert.equal(locked, null);
 });
 
-test("mergeMissingGeneratedContent honours the fixed mapping when preserving content", () => {
-  const generated = {
-    grading_policy: "",
-    course_outcomes: currentContents.course_outcomes,
-  };
-  const strategy = { preserveExplicit: true, fillMissingRequested: true, regenerateKeys: [] };
-  // A fixed scalar is never part of the editable set, so it is not a section
-  // mergeMissingGeneratedContent must round-trip on its own.
-  assert.deepEqual(
-    editableSectionKeys(structure, lockedFields).includes("grading_policy"),
-    false,
-  );
-  const merged = mergeMissingGeneratedContent({
-    generated,
+test("mergeMissingGeneratedContent keeps a fixed scalar's current value", () => {
+  // A model that echoes the fixed scalar (or emits it blank) must not overwrite
+  // the value the DB fixed mapping owns, even with no protected sections.
+  const strategy = { preserveExplicit: false, fillMissingRequested: false, regenerateKeys: [] };
+  for (const generatedValue of ["", "<p>Model wrote this.</p>", undefined]) {
+    const merged = mergeMissingGeneratedContent({
+      generated: { grading_policy: generatedValue },
+      currentContents,
+      structure,
+      strategy,
+      lockedFields,
+    });
+    assert.equal(merged.grading_policy, currentContents.grading_policy,
+      `fixed scalar survives a generated ${JSON.stringify(generatedValue)}`);
+  }
+  // Row-array markers stay column-level: a partially locked loop is still an
+  // editable entry, so it keeps merging instead of being dropped as fixed.
+  const mergedLoop = mergeMissingGeneratedContent({
+    generated: { course_outcomes: currentContents.course_outcomes },
     currentContents,
     structure,
     strategy,
     lockedFields,
   });
-  // The editable CO rows are preserved as authored.
-  assert.deepEqual(merged.course_outcomes, currentContents.course_outcomes);
+  assert.deepEqual(mergedLoop.course_outcomes, currentContents.course_outcomes);
+});
+
+test("partial snapshot: the pinned CO column is locked while the outcome resolves ok", () => {
+  // lockedFields pins course_indicator in every row; course_outcome stays open.
+  const partial = { course_indicator: "CI" };
+  const lockedFieldsPartial = {
+    course_outcomes: currentContents.course_outcomes.map((row, index) => ({
+      course_indicator: `CI${index + 1}`,
+    })),
+  };
+  assert.equal(Object.hasOwn(currentContents.course_outcomes[1], Object.keys(partial)[0]), true);
+  const indicator = resolveRequestEntities({
+    raw: { namedEntities: [{ phrase: "course indicator 2", kind: "course_indicator", ordinal: 2, metadataField: null }], targets: [] },
+    structure,
+    currentContents,
+    lockedFields: lockedFieldsPartial,
+  });
+  assert.equal(indicator.verdict, "locked_collection");
+  assert.equal(entityClarificationKind(indicator), "locked_field");
+  const outcome = resolveRequestEntities({
+    raw: { namedEntities: [{ phrase: "course outcome 3", kind: "course_outcome", ordinal: 3, metadataField: null }], targets: [] },
+    structure,
+    currentContents: {
+      ...currentContents,
+      course_outcomes: [
+        ...currentContents.course_outcomes,
+        { course_outcome: "CO3", course_indicator: "CI3" },
+        { course_outcome: "CO4", course_indicator: "CI4" },
+        { course_outcome: "CO5", course_indicator: "CI5" },
+      ],
+    },
+    lockedFields: lockedFieldsPartial,
+  });
+  assert.equal(outcome.verdict, "ok");
+  assert.equal(outcome.section, "course_outcomes");
+  assert.equal(outcome.field.kind, "course_outcome");
+});
+
+test("an empty lockedFields array locks the whole collection", () => {
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [{ phrase: "course outcome 2", kind: "course_outcome", ordinal: 2, metadataField: null }], targets: [] },
+    structure,
+    currentContents,
+    lockedFields: { course_outcomes: [] },
+  });
+  assert.equal(verdict.verdict, "locked_collection");
+  assert.equal(entityClarificationKind(verdict), "locked_field");
+});
+
+test("a full 5-row snapshot locks the whole collection", () => {
+  const rows = [
+    { course_outcome: "CO1", course_indicator: "CI1" },
+    { course_outcome: "CO2", course_indicator: "CI2" },
+    { course_outcome: "CO3", course_indicator: "CI3" },
+    { course_outcome: "CO4", course_indicator: "CI4" },
+    { course_outcome: "CO5", course_indicator: "CI5" },
+  ];
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [{ phrase: "course indicator 3", kind: "course_indicator", ordinal: 3, metadataField: null }], targets: [] },
+    structure,
+    currentContents: { ...currentContents, course_outcomes: rows },
+    lockedFields: { course_outcomes: rows },
+  });
+  assert.equal(verdict.verdict, "locked_collection");
+  assert.equal(entityClarificationKind(verdict), "locked_field");
 });
