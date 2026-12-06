@@ -146,8 +146,11 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
       .filter(item => item.kind);
     const loopKind = loopProgramKind(entry);
     // A pinned role-less loop is a managed table whose flags were lost on
-    // re-analysis; the lock is the only surviving signal, so it stays named.
-    const pinnedProgramLoop = pinned && isLoop && !declaredRole(entry) && !metadata;
+    // re-analysis; the lock is the only surviving signal. Only a loop that is
+    // canonically a program table may be recovered this way: a locked
+    // references/requirements table is locked content, not a program outcome.
+    const pinnedProgramLoop = pinned && isLoop && !loopKind && !metadata &&
+      PROGRAM_ROLE_KINDS.has(entry.name);
     const programEntry = Boolean(loopKind) || pinnedProgramLoop || fieldPrograms.length > 0;
 
     if (programEntry) {
@@ -233,7 +236,11 @@ function chooseCourseCollection({ matching, structure, targetKeys }) {
   const named = matching.filter(collection => targetKeys.has(collection.key));
   if (named.length > 0) return named;
   const both = matching.filter(hasBothCourseKinds);
-  if (both.length > 0) return both;
+  if (both.length === 1) return both;
+  if (both.length > 1) {
+    const canonicalBoth = both.filter(collection => isCanonicalCourseCollection(structure, collection.key));
+    return canonicalBoth.length === 1 ? canonicalBoth : both;
+  }
   const canonical = matching.filter(collection => isCanonicalCourseCollection(structure, collection.key));
   return canonical.length > 0 ? canonical : matching;
 }
@@ -294,7 +301,11 @@ function matchMetadataEntry(entries, entity) {
   if (matched) return matched;
   // A metadata entity that named no field still matches a template that does
   // manage course metadata; an empty manifest (legacy role-less shape) does not.
-  return entity.metadataField ? null : entries[0] ?? null;
+  // Do not borrow the first entry's label: a generic "course metadata" request
+  // must stay generic, not become a course-title request.
+  return entity.metadataField || entries.length === 0
+    ? null
+    : { kind: "course_metadata", metadataField: "other", label: null };
 }
 
 /**

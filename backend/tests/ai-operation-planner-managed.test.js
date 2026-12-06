@@ -235,6 +235,168 @@ test("the planner managed list is derived from the same manifest as the strategy
   assert.ok(document.managedKeys.includes("constructive_alignment_matrix"), "loop prefix is targetable for the guard");
 });
 
+test("a locked role-less non-program loop is listed as locked, not as a program outcome", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_requirements",
+      label: "Course Requirements",
+      fields: [{ name: "item", label: "Item" }],
+    }],
+  };
+  const document = buildOperationDocument({
+    contents: { course_requirements: [{ item: "Textbook" }] },
+    structure,
+    keys: [],
+    locked: new Set(["course_requirements"]),
+  });
+  const entry = document.managed.find(candidate => candidate.key === "course_requirements");
+  assert.equal(entry.reason, "locked");
+  assert.ok(!document.managed.some(candidate =>
+    candidate.reason === "program_managed" && candidate.key === "course_requirements"));
+});
+
+test("a plan targeting an editable program-role variable is refused, not executed", async () => {
+  const editableProgram = {
+    variables: [{
+      name: "program_note",
+      label: "Program Note",
+      valueSource: "user",
+      aiConfig: { enabled: true },
+      semantic: { id: "program-note-id", confirmed: true, role: "program_outcome" },
+    }],
+    loops: [],
+  };
+  const counter = { calls: 0, input: null };
+  await assert.rejects(
+    require("../src/modules/ai/generation/operation-run").runOperationUpdate({
+      instruction: "Revise the program note.",
+      keys: [],
+      currentContents: { program_note: "<p>PO1</p>" },
+      structure: editableProgram,
+      locked: new Set(),
+      course: { title: "Networking" },
+      planningContext: {},
+      callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          counter.calls += 1;
+          counter.input = plannerInput(args);
+          const section = counter.input.catalogue.find(entry => entry.sectionId === "program-note-id");
+          return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+            operations: [{ kind: "replace_text", targetId: section.id, selectionIds: [], anchorId: null,
+              position: "end", findText: null, mark: null, listType: null, count: 1,
+              instruction: "Rewrite the program note." }] };
+        }
+        throw new Error("the value stage must not run for a managed refusal");
+      },
+    }),
+    error => {
+      assert.equal(error.statusCode ?? error.status, 422);
+      assert.equal(error.clarificationKind, "locked_field");
+      assert.match(error.message, /program outcome is program-managed and locked/i);
+      return true;
+    },
+  );
+  assert.equal(counter.calls, 1);
+});
+
+test("a plan targeting the rev4 alignment matrix section is refused with the typed program clarification", async () => {
+  const rev4 = {
+    variables: [],
+    loops: [{
+      name: "constructive_alignment_matrix",
+      label: "Constructive Alignment Matrix",
+      semantic: { id: "matrix-id", confirmed: true, role: "alignment" },
+      fields: [
+        field("program_outcome", "program_outcome", "program_outcomes", { valueSource: "program", label: "Program Outcomes" }),
+        field("program_indicator", "program_indicator", "program_indicators", { valueSource: "program", label: "Program Indicators" }),
+        field("course_outcome", "course_outcome", "course_outcomes", { label: "Course Outcomes" }),
+      ],
+    }],
+  };
+  const contents = {
+    constructive_alignment_matrix: [{ program_outcome: "PO1", program_indicator: "PI1", course_outcome: "CO1" }],
+  };
+  const counter = { calls: 0, input: null };
+  await assert.rejects(
+    require("../src/modules/ai/generation/operation-run").runOperationUpdate({
+      instruction: "Revise the alignment matrix.",
+      keys: [],
+      currentContents: contents,
+      structure: rev4,
+      locked: new Set(),
+      course: { title: "Networking" },
+      planningContext: {},
+      callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          counter.calls += 1;
+          counter.input = plannerInput(args);
+          const section = counter.input.catalogue.find(entry => entry.sectionId === "matrix-id");
+          return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+            operations: [{ kind: "replace_text", targetId: section.id, selectionIds: [], anchorId: null,
+              position: "end", findText: null, mark: null, listType: null, count: 1,
+              instruction: "Rewrite the matrix." }] };
+        }
+        throw new Error("the value stage must not run for a managed refusal");
+      },
+    }),
+    error => {
+      assert.equal(error.statusCode ?? error.status, 422);
+      assert.equal(error.clarificationKind, "locked_field");
+      assert.match(error.message, /program outcome is program-managed and locked/i);
+      return true;
+    },
+  );
+  assert.equal(counter.calls, 1);
+});
+
+test("a plan targeting an editable course cell in a mixed alignment loop is allowed", async () => {
+  const rev4 = {
+    variables: [],
+    loops: [{
+      name: "constructive_alignment_matrix",
+      label: "Constructive Alignment Matrix",
+      semantic: { id: "matrix-id", confirmed: true, role: "alignment" },
+      fields: [
+        field("program_outcome", "program_outcome", "program_outcomes", { valueSource: "program", label: "Program Outcomes" }),
+        field("program_indicator", "program_indicator", "program_indicators", { valueSource: "program", label: "Program Indicators" }),
+        field("course_outcome", "course_outcome", "course_outcomes", { label: "Course Outcomes" }),
+      ],
+    }],
+  };
+  const contents = {
+    constructive_alignment_matrix: [{ program_outcome: "PO1", program_indicator: "PI1", course_outcome: "CO1" }],
+  };
+  const counter = { calls: 0 };
+  const result = await require("../src/modules/ai/generation/operation-run").runOperationUpdate({
+    instruction: "Revise the course outcome cell.",
+    keys: ["constructive_alignment_matrix"],
+    currentContents: contents,
+    structure: rev4,
+    locked: new Set(),
+    course: { title: "Networking" },
+    planningContext: {},
+    callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        counter.calls += 1;
+        const input = plannerInput(args);
+        const section = input.catalogue.find(entry => entry.sectionId === "matrix-id");
+        const cell = section.rows[0].cells.find(candidate => candidate.label === "Course Outcomes");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(),
+          operations: [{ kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null,
+            position: "end", findText: null, mark: null, listType: null, count: 1,
+            instruction: "Rewrite the course outcome." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const input = plannerInput(args);
+      return { values: [{ operationId: input.tasks[0].operation.id, value: "Revised CO1." }] };
+    },
+  });
+  assert.equal(counter.calls, 1);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].targetSection, "constructive_alignment_matrix");
+});
+
 test("a plan targeting a managed program section is refused with the typed locked clarification", async () => {
   const counter = { calls: 0, input: null };
   await assert.rejects(

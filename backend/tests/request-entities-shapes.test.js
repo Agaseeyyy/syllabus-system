@@ -108,6 +108,45 @@ test("rev4: the CO/CI table is preferred over an alignment summary when no targe
   assert.equal(verdict.section, "course_outcomes_alignment");
 });
 
+test("rev4: exactly one canonical CO/CI table breaks a two-table tie", () => {
+  const structure = {
+    variables: [],
+    loops: [
+      {
+        name: "course_outcomes",
+        label: "Course Outcomes",
+        valueSource: "user",
+        semantic: { confirmed: true, role: "course_outcomes" },
+        fields: [
+          { name: "course_outcome", label: "Course Outcomes", binding: "course_outcomes",
+            valueSource: "user", semantic: { confirmed: true, role: "course_outcome" } },
+          { name: "course_indicator", label: "Course Indicators", binding: "outcome_indicator",
+            valueSource: "user", semantic: { confirmed: true, role: "outcome_indicator" } },
+        ],
+      },
+      {
+        name: "alignment_tasks",
+        label: "Alignment Tasks",
+        valueSource: "user",
+        semantic: { confirmed: true, role: "alignment" },
+        fields: [
+          { name: "course_outcome", label: "Course Outcomes", binding: "course_outcomes",
+            valueSource: "user", semantic: { confirmed: true, role: "course_outcome" } },
+          { name: "course_indicator", label: "Course Indicators", binding: "outcome_indicator",
+            valueSource: "user", semantic: { confirmed: true, role: "outcome_indicator" } },
+        ],
+      },
+    ],
+  };
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [entity("course outcome 2", "course_outcome", 2)], targets: [] },
+    structure,
+    currentContents: { course_outcomes: [{}, {}], alignment_tasks: [{}] },
+  });
+  assert.equal(verdict.verdict, "ok");
+  assert.equal(verdict.section, "course_outcomes");
+});
+
 test("rev4: a generic-role course_indicator resolves through its column name", () => {
   const verdict = resolveRequestEntities({
     raw: {
@@ -161,6 +200,19 @@ test("rev4: course metadata is read-only through its valueSource", () => {
   assert.match(entityClarification(verdict).message, /The course description is course metadata/);
 });
 
+test("rev4: generic course metadata keeps its generic label", () => {
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [entity("course metadata", "course_metadata", null, null)], targets: [] },
+    structure: rev4,
+    currentContents: rev4Contents,
+  });
+  assert.equal(verdict.verdict, "read_only");
+  const descriptor = entityClarification(verdict);
+  assert.equal(descriptor.clarificationKind, "read_only_metadata");
+  assert.match(descriptor.message, /^This field is course metadata/);
+  assert.doesNotMatch(descriptor.message, /course description/);
+});
+
 test("legacy role-less shape: program_outcome does not invent a locked verdict", () => {
   const manifest = buildManagedManifest(legacy);
   assert.deepEqual(manifest.program, []);
@@ -194,6 +246,27 @@ test("a pinned role-less program loop is recovered as managed", () => {
     lockedFields,
   });
   assert.equal(verdict.verdict, "locked");
+});
+
+test("a pinned role-less non-program loop stays locked, not a program outcome", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_requirements",
+      label: "Course Requirements",
+      fields: [{ name: "item", label: "Item" }],
+    }],
+  };
+  const lockedFields = { course_requirements: [] };
+  const manifest = buildManagedManifest(structure, { lockedFields });
+  assert.deepEqual(manifest.program, []);
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [entity("course requirements", "program_outcome", 1)], targets: [] },
+    structure,
+    currentContents: { course_requirements: [{ item: "Textbook" }] },
+    lockedFields,
+  });
+  assert.equal(verdict.verdict, "ok");
 });
 
 test("an AI-enabled metadata binding is editable content, not read-only metadata", () => {
@@ -281,6 +354,16 @@ async function rev4Strategy(instruction, raw) {
 test("rev4 end to end: course outcome 3 reaches the CO/CI operations scope", async () => {
   const result = await rev4Strategy("revise course outcome 3", rev4StrategyRaw({
     targets: [{ phrase: "course outcome 3", keys: ["course_outcomes_alignment"], fieldKeys: [] }],
+    namedEntities: [entity("course outcome 3", "course_outcome", 3)],
+  }));
+  assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");
+  assert.equal(result.strategy, "operations");
+  assert.deepEqual(result.scopeKeys, ["course_outcomes_alignment"]);
+});
+
+test("rev4 end to end: untargeted course outcome 3 reaches the CO/CI scope", async () => {
+  const result = await rev4Strategy("revise course outcome 3", rev4StrategyRaw({
+    targets: [],
     namedEntities: [entity("course outcome 3", "course_outcome", 3)],
   }));
   assert.equal(result.requiresClarification ?? false, false, result.clarificationPrompt ?? "");

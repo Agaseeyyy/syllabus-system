@@ -230,6 +230,26 @@ function managedKindForEntry(entry) {
   return entry.role === "program_indicator" ? "program_indicator" : "program_outcome";
 }
 
+// A managed target is off-limits even when its section is marked editable: a
+// program-role variable with AI enabled, or a mixed alignment loop whose
+// writable course columns sit beside managed program columns. A section/row is
+// unsafe as a unit; a cell is blocked only when its own field is managed, so
+// editable course cells in a mixed loop still work.
+function managedEntryForTarget(document, target) {
+  if (!target) return null;
+  const field = target.field ?? target.owner?.field ?? null;
+  if (field) {
+    const fieldEntry = document.managed.find(entry => entry.key === `${target.key}.${field}`);
+    if (fieldEntry) return fieldEntry;
+    // A loop-level lock covers every cell, including fields with no manifest entry.
+    return document.managed.find(entry => entry.key === target.key) ?? null;
+  }
+  const exact = document.managed.find(entry => entry.key === target.key);
+  if (exact && exact.reason !== "locked") return exact;
+  const fieldEntry = document.managed.find(entry => entry.key.startsWith(`${target.key}.`));
+  return fieldEntry ?? exact ?? null;
+}
+
 function managedEntityFailure(managedKind) {
   const verdict = managedKind === "course_metadata"
     ? { verdict: "read_only", entity: { kind: "course_metadata" }, metadataField: "other" }
@@ -375,10 +395,8 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       // the kind. Misrouting an editable course cell for a managed instruction
       // remains the documented residual (no second model call).
       for (const operation of result.operations) {
-        const target = document.targets.get(operation.targetId);
-        if (!target || target.editable || !document.managedKeys.includes(target.key)) continue;
-        const managed = document.managed.find(entry =>
-          entry.key === target.key || entry.key.startsWith(`${target.key}.`));
+        const managed = managedEntryForTarget(document, document.targets.get(operation.targetId));
+        if (!managed) continue;
         throw managedEntityFailure(managedKindForEntry(managed));
       }
       const operations = result.operations.map(plan => ({ ...plan, id: `op_${randomUUID()}`, dependsOn: [] }));

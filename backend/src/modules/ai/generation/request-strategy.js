@@ -716,6 +716,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     .flatMap(target => target.keys ?? [])
     .map(key => normalizeRequestedKey(key, structure, sections)))
     .filter(key => available.has(key));
+  // A typed course entity resolves its section even when the classifier
+  // returned no target ("revise course outcome 3"). Refusals already returned
+  // above; this only closes the positive, untargeted path. An explicit
+  // selection stays authoritative.
+  if (!selectionBound && targetKeys.length === 0 && entityVerdict.verdict === "ok" &&
+      entityVerdict.section && available.has(entityVerdict.section)) {
+    targetKeys.push(entityVerdict.section);
+  }
   // A target may name content *inside* a section ("only the assessment task
   // cells"). Column labels are resolved against the template's own fields, so a
   // name the classifier invents is dropped rather than silently switching the
