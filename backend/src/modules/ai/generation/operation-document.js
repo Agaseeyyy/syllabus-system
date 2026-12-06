@@ -3,6 +3,7 @@
 const { createHash } = require("node:crypto");
 const parse5 = require("parse5");
 const { isAiEditableTemplateField, getGradingColumnRole, formatGradingCriteria } = require("@syllabus-system/shared");
+const { buildManagedManifest } = require("./request-entities");
 
 const TEXT_ACTIONS = ["replace_text", "insert_text", "delete_text", "format_text", "set_list"];
 const ROW_ACTIONS = ["insert_rows", "delete_rows", "move_rows"];
@@ -129,6 +130,29 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
   const targets = new Map();
   const containers = [];
   const sections = [];
+  // Managed entries stay OUT of the editable catalogue but must be visible to
+  // the planner: without them, a fallback run (no strategy) has no vocabulary
+  // for program-managed content or course metadata and can route the request to
+  // a writable course cell. Derived from the SAME manifest the strategy gate
+  // uses, so the two lists cannot drift. Listed even when keys is empty.
+  const lockedFields = Object.fromEntries([...locked].map(name => [name, true]));
+  const manifest = buildManagedManifest(structure, { lockedFields });
+  const managed = [
+    ...manifest.program.map(entry => ({ key: entry.key, label: entry.label, role: entry.kind, reason: "program_managed" })),
+    ...manifest.readOnlyMetadata.map(entry => ({ key: entry.key, label: entry.label, role: entry.kind, reason: "course_metadata" })),
+  ];
+  const seenManaged = new Set(managed.map(entry => entry.key));
+  for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
+    if (!entry?.name || !locked.has(entry.name) || seenManaged.has(entry.name)) continue;
+    seenManaged.add(entry.name);
+    managed.push({ key: entry.name, label: entry.label ?? entry.name, role: entry.semantic?.role ?? entry.binding ?? null, reason: "locked" });
+  }
+  // Section keys a plan must never target: every managed key plus the loop
+  // prefix of field-level entries ("program_outcomes.program_outcome").
+  const managedKeys = [...new Set(managed.flatMap(entry => {
+    const prefix = entry.key.includes(".") ? entry.key.split(".")[0] : null;
+    return prefix ? [entry.key, prefix] : [entry.key];
+  }))];
   const add = (target, publicValue) => { targets.set(target.id, target); target.public = { id: target.id, kind: target.kind, ...publicValue, actions: target.actions }; return target; };
   for (const entry of [...(structure.variables ?? []), ...(structure.loops ?? [])]) {
     if (keys?.length && !keys.includes(entry.name) && !keys.includes(entry.semantic?.id)) continue;
@@ -195,7 +219,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
     }
     return next;
   }
-  return { contents: next, targets, sections, containers, finish,
+  return { contents: next, targets, sections, containers, managed, managedKeys, finish,
     catalogue: sections.map(section => ({ ...section.public, actions: section.actions, targets: [...targets.values()].filter(target => target.key === section.key && target !== section &&
       ["embedded_table", "block", "text", "list_item"].includes(target.kind)).map(target => target.public) })) };
 }

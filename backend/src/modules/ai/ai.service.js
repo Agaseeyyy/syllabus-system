@@ -958,6 +958,10 @@ async function runSyllabusSuggestion(params) {
     standardsRevision,
   });
   const { course, effectiveCourseDescription, effectiveSelectedPO, structure } = gate;
+  // The gate merges standardsSnapshot.managedValues into template.lockedFields,
+  // so this is the authoritative lock set at classification time (the plan's
+  // resolvedLockedFields is built later, after the strategy has run).
+  const templateLockedFields = gate.template?.lockedFields ?? {};
   const context = gate.context;
   // The context loader merges current editor values with authoritative
   // selections. Keep the complete document available even for scoped writes.
@@ -1281,11 +1285,20 @@ async function runSyllabusSuggestion(params) {
         signal,
         selectedBookIds,
         exclusiveBooks,
+        lockedFields: templateLockedFields,
+        selectedProgramOutcomes: effectiveSelectedPO,
       });
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
       if (error?.requiresClarification) throw error;
-      requestStrategy = fallbackRequestStrategy({ instruction, mode, structure, currentContents });
+      requestStrategy = fallbackRequestStrategy({
+        instruction,
+        mode,
+        structure,
+        currentContents,
+        lockedFields: templateLockedFields,
+        selectedProgramOutcomes: effectiveSelectedPO,
+      });
       if (requestStrategy) {
         console.warn("[ai.service] request strategy unavailable; using explicit full-request fallback:", error.message);
       } else {

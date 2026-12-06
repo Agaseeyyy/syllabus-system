@@ -46,7 +46,7 @@ const course = { title: "Networking 2", courseCode: "IT 316" };
 
 function strategy(overrides = {}) {
   return {
-    coverage: "targets", wholeDocumentEvidence: null, targets: [], excludedKeys: [],
+    coverage: "targets", wholeDocumentEvidence: null, targets: [], namedEntities: [], excludedKeys: [],
     unresolvedTargets: [], action: "edit", requestedTermWeeks: null, referenceActions: [],
     referenceSourcePolicy: "catalog_verified", existingContentPolicy: "preserve_existing",
     fillMissingRequested: false, fillMissingScope: "targets", preserveExplicit: false,

@@ -97,6 +97,7 @@ test("§114: the classifier carries the fill facet that ai.service reads", async
   const strategy = {
     coverage: "targets", wholeDocumentEvidence: null,
     targets: [{ phrase: "Course Outcomes and Learning Plan", keys: ["course_outcomes", "learning_plan"] }],
+    namedEntities: [],
     excludedKeys: [], unresolvedTargets: [], action: "edit", requestedTermWeeks: null,
     referenceActions: [], referenceSourcePolicy: "catalog_verified", existingContentPolicy: "preserve_existing",
     fillMissingRequested: true, fillMissingScope: "targets", preserveExplicit: true, confidence: 0.95, reason: "",
