@@ -68,27 +68,14 @@ function logBindingFallback({ slot, fallbackUsed }) {
 }
 
 // Canonical scalar bindings whose value comes from course records, not the
-// model. Variables bound to these are autofilled and never AI-editable.
-const COURSE_INFO_BINDINGS = new Set([
-  "course_title",
-  "course_code",
-  "degree_program",
-  "credit_units",
-  "course_description",
-  "prerequisites",
-  "semester",
-  "academic_year",
-  "instructor_email",
-  "contact_hours_lec",
-  "contact_hours_lab",
-  "consultation_hours",
-  "sdg_focus",
-]);
-
-function isCareWeekFlagField(field) {
-  if (field?.semantic?.confirmed) return field.semantic.role === "care_week_flag";
-  return Boolean(field) && field.binding === "care_week_flag";
-}
+// model. Variables bound to these are autofilled and never AI-editable. The
+// list itself is the shared/util single source; this module re-exports it as a
+// Set for the template validators so there is no second copy to drift.
+const {
+  COURSE_INFO_BINDINGS: CANONICAL_COURSE_INFO_BINDINGS,
+  isCareWeekFlagField,
+} = require("../../../shared/utils/ai-editability");
+const COURSE_INFO_BINDINGS = new Set(CANONICAL_COURSE_INFO_BINDINGS);
 
 module.exports = {
   TEMPLATE_BINDINGS,

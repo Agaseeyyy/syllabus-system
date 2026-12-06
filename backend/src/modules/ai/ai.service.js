@@ -25,10 +25,11 @@ const { persistFreshGenerationProposal, effectiveExcludeSections, DROP_REASONS, 
 const { repairBlankGeneratedCells } = require("./generation/blank-cell-repair");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
-const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop, buildZodSchema, buildJsonShapeGuide } = require("../templates");
+const { learningPlanColumnRoles, buildZodSchema, buildJsonShapeGuide } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel, narrowAutoRouteToNamedBinding } = require("./generation/request-strategy");
+const { editableSectionKeys } = require("./generation/template-lock");
 const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks, interpretRequestSemantics } = require("./generation/request-interpretation");
 const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
 const { applyGroupToContents } = require("./generation/delta-merger");
@@ -1363,7 +1364,7 @@ async function runSyllabusSuggestion(params) {
       // strategy executes BEFORE the section_choice predicate runs. Compound
       // requests ("learning plan and course outline") and a named key the
       // classifier never routed keep the neutral ask.
-      const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure });
+      const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure, lockedFields: templateLockedFields });
       if (narrowed) requestStrategy = narrowed;
       const autoRoutedKeys = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
       if (autoRoutedKeys.length > 1) {
@@ -1418,12 +1419,7 @@ async function runSyllabusSuggestion(params) {
       // among, not every template entry: managed cover/sign-off fields are not
       // sections it could have chosen, so a whole-syllabus request that routes
       // to all editable sections is not a narrowing (breadth F1).
-      const allKeys = [...(structure?.variables ?? []).filter(isAiEnabledVariable),
-        ...(structure?.loops ?? []).filter(isAiEnabledLoop)]
-        .filter(entry => Array.isArray(entry.fields)
-          ? entry.fields.some(field => isAiEditableTemplateField(field, entry))
-          : isAiEditableTemplateField(entry))
-        .map(entry => entry.name);
+      const allKeys = editableSectionKeys(structure, templateLockedFields);
       const strictlyNarrower = routed.length > 0 && allKeys.some(key => !routed.includes(key));
       if (strictlyNarrower) {
         const message = `The instruction reads as a ${routed.join(", ")}-only change, but you chose a full-syllabus regeneration. Choose either the ${routed.join(", ")}-only change or a full regeneration.`;
@@ -2229,7 +2225,7 @@ async function runSyllabusSuggestion(params) {
   const authorizedOutputKeys = new Set(Object.keys(result).filter(key => !selectedGenerationKeys || selectedGenerationKeys.includes(key)));
   const mapped = await mapDocumentSdgs(result, structure, { structured: true });
   if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
-  result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
+  result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy, lockedFields: templateLockedFields });
   result = Object.fromEntries(Object.entries(result).filter(([key]) => authorizedOutputKeys.has(key)));
   result = ensureTableSeparationInContents(result, structure);
   // Segment/cell fills can contain only a few weeks. Validate a complete

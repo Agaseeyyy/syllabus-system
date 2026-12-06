@@ -1,8 +1,8 @@
 "use strict";
 
 const { z } = require("zod");
-const { isAiEnabledVariable, isAiEnabledLoop } = require("../../templates");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { editableEntries, fixedEntries } = require("./template-lock");
 const { findStructureEntry, hasContent, normalizeSectionTarget } = require("./intent-resolver");
 const { weekSpanFrom } = require("./delta-validator");
 const {
@@ -51,6 +51,9 @@ const STRATEGY_SCHEMA = z.object({
   coverage: z.enum(["whole", "targets", "selection"]),
   wholeDocumentEvidence: z.string().nullable().default(null),
   targets: z.array(TARGET_SCHEMA).max(20).default([]),
+  // Exact keys from the non-editable `fixed` catalogue. Kept separate from
+  // targets so a fixed field can never be routed as an editable section.
+  fixedTargets: z.array(z.string()).max(20).default([]),
   // Required, not defaulted: a model that ignores this facet must fail the
   // parse and take the retry/fallback path (where the planner safety net runs)
   // instead of silently bypassing the locked/read-only gate.
@@ -80,13 +83,6 @@ const VERIFIER_SCHEMA = z.object({
   reason: z.string().default(""),
 }).strict();
 
-function editableEntries(structure) {
-  return [
-    ...(structure?.variables ?? []).filter(isAiEnabledVariable),
-    ...(structure?.loops ?? []).filter(isAiEnabledLoop),
-  ];
-}
-
 function stripHtml(value) {
   return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
 }
@@ -115,12 +111,13 @@ function gradingCriteriaNeedDescription(entry, rows) {
   });
 }
 
-function sectionCatalog(structure, currentContents) {
+function sectionCatalog(structure, currentContents, lockedFields = {}) {
   // A section with nothing the AI may write is not a candidate for any facet:
   // offering it to the classifier let a fill request target it, and generation
   // then aborted the whole run with "no editable template fields". Locked
-  // tables stay out of the catalogue the same way fixed fields do.
-  return editableEntries(structure)
+  // tables stay out of the catalogue the same way fixed fields do — including
+  // the columns and scalars the DB fixed mapping pins.
+  return editableEntries(structure, lockedFields)
     .filter(entry => Array.isArray(entry.fields)
       ? entry.fields.some(field => isAiEditableTemplateField(field, entry))
       : isAiEditableTemplateField(entry))
@@ -373,7 +370,7 @@ function resolveInstructionBinding({ instruction, facts, targetKeys = [], explic
  * and the instruction's own section names. Returns the narrowed strategy shape
  * or null when the existing multi-key behavior must stand.
  */
-function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure } = {}) {
+function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure, lockedFields = {} } = {}) {
   const binding = requestStrategy?.effectiveBinding;
   if (binding?.basis !== "named_section") return null;
   const boundKeys = unique(binding.keys ?? []);
@@ -385,7 +382,7 @@ function narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure
   if (!routeField) return null;
   const route = requestStrategy[routeField] ?? [];
   if (route.length <= 1 || !route.includes(key)) return null;
-  const named = unique(editableEntries(structure)
+  const named = unique(editableEntries(structure, lockedFields)
     .filter(entry => instructionNamesSection(instruction, {
       key: entry.name,
       label: entry.label ?? entry.title ?? entry.name,
@@ -701,7 +698,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       ...(selectionBound ? explicitSections : []),
     ].map(key => normalizeRequestedKey(key, structure, sections)).filter(key => available.has(key)));
     const editableLabels = unique(editableTargets.map(key => sectionByKey.get(key)?.label ?? key));
-    const strictCompound = ["locked", "read_only", "locked_collection"].includes(entityVerdict.verdict) && editableLabels.length > 0;
+    const strictCompound = ["locked", "read_only", "locked_collection", "fixed"].includes(entityVerdict.verdict) && editableLabels.length > 0;
     const message = strictCompound
       ? `${descriptor.message} The editable parts of this request (${editableLabels.join(", ")}) were not applied.`
       : descriptor.message;
@@ -1202,9 +1199,20 @@ async function resolveRequestStrategy({
   lockedFields = {},
   selectedProgramOutcomes = [],
 }) {
-  const sections = sectionCatalog(structure, currentContents);
+  const sections = sectionCatalog(structure, currentContents, lockedFields);
   if (!instruction?.trim() || sections.length === 0) return null;
   const managed = buildManagedManifest(structure, { lockedFields, selectedProgramOutcomes });
+  const fixed = fixedEntries(structure, lockedFields).map(entry => ({
+    key: entry.key,
+    label: entry.label,
+    kind: entry.kind,
+    section: entry.section,
+    sectionLabel: entry.sectionLabel,
+    field: entry.field,
+    fields: entry.fields,
+    binding: entry.binding,
+    valueSource: entry.valueSource,
+  }));
 
   const hasExplicitSelection = Boolean(targetSection) || (includeKeys?.length > 0);
   const selectedKeys = targetSection
@@ -1240,6 +1248,7 @@ async function resolveRequestStrategy({
         course: { title: course?.title ?? null, code: course?.courseCode ?? null },
         sections,
         managed,
+        fixed,
         rules: [
           "Coverage is the breadth the instructor explicitly requests. Use whole only when the instruction explicitly covers the complete, entire, or whole syllabus, or all sections; quote that phrase in wholeDocumentEvidence. Use targets when the instruction names specific sections, outcomes, schedules, references, or other bounded content. Use selection only when the request is understood through requestMode rather than a named target.",
           "Set targets[].fieldKeys to the columns that the instruction limits work to inside a named section: 'fill only the empty assessment task cells' names the assessment column of every section carrying it. Copy the column name or label from the catalogue. Leave fieldKeys empty when the instructor named only the section, or spoke of its content generally — an empty list means the whole section, so never narrow a section on a guess and never widen one with a column name that is not in the catalogue.",
@@ -1249,6 +1258,7 @@ async function resolveRequestStrategy({
           "A phrase that names a program outcome or indicator — in English, Tagalog, or an abbreviation (PO, PLO, PI, program outcome, program indicator, resulta ng programa) — is program_* and never course_*. A phrase that names a course outcome or indicator (CO, COs, CI, course outcome, course indicator) is course_*.",
           "course_outcome and course_indicator must carry the ordinal the instructor spoke (6, sixth, ikaanim); use null when no row is named. Examples: 'revise program outcome 6' -> namedEntities [{phrase:'program outcome 6',kind:'program_outcome',ordinal:6}]; 'revise program indicators 6' -> program_indicator, ordinal 6; 'revise CI6' -> course_indicator, ordinal 6; 'palitan ang course description' -> course_metadata, metadataField 'description'.",
           "Use the managed manifest to recognise these entities: program lists program-managed outcomes/indicators, readOnlyMetadata lists course metadata, and courseCollections lists the writable course outcome and indicator fields with their labels.",
+          "fixed lists content the DB fixed mapping owns and the AI must never edit. If the instruction names a fixed scalar, the fixed table itself, or a fixed table's column, put its exact key in fixedTargets and do not put it in targets. A fixed field is not a syllabus section; never map it onto a different editable section.",
           "Map every requested target phrase to exact section keys from sections. Use semanticRole, editableFieldRoles, label, and resourceContent. Put phrases that cannot be mapped in unresolvedTargets; do not guess.",
           "Action: edit for bounded wording, content, or formatting changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row/column/table shape, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
           "When action is structural, set structuralScope: rows or columns for changes to a table or list's shape (insert, delete, move, merge, renumber), table when the whole table must be rebuilt, schedule for a term-length or week-schedule rebuild, references for rebuilding a bibliography collection, and other otherwise.",
@@ -1321,6 +1331,9 @@ async function resolveRequestStrategy({
             // section instead of being widened away.
             fieldKeys: policy.fillFieldKeys?.[key] ?? [],
           })),
+          // A verifier correction decides editable scope; it cannot erase a
+          // fixed target the first pass identified.
+          fixedTargets: raw.fixedTargets ?? [],
           excludedKeys: verifier.excludedKeys,
           action: verifier.action,
           confidence: verifier.confidence,
@@ -1361,7 +1374,7 @@ async function resolveRequestStrategy({
 // safe, because a bounded target cannot be resolved with no section list.
 function fallbackRequestStrategy({ instruction, mode, structure, currentContents, lockedFields = {}, selectedProgramOutcomes = [] }) {
   if (mode !== "full" || !instruction?.trim()) return null;
-  const sections = structure ? sectionCatalog(structure, currentContents) : [];
+  const sections = structure ? sectionCatalog(structure, currentContents, lockedFields) : [];
   if (sections.length === 0) {
     const semantics = interpretRequestSemantics(instruction);
     if (!semantics.wholeDocument || semantics.excludesSections) return null;
@@ -1413,7 +1426,7 @@ function preservedContentKeys(strategy) {
   return keys;
 }
 
-function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy }) {
+function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy, lockedFields = {} }) {
   const protectedKeys = preservedContentKeys(strategy);
   // A named-week replace is a bounded cell edit on those rows (live B4). The
   // facts layer resolves the named weeks to `scopedRowIndices`; they must bind
@@ -1431,13 +1444,24 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
   // above, so a bounded wording edit is never merged back into a no-op.
   if (strategy?.preserveExplicit && strategy?.fillMissingRequested) {
     const regenerated = new Set(strategy.regenerateKeys ?? []);
-    for (const entry of editableEntries(structure)) {
+    for (const entry of editableEntries(structure, lockedFields)) {
       if (!regenerated.has(entry.name) && !protectedKeys.includes(entry.name) &&
         hasContent(currentContents?.[entry.name], entry)) protectedKeys.push(entry.name);
     }
   }
-  if (protectedKeys.length === 0) return generated;
+  // A fixed scalar is not an editable entry, so it never reaches the protected
+  // set above; without this a generated blank would overwrite the value the DB
+  // fixed mapping owns. Row-array markers pin cells (handled per column below),
+  // so only non-array keys are restored whole here.
+  const fixedScalarKeys = Object.keys(lockedFields ?? {})
+    .filter(key => !Array.isArray(lockedFields[key]))
+    .filter(key => !(structure?.loops ?? []).some(loop => loop.name === key));
+  if (protectedKeys.length === 0 && fixedScalarKeys.length === 0) return generated;
   const merged = { ...generated };
+  for (const key of fixedScalarKeys) {
+    const current = currentContents?.[key];
+    if (hasContent(current)) merged[key] = current;
+  }
   for (const key of protectedKeys) {
     const entry = findStructureEntry(structure, key);
     const current = currentContents?.[key];
