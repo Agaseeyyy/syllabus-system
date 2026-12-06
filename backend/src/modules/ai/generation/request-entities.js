@@ -149,9 +149,12 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
     // re-analysis; the lock is the only surviving signal. Only a loop that is
     // canonically a program table may be recovered this way: a locked
     // references/requirements table is locked content, not a program outcome.
-    const pinnedProgramLoop = pinned && isLoop && !loopKind && !metadata &&
-      PROGRAM_ROLE_KINDS.has(entry.name);
-    const programEntry = Boolean(loopKind) || pinnedProgramLoop || fieldPrograms.length > 0;
+    // Keep the table's own kind so an indicators table is not typed as outcomes.
+    const pinnedProgramKind = pinned && isLoop && !loopKind && !metadata &&
+      PROGRAM_ROLE_KINDS.has(entry.name)
+      ? PROGRAM_ROLE_KINDS.get(entry.name)
+      : null;
+    const programEntry = Boolean(loopKind) || Boolean(pinnedProgramKind) || fieldPrograms.length > 0;
 
     if (programEntry) {
       if (fieldPrograms.length > 0) {
@@ -159,14 +162,14 @@ function buildManagedManifest(structure, { lockedFields = {} } = {}) {
           pushProgram(`${entry.name}.${field.name}`, entryLabel(field), kind);
         }
       } else {
-        pushProgram(entry.name, entryLabel(entry), loopKind ?? "program_outcome");
+        pushProgram(entry.name, entryLabel(entry), loopKind ?? pinnedProgramKind ?? "program_outcome");
       }
       // A loop that is itself program-managed is fully consumed here. A loop
       // that merely CARRIES program fields may also carry editable course
       // columns, so it keeps flowing through the collection scan below. A pinned
       // role-less loop with no program fields is fully managed; one with fields
       // already listed them and may still carry course columns.
-      if (loopKind || (pinnedProgramLoop && fieldPrograms.length === 0)) continue;
+      if (loopKind || (pinnedProgramKind && fieldPrograms.length === 0)) continue;
     }
 
     if (metadata) {

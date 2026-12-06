@@ -248,6 +248,27 @@ test("a pinned role-less program loop is recovered as managed", () => {
   assert.equal(verdict.verdict, "locked");
 });
 
+test("a pinned role-less program_indicators loop keeps its indicator kind", () => {
+  const structure = {
+    variables: [],
+    loops: [{ name: "program_indicators", label: "Program Indicators", fields: [{ name: "pi", label: "PI" }] }],
+  };
+  const lockedFields = { program_indicators: [] };
+  const manifest = buildManagedManifest(structure, { lockedFields });
+  assert.deepEqual(manifest.program, [{
+    key: "program_indicators",
+    label: "Program Indicators",
+    kind: "program_indicator",
+  }]);
+  const verdict = resolveRequestEntities({
+    raw: { namedEntities: [entity("program indicator 1", "program_indicator", 1)], targets: [] },
+    structure,
+    currentContents: { program_indicators: [{ pi: "PI1" }] },
+    lockedFields,
+  });
+  assert.equal(verdict.verdict, "locked");
+});
+
 test("a pinned role-less non-program loop stays locked, not a program outcome", () => {
   const structure = {
     variables: [],
