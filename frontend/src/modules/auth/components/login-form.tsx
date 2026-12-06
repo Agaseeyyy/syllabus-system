@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -159,21 +160,13 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
         <p className="text-center text-xs leading-relaxed text-white/40">
           By continuing, you agree to our{" "}
-          <a
-            href="https://cspc.edu.ph/policies-and-manuals/"
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white/60"
-          >
+          <Link href="/terms" className="underline underline-offset-2 hover:text-white/60">
             Terms of Service
-          </a>{" "}
+          </Link>{" "}
           and{" "}
-          <a
-            href="https://cspc.edu.ph/governance/privacy-policy/"
-            target="_blank"
-            className="underline underline-offset-2 hover:text-white/60"
-          >
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-white/60">
             Privacy Policy
-          </a>
+          </Link>
           .
         </p>
       </div>
