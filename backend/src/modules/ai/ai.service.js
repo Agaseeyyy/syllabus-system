@@ -1640,6 +1640,10 @@ async function runSyllabusSuggestion(params) {
   // §150 observability: echo the EFFECTIVE flag and the ids the engines and the
   // final output guard see. One cheap job event; no behavior change.
   const effectiveExclusiveBooks = Boolean(selectionApplies && exclusiveBooks && requestedBookIds.length);
+  // The whole point of "only these sources" is that the model never sees the
+  // open catalog. Hand the tool the selected ids so every search answers from
+  // the picks instead of records the boundary will refuse.
+  const exclusiveLookupBookIds = effectiveExclusiveBooks ? priorityBooks.map(book => book.id).filter(Boolean) : null;
   try {
     onEvent?.("citation_selection", `Exclusive books ${effectiveExclusiveBooks ? "ON" : "OFF"}: effective exclusiveBooks=${effectiveExclusiveBooks}; selectedBookIds=[${priorityBooks.map(book => book.id).join(", ")}].`);
   } catch (_) {}
@@ -1866,7 +1870,7 @@ async function runSyllabusSuggestion(params) {
         structure,
       ),
     };
-    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest, catalogEvidence });
+    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest, catalogEvidence, exclusiveBookIds: exclusiveLookupBookIds });
     // Carried separately (never inside `tools` — streamText must only see
     // real tool objects) so the chunked references pass can rebuild the
     // tool with the generated weekly topics as extra gate lines.
@@ -2104,7 +2108,7 @@ async function runSyllabusSuggestion(params) {
         passToolTexts.push(passTexts);
         const passTools = includesReferences
           ? { ...tools, lookupBook: createLookupBookTool(passBudget, lookupSubjectForChunked, {
-            yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest, catalogEvidence,
+            yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest, catalogEvidence, exclusiveBookIds: exclusiveLookupBookIds,
           }) }
           : { ...tools };
         Object.assign(passTools, passDocTools);

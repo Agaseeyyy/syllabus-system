@@ -206,3 +206,15 @@ test("a named recency window withholds older catalog records from the lookup res
   assert.match(output, /Modern computing systems/);
   assert.doesNotMatch(output, /Course survival handbook/);
 });
+
+test("an exclusive selection answers from the picks and never the open catalog", async context => {
+  const picked = { id: "picked-1", title: "Picked research methods", publishYear: 2022, publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const other = { id: "other-1", title: "Unselected research methods", publishYear: 2021, publisher: "Press", authors: [{ name: "B. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  context.mock.method(booksRepository, "findMany", async ({ where }) => [picked, other].filter(book => where.id.in.includes(book.id)));
+  const output = await createLookupBookTool({ exclusiveBookIds: [picked.id] }).execute({ query: "anything at all" });
+  const entries = parseCatalogEntries([output]);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].bookId, picked.id);
+  assert.doesNotMatch(output, /Unselected research methods/);
+  assert.match(output, /can_search_again: false/);
+});

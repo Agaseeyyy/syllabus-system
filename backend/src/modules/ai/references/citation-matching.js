@@ -223,6 +223,19 @@ function extractCatalogLinkId(citationLine) {
 }
 
 /**
+ * True for a line that carries a bibliographic identity the exclusivity gate
+ * can judge. Categorized reference sections use <p><strong>Group</strong></p>
+ * headings ("Books", "Professional Organizations and Standards"), which
+ * citationLinesFromReferenceText returns as lines. A heading names no record;
+ * every catalog citation the pipeline writes carries a year or "(unknown year)".
+ * @param {string} text
+ * @returns {boolean}
+ */
+function isBibliographicLine(text) {
+  return /\b(?:19|20)\d{2}\b|\(unknown year\)/iu.test(String(text ?? ""));
+}
+
+/**
  * Parse one lookupBook result line into a catalog entry: source, title,
  * pre-composed citation, and link. Returns null for non-entry lines.
  * Line shape (see formatCatalogBooks): "SOURCE: TAGS | 1. Title: … | … | Citation: …"
@@ -374,6 +387,7 @@ module.exports = {
   isCitationForTitle,
   extractCatalogLinkId,
   parseCatalogEntries,
+  isBibliographicLine,
   matchesFormattedCitation,
   citationLinesFromReferenceText,
   joinReferenceLines,

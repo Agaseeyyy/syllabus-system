@@ -220,7 +220,12 @@ function formatCoverageFeedback(records) {
  *   changes candidate identity or ordering.
  * @returns {object} ai-sdk tool definition
  */
-function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, citationPolicy = null, catalogEvidence = null, evidencePreview = false } = {}) {
+function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, citationPolicy = null, catalogEvidence = null, evidencePreview = false, exclusiveBookIds = null } = {}) {
+  // Exclusive runs may cite only the instructor's picks. Returning the open
+  // catalog let the model name (or invent) other records, and the exclusivity
+  // boundary then refused the whole run. This tool answers every query with the
+  // selected records instead of searching.
+  const exclusiveIds = [...new Set((Array.isArray(exclusiveBookIds) ? exclusiveBookIds : []).filter(Boolean))];
   // Embed once per tool: authoritative lines, then draft topics. Draft
   // topics are untrusted; only ones anchored to the course join the gate
   // set, so they cannot carry a query through it.
@@ -308,6 +313,22 @@ function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, 
         return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
       }
       try {
+        if (exclusiveIds.length > 0) {
+          // The selection is the whole catalog for this request. Source tags
+          // still filter it (the instructor named the permitted source types),
+          // but no query can widen it.
+          const allowedTags = citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS;
+          const requestedTags = [...new Set(sourceTags ?? allowedTags)].filter(tag => allowedTags.includes(tag));
+          const books = await prisma.book.findMany({ where: { id: { in: exclusiveIds } }, include: { authors: true } });
+          const eligible = books
+            .filter(book => bookMeetsCitationPolicy(book, citationPolicy))
+            .filter(book => requestedTags.length === 0 || (book.sourceTags ?? []).some(tag => requestedTags.includes(tag)));
+          const ordered = exclusiveIds.map(id => eligible.find(book => book.id === id)).filter(Boolean);
+          if (ordered.length === 0) {
+            return "CATALOG SELECTION — none of the instructor-selected books matches this request's source policy. Do not substitute another source and do not invent a citation; return the section without new references.";
+          }
+          return `CATALOG SELECTION — this request is restricted to the instructor-selected book(s). These are the only citable records: use one <li>[RefId:…]</li> bullet per record, copy the RefId exactly, and do not search again.\n${formatCatalogBooks(ordered)}\ncan_search_again: false — the selection is fixed. Produce the final JSON now.`;
+        }
         // Subject gate: reject off-course queries before searching. Compound
         // queries check per component: a mixed query once passed the max rule
         // on its valid half alone (QA finding).

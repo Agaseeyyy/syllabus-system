@@ -106,6 +106,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // hard floor for this run, not just the standing quota: it withholds older
   // catalog records and rejects citations that fall outside it.
   const referenceYearFloor = referenceYearWindow(basePromptArgs.instruction);
+  // "Only these sources": the lookup tool answers from the picks so the model
+  // never sees, and cannot transcribe, a record the exclusive boundary refuses.
+  const exclusiveLookupBookIds = exclusiveBooks
+    ? priorityBooks.map(book => book?.id).filter(Boolean)
+    : null;
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
   const fallbackKeys = [
@@ -469,12 +474,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           // never lowers a threshold.
           ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, description: citationCourseSubject().description,
               topicLines: capTopicLines([...(lookupSubject.topicLines ?? []), ...(subjectTopicLines ?? [])]) },
-              { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence, evidencePreview: true }) }
+              { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence, evidencePreview: true, exclusiveBookIds: exclusiveLookupBookIds }) }
           // Rebuild the tool with the actual weekly topics (plan merged by
           // now) as extra gate lines. Max-over-lines similarity separates
           // on-course from off-course queries (measured 0.50 vs 0.25).
           : subjectTopicLines && lookupSubject && tools.lookupBook
-          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }, { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence }) }
+          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }, { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence, exclusiveBookIds: exclusiveLookupBookIds }) }
           : tools)
       : {}) };
     // References chunk is a transcription task (copy Citation lines verbatim)

@@ -1430,7 +1430,7 @@ function composeCellWithRetained(catalogCitations, keptIndices, selectedBooks, s
  */
 async function assertExclusiveReferenceSections({ structure, candidate, currentContents, permittedBooks = [], citationRequest = null, onEvent = null }) {
   const { bookMeetsCitationPolicy } = require("../references/citation-policy");
-  const { matchesFormattedCitation, parseCatalogEntries, citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { matchesFormattedCitation, parseCatalogEntries, citationLinesFromReferenceText, isBibliographicLine } = require("../references/citation-matching");
   const { formatCatalogBooks } = require("../references/catalog-format");
   const { AppError } = require("../../../shared/utils/AppError");
   const permitted = (permittedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest ?? null));
@@ -1442,7 +1442,10 @@ async function assertExclusiveReferenceSections({ structure, candidate, currentC
     if (!isReferenceSection || typeof candidate?.[entry.name] !== "string") continue;
     const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
     const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
-    const additions = candidateLines.filter(line => !previousLines.has(line));
+    // Group headings ("Books", "Professional Organizations and Standards") are
+    // <p><strong>…</strong></p> lines to citationLinesFromReferenceText; they
+    // name no record and must not be judged as an unselected identity.
+    const additions = candidateLines.filter(line => !previousLines.has(line) && isBibliographicLine(line));
     if (!additions.length) continue;
     // An identity-preserving restyle rewrites a prior source's presentation, so
     // the restyled line differs by string without being a new catalog identity.

@@ -66,6 +66,15 @@ test("an invented RefId bullet is dropped by repair instead of refusing the run"
   assert.doesNotMatch(result.suggested_additional_references, /Research methodology and quantitative techniques/);
 });
 
+test("a categorized group heading is not treated as an unselected reference", async () => {
+  const result = {
+    suggested_additional_references: `<p><strong>Books</strong></p><p>${composeCatalogCitation(SELECTED)}</p>` +
+      "<p><strong>Professional Organizations and Standards</strong></p>",
+  };
+  await postProcess({ result });
+  assert.match(result.suggested_additional_references, /Researching information systems and computing/);
+});
+
 test("the guard still refuses a formatted citation for an unselected book", async () => {
   const result = { suggested_additional_references: `<p>${composeCatalogCitation(UNSELECTED)}</p>` };
   await assert.rejects(
