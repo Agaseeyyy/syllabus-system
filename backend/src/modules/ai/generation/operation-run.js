@@ -371,12 +371,15 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         (field?.semantic?.role === "references" || ["references", "mixed"].includes(field?.resourceContent));
     }).map(({ operation }) => operation.id));
     if (web && webReferenceTasks.length === 0) throw failure("Select a mapped references or Course Resources insertion target for online reference additions.", "UNSUPPORTED_OPERATION");
+    // A bibliography block carries one entry per named subgroup, not one per
+    // planner count: its value stage accepts up to the ten-source discovery cap.
+    const bibliographyScope = scope.definition.binding === "references" || scope.definition.semantic?.role === "references";
     if (web) for (const task of webReferenceTasks) {
       task.schema = z.object({ text: z.string(), marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100),
         // Positions are advisory: the value stage pairs each new line to its
         // verified record by the URL the line carries. One resolvable record per
         // new line is still required there (never an unverified citation).
-        sourceIds: z.array(z.string().min(1)).max(Math.min(task.operation.count, 10)).default([]) }).strict();
+        sourceIds: z.array(z.string().min(1)).max(bibliographyScope ? 10 : Math.min(task.operation.count, 10)).default([]) }).strict();
     }
     const outputSchema = z.object({
       values: z.tuple(generated.map(task => z.object({ operationId: z.literal(task.operation.id), value: task.schema }).strict())),

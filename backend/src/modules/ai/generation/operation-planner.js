@@ -100,6 +100,30 @@ function themePlanShapeGap({ operations, document, concepts, instruction }) {
   return `A cross-cutting theme was requested, but the plan edits neither ${missing} of the affected week. Add at least one operation on each cell role (replace_text with a unique findText), keeping all existing topics and unrelated weeks unchanged.`;
 }
 
+// A bibliography is ONE text cell rendered by one server-owned writer. Several
+// whole-cell insert_text operations on it run against the same document, so the
+// second group's value replaces the first group's lines instead of appending
+// (the executor reports the replaced target as stale). Coalesce them into a
+// single block insert the value stage can fill with every requested subgroup.
+function coalesceBibliographyInserts(groups) {
+  for (const group of groups.values()) {
+    const definition = group.definition;
+    const referencesSection = definition?.binding === "references" || definition?.semantic?.role === "references";
+    if (!referencesSection || group.operations.length < 2) continue;
+    const inserts = group.operations;
+    const mergeable = inserts.every(operation => operation.kind === "insert_text"
+      && operation.findText === null && operation.mark === null && operation.listType === null
+      && operation.position === inserts[0].position && operation.targetId === inserts[0].targetId);
+    if (!mergeable) continue;
+    const [merged] = inserts;
+    merged.count = Math.min(10, inserts.reduce((total, operation) => total + (operation.count || 1), 0));
+    merged.instruction = inserts.map(operation => operation.instruction).join(" ");
+    merged.dependsOn = [];
+    group.operations = [merged];
+  }
+  return groups;
+}
+
 // A prose request must never be planned as an SDG-metadata edit. Model variance
 // can still produce an sdgIds instruction despite the narrowed prompt; catch it
 // deterministically and steer the planner back to prose edits.
@@ -546,6 +570,9 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       const webThemes = result.webReferencesRequested
         ? result.themes.filter(theme => theme.role === "theme").map(theme => theme.text).slice(0, 10)
         : [];
+      // The reviewer judges the model's own plan; only the accepted plan is
+      // coalesced, so a bibliography group request becomes one block insert.
+      coalesceBibliographyInserts(groups);
       return { document, scopes: [...groups.values()], webReferencesRequested: result.webReferencesRequested,
         citationRequest: result.citationRequest, webThemes,
         citationIntent: result.webReferencesRequested ? result.citationIntent : "none" };

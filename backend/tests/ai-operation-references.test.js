@@ -979,32 +979,59 @@ test("a bibliography group block keeps several entries per named subgroup", asyn
   assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [doaj.refId, eric.refId]);
 });
 
-test("a rejected bibliography attempt releases its claims before the retry", async context => {
+// Live Dec-2026: three separate insert_text operations on the same bibliography
+// cell cannot append — the second whole-cell value replaces the first group, and
+// the executor reports the target as stale. One block insert instead.
+test("a bibliography group request is planned as one block insert", async context => {
+  const ched = webRecord("https://ched.example.org/coalesce", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const eric = webRecord("https://eric.example.org/coalesce", "ERIC - Education Resources Information Center", "ERIC is an online library of education research.");
+  const runOperationUpdate = stubWebRecords(context, [ched, eric]);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  let taskCount = null;
+  const result = await runOperationUpdate({ instruction: "add the Professional Organizations and Scholarly Databases groups", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const targetId = input.catalogue[0].id;
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          themes: [{ text: "Professional Organizations and Standards", role: "theme" }, { text: "Scholarly Databases and Digital Libraries", role: "theme" }],
+          operations: ["Add the Professional Organizations group.", "Add the Scholarly Databases group.", "Add both group headings."].map(instruction => ({
+            kind: "insert_text", targetId, selectionIds: [], anchorId: null, position: "after", findText: null,
+            mark: null, listType: null, count: 1, instruction })) };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      taskCount = input.tasks.length;
+      const text = `Professional Organizations and Standards\n${webCitation(ched)}\nScholarly Databases and Digital Libraries\n${webCitation(eric)}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [ched.refId, eric.refId] } }] };
+    } });
+  assert.equal(taskCount, 1, "the three planned subgroup inserts are one authorized operation");
+  assert.equal(result.groups[0].metadata.operations.length, 1);
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ched.refId, eric.refId]);
+});
+
+test("a rejected bibliography value is repaired on the retry", async context => {
   const ched = webRecord("https://ched.example.org/memo-retry", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
   const cope = webRecord("https://cope.example.org/retry", "COPE guidelines", "COPE guidelines on publication ethics for authors.");
   const runOperationUpdate = stubWebRecords(context, [ched, cope]);
   const { createCitationLedger } = require("../src/modules/ai/references/citation-ledger");
   const structure = { variables: [REFS_SECTION], loops: [] };
   let values = 0;
-  const result = await runOperationUpdate({ instruction: "add the CHED memorandum and COPE guidelines to Suggested Additional References",
-    keys: ["suggested_additional_references"], citationLedger: createCitationLedger(),
+  const result = await runOperationUpdate({ instruction: "add reference subgroups from CHED and COPE", keys: ["suggested_additional_references"],
+    citationLedger: createCitationLedger(),
     currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
       const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          themes: [{ text: "Professional Organizations and Standards", role: "theme" }, { text: "Scholarly Databases and Digital Libraries", role: "theme" }],
           operations: [{ kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
-            mark: null, listType: null, count: 1, instruction: "Add the verified CHED citation." },
-          { kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
-            mark: null, listType: null, count: 1, instruction: "Add the verified COPE citation." }] };
+            mark: null, listType: null, count: 2, instruction: "Add the verified CHED and COPE citations." }] };
       }
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
       values++;
-      const tasks = input.tasks;
-      return { values: tasks.map((task, index) => {
-        const page = index === 0 ? ched : cope;
-        const text = index === 1 && values === 1 ? `${webCitation(page)}\nUnverified placeholder line.` : webCitation(page);
-        return { operationId: task.operation.id, value: { text, marks: [], sourceIds: [page.refId] } };
-      }) };
+      const text = values === 1
+        ? `${webCitation(ched)}\nUnverified placeholder line.`
+        : `${webCitation(ched)}\n${webCitation(cope)}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [ched.refId, cope.refId] } }] };
     } });
   assert.equal(values, 2, "the first attempt was rejected through the repair path");
   assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ched.refId, cope.refId]);
