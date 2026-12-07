@@ -243,6 +243,43 @@ test("planner prompt carries the theme-shape rule and the narrowed SDG rule", as
   assert.ok(plannerRules.some(rule => rule.includes("target the LAST existing list_item") && rule.includes("findText null")));
 });
 
+// Live Dec-2026 probe: "Add CHED/COPE/DOAJ references" scoped to Suggested
+// Additional References was refused because the named issuers were read as
+// cross-cutting themes requiring Learning Plan edits. The theme contract only
+// applies when the plan is in the selected scope.
+test("planner: named issuers are not theme work when the selection excludes the plan", async () => {
+  const structure = { variables: [{ name: "suggested_additional_references", valueSource: "user", resourceContent: "references",
+    semantic: { id: "refs", role: "references", confirmed: true } }],
+    loops: [{ name: "learning_plan", valueSource: "user", semantic: { id: "plan", role: "learning_plan", confirmed: true }, fields: [
+      { name: "content_area", valueSource: "user", semantic: { role: "learning_content", confirmed: true } },
+      { name: "outcomes", valueSource: "user", semantic: { role: "learning_outcome", confirmed: true } },
+    ] }] };
+  const instruction = "Add Professional Organizations and Standards references from CHED, COPE, DOAJ and ERIC to Suggested Additional References.";
+  const concepts = extractRequestedConcepts(instruction);
+  assert.deepEqual(concepts, ["CHED", "COPE", "DOAJ", "ERIC"]);
+  const rulesFor = async keys => {
+    let rules = [];
+    await resolveOperationScopes({ instruction, keys,
+      currentContents: { suggested_additional_references: "", learning_plan: [{ content_area: "<p>Orientation</p>", outcomes: "<p>Describe the course.</p>" }] }, structure,
+      requestedConcepts: concepts,
+      callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          rules = JSON.parse(args.syllabusPrompt).rules;
+          return { outcome: "ambiguous", message: "stop" };
+        }
+        return { approved: true, reason: "valid", message: null };
+      },
+    }).catch(() => {});
+    return rules;
+  };
+  const referencesOnly = await rulesFor(["suggested_additional_references"]);
+  assert.equal(referencesOnly.some(rule => /CROSS-CUTTING THEME REQUEST/.test(rule)), false,
+    "a references-only selection must not demand Learning Plan topic/outcome edits");
+  const planInScope = await rulesFor(["suggested_additional_references", "learning_plan"]);
+  assert.ok(planInScope.some(rule => /CROSS-CUTTING THEME REQUEST/.test(rule)),
+    "an in-scope plan keeps the existing theme contract");
+});
+
 const topicField = { name: "content_area", label: "Content Area", valueSource: "user", binding: "learning_content",
   semantic: { id: "topic-field-id", role: "learning_content", confirmed: true } };
 const weekField = { name: "time_frame", label: "Time Frame", valueSource: "user", binding: "week_range",

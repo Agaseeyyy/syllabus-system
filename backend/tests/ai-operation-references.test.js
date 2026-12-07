@@ -874,6 +874,180 @@ test("a web insert still fails when its single line is only the existing citatio
     } }), /adds exactly 1 new citation line/);
 });
 
+// Live Dec-2026 probe: asking for reference groups without book IDs ended in
+// "Return exactly one verified source ID per new citation line" even though the
+// model had fetched each page — it put the URL in the line and omitted or
+// truncated sourceIds. The verified record, not the positional list, decides.
+test("a web insert pairs citation lines to verified records by URL when sourceIds are omitted", async context => {
+  const ched = webRecord("https://ched.example.org/memo-url", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const cope = webRecord("http://publicationethics.example.org/guidelines/", "COPE guidelines", "COPE guidelines on publication ethics for authors.");
+  const runOperationUpdate = stubWebRecords(context, [ched, cope]);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  const result = await runOperationUpdate({ instruction: "add the CHED memorandum and COPE guidelines as references for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 2, instruction: "Add both verified sources as new citation lines." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `${ched.title}. (n.d.). ${ched.url}\n${cope.title}. (n.d.). ${cope.url}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [] } }] };
+    } });
+  const value = result.groups[0].changes.values[0].value;
+  assert.match(value.text, /CHED memorandum/);
+  assert.match(value.text, /COPE guidelines/);
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId).sort(), [ched.refId, cope.refId].sort());
+});
+
+test("a web insert recovers every verified record when sourceIds are misaligned", async context => {
+  const ched = webRecord("https://ched.example.org/memo-short", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const cope = webRecord("https://publicationethics.example.org/guidelines-short", "COPE guidelines", "COPE guidelines on publication ethics for authors.");
+  const runOperationUpdate = stubWebRecords(context, [ched, cope]);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  const result = await runOperationUpdate({ instruction: "add the CHED memorandum and COPE guidelines as references for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 2, instruction: "Add both verified sources as new citation lines." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `${cope.title}. (n.d.). ${cope.url}\n${ched.title}. (n.d.). ${ched.url}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [cope.refId] } }] };
+    } });
+  const evidence = result.groups[0].metadata.referenceEvidence.map(entry => entry.refId).sort();
+  assert.deepEqual(evidence, [ched.refId, cope.refId].sort());
+});
+
+// Live Dec-2026 probe: the model returned the requested subgroup heading as the
+// first line of a bibliography insert and one verified line after it. The label
+// names no source, so only citation lines carry the one-ID-per-line contract.
+const REFS_SECTION = { name: "suggested_additional_references", label: "Suggested Additional References", valueSource: "user",
+  resourceContent: "references", semantic: { id: "refs-id", role: "references", confirmed: true } };
+
+test("a bibliography insert accepts the requested subgroup heading beside a verified citation", async context => {
+  const ched = webRecord("https://ched.example.org/memo-heading", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const runOperationUpdate = stubWebRecords(context, ched);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  const result = await runOperationUpdate({ instruction: "add the Professional Organizations and Standards group with the CHED memorandum", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the group heading and the verified CHED citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `Professional Organizations and Standards\n${webCitation(ched)}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [ched.refId] } }] };
+    } });
+  const value = result.groups[0].changes.values[0].value;
+  assert.match(value.text, /Professional Organizations and Standards/);
+  assert.match(value.text, /CHED memorandum/);
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ched.refId],
+    "the heading is not reported as a verified source");
+});
+
+test("a bibliography group block keeps several entries per named subgroup", async context => {
+  const doaj = webRecord("https://doaj.example.org/about", "About DOAJ", "DOAJ is a community-curated directory of open access journals.");
+  const eric = webRecord("https://eric.example.org/", "ERIC - Education Resources Information Center", "ERIC is an online library of education research and information.");
+  const runOperationUpdate = stubWebRecords(context, [doaj, eric]);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  const groupThemes = [{ text: "Professional Organizations and Standards", role: "theme" },
+    { text: "Scholarly Databases and Digital Libraries", role: "theme" }];
+  const result = await runOperationUpdate({ instruction: "add the named reference groups", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true, themes: groupThemes,
+          operations: [{ kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the named groups with one verified source each." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `Scholarly Databases and Digital Libraries\n${webCitation(doaj)}\n${webCitation(eric)}`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [doaj.refId, eric.refId] } }] };
+    } });
+  const value = result.groups[0].changes.values[0].value;
+  assert.match(value.text, /Scholarly Databases and Digital Libraries/);
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [doaj.refId, eric.refId]);
+});
+
+test("a rejected bibliography attempt releases its claims before the retry", async context => {
+  const ched = webRecord("https://ched.example.org/memo-retry", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const cope = webRecord("https://cope.example.org/retry", "COPE guidelines", "COPE guidelines on publication ethics for authors.");
+  const runOperationUpdate = stubWebRecords(context, [ched, cope]);
+  const { createCitationLedger } = require("../src/modules/ai/references/citation-ledger");
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  let values = 0;
+  const result = await runOperationUpdate({ instruction: "add the CHED memorandum and COPE guidelines to Suggested Additional References",
+    keys: ["suggested_additional_references"], citationLedger: createCitationLedger(),
+    currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified CHED citation." },
+          { kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the verified COPE citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      values++;
+      const tasks = input.tasks;
+      return { values: tasks.map((task, index) => {
+        const page = index === 0 ? ched : cope;
+        const text = index === 1 && values === 1 ? `${webCitation(page)}\nUnverified placeholder line.` : webCitation(page);
+        return { operationId: task.operation.id, value: { text, marks: [], sourceIds: [page.refId] } };
+      }) };
+    } });
+  assert.equal(values, 2, "the first attempt was rejected through the repair path");
+  assert.deepEqual(result.groups[0].metadata.referenceEvidence.map(entry => entry.refId), [ched.refId, cope.refId]);
+});
+
+test("the subgroup-heading exemption never admits a fabricated citation line", async context => {
+  const ched = webRecord("https://ched.example.org/memo-heading-fail", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const runOperationUpdate = stubWebRecords(context, ched);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  await assert.rejects(() => runOperationUpdate({ instruction: "add the Professional Organizations and Standards group", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: "" }, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: input.catalogue[0].id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the group heading and the verified CHED citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `Professional Organizations and Standards\nInvented Journal. 2021. Fake Press.`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [ched.refId] } }] };
+    } }), /Return exactly one verified source ID per new citation line|Use a verified source ID and a display name/);
+});
+
+test("a web insert still fails when a new citation line names no verified destination", async context => {
+  const ched = webRecord("https://ched.example.org/memo-unpaired", "CHED memorandum", "CHED memorandum on responsible AI use in computing courses.");
+  const runOperationUpdate = stubWebRecords(context, ched);
+  const structure = { variables: [], loops: [WEB_PLAN_LOOP] };
+  const baseline = { plan: [{ topic: "Orientation", resources_materials: "<p>Slides</p>", refs: "<p>Existing. 2024. Book. Press.</p>" }] };
+  await assert.rejects(() => runOperationUpdate({ instruction: "add the CHED memorandum and another reference for week 1", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "IT" }, planningContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells.find(candidate => candidate.label === "References");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 2, instruction: "Add both verified sources as new citation lines." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const text = `${ched.title}. (n.d.). ${ched.url}\nInvented source without a verified page.`;
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [] } }] };
+    } }), /Return exactly one verified source ID per new citation line/);
+});
+
 test("a bare based-on-guidelines request with no citation insert clears the web flag", async context => {
   const runOperationUpdate = stubWebRecords(context);
   const structure = { variables: [], loops: [WEB_PLAN_LOOP] };

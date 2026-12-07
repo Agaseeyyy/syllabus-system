@@ -37,6 +37,16 @@ function createCitationLedger() {
         return false;
       });
     },
+    // A repair attempt re-runs the same operations from scratch: claims from a
+    // rejected attempt must not turn that attempt's own sources into duplicates
+    // on the retry. Callers snapshot before an attempt and restore on rejection.
+    snapshot() { return { titles: [...titles], refIds: [...refIds] }; },
+    restore(mark) {
+      titles.clear();
+      refIds.clear();
+      for (const title of mark?.titles ?? []) titles.add(title);
+      for (const id of mark?.refIds ?? []) refIds.add(id);
+    },
     get size() { return titles.size + refIds.size; },
   };
 }

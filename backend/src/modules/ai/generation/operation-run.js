@@ -21,6 +21,48 @@ const { isExplicitSdgRequest } = require("./requested-concepts");
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
+// A model that searched by URL often returns the URL inside each citation line
+// while its sourceIds are missing or misaligned. Positions are bookkeeping; the
+// verified record is the authority, so the insert gate pairs a new line to its
+// record by URL identity before failing. Comparison ignores the scheme, a
+// leading "www.", trailing slashes and trailing punctuation; the rest of the
+// path stays exact.
+function citationUrlKey(value) {
+  try {
+    const parsed = new URL(String(value).trim());
+    const host = parsed.hostname.toLowerCase().replace(/^www\./u, "");
+    const path = parsed.pathname.replace(/[.,;:!?]+$/u, "").replace(/\/+$/u, "");
+    return `${host}${path}${parsed.search}`;
+  } catch {
+    return null;
+  }
+}
+function lineUrls(text) {
+  return String(text ?? "").match(/https?:\/\/[^\s<>"'`)\]]+/giu) ?? [];
+}
+// A categorized bibliography carries subgroup headings ("Professional
+// Organizations and Standards") that name no source. The instructor asked for
+// the group, so the label is structural content, not a citation: the insert gate
+// keeps it in the text and exempts it from the one-verified-ID-per-line and
+// count contracts. Only a short line with no URL, date or citation punctuation
+// qualifies; any other unverified line still fails the citation gate.
+function isReferenceGroupHeading(text) {
+  const line = String(text ?? "").trim();
+  if (!line || line.length > 80) return false;
+  if (/https?:\/\//iu.test(line)) return false;
+  if (/\b(?:19|20)\d{2}\b|\(n\.\s*d\.\)|\bet al\.?|\bdoi\b/iu.test(line)) return false;
+  if (/[.;:]$/u.test(line)) return false;
+  return line.split(/\s+/u).length <= 8;
+}
+function verifiedUrlsById(records) {
+  const byUrl = new Map();
+  for (const record of records?.values?.() ?? []) {
+    const key = citationUrlKey(record.url);
+    if (key && !byUrl.has(key)) byUrl.set(key, record.refId);
+  }
+  return byUrl;
+}
+
 // Generic plan/result contract guard. The planner's prose instruction cannot be
 // checked mechanically, but a structured non-text payload can: when a value
 // promises payload field `foo`, the edited document must show a changed `_foo`
@@ -331,9 +373,10 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     if (web && webReferenceTasks.length === 0) throw failure("Select a mapped references or Course Resources insertion target for online reference additions.", "UNSUPPORTED_OPERATION");
     if (web) for (const task of webReferenceTasks) {
       task.schema = z.object({ text: z.string(), marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100),
-        sourceIds: flexWebCount
-          ? z.array(z.string().min(1)).min(1).max(Math.min(task.operation.count, 10))
-          : z.array(z.string().min(1)).length(task.operation.count) }).strict();
+        // Positions are advisory: the value stage pairs each new line to its
+        // verified record by the URL the line carries. One resolvable record per
+        // new line is still required there (never an unverified citation).
+        sourceIds: z.array(z.string().min(1)).max(Math.min(task.operation.count, 10)).default([]) }).strict();
     }
     const outputSchema = z.object({
       values: z.tuple(generated.map(task => z.object({ operationId: z.literal(task.operation.id), value: task.schema }).strict())),
@@ -369,6 +412,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     let errors = [];
     for (let attempt = 0; attempt < 2; attempt++) {
       signal?.throwIfAborted();
+      const claimMark = citationLedger?.snapshot?.() ?? null;
       try {
         const output = generated.length ? outputSchema.parse(await callModel({
           llmModel, signal, maxTokens: 6000, temperature: 0, useThinking: false,
@@ -593,7 +637,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             // of matchesFormattedCitation or the anti-fabrication guard. (§47)
             const currentCellLines = currentCellLineSet(existingReferenceText, render(owner.root));
             const rawLines = String(formatted ? formatted.text : payload.value).split("\n").map(line => line.trim()).filter(Boolean);
-            const rawSourceIds = web ? formatted.sourceIds : [];
+            // sourceIds is optional when each line names its verified URL: the
+            // pairing below recovers the records from the line itself.
+            const rawSourceIds = web && Array.isArray(formatted?.sourceIds) ? formatted.sourceIds : [];
             // A value model may echo the cell it was told to preserve. Split
             // those retained lines (and their paired IDs) out BEFORE applying
             // the web contract, so "old line + new line" cannot trip a
@@ -601,18 +647,48 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const alreadyPresent = rawLines.map(line => currentCellLines.has(messagePlainText(line)));
             const lines = web ? rawLines.filter((_, index) => !alreadyPresent[index]) : rawLines;
             const sourceIds = [];
+            const headings = new Set();
             if (web) {
               // Models either pair IDs with every emitted line or only with the
               // new ones after echoing retained content. Accept both alignments,
               // never anything that leaves a new line without an ID.
               if (rawSourceIds.length === lines.length) sourceIds.push(...rawSourceIds);
               else if (rawSourceIds.length === rawLines.length) sourceIds.push(...rawSourceIds.filter((_, index) => !alreadyPresent[index]));
-              if (sourceIds.length !== lines.length) throw new Error("Return exactly one verified source ID per new citation line, in the same order.");
-              if (flexWebCount && (lines.length < 1 || lines.length > task.operation.count)) throw new Error(`This insert_text adds between 1 and ${task.operation.count} new citation line(s), one per requested theme that could be verified. Return only newly verified lines; do not repeat existing references or invent a source.`);
-              if (!flexWebCount && lines.length !== task.operation.count) throw new Error(`This insert_text adds exactly ${task.operation.count} new citation line(s). Return only the new line(s); do not repeat the existing references.`);
+              if (sourceIds.length !== lines.length) {
+                // Positions are unreliable when the counts differ: resolve each
+                // new line by the URL it carries, leaving only genuinely
+                // unresolvable lines to the alignment error below.
+                sourceIds.length = 0;
+                for (let index = 0; index < lines.length; index++) sourceIds.push(null);
+              }
+              const byUrl = verifiedUrlsById(web.records);
+              lines.forEach((line, index) => {
+                // A URL the citation line itself carries is stronger evidence
+                // than a positional ID; fall back to a known ID only when the
+                // line names no verified destination.
+                const urlId = lineUrls(line).map(url => byUrl.get(citationUrlKey(url))).find(Boolean);
+                const known = sourceIds[index] && web.records.has(sourceIds[index]) ? sourceIds[index] : null;
+                sourceIds[index] = urlId ?? known;
+              });
+              const bibliographyTarget = scope.definition.binding === "references" || scope.definition.semantic?.role === "references";
+              if (bibliographyTarget) lines.forEach((line, index) => {
+                if (!sourceIds[index] && isReferenceGroupHeading(line)) headings.add(index);
+              });
+              if (sourceIds.length !== lines.length || sourceIds.some((id, index) => !id && !headings.has(index))) throw new Error("Return exactly one verified source ID per new citation line, in the same order.");
+              const citationLines = lines.filter((_, index) => !headings.has(index));
+              // A bibliography insert adds named subgroups, each carrying its own
+              // number of entries: the per-theme count bounds a weekly cell, not
+              // a group block. The ten-source discovery cap still applies, and an
+              // instructor-stated count stays exact (it is not flex).
+              const maxCitationLines = flexWebCount && bibliographyTarget ? 10 : task.operation.count;
+              if (flexWebCount && (citationLines.length < 1 || citationLines.length > maxCitationLines)) throw new Error(`This insert_text adds between 1 and ${maxCitationLines} new citation line(s), one per requested theme that could be verified. Return only newly verified lines; do not repeat existing references or invent a source.`);
+              if (!flexWebCount && citationLines.length !== task.operation.count) throw new Error(`This insert_text adds exactly ${task.operation.count} new citation line(s). Return only the new line(s); do not repeat the existing references.`);
             }
             const retained = lines.map(line => currentCellLines.has(messagePlainText(line)));
             const entries = lines.map((line, index) => {
+              // A requested subgroup label is content, never a verified source:
+              // it passes the gate but stays out of evidence and the ledger.
+              if (web && headings.has(index)) return { citation: messagePlainText(line), title: messagePlainText(line), retained: true, heading: true };
               const sourceId = web ? sourceIds[index] : null;
               const page = sourceId && web.records.get(sourceId);
               if (page) {
@@ -769,6 +845,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         errors = [];
         break;
       } catch (error) {
+        // The rejected attempt's claims are not evidence: release them before the
+        // retry, or its own verified sources read as duplicates of themselves.
+        if (claimMark) citationLedger.restore(claimMark);
         if (signal?.aborted) throw signal.reason;
         if (["CONSTRAINT_VIOLATION", "UNSUPPORTED_OPERATION"].includes(error.reasonCode)) throw failure(error.message, error.reasonCode);
         // The "no content changed" verdict belongs ONLY to the genuine diff
