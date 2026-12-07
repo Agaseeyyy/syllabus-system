@@ -16,6 +16,7 @@ const { extractRequestedConcepts } = require("./requested-concepts");
 const {
   canonicalizeBooksList,
   canonicalizePlainTextReferences,
+  findReferenceCategories,
   normalizeRubricTableAlignment,
   ensureTableWrappers,
 } = require("../references/reference-html");
@@ -241,7 +242,7 @@ async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, res
     // A section already carrying at least the campus-minimum number of
     // campus-linked books is grouped well enough to skip the rebuild repair.
     const bookCount = (result[key].match(/biblionumber=\d+/g) ?? []).length;
-    const hasGroups = /<h[1-6]|<strong>[^<]+<\/strong>/i.test(result[key]);
+    const hasGroups = findReferenceCategories(result[key]).length > 0;
     if (bookCount >= KOHA_MIN_CITES && hasGroups) continue;
     await repairReferencesFromCatalog(
       { keys: [key], name: "references" },

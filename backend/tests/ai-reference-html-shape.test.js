@@ -273,19 +273,17 @@ test("appendReferenceGroups appends to an existing category list by normalized l
   assert.equal(lists[1].includes(addedItem), true, "appended to Professional Organizations list");
 });
 
-test("appendReferenceGroups creates a new category after the last existing category", () => {
+test("appendReferenceGroups creates a new category after the last existing category with exact baseline separator bytes", () => {
   const addedEntry = "OER Commons. (n.d.). https://www.oercommons.org/";
   const after = appendReferenceGroups(ITA315_CELL, [
     { label: "Open Educational Resources", entries: [addedEntry] },
   ]);
+  const expectedNewBlock = "\n" + groupHeading("Open Educational Resources") + "\n" + LIST_OPEN + bookItem(addedEntry) + LIST_CLOSE;
+  assert.equal(after, ITA315_CELL + expectedNewBlock);
+  assert.ok(after.includes(LIST_CLOSE + expectedNewBlock), "no empty spacer paragraph between </ul> and new heading");
   const lists = bookLists(after);
   assert.equal(lists.length, 5);
   assert.equal(lists[0], bookLists(ITA315_CELL)[0], "Books list is untouched");
   assert.equal(lists[3], bookLists(ITA315_CELL)[3], "existing last category is untouched");
   assert.equal(lists[4].includes(bookItem(addedEntry)), true);
-  assert.ok(
-    after.indexOf("Research and Academic Writing Tools") < after.indexOf("Open Educational Resources"),
-    "new category is placed after the last existing category",
-  );
-  assert.ok(after.includes(groupHeading("Open Educational Resources")));
 });

@@ -24,8 +24,6 @@ const BOOKS_HEADING =
 const GROUP_HEADING_OPEN =
   '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>';
 const GROUP_HEADING_CLOSE = "</strong></span></p>";
-const GROUP_SPACER =
-  '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"></p>';
 const LIST_OPEN =
   '<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18" style="--list-indent:36pt;--list-hanging:18pt">';
 const LIST_CLOSE = "</ul>";
@@ -234,11 +232,11 @@ function appendReferenceGroups(cell, groups = []) {
     }
     const lastAfter = categories.at(-1)?.listAfterOffset;
     if (typeof lastAfter === "number") {
-      value = value.slice(0, lastAfter) + `\n${GROUP_SPACER}\n${block}` + value.slice(lastAfter);
+      value = value.slice(0, lastAfter) + `\n${block}` + value.slice(lastAfter);
       continue;
     }
     const separator = value.endsWith("\n") ? "" : "\n";
-    value = `${value}${separator}${GROUP_SPACER}\n${block}`;
+    value = `${value}${separator}${block}`;
   }
   return value;
 }
@@ -484,6 +482,7 @@ module.exports = {
   bookItem,
   isFormattedReferencesCell,
   booksListEndOffset,
+  findReferenceCategories,
   appendBooksToReferences,
   appendReferenceGroups,
   groupHeading,

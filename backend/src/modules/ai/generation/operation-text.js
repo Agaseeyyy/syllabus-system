@@ -5,21 +5,28 @@ const { rawTextOffset } = require("./richtext-edit");
 const { isFormattedReferencesCell, appendBooksToReferences, appendReferenceGroups } = require("../references/reference-html");
 const { z } = require("zod");
 
+const TextMarksSchema = z.array(z.object({
+  findText: z.string().min(1),
+  mark: z.enum(["bold", "italic", "underline", "strike"]),
+}).strict()).max(100);
+
 const ReferenceGroupSchema = z.object({
   label: z.string().min(1),
   entries: z.array(z.string().min(1)).min(1).max(10),
 }).strict();
 
+const ReferenceGroupsSchema = z.array(ReferenceGroupSchema).min(1).max(10);
+
 const ReplacementTextSchema = z.union([z.string(), z.object({
   text: z.string(),
-  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100).optional().default([]),
+  marks: TextMarksSchema.optional().default([]),
   // Structured payload for learning-content cells: the executor writes these
   // IDs to the row's private _sdgIds metadata; the topic text stays unchanged
   // and the server renders the SDG footer. Plain strings remain fully valid.
   sdgIds: z.array(z.string().min(1)).max(17).optional(),
 }).strict(), z.object({
-  groups: z.array(ReferenceGroupSchema).min(1).max(10),
-  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100).optional().default([]),
+  groups: ReferenceGroupsSchema,
+  marks: TextMarksSchema.optional().default([]),
 }).strict()]);
 
 function setChildren(node, html) {
@@ -71,7 +78,7 @@ function setTextKeepingWrappers(node, text) {
   }
 }
 
-function applyTextOperation(target, operation, value, selected = [], { preserveFormatting = false, hasMarks = false } = {}) {
+function applyTextOperation(target, operation, value, selected = [], { preserveFormatting = false, hasMarks = false, isReferenceTarget = false } = {}) {
   const node = target.node ?? target.root;
   if (!node) throw new Error("The selected text target is unavailable.");
   if (node._operationTextChanged) setChildren(node, (node.childNodes ?? []).map(render).join(""));
@@ -125,8 +132,12 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
   if (operation.kind === "insert_text" && !find) {
     const owner = target.owner ?? target;
     const ownerKey = String(owner.key ?? target.key ?? "");
+    const ownerField = String(owner.field ?? target.field ?? "");
     const ownerRoot = owner.root ?? node;
     if (value && typeof value === "object" && Array.isArray(value.groups)) {
+      if (!isReferenceTarget && !/reference/i.test(ownerKey) && !/reference/i.test(ownerField)) {
+        throw new Error("Structured reference groups can only be inserted into a references or bibliography field.");
+      }
       const ownerHtml = render(ownerRoot);
       setChildren(ownerRoot, appendReferenceGroups(ownerHtml, value.groups));
       const addedEntries = value.groups.flatMap(group => group.entries ?? []);
@@ -279,4 +290,13 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
   }
 }
 
-module.exports = { applyTextOperation, setChildren, visibleText, normalizedVisibleText, ReplacementTextSchema };
+module.exports = {
+  applyTextOperation,
+  setChildren,
+  visibleText,
+  normalizedVisibleText,
+  ReplacementTextSchema,
+  ReferenceGroupSchema,
+  ReferenceGroupsSchema,
+  TextMarksSchema,
+};

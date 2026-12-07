@@ -495,3 +495,14 @@ test("only week cells the edit changes are judged, and only by the weeks they na
     originals, weekField: "weeks", termWeeks: 19, careWeeks: [9],
   }), /CARE week/);
 });
+
+test("structured reference groups payload is rejected on a non-reference field", () => {
+  const topicDef = { name: "topic", label: "Topic", semantic: { id: "topic-uuid", role: "learning_content", confirmed: true } };
+  const topicSchema = { variables: [topicDef], loops: [] };
+  const doc = buildOperationDocument({ contents: { topic: "<p>Existing topic.</p>" }, structure: topicSchema, keys: ["topic"] });
+  const target = [...doc.targets.values()].find(t => t.kind === "text");
+  const op = { id: "op-1", kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction: "Add topic", dependsOn: [] };
+  assert.throws(() => applyOperationGroup("<p>Existing topic.</p>", { targetSection: "topic", definition: topicDef, operations: [op] }, {
+    values: [{ operationId: op.id, value: { groups: [{ label: "Professional Organizations", entries: ["CHED. (n.d.). https://ched.gov.ph/"] }] } }],
+  }, topicSchema), /references or bibliography field/);
+});

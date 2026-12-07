@@ -161,8 +161,18 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
         ? formatted.groups.flatMap(group => group.entries).join("\n")
         : formatted?.text;
       if (operation.kind === "insert_text" && formatted?.marks.some(mark => !formattedText.includes(mark.findText) || formattedText.indexOf(mark.findText) !== formattedText.lastIndexOf(mark.findText))) throw operationError("Formatting must select a unique phrase in the supplied text.");
+      const ownerFieldDef = definition?.fields?.find(candidate => candidate.name === owner.field);
+      const isReferenceTarget = Boolean(
+        /reference/i.test(String(owner.key ?? target.key ?? "")) ||
+        /reference/i.test(String(owner.field ?? target.field ?? "")) ||
+        definition?.binding === "references" ||
+        definition?.semantic?.role === "references" ||
+        ownerFieldDef?.semantic?.role === "references" ||
+        ["references", "mixed"].includes(definition?.resourceContent) ||
+        ["references", "mixed"].includes(ownerFieldDef?.resourceContent)
+      );
       const added = applyTextOperation(target, operation, formatted?.groups ? formatted : (formatted ? formatted.text : replacement), selected,
-        { preserveFormatting: operation.kind === "replace_text", hasMarks: Boolean(formatted?.marks?.length) });
+        { preserveFormatting: operation.kind === "replace_text", hasMarks: Boolean(formatted?.marks?.length), isReferenceTarget });
       if (added) location.node = added;
       // Structured SDG payloads are private row metadata, never editable text.
       // Only a learning-content cell of a topic-SDG loop may receive them.
