@@ -1001,6 +1001,8 @@ test("a bibliography group request is planned as one block insert", async contex
       }
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
       taskCount = input.tasks.length;
+      assert.ok(input.rules.some(rule => /organization, service or document name/.test(rule)),
+        "the label rule steers entity names over page chrome");
       const text = `Professional Organizations and Standards\n${webCitation(ched)}\nScholarly Databases and Digital Libraries\n${webCitation(eric)}`;
       return { values: [{ operationId: input.tasks[0].operation.id, value: { text, marks: [], sourceIds: [ched.refId, eric.refId] } }] };
     } });
