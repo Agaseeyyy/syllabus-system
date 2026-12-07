@@ -79,15 +79,17 @@ describe("computeCopilotWarnings", () => {
       structure,
       termWeeks: 1,
     });
-    expect(warnings.map((warning) => warning.id)).toEqual(["empty_fields", "references"]);
-    expect(warnings[0].detail).toBe("1 empty cell across 1 section.");
-    expect(warnings[0].action?.label).toBe("Fill empty cells");
-    expect(warnings[0].action?.instruction).toBe("Fill every empty cell in learning_plan without changing existing content.");
-    expect(warnings[1].action?.label).toBe("Add references");
-    expect(warnings[1].action?.instruction).toBe("Generate a complete reference list for this course from the library catalog.");
+    // The bibliography card leads the content warnings so it is not read as a
+    // fill that missed references (it owns its own action).
+    expect(warnings.map((warning) => warning.id)).toEqual(["references", "empty_fields"]);
+    expect(warnings[0].action?.label).toBe("Add references");
+    expect(warnings[0].action?.instruction).toBe("Generate a complete reference list for this course from the library catalog.");
+    expect(warnings[1].detail).toBe("1 empty cell across 1 section.");
+    expect(warnings[1].action?.label).toBe("Fill empty cells");
+    expect(warnings[1].action?.instruction).toBe("Fill every empty cell in learning_plan without changing existing content.");
   });
 
-  it("keeps all four categories in schedule, empty, SDG, reference order", () => {
+  it("keeps all four categories in schedule, reference, empty, SDG order", () => {
     const warnings = computeCopilotWarnings({
       contents: contents(["Week 1", "Weeks 2-18"], {
         plan: [topicRow("Week 1", "", null), topicRow("Weeks 2-18", "Topic 2", null)],
@@ -96,7 +98,7 @@ describe("computeCopilotWarnings", () => {
       structure,
       termWeeks: 19,
     });
-    expect(warnings.map((warning) => warning.id)).toEqual(["schedule", "empty_fields", "topic_sdgs", "references"]);
+    expect(warnings.map((warning) => warning.id)).toEqual(["schedule", "references", "empty_fields", "topic_sdgs"]);
   });
 
   it("returns nothing when the draft is complete, mapped and on term", () => {

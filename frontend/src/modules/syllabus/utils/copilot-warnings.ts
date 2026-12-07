@@ -197,6 +197,21 @@ export function computeCopilotWarnings({
   const warnings: CopilotWarning[] = [];
   const schedule = scheduleWarning(computeScheduleCoverage({ contents, structure, termWeeks }), contents, structure);
   if (schedule) warnings.push(schedule);
+  // An empty bibliography sits behind the empty-cell and topic-SDG cards in the
+  // carousel today, so instructors read it as "the fill missed references".
+  // It owns a different action, so it comes right after the schedule checks.
+  const references = referenceEntry(structure);
+  if (references && referenceSectionEmpty(references, contents)) {
+    warnings.push({
+      id: "references",
+      title: "No references added",
+      detail: "The references section is empty.",
+      action: {
+        label: "Add references",
+        instruction: "Generate a complete reference list for this course from the library catalog.",
+      },
+    });
+  }
 
   const empty = emptyCellStats(contents, structure);
   if (empty.cells > 0 && empty.firstLabel) {
@@ -228,17 +243,5 @@ export function computeCopilotWarnings({
     });
   }
 
-  const references = referenceEntry(structure);
-  if (references && referenceSectionEmpty(references, contents)) {
-    warnings.push({
-      id: "references",
-      title: "No references added",
-      detail: "The references section is empty.",
-      action: {
-        label: "Add references",
-        instruction: "Generate a complete reference list for this course from the library catalog.",
-      },
-    });
-  }
   return warnings;
 }
