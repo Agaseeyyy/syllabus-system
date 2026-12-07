@@ -2,8 +2,13 @@
 
 const { parse, render, textOf, descendants, escape } = require("./operation-document");
 const { rawTextOffset } = require("./richtext-edit");
-const { isFormattedReferencesCell, appendBooksToReferences } = require("../references/reference-html");
+const { isFormattedReferencesCell, appendBooksToReferences, appendReferenceGroups } = require("../references/reference-html");
 const { z } = require("zod");
+
+const ReferenceGroupSchema = z.object({
+  label: z.string().min(1),
+  entries: z.array(z.string().min(1)).min(1).max(10),
+}).strict();
 
 const ReplacementTextSchema = z.union([z.string(), z.object({
   text: z.string(),
@@ -12,6 +17,9 @@ const ReplacementTextSchema = z.union([z.string(), z.object({
   // IDs to the row's private _sdgIds metadata; the topic text stays unchanged
   // and the server renders the SDG footer. Plain strings remain fully valid.
   sdgIds: z.array(z.string().min(1)).max(17).optional(),
+}).strict(), z.object({
+  groups: z.array(ReferenceGroupSchema).min(1).max(10),
+  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100).optional().default([]),
 }).strict()]);
 
 function setChildren(node, html) {
@@ -115,11 +123,17 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
   const find = operation.findText ?? (operation.kind === "insert_text" ? "" : currentText);
   if (find && (currentText.indexOf(find) < 0 || currentText.indexOf(find) !== currentText.lastIndexOf(find))) throw new Error("The selected text range is missing or repeated within its target. Select a smaller unique target.");
   if (operation.kind === "insert_text" && !find) {
-    if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
-
     const owner = target.owner ?? target;
     const ownerKey = String(owner.key ?? target.key ?? "");
     const ownerRoot = owner.root ?? node;
+    if (value && typeof value === "object" && Array.isArray(value.groups)) {
+      const ownerHtml = render(ownerRoot);
+      setChildren(ownerRoot, appendReferenceGroups(ownerHtml, value.groups));
+      const addedEntries = value.groups.flatMap(group => group.entries ?? []);
+      const addedItem = descendants(ownerRoot, "li").filter(item => addedEntries.some(entry => textOf(item).includes(entry))).at(-1);
+      return addedItem ?? ownerRoot;
+    }
+    if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
     // §60: the bounded path now stores a WHOLE canonical reference cell in the
     // payload (existing content + additions merged by the shared normalizer).
     // Write it verbatim as the field cell — never escape/append it as plain

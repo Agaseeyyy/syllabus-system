@@ -17,6 +17,8 @@ const {
   isFormattedReferencesCell,
   booksListEndOffset,
   appendBooksToReferences,
+  appendReferenceGroups,
+  groupHeading,
   normalizeRubricTableAlignment,
 } = require("../src/modules/ai/references/reference-html");
 const {
@@ -243,4 +245,47 @@ test("§58: a weekly plain-text reference cell (no Books-shaped example) is left
     { name: "weekly_references", exampleContent: "Week 1: sample\nWeek 2: sample" },
   ], result);
   assert.equal(result.weekly_references, weekly);
+});
+
+// --- structured bibliography subgroup headings -------------------------------
+
+test("appendReferenceGroups renders a label as <p><span><strong>label</strong></span></p> plus its <ul> entries", () => {
+  const entry = "Commission on Higher Education. (n.d.). https://ched.gov.ph/";
+  const out = appendReferenceGroups("", [{ label: "Professional Organizations and Standards", entries: [entry] }]);
+  assert.equal(
+    out,
+    groupHeading("Professional Organizations and Standards") + "\n" + LIST_OPEN + bookItem(entry) + LIST_CLOSE,
+  );
+  assert.match(out, /^<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\.15"><span><strong>Professional Organizations and Standards<\/strong><\/span><\/p>\n<ul /);
+  assert.equal((out.match(/<li>/g) ?? []).length, 1);
+});
+
+test("appendReferenceGroups appends to an existing category list by normalized label, not Books", () => {
+  const addedEntry = "IEEE Computer Society. (n.d.). https://www.computer.org/";
+  const after = appendReferenceGroups(ITA315_CELL, [
+    { label: "  professional organizations and standards ", entries: [addedEntry] },
+  ]);
+  const addedItem = bookItem(addedEntry);
+  assert.equal(after.replace(addedItem, ""), ITA315_CELL);
+  const lists = bookLists(after);
+  assert.equal(lists.length, 4);
+  assert.equal(lists[0], bookLists(ITA315_CELL)[0], "Books list is untouched");
+  assert.equal(lists[1].includes(addedItem), true, "appended to Professional Organizations list");
+});
+
+test("appendReferenceGroups creates a new category after the last existing category", () => {
+  const addedEntry = "OER Commons. (n.d.). https://www.oercommons.org/";
+  const after = appendReferenceGroups(ITA315_CELL, [
+    { label: "Open Educational Resources", entries: [addedEntry] },
+  ]);
+  const lists = bookLists(after);
+  assert.equal(lists.length, 5);
+  assert.equal(lists[0], bookLists(ITA315_CELL)[0], "Books list is untouched");
+  assert.equal(lists[3], bookLists(ITA315_CELL)[3], "existing last category is untouched");
+  assert.equal(lists[4].includes(bookItem(addedEntry)), true);
+  assert.ok(
+    after.indexOf("Research and Academic Writing Tools") < after.indexOf("Open Educational Resources"),
+    "new category is placed after the last existing category",
+  );
+  assert.ok(after.includes(groupHeading("Open Educational Resources")));
 });

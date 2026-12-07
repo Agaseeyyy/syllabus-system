@@ -21,6 +21,11 @@ const { ensureTableWrappers } = require("../../../shared/utils/table-wrappers");
 
 const BOOKS_HEADING =
   '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>Books</strong></span></p>';
+const GROUP_HEADING_OPEN =
+  '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>';
+const GROUP_HEADING_CLOSE = "</strong></span></p>";
+const GROUP_SPACER =
+  '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"></p>';
 const LIST_OPEN =
   '<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18" style="--list-indent:36pt;--list-hanging:18pt">';
 const LIST_CLOSE = "</ul>";
@@ -38,6 +43,10 @@ function escapeHtml(value) {
 
 function bookItem(citation) {
   return `${ITEM_OPEN}${escapeHtml(citation)}${ITEM_CLOSE}`;
+}
+
+function groupHeading(label) {
+  return `${GROUP_HEADING_OPEN}${escapeHtml(label)}${GROUP_HEADING_CLOSE}`;
 }
 
 function textContent(node) {
@@ -135,6 +144,103 @@ function appendBooksToReferences(cell, citations = []) {
 
   const separator = value.endsWith("\n") ? "" : "\n";
   return `${value}${separator}${BOOKS_HEADING}\n${LIST_OPEN}${items}${LIST_CLOSE}`;
+}
+
+function isCategoryHeadingNode(node) {
+  const tag = node?.tagName ?? "";
+  const isHeadingTag = ["h1", "h2", "h3", "h4", "h5", "h6"].includes(tag);
+  const isStyledHeading = ["p", "div", "strong", "span"].includes(tag) &&
+    nodeMatches(node, (n) => n.tagName === "strong" || n.tagName === "b").length > 0;
+  if (!isHeadingTag && !isStyledHeading) return false;
+  return Boolean(textContent(node).replace(/\s+/g, " ").trim());
+}
+
+/**
+ * parse5-backed scan of `<heading> + <ul>/<ol>` category blocks in a cell.
+ * Returns normalized label text and byte offsets for appending to an existing
+ * category list or inserting a new category right after the last one.
+ */
+function findReferenceCategories(text) {
+  if (typeof text !== "string" || !text.trim()) return [];
+  let fragment;
+  try {
+    fragment = parse5.parseFragment(text, { sourceCodeLocationInfo: true });
+  } catch (_) {
+    return [];
+  }
+  const children = fragment.childNodes ?? [];
+  const categories = [];
+  for (let i = 0; i < children.length; i += 1) {
+    if (!isCategoryHeadingNode(children[i])) continue;
+    const normalizedLabel = textContent(children[i]).replace(/\s+/g, " ").trim().toLowerCase();
+    for (let j = i + 1; j < children.length; j += 1) {
+      const node = children[j];
+      if (node.nodeName === "#text" && !(node.value ?? "").trim()) continue;
+      if (node.tagName === "ul" || node.tagName === "ol") {
+        const endTag = node.sourceCodeLocation?.endTag;
+        categories.push({
+          normalizedLabel,
+          listEndOffset: typeof endTag?.startOffset === "number" ? endTag.startOffset : null,
+          listAfterOffset: typeof endTag?.endOffset === "number" ? endTag.endOffset : null,
+        });
+        i = j;
+      }
+      break;
+    }
+  }
+  return categories;
+}
+
+/**
+ * Server-owned writer for structured bibliography group payloads
+ * (`[{ label, entries }]`). Extends an existing category's list by normalized
+ * label text, or creates the exact ovm_l5_IT4113 heading + list block after
+ * Books and after existing categories.
+ */
+function appendReferenceGroups(cell, groups = []) {
+  const normalized = (Array.isArray(groups) ? groups : [])
+    .map((group) => {
+      const label = String(group?.label ?? "").replace(/\s+/g, " ").trim();
+      const rawEntries = Array.isArray(group?.entries) ? group.entries : [];
+      const entries = rawEntries
+        .filter((entry) => entry !== null && entry !== undefined && String(entry).trim())
+        .map((entry) => String(entry).trim());
+      return { label, entries, items: entries.map(bookItem).join("") };
+    })
+    .filter((group) => group.items);
+  let value = cell === null || cell === undefined ? "" : String(cell);
+  if (!normalized.length) return value;
+
+  if (value.trim() !== "" && !/<[a-z0-9]+[\s>]/i.test(value)) {
+    const plainLines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    value = appendBooksToReferences("", plainLines);
+  }
+
+  for (const { label, entries, items } of normalized) {
+    if (!label) {
+      value = appendBooksToReferences(value, entries);
+      continue;
+    }
+    const block = `${groupHeading(label)}\n${LIST_OPEN}${items}${LIST_CLOSE}`;
+    if (value.trim() === "") {
+      value = block;
+      continue;
+    }
+    const categories = findReferenceCategories(value);
+    const match = categories.find((category) => category.normalizedLabel === label.toLowerCase());
+    if (match && typeof match.listEndOffset === "number") {
+      value = value.slice(0, match.listEndOffset) + items + value.slice(match.listEndOffset);
+      continue;
+    }
+    const lastAfter = categories.at(-1)?.listAfterOffset;
+    if (typeof lastAfter === "number") {
+      value = value.slice(0, lastAfter) + `\n${GROUP_SPACER}\n${block}` + value.slice(lastAfter);
+      continue;
+    }
+    const separator = value.endsWith("\n") ? "" : "\n";
+    value = `${value}${separator}${GROUP_SPACER}\n${block}`;
+  }
+  return value;
 }
 
 // Re-render a catalog-built <ul> of bare <li> into the canonical Books shape.
@@ -379,6 +485,8 @@ module.exports = {
   isFormattedReferencesCell,
   booksListEndOffset,
   appendBooksToReferences,
+  appendReferenceGroups,
+  groupHeading,
   canonicalizeBooksList,
   canonicalizePlainTextReferences,
   canonicalizeWholeReferenceCell,

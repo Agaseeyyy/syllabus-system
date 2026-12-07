@@ -157,8 +157,11 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
       let original = operation.kind === "format_text" ? render(owner.root) : null;
       const replacement = ["replace_text", "insert_text"].includes(operation.kind) ? ReplacementTextSchema.parse(payload.value) : payload?.value;
       const formatted = replacement && typeof replacement === "object" ? replacement : null;
-      if (operation.kind === "insert_text" && formatted?.marks.some(mark => !formatted.text.includes(mark.findText) || formatted.text.indexOf(mark.findText) !== formatted.text.lastIndexOf(mark.findText))) throw operationError("Formatting must select a unique phrase in the supplied text.");
-      const added = applyTextOperation(target, operation, formatted ? formatted.text : replacement, selected,
+      const formattedText = formatted?.groups
+        ? formatted.groups.flatMap(group => group.entries).join("\n")
+        : formatted?.text;
+      if (operation.kind === "insert_text" && formatted?.marks.some(mark => !formattedText.includes(mark.findText) || formattedText.indexOf(mark.findText) !== formattedText.lastIndexOf(mark.findText))) throw operationError("Formatting must select a unique phrase in the supplied text.");
+      const added = applyTextOperation(target, operation, formatted?.groups ? formatted : (formatted ? formatted.text : replacement), selected,
         { preserveFormatting: operation.kind === "replace_text", hasMarks: Boolean(formatted?.marks?.length) });
       if (added) location.node = added;
       // Structured SDG payloads are private row metadata, never editable text.

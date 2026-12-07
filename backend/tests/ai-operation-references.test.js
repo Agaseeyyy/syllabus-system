@@ -1383,3 +1383,128 @@ test("a request with no supplied URL performs no pre-read and emits no failure e
   assert.deepEqual(fetched, []);
   assert.equal(events.some(event => event.type === "web_fetch_failed"), false);
 });
+
+test("a structured bibliography group block with several labels and entries round-trips into canonical HTML", async context => {
+  const { BOOKS_HEADING, LIST_OPEN, LIST_CLOSE, bookItem, groupHeading } = require("../src/modules/ai/references/reference-html");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const ched = webRecord("https://ched.example.org/structured-group", "CHED memorandum", "CHED memorandum on computing standards.");
+  const cope = webRecord("https://cope.example.org/structured-group", "COPE guidelines", "COPE guidelines on publication ethics.");
+  const eric = webRecord("https://eric.example.org/structured-group", "ERIC", "ERIC education resources.");
+  const runOperationUpdate = stubWebRecords(context, [ched, cope, eric]);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  const existingBook = "Author. 2020. Existing Book. Press.";
+  const existingCell =
+    `${BOOKS_HEADING}\n${LIST_OPEN}${bookItem(existingBook)}${LIST_CLOSE}\n` +
+    `${groupHeading("Professional Organizations and Standards")}\n${LIST_OPEN}${bookItem(webCitation(ched))}${LIST_CLOSE}`;
+  const result = await runOperationUpdate({
+    instruction: "add COPE to Professional Organizations and Standards and add Scholarly Databases with ERIC",
+    keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: existingCell },
+    structure,
+    course: { title: "IT" },
+    planningContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return {
+          outcome: "plan",
+          message: null,
+          citationRequest: defaultCitationRequest(),
+          webReferencesRequested: true,
+          themes: [
+            { text: "Professional Organizations and Standards", role: "theme" },
+            { text: "Scholarly Databases and Digital Libraries", role: "theme" },
+          ],
+          operations: [{
+            kind: "insert_text",
+            targetId: input.catalogue[0].id,
+            selectionIds: [],
+            anchorId: null,
+            position: "end",
+            findText: null,
+            mark: null,
+            listType: null,
+            count: 2,
+            instruction: "Add COPE to Professional Organizations and Standards and add Scholarly Databases with ERIC.",
+          }],
+        };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return {
+        values: [{
+          operationId: input.tasks[0].operation.id,
+          value: {
+            groups: [
+              { label: "Professional Organizations and Standards", entries: [webCitation(cope)] },
+              { label: "Scholarly Databases and Digital Libraries", entries: [webCitation(eric)] },
+            ],
+            marks: [{ findText: "ERIC", mark: "italic" }],
+            sourceIds: [cope.refId, eric.refId],
+          },
+        }],
+      };
+    },
+  });
+  const group = result.groups[0];
+  assert.equal(group.changes.values[0].value.sourceIds, undefined);
+  assert.deepEqual(group.metadata.referenceEvidence.map(entry => entry.refId), [cope.refId, eric.refId]);
+  const updated = applyOperationGroup(existingCell, group.authorization, group.changes, structure);
+  const lists = [...updated.matchAll(/<ul\b[^>]*>[\s\S]*?<\/ul>/g)].map(m => m[0]);
+  assert.equal(lists.length, 3, "Books + Professional Organizations + new Scholarly Databases");
+  assert.equal(lists[0], `${LIST_OPEN}${bookItem(existingBook)}${LIST_CLOSE}`, "Books list is untouched");
+  assert.ok(lists[1].includes(webCitation(ched)) && lists[1].includes(webCitation(cope)), "COPE appended to existing category");
+  assert.ok(updated.includes(groupHeading("Scholarly Databases and Digital Libraries")));
+  assert.ok(lists[2].includes("<em>ERIC</em>"), "italic mark applied inside new category list");
+  assert.ok(
+    updated.indexOf("Professional Organizations and Standards") < updated.indexOf("Scholarly Databases and Digital Libraries"),
+    "new category appears after existing categories",
+  );
+});
+
+test("a structured bibliography group payload still rejects a fabricated or unsourced entry", async context => {
+  const ched = webRecord("https://ched.example.org/structured-fail", "CHED memorandum", "CHED memorandum on responsible AI.");
+  const runOperationUpdate = stubWebRecords(context, ched);
+  const structure = { variables: [REFS_SECTION], loops: [] };
+  await assert.rejects(() => runOperationUpdate({
+    instruction: "add the Professional Organizations and Standards group",
+    keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: "" },
+    structure,
+    course: { title: "IT" },
+    planningContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        return {
+          outcome: "plan",
+          message: null,
+          citationRequest: defaultCitationRequest(),
+          webReferencesRequested: true,
+          operations: [{
+            kind: "insert_text",
+            targetId: input.catalogue[0].id,
+            selectionIds: [],
+            anchorId: null,
+            position: "end",
+            findText: null,
+            mark: null,
+            listType: null,
+            count: 1,
+            instruction: "Add the group heading and verified citation.",
+          }],
+        };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return {
+        values: [{
+          operationId: input.tasks[0].operation.id,
+          value: {
+            groups: [{ label: "Professional Organizations and Standards", entries: ["Invented Journal. 2021. Fake Press."] }],
+            marks: [],
+            sourceIds: [ched.refId],
+          },
+        }],
+      };
+    },
+  }), /Return exactly one verified source ID per new citation line|Use a verified source ID and a display name/);
+});
