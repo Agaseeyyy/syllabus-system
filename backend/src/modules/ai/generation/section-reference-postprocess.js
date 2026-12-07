@@ -164,9 +164,16 @@ async function postProcessSectionReferences(p) {
     if (!p.exclusiveBooks) return;
     const { citationLinesFromReferenceText, matchesFormattedCitation } = require("../references/citation-matching");
     const selectedEntries = parseCatalogEntries(selectedCatalogText ? [selectedCatalogText] : []);
+    // A selection bullet is not content yet: the repair pass below replaces
+    // [RefId:…] with the catalog citation it names, or drops an id the catalog
+    // does not know. Judging the token here refuses a picked book as
+    // "unresolved" and an invented id before repair can drop it. The gate that
+    // runs after the repair judges what is actually written.
+    const isSelectionBullet = line => /^\s*\[RefId:[^\]]+\][\s.,;]*$/iu.test(String(line));
     for (const key of referenceKeys) {
       const previous = new Set(citationLinesFromReferenceText(currentContents?.[key]));
-      const additions = citationLinesFromReferenceText(result[key]).filter(line => !previous.has(line));
+      const additions = citationLinesFromReferenceText(result[key])
+        .filter(line => !previous.has(line) && !isSelectionBullet(line));
       if (additions.some(line => !selectedEntries.some(entry => matchesFormattedCitation(line, entry)))) {
         // Name the refused line and, when the server can resolve it, the catalog
         // record it belongs to; the permitted set is the selected records that
