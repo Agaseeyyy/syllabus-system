@@ -94,7 +94,7 @@ describe("AICopilotPanel term coverage", () => {
       "course_assessment_measures",
       "continuous_quality_improvement_measures",
     ];
-    const instruction = "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and 1 other section without changing existing content.";
+    const instruction = "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and Continuous Quality Improvement Measures without changing existing content.";
     render(
       <AICopilotPanel
         {...baseProps}

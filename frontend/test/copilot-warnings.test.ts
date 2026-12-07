@@ -165,7 +165,7 @@ describe("empty-cells instruction names every affected section", () => {
     );
   });
 
-  it("caps at three sections and summarises the rest", () => {
+  it("names every affected section beyond three", () => {
     const warnings = warn({
       course_outcomes: emptyRows(1, "indicator"),
       learning_plan: emptyRows(1, "topic"),
@@ -174,7 +174,7 @@ describe("empty-cells instruction names every affected section", () => {
     } as SyllabusContents);
     expect(warnings[0].detail).toBe("4 empty cells across 4 sections.");
     expect(warnings[0].action?.instruction).toBe(
-      "Fill every empty cell in Course Outcomes, Learning Plan, Grading System and 1 other section without changing existing content.",
+      "Fill every empty cell in Course Outcomes, Learning Plan, Grading System and Extra Section without changing existing content.",
     );
   });
 
@@ -255,9 +255,10 @@ describe("empty scalar variables and scoped action keys", () => {
     } as SyllabusContents);
     const empty = warnings.find((warning) => warning.id === "empty_fields");
     expect(empty?.detail).toBe("37 empty cells across 4 sections.");
-    // §107 caps the prose at three labels; the action carries every key.
+    // Every affected label travels in the instruction; the action also keeps
+    // the exact keys so the backend never has to infer a summarised "others".
     expect(empty?.action?.instruction).toBe(
-      "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and 1 other section without changing existing content.",
+      "Fill every empty cell in Course Outcomes, Learning Plan, Course Assessment Measures and Continuous Quality Improvement Measures without changing existing content.",
     );
     expect(empty?.action?.sections).toEqual([
       "course_outcomes",

@@ -39,18 +39,6 @@ function describeList(labels: string[]): string {
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
 
-/**
- * Bounded variant for copilot instructions: name at most three sections, then
- * summarise the rest. A single section keeps the original wording byte-exact.
- */
-function describeSectionList(labels: string[]): string {
-  if (labels.length > 3) {
-    const rest = labels.length - 3;
-    return `${labels.slice(0, 3).join(", ")} and ${rest} other section${rest === 1 ? "" : "s"}`;
-  }
-  return describeList(labels);
-}
-
 function scheduleWarning(
   coverage: ScheduleCoverage | null,
   contents: SyllabusContents | null | undefined,
@@ -218,7 +206,7 @@ export function computeCopilotWarnings({
       detail: `${empty.cells} empty cell${empty.cells === 1 ? "" : "s"} across ${empty.sections} section${empty.sections === 1 ? "" : "s"}.`,
       action: {
         label: "Fill empty cells",
-        instruction: `Fill every empty cell in ${describeSectionList(empty.labels)} without changing existing content.`,
+        instruction: `Fill every empty cell in ${describeList(empty.labels)} without changing existing content.`,
         sections: empty.keys,
       },
     });

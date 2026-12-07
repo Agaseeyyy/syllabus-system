@@ -551,6 +551,48 @@ test("an unresolved target asks for clarification instead of widening", async ()
   assert.match(result.clarificationPrompt, /could not map/i);
 });
 
+test("an explicit empty-cell selection ignores the generated other-sections summary", async () => {
+  const selected = [
+    "course_outcomes",
+    "learning_plan",
+    "course_requirements",
+    "grading_system",
+    "references",
+  ];
+  const { result } = await resolve({
+    instruction: "Fill every empty cell in Course Outcomes, Learning Plan, Course Requirements and 2 other sections without changing existing content.",
+    mode: "segment",
+    includeKeys: selected,
+    currentContents: {
+      course_outcomes: [{ outcome: "" }],
+      learning_plan: [{ week: "Week 1", topic: "" }],
+      course_requirements: [{ timeframe: "", tasks: "" }],
+      grading_system: [{ category: "", percentage: "" }],
+      references: [{ citation: "" }],
+    },
+    strategyResponse: strategy({
+      coverage: "targets",
+      targets: [
+        { phrase: "Course Outcomes", keys: ["course_outcomes"] },
+        { phrase: "Learning Plan", keys: ["learning_plan"] },
+        { phrase: "Course Requirements", keys: ["course_requirements"] },
+      ],
+      unresolvedTargets: ["2 other sections"],
+      fillMissingRequested: true,
+    }),
+  });
+
+  assert.equal(result.requiresClarification ?? false, false);
+  assert.equal(result.coverage, "selection");
+  const touched = new Set([
+    ...(result.sectionKeys ?? []),
+    ...(result.scopeKeys ?? []),
+    ...(result.regenerateKeys ?? []),
+    ...(result.fillMissingKeys ?? []),
+  ]);
+  for (const key of selected) assert.ok(touched.has(key), key);
+});
+
 test("the verifier corrects an ambiguous cross-syllabus phrase to a bounded target", async () => {
   const { result } = await resolve({
     instruction: "Refine existing COs across the syllabus.",

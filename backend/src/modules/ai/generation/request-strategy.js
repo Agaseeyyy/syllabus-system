@@ -171,6 +171,13 @@ function normalizeText(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+// The empty-cells UI carries every affected key in includeKeys but used to
+// summarize a long prompt as "and 4 other sections". That phrase is not a
+// section target; with an explicit selection it must not block the run.
+function isSectionSummaryPhrase(value) {
+  return /^(?:the\s+)?\d+\s+other\s+sections?$/i.test(String(value ?? "").trim());
+}
+
 function normalizeRequestedKey(value, structure, sections) {
   const normalized = normalizeSectionTarget(value, structure);
   if (sections.some(section => section.key === normalized)) return normalized;
@@ -871,8 +878,12 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // place, that phrase is part of the instructor's request even if another
   // target did resolve. The typed gate above handles known classes; this keeps
   // genuinely unknown phrases explicit instead of executing one half.
-  if (raw?.unresolvedTargets?.length) {
-    const unmapped = `I could not map ${raw.unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`;
+  // The one exception is the UI's own "N other sections" summary: includeKeys
+  // already carries every actual key, so the summary is not an unknown target.
+  const unresolvedTargets = (raw?.unresolvedTargets ?? []).filter(target =>
+    !(selectionBound && selectedKeys.length > 0 && isSectionSummaryPhrase(target)));
+  if (unresolvedTargets.length > 0) {
+    const unmapped = `I could not map ${unresolvedTargets.map(target => `"${target}"`).join(", ")} to a syllabus section. Select the section or name it more specifically.`;
     // Never silently narrow an explicit whole-syllabus request: state that the
     // whole update was not applied instead of pretending the scope was met.
     const message = coverage === "whole"
