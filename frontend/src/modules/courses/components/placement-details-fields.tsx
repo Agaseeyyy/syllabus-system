@@ -2,11 +2,11 @@
 
 import { PlusIcon, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Control, FieldValues, Path } from "react-hook-form";
+import { useWatch, type Control, FieldValues, Path } from "react-hook-form";
 
 import type { InstructorOption } from "@/modules/courses/types/program-plan";
 import type { CourseOption } from "@/modules/courses/components/program-course-picker";
-import MultiSelect from "@/shared/components/ui/multi-select";
+import MultiSelect, { type MultiSelectOption } from "@/shared/components/ui/multi-select";
 import { Button } from "@/shared/components/ui/button";
 import {
   FormControl,
@@ -116,14 +116,36 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   const corequisitesName = `${namePrefix}.corequisites` as Path<TFieldValues>;
   const courseDescriptionName = `${namePrefix}.courseDescription` as Path<TFieldValues>;
 
-  const codeListOptions = (courseOptions ?? [])
+  const watchedPrerequisites = useWatch({ control, name: prerequisitesName });
+  const watchedCorequisites = useWatch({ control, name: corequisitesName });
+  const normalizeCode = (code: string) => code.trim().toUpperCase();
+  const selectedCodes = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((code): code is string => typeof code === "string")
+      : [];
+
+  const baseCodeListOptions: MultiSelectOption[] = (courseOptions ?? [])
     .filter((c) => c.id !== excludeCourseId)
     .map((c) => ({ id: c.id, value: c.courseCode, label: `${c.courseCode} - ${c.title}` }));
+
+  const codeListOptionsFor = (oppositeCodes: string[], oppositeLabel: string) => {
+    const blocked = new Set(oppositeCodes.map(normalizeCode));
+    return baseCodeListOptions.map((option) =>
+      blocked.has(normalizeCode(option.value))
+        ? {
+            ...option,
+            disabled: true,
+            disabledReason: `Already selected as a ${oppositeLabel}. A course cannot be both a prerequisite and a co-requisite.`,
+          }
+        : option,
+    );
+  };
 
   const renderCodeListField = (
     name: Path<TFieldValues>,
     label: string,
     placeholder: string,
+    options: MultiSelectOption[],
   ) => (
     <FormField
       control={control}
@@ -135,7 +157,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
           </FieldLabel>
           <FormControl>
             <MultiSelect
-              options={codeListOptions}
+              options={options}
               value={Array.isArray(field.value) ? (field.value as string[]) : []}
               onChange={field.onChange}
               placeholder={placeholder}
@@ -218,12 +240,14 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
     prerequisitesName,
     isDrawer ? "Prerequisites (this programPlan)" : "Prerequisites",
     "Select prerequisite courses",
+    codeListOptionsFor(selectedCodes(watchedCorequisites), "co-requisite"),
   );
 
   const corequisitesField = renderCodeListField(
     corequisitesName,
     isDrawer ? "Co-requisites (this programPlan)" : "Co-requisites",
     "Select co-requisite courses",
+    codeListOptionsFor(selectedCodes(watchedPrerequisites), "prerequisite"),
   );
 
   const courseDescriptionField = (

@@ -18,9 +18,22 @@ import {
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
+
+export type MultiSelectOption = {
+  id?: string;
+  label: string;
+  value: string;
+  disabled?: boolean;
+  disabledReason?: string;
+};
 
 interface MultiSelectProps {
-  options?: { id?: string; label: string; value: string }[];
+  options?: MultiSelectOption[];
   value: string[];
   onChange: (selected: string[]) => void;
   placeholder?: string;
@@ -152,23 +165,42 @@ export default function MultiSelect({
                 )}
               </CommandEmpty>
               <CommandGroup className="p-1">
-                {options?.map((option) => (
-                  <CommandItem
-                    key={option.id}
-                    value={`${option.label} ${option.value}`}
-                    onSelect={() => handleSelect(option.value)}
-                  >
-                    <Check
-                      className={cn(
-                        "size-4 shrink-0",
-                        value.includes(option.value)
-                          ? "opacity-100"
-                          : "opacity-0",
-                      )}
-                    />
-                    {option.label}
-                  </CommandItem>
-                ))}
+                {options?.map((option) => {
+                  const item = (
+                    <CommandItem
+                      value={`${option.label} ${option.value}`}
+                      disabled={option.disabled}
+                      onSelect={() => {
+                        if (!option.disabled) handleSelect(option.value);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "size-4 shrink-0",
+                          value.includes(option.value)
+                            ? "opacity-100"
+                            : "opacity-0",
+                        )}
+                      />
+                      {option.label}
+                    </CommandItem>
+                  );
+
+                  if (!option.disabled || !option.disabledReason) {
+                    return <React.Fragment key={option.id ?? option.value}>{item}</React.Fragment>;
+                  }
+
+                  return (
+                    <Tooltip key={option.id ?? option.value}>
+                      <TooltipTrigger asChild>
+                        <div className="w-full cursor-not-allowed">{item}</div>
+                      </TooltipTrigger>
+                      <TooltipContent side="right" sideOffset={8}>
+                        {option.disabledReason}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
               </CommandGroup>
             </CommandList>
           </Command>
