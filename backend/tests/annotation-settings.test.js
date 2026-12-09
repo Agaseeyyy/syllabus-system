@@ -1,0 +1,230 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+
+const SRC = path.resolve(__dirname, "../src");
+const {
+  AnnotationSettingsSchema,
+  defaultAnnotationDimensions,
+  mergeAnnotationDimensions,
+} = require("@syllabus-system/shared");
+const {
+  assertCanEditAnnotationSettings,
+  createAnnotationSource,
+  readProgramAnnotationDimensions,
+  readProgramAnnotationSettings,
+  readProgramAnnotationSettingsForActor,
+  updateProgramAnnotationSettings,
+} = require(path.join(SRC, "modules/annotations/settings"));
+const { parseHtmlToRuns } = require(path.join(SRC, "modules/templates/builder/html-parse"));
+
+const ADMIN = { id: "u_admin", role: "ADMIN" };
+const PC = { id: "u_pc", role: "PC" };
+const INSTRUCTOR = { id: "u_inst", role: "INSTRUCTOR" };
+
+function fakeClient({ programId = "prog_1", stored, fail = false } = {}) {
+  const calls = { update: [], create: [] };
+  const table = {
+    findUnique: async () => (fail ? Promise.reject(new Error("db down")) : (stored ? { ...stored } : null)),
+    update: async ({ data }) => { calls.update.push(data); return { ...stored, ...data }; },
+    create: async ({ data }) => { calls.create.push(data); return data; },
+  };
+  const client = {
+    user: { findUnique: async ({ where }) => (where.id === PC.id ? { programId } : { programId: null }) },
+    programSyllabusSettings: table,
+    $transaction: async fn => fn({ ...client, programSyllabusSettings: table }),
+  };
+  client.calls = calls;
+  return client;
+}
+
+const base = () => defaultAnnotationDimensions();
+
+test("an empty column yields the three built-in dimensions", () => {
+  assert.deepEqual(mergeAnnotationDimensions([]).map(item => item.key), ["sdg", "gad", "ai"]);
+  assert.deepEqual(mergeAnnotationDimensions(null).map(item => item.key), ["sdg", "gad", "ai"]);
+  assert.deepEqual(mergeAnnotationDimensions(undefined).map(item => item.key), ["sdg", "gad", "ai"]);
+});
+
+test("a partial config keeps the built-ins and their stored overrides", () => {
+  const merged = mergeAnnotationDimensions([
+    { key: "gad", label: "GAD", name: "Gender and Development", guidance: "Focus on gender equality.", enabled: false, builtin: true, sources: [] },
+  ]);
+  assert.deepEqual(merged.map(item => item.key), ["sdg", "gad", "ai"]);
+  assert.equal(merged[1].enabled, false);
+  assert.equal(merged[1].guidance, "Focus on gender equality.");
+  assert.equal(merged[0].label, "SDG");
+});
+
+test("validation: duplicate key, bad slug, 9th dimension, zero enabled", () => {
+  const duplicated = base();
+  duplicated.push({ ...duplicated[0] });
+  assert.equal(AnnotationSettingsSchema.safeParse(duplicated).success, false);
+
+  const badSlug = base();
+  badSlug[0] = { ...badSlug[0], key: "Not A Slug" };
+  assert.equal(AnnotationSettingsSchema.safeParse(badSlug).success, false);
+
+  const nine = base();
+  for (let index = 0; index < 5; index += 1) nine.push({ ...base()[0], key: `custom_${index}`, builtin: false });
+  assert.equal(nine.length, 8, "three built-ins plus five customs fit");
+  nine.push({ ...base()[0], key: "custom_9", builtin: false });
+  assert.equal(AnnotationSettingsSchema.safeParse(nine).success, false);
+
+  const disabled = base().map(item => ({ ...item, enabled: false }));
+  assert.equal(AnnotationSettingsSchema.safeParse(disabled).success, false);
+
+  const oversized = base();
+  oversized[0] = { ...oversized[0], sources: [{ kind: "url", url: "https://example.edu/a", text: "x".repeat(200_001) }] };
+  assert.equal(AnnotationSettingsSchema.safeParse(oversized).success, false);
+
+  const tooManySources = base();
+  tooManySources[0] = {
+    ...tooManySources[0],
+    sources: Array.from({ length: 6 }, () => ({ kind: "url", url: "https://example.edu/a" })),
+  };
+  assert.equal(AnnotationSettingsSchema.safeParse(tooManySources).success, false);
+});
+
+test("the PATCH handler returns field-level messages, never raw zod output", async () => {
+  const invalid = base();
+  invalid.push({ ...invalid[0] });
+  await assert.rejects(
+    () => updateProgramAnnotationSettings("prog_1", { dimensions: invalid }, ADMIN, fakeClient()),
+    error => {
+      assert.equal(error.status, 422);
+      assert.equal(error.message, "Check the highlighted fields.");
+      assert.ok(Array.isArray(error.fieldErrors) && error.fieldErrors.length > 0);
+      for (const field of error.fieldErrors) {
+        assert.equal(typeof field.path, "string");
+        assert.equal(/[[{]/.test(field.message), false, `plain prose, never JSON: ${field.message}`);
+      }
+      return true;
+    },
+  );
+});
+
+test("a valid save writes the whole array", async () => {
+  const client = fakeClient({ stored: { programId: "prog_1", revision: 3, outcomes: [], chair: {} } });
+  const dimensions = base().map(item => (item.key === "ai" ? { ...item, guidance: "AI ethics only." } : item));
+  await updateProgramAnnotationSettings("prog_1", { dimensions }, ADMIN, client);
+  assert.equal(client.calls.update.length, 1);
+  assert.equal(client.calls.update[0].annotations.find(item => item.key === "ai").guidance, "AI ethics only.");
+});
+
+test("reads merge the stored array with the defaults", async () => {
+  const client = fakeClient({ stored: { programId: "prog_1", revision: 2, outcomes: [], chair: {}, annotations: [{ key: "sdg", label: "SDG", name: "Sustainable Development Goal", enabled: false, builtin: true, sources: [] }] } });
+  const read = await readProgramAnnotationSettings("prog_1", client);
+  assert.equal(read.revision, 2);
+  assert.deepEqual(read.dimensions.map(item => item.key), ["sdg", "gad", "ai"]);
+  assert.equal(read.dimensions[0].enabled, false);
+});
+
+test("auth: chair of another program and instructors are refused, admin allowed", async () => {
+  const client = fakeClient({ programId: "prog_other" });
+  await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", PC, client), /another program/);
+  await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", INSTRUCTOR, client), /Only the program chair/);
+  await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_1", ADMIN, client));
+  await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_other", PC, client));
+});
+
+test("settings read failures fall back to the built-ins", async () => {
+  const dimensions = await readProgramAnnotationDimensions("prog_1", fakeClient({ fail: true }));
+  assert.deepEqual(dimensions.map(item => item.key), ["sdg", "gad", "ai"]);
+  const noProgram = await readProgramAnnotationDimensions(null, fakeClient({}));
+  assert.equal(noProgram.length, 3);
+});
+
+test("a custom dimension renders as plain text (no invented Word highlight)", () => {
+  const runs = parseHtmlToRuns('<p>A <span data-annotation="dei">custom</span> statement</p>');
+  const flat = runs.flatMap(run => run.runs ?? [run]);
+  assert.equal(flat.some(run => run.annotation), false, "no highlight key is invented");
+  assert.match(flat.map(run => run.text).join(""), /custom statement/);
+});
+
+test("auth is enforced inside the service: another chair cannot write and no row is created", async () => {
+  const client = fakeClient({ programId: "prog_other" });
+  await assert.rejects(
+    () => updateProgramAnnotationSettings("prog_1", { dimensions: base() }, PC, client),
+    error => error.status === 403 && /another program/.test(error.message),
+  );
+  assert.equal(client.calls.create.length, 0, "a refused write never creates a settings row");
+  assert.equal(client.calls.update.length, 0);
+
+  let prepared = 0;
+  await assert.rejects(
+    () => createAnnotationSource("prog_1", PC, async () => { prepared += 1; return {}; }, client),
+    error => error.status === 403,
+  );
+  assert.equal(prepared, 0, "an unauthorized source add never runs the upload or fetch");
+});
+
+test("reads are scoped: another chair gets 403, admin may read any program", async () => {
+  const client = fakeClient({ programId: "prog_other", stored: { programId: "prog_1", revision: 4, annotations: [] } });
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", PC, client),
+    error => error.status === 403,
+  );
+  const admin = await readProgramAnnotationSettingsForActor("prog_1", ADMIN, client);
+  assert.equal(admin.revision, 4);
+  const own = await readProgramAnnotationSettingsForActor("prog_other", PC, client);
+  assert.equal(own.dimensions.length, 3);
+});
+
+test("the merged result is validated, never silently truncated at eight", async () => {
+  const custom = count => Array.from({ length: count }, (_, index) => ({
+    key: `custom_${index}`, label: `Custom ${index}`, name: `Custom ${index}`,
+    guidance: "", sources: [], required: false, auto: true, enabled: true, builtin: false,
+  }));
+  // 5 custom + the 3 merged built-ins = 8: allowed.
+  const client = fakeClient({ stored: { programId: "prog_1", revision: 1 } });
+  await updateProgramAnnotationSettings("prog_1", { dimensions: custom(5) }, ADMIN, client);
+  assert.equal(client.calls.update[0].annotations.length, 8);
+
+  // 6 custom would merge to 9: a field error, not a dropped dimension.
+  await assert.rejects(
+    () => updateProgramAnnotationSettings("prog_1", { dimensions: custom(6) }, ADMIN, fakeClient({})),
+    error => error.status === 422
+      && error.fieldErrors[0].path === "dimensions"
+      && /At most 8 dimensions/.test(error.fieldErrors[0].message),
+  );
+});
+
+test("stored copy is sanitised: markup and control characters stripped, empty rejected", async () => {
+  const client = fakeClient({ stored: { programId: "prog_1", revision: 1 } });
+  const dimensions = base().map(item => (item.key === "ai"
+    ? { ...item, label: "<b>AI</b>\u0000", name: "Artificial\u0007 Intelligence", guidance: "<script>x</script> Ethics only" }
+    : item));
+  await updateProgramAnnotationSettings("prog_1", { dimensions }, ADMIN, client);
+  const saved = client.calls.update[0].annotations.find(item => item.key === "ai");
+  assert.equal(saved.label, "AI");
+  assert.equal(saved.name, "Artificial Intelligence");
+  assert.equal(saved.guidance, "x Ethics only");
+
+  const empty = base().map(item => (item.key === "gad" ? { ...item, label: "<i></i>" } : item));
+  await assert.rejects(
+    () => updateProgramAnnotationSettings("prog_1", { dimensions: empty }, ADMIN, fakeClient({})),
+    error => error.status === 422 && error.fieldErrors.some(entry => /label/.test(entry.path)),
+  );
+});
+
+test("a 12-dimension legacy row is clamped on read and reported as overflow", async () => {
+  const stored = Array.from({ length: 12 }, (_, index) => ({
+    key: index < 3 ? ["sdg", "gad", "ai"][index] : `legacy_${index}`,
+    label: `L${index}`,
+    name: `Name ${index}`,
+    guidance: "",
+    sources: [],
+    required: false,
+    auto: true,
+    enabled: true,
+    builtin: index < 3,
+  }));
+  const read = await readProgramAnnotationSettings("prog_1", fakeClient({
+    stored: { programId: "prog_1", revision: 7, annotations: stored },
+  }));
+  assert.equal(read.dimensions.length, 8, "clamped to the schema limit");
+  assert.deepEqual(read.dimensions.slice(0, 3).map(item => item.key), ["sdg", "gad", "ai"], "built-ins survive first");
+  assert.equal(read.overflow, true);
+  assert.equal(read.dropped, 4);
+});

@@ -3,16 +3,15 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 import {
   ANNOTATION_ATTRIBUTE,
   getAnnotationDimension,
-  normalizeAnnotationKey,
-  type AnnotationKey,
+  normalizeAnnotationMarkKey,
 } from "@syllabus-system/shared";
 import { ANNOTATION_SHORTCUTS, applyAnnotationShortcut } from "@/shared/utils/annotation-shortcuts";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     annotation: {
-      setAnnotation: (attributes: { key: AnnotationKey }) => ReturnType;
-      toggleAnnotation: (attributes: { key: AnnotationKey }) => ReturnType;
+      setAnnotation: (attributes: { key: string }) => ReturnType;
+      toggleAnnotation: (attributes: { key: string }) => ReturnType;
       unsetAnnotation: () => ReturnType;
     };
   }
@@ -25,6 +24,11 @@ declare module "@tiptap/core" {
  *
  * A mark type excludes itself, so applying a second dimension over a marked
  * range replaces the first instead of nesting two keys on one run.
+ *
+ * Any stored key of slug shape is accepted, not just the three built-ins: a
+ * PC-configured dimension can produce spans, and the editor must not delete
+ * them on the next save. Custom keys get a neutral tint; the server resolves
+ * their display name from program settings.
  */
 export const AnnotationMark = Mark.create({
   name: "annotation",
@@ -38,13 +42,16 @@ export const AnnotationMark = Mark.create({
         default: null,
         // Same rule as the DOCX parser and the coverage reader: the value is
         // trimmed and lowercased before it is validated.
-        parseHTML: (element: HTMLElement) => normalizeAnnotationKey(element.getAttribute(ANNOTATION_ATTRIBUTE)),
+        parseHTML: (element: HTMLElement) => normalizeAnnotationMarkKey(element.getAttribute(ANNOTATION_ATTRIBUTE)),
         renderHTML: (attributes: Record<string, unknown>) => {
-          const key = normalizeAnnotationKey(attributes.key);
+          const key = normalizeAnnotationMarkKey(attributes.key);
           if (!key) return {};
           // Non-visual signal, no extra DOM: a screen reader hears the dimension
           // behind the tint, and the title gives it to any pointer user.
-          const name = getAnnotationDimension(key)?.name ?? key.toUpperCase();
+          // Built-ins use their long name; a custom key is humanised until the
+          // server can supply the configured label.
+          const name = getAnnotationDimension(key)?.name
+            ?? key.replace(/[_-]+/g, " ").replace(/^./, character => character.toUpperCase());
           // Only the title: an aria-label on the span would be announced on
           // top of the marked text and read the phrase twice.
           return { [ANNOTATION_ATTRIBUTE]: key, title: `${name} highlight` };
@@ -60,7 +67,7 @@ export const AnnotationMark = Mark.create({
         // An unknown dimension is not an annotation: drop the mark rather than
         // carrying an unstyled span through the document.
         getAttrs: (element) =>
-          normalizeAnnotationKey((element as HTMLElement).getAttribute(ANNOTATION_ATTRIBUTE)) ? null : false,
+          normalizeAnnotationMarkKey((element as HTMLElement).getAttribute(ANNOTATION_ATTRIBUTE)) ? null : false,
       },
     ];
   },

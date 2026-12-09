@@ -7,3 +7,4 @@ export * from './template-semantics.js';
 export * from './sdg-annotations.js';
 export * from './rich-text-review.js';
 export * from "./sdg-evidence.js";
+export * from './schemas/annotation-settings.schema.js';

@@ -73,6 +73,9 @@
   --annotation-sdg: oklch(0.86 0.1 205);
   --annotation-gad: oklch(0.93 0.14 100);
   --annotation-ai: oklch(0.88 0.13 150);
+  /* PC-configured dimensions have no Word palette entry, so they share one
+     neutral tint. The Word export renders them as plain text. */
+  --annotation-custom: oklch(0.88 0.02 255);
   --border: oklch(0.885 0.014 255.5);
   --input: oklch(0.885 0.014 255.5);
   --ring: oklch(0.5461 0.2152 262.8809);
@@ -146,6 +149,7 @@
   --annotation-sdg: oklch(0.45 0.09 205);
   --annotation-gad: oklch(0.46 0.11 100);
   --annotation-ai: oklch(0.45 0.1 150);
+  --annotation-custom: oklch(0.46 0.02 255);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -429,6 +433,14 @@
 .annotation-ai {
   background-color: var(--annotation-ai);
   border-bottom: 3px double color-mix(in oklab, currentColor 45%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* Any other configured key: neutral tint so a custom span stays visible and
+   survives a re-save in the editor. */
+[data-annotation]:not([data-annotation="sdg"]):not([data-annotation="gad"]):not([data-annotation="ai"]) {
+  background-color: var(--annotation-custom);
+  border-bottom: 2px dotted color-mix(in oklab, currentColor 45%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

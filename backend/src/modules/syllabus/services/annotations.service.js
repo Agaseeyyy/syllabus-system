@@ -15,7 +15,10 @@ async function annotateSyllabusContents(id, user, suppliedContents) {
   }
 
   const contents = suppliedContents ?? syllabus.contents;
-  const result = await mapDocumentAnnotations(contents, syllabus.template?.structure);
+  const result = await mapDocumentAnnotations(contents, syllabus.template?.structure, {
+    programId: syllabus.programId ?? syllabus.template?.programId,
+    syllabusId: id,
+  });
 
   const applied = { sdg: 0, gad: 0, ai: 0 };
   for (const mapping of result.mappings) {

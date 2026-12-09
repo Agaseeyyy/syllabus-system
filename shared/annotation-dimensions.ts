@@ -63,6 +63,20 @@ export function normalizeAnnotationKey(value: unknown): AnnotationKey | null {
   return isAnnotationKey(key) ? key : null;
 }
 
+/**
+ * Key shape of a stored mark, built-in or PC-configured (`^[a-z][a-z0-9_]{1,31}$`).
+ * The editor accepts any key of this shape so re-saving a field never deletes a
+ * span that a custom dimension produced. Display names come from program
+ * settings; coverage and the Word palette stay limited to the three built-ins.
+ */
+export const ANNOTATION_KEY_SLUG_RE = /^[a-z][a-z0-9_]{1,31}$/;
+
+/** Trimmed, lowercased mark key of either kind, or null when it is not a key. */
+export function normalizeAnnotationMarkKey(value: unknown): string | null {
+  const key = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ANNOTATION_KEY_SLUG_RE.test(key) ? key : null;
+}
+
 // Case-insensitive on the attribute name so DATA-ANNOTATION is the same mark as
 // data-annotation (html-parse.js reads the tag the same way). parse5 already
 // lowercases HTML attribute names; the check here also covers foreign content.

@@ -561,6 +561,7 @@ model ProgramSyllabusSettings {
   program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
   outcomes    Json
   chair       Json
+  annotations Json     @default("[]")
   revision    Int      @default(1)
   updatedById String?
   updatedAt   DateTime @updatedAt
