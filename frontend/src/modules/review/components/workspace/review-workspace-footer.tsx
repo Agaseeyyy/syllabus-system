@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CheckCircle2Icon, LockIcon, PencilIcon, SendIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -10,6 +11,8 @@ import {
 } from "@/shared/components/ui/tooltip";
 
 type ReviewWorkspaceFooterProps = {
+  /** Read-only highlight coverage; rendered under the Review Status note. */
+  highlights?: ReactNode;
   status: string;
   isPending: boolean;
   draftCommentCount: number;
@@ -34,6 +37,7 @@ function statusNote(
 }
 
 export function ReviewWorkspaceFooter({
+  highlights,
   status,
   isPending,
   draftCommentCount,
@@ -52,6 +56,7 @@ export function ReviewWorkspaceFooter({
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Review Status</p>
           <p className="truncate text-xs text-muted-foreground">{note}</p>
+          {highlights ? <div className="mt-1">{highlights}</div> : null}
         </div>
       </div>
 

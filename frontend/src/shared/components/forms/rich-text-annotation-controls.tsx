@@ -3,29 +3,114 @@
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 
-import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
+import { useEffect, useState } from "react";
+
 import { ANNOTATION_DIMENSIONS, type AnnotationKey } from "@syllabus-system/shared";
 import { cn } from "@/shared/utils/utils";
+import {
+  annotationShortcutLabel,
+  describeAnnotationShortcut,
+  subscribeAnnotationShortcuts,
+} from "@/shared/utils/annotation-shortcuts";
 
 type RichTextAnnotationControlsProps = {
-  editor: Editor;
+  /** Null when no field is focused: the group stays visible but disabled. */
+  editor?: Editor | null;
   disabled?: boolean;
   /** Ribbon wrapper: keeps the focus and read-only guards in one place. */
   runEditorCommand?: (callback: (editor: Editor) => void) => void;
 };
 
+// Non-colour cue per dimension: the same border style marks the text and the
+// swatch, so SDG and AI stay distinguishable without relying on hue alone.
+const CUE_CLASS: Record<AnnotationKey, string> = {
+  sdg: "border-b-2 border-solid",
+  gad: "border-b-2 border-dashed",
+  ai: "border-b-[3px] border-double",
+};
+
 /**
- * SDG / GAD / AI toggles for the manual annotation layer. Shared by the inline
- * editor toolbar and the Word ribbon, so the mark is reachable on every
- * rich-text surface with the same active state and the same swatch colours.
+ * The three highlight buttons. Deliberately plain buttons instead of a Radix
+ * ToggleGroup: a ToggleGroup puts `tabindex=-1` on every item (roving focus),
+ * which made the layer unreachable by keyboard. Each button is its own tab stop
+ * and reports `aria-pressed`.
  */
-export function RichTextAnnotationControls({
+function AnnotationButtons({
+  activeKeys,
+  disabled,
+  onToggle,
+}: {
+  activeKeys: AnnotationKey[];
+  disabled: boolean;
+  onToggle: (key: AnnotationKey) => void;
+}) {
+  const [announcement, setAnnouncement] = useState("");
+
+  // Shortcuts run inside the extension, so the live region listens for them
+  // rather than guessing from selection changes.
+  useEffect(() => subscribeAnnotationShortcuts((key) => setAnnouncement(describeAnnotationShortcut(key))), []);
+
+  return (
+    <>
+      {ANNOTATION_DIMENSIONS.map((dimension) => {
+        const active = activeKeys.includes(dimension.key);
+        return (
+          <button
+            key={dimension.key}
+            type="button"
+            tabIndex={0}
+            aria-pressed={active}
+            aria-label={`${dimension.label} highlight — ${dimension.name}`}
+            aria-keyshortcuts={annotationShortcutLabel(dimension.key)}
+            title={`${dimension.name} highlight (${annotationShortcutLabel(dimension.key)})`}
+            disabled={disabled}
+            // Keep the editor selection: focusing the button would collapse it.
+            onMouseDown={(event) => {
+              event.preventDefault();
+              onToggle(dimension.key);
+            }}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-1.5 text-xs font-semibold uppercase tracking-wide transition-colors",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+              // Selected = primary tint + primary border + full-strength dot +
+              // foreground label (the label stays readable in both themes; the
+              // tint alone is only ~1.2:1 against the page).
+              active
+                ? "border-primary bg-primary/15 text-foreground"
+                : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+              "disabled:pointer-events-none disabled:opacity-50",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "h-3 w-3 shrink-0 rounded-xs border-black/45",
+                CUE_CLASS[dimension.key],
+                dimension.cssClass,
+                active ? "opacity-100" : "opacity-70",
+              )}
+            />
+            {dimension.label}
+          </button>
+        );
+      })}
+      <span role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
+    </>
+  );
+}
+
+/** Selection-tracked on purpose: the active dimensions follow the cursor. */
+function ConnectedAnnotationButtons({
   editor,
-  disabled = false,
+  disabled,
   runEditorCommand,
-}: RichTextAnnotationControlsProps) {
-  // Selection-tracked on purpose: the mark only exists while the instructor
-  // has text selected, so the active dimensions must follow the cursor.
+}: {
+  editor: Editor;
+  disabled: boolean;
+  runEditorCommand?: RichTextAnnotationControlsProps["runEditorCommand"];
+}) {
   const activeKeys = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -35,6 +120,10 @@ export function RichTextAnnotationControls({
           )
         : [],
   });
+  // Sticky enablement: the editor stays usable while it is the LAST active one,
+  // even after focus moves to the ribbon (Tab from the editor must be able to
+  // reach these buttons). Only a read-only or destroyed editor disables them.
+  const isDisabled = disabled || !editor || editor.isDestroyed || !editor.isEditable;
 
   const toggle = (key: AnnotationKey) => {
     const run = (target: Editor) => {
@@ -48,24 +137,35 @@ export function RichTextAnnotationControls({
   };
 
   return (
-    <ToggleGroup type="multiple" value={activeKeys} size="sm" disabled={disabled}>
-      {ANNOTATION_DIMENSIONS.map((dimension) => (
-        <ToggleGroupItem
-          key={dimension.key}
-          value={dimension.key}
-          aria-label={`Highlight ${dimension.name}`}
-          title={`Highlight ${dimension.name} text`}
-          disabled={disabled}
-          onMouseDown={(event) => {
-            // Keep the editor selection: focusing the button would collapse it.
-            event.preventDefault();
-            toggle(dimension.key);
-          }}
-        >
-          <span className={cn("size-2 shrink-0 rounded-full", dimension.cssClass)} aria-hidden />
-          {dimension.label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <AnnotationButtons
+      activeKeys={(activeKeys as AnnotationKey[] | undefined) ?? []}
+      disabled={isDisabled}
+      onToggle={toggle}
+    />
+  );
+}
+
+/**
+ * SDG / GAD / AI highlight toggles for the manual annotation layer. Shared by
+ * the inline editor toolbar and the Word ribbon, and mounted even when no field
+ * is focused (the legend is the only explanation of the layer), so it renders
+ * disabled rather than disappearing.
+ */
+export function RichTextAnnotationControls({
+  editor,
+  disabled = false,
+  runEditorCommand,
+}: RichTextAnnotationControlsProps) {
+  return (
+    <div role="group" aria-label="Highlights" className="flex min-w-0 items-center gap-1">
+      <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        Highlights
+      </span>
+      {editor ? (
+        <ConnectedAnnotationButtons editor={editor} disabled={disabled} runEditorCommand={runEditorCommand} />
+      ) : (
+        <AnnotationButtons activeKeys={[]} disabled onToggle={() => {}} />
+      )}
+    </div>
   );
 }

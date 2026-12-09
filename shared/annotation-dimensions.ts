@@ -87,11 +87,30 @@ export function readAnnotationKeys(html: string): AnnotationKey[] {
   return ANNOTATION_KEYS.filter(key => found.has(key));
 }
 
+/**
+ * Per-dimension mark counts for one HTML string. Every reader that needs counts
+ * (chair summary, coverage) goes through here so the attribute parsing can never
+ * drift from `readAnnotationKeys` / `computeAnnotationCoverage`.
+ */
+export function countAnnotations(html: string): Record<AnnotationKey, number> {
+  const counts = Object.fromEntries(ANNOTATION_KEYS.map(key => [key, 0])) as Record<AnnotationKey, number>;
+  if (!html || typeof html !== "string" || !ANNOTATION_ATTRIBUTE_RE.test(html)) return counts;
+  const visit = (node: DefaultTreeAdapterMap["node"]) => {
+    const key = readAnnotationKey(node);
+    if (key !== null) counts[key] += 1;
+    if ("childNodes" in node) for (const child of node.childNodes) visit(child);
+  };
+  visit(parseFragment(html));
+  return counts;
+}
+
 export type AnnotationCoverage = {
   /** A dimension that appears at least once anywhere in the contents. */
   keys: AnnotationKey[];
   /** Dimensions with no mark anywhere. */
   unmarked: AnnotationKey[];
+  /** How many marks each dimension carries across the whole document. */
+  counts: Record<AnnotationKey, number>;
   /** The document holds readable text, so marking is meaningful. */
   hasContent: boolean;
 };
@@ -125,12 +144,13 @@ function hasReadableText(value: string): boolean {
  * stay non-blocking, so it only needs "is anything marked" and "what is left".
  */
 export function computeAnnotationCoverage(contents: unknown): AnnotationCoverage {
-  const found = new Set<AnnotationKey>();
+  const counts = Object.fromEntries(ANNOTATION_KEYS.map(key => [key, 0])) as Record<AnnotationKey, number>;
   let hasContent = false;
   const visit = (value: unknown) => {
     if (typeof value === "string") {
       if (!hasContent && hasReadableText(value)) hasContent = true;
-      for (const key of readAnnotationKeys(value)) found.add(key);
+      const fieldCounts = countAnnotations(value);
+      for (const key of ANNOTATION_KEYS) counts[key] += fieldCounts[key];
       return;
     }
     if (Array.isArray(value)) {
@@ -144,6 +164,6 @@ export function computeAnnotationCoverage(contents: unknown): AnnotationCoverage
     }
   };
   visit(contents);
-  const keys = ANNOTATION_KEYS.filter(key => found.has(key));
-  return { keys, unmarked: ANNOTATION_KEYS.filter(key => !found.has(key)), hasContent };
+  const keys = ANNOTATION_KEYS.filter(key => counts[key] > 0);
+  return { keys, unmarked: ANNOTATION_KEYS.filter(key => counts[key] === 0), counts, hasContent };
 }

@@ -266,6 +266,14 @@ export default defineConfig([
               },
             },
             {
+              // The explicit "Annotate draft" action runs the same pass over the
+              // stored contents through the annotations module's public API.
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'annotations' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               // Syllabus import resolves/creates course records through the
               // courses module's public API.
               from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },

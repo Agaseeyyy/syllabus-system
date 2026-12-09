@@ -1,1 +1,4 @@
-module.exports = { ...require("./semantic-mapping") };
+module.exports = {
+  ...require("./semantic-mapping"),
+  ...require("./proposal-metadata"),
+};

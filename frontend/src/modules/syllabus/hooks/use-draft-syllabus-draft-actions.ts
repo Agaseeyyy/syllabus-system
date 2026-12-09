@@ -47,6 +47,9 @@ export function useDraftSyllabusDraftActions({
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<DownloadFormat | null>(null);
+  // Staff export toggle: SDG/GAD/AI highlights are on by default and apply to
+  // both the PDF preview render and every download format.
+  const [includeAnnotations, setIncludeAnnotations] = useState(true);
   const currentUpdatedAtRef = useRef<string>(externalUpdatedAt ?? syllabi.updatedAt ?? "");
 
   useEffect(() => {
@@ -133,14 +136,17 @@ export function useDraftSyllabusDraftActions({
     try {
       const contents = normalizeContentsForTemplate(watchedContents);
       const cacheKey = await createPdfCacheKey(
-        ["syllabus", syllabi.id, syllabi.template.id, syllabi.standardsRevision ?? "legacy"],
+        [
+          "syllabus", syllabi.id, syllabi.template.id, syllabi.standardsRevision ?? "legacy",
+          includeAnnotations ? "annotations" : "clean",
+        ],
         contents,
       );
       const blob = await fetchPdfBlob(cacheKey, () =>
         fetch(`/pdf/syllabus/${syllabi.id}/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents }),
+          body: JSON.stringify({ contents, annotations: includeAnnotations }),
         }),
       );
       setPreviewUrl(URL.createObjectURL(blob));
@@ -150,7 +156,7 @@ export function useDraftSyllabusDraftActions({
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, syllabi.standardsRevision, watchedContents]);
+  }, [includeAnnotations, normalizeContentsForTemplate, syllabi.id, syllabi.template.id, syllabi.standardsRevision, watchedContents]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {
@@ -161,6 +167,7 @@ export function useDraftSyllabusDraftActions({
           templateId: syllabi.template.id,
           contents: normalizeContentsForTemplate(watchedContents),
           format,
+          annotations: includeAnnotations,
         });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not export syllabus. Try again.");
@@ -168,7 +175,7 @@ export function useDraftSyllabusDraftActions({
         setDownloadingFormat(null);
       }
     },
-    [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents],
+    [includeAnnotations, normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents],
   );
 
   return {
@@ -176,6 +183,8 @@ export function useDraftSyllabusDraftActions({
     previewError,
     isPreviewing,
     downloadingFormat,
+    includeAnnotations,
+    setIncludeAnnotations,
     handleSave,
     handlePreview,
     handleDownload,

@@ -21,6 +21,7 @@ import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml, getActiveMarks, normalizeContentTypography, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { RichTextToolbar } from "./rich-text-toolbar";
+import { RichTextAnnotationControls } from "./rich-text-annotation-controls";
 import { normalizeEditorHtml } from "./rich-text-normalize";
 
 type RichTextEditorProps = {
@@ -262,6 +263,15 @@ export function RichTextEditor({
           )}
         >
           <RichTextToolbar editor={editor} disabled={disabled} activeMarks={activeMarks} />
+        </div>
+      )}
+
+      {/* A focus-gated toolbar would hide the only explanation of the highlight
+          layer until the field is clicked, so the group gets its own row that
+          stays visible at rest (the buttons disable themselves when unfocused). */}
+      {showToolbar !== "never" && showToolbar !== "external" && showToolbar === "focus" && !hasTable && (
+        <div className="flex flex-wrap items-center gap-1 border-b bg-muted/20 px-2 py-1">
+          <RichTextAnnotationControls editor={editor} disabled={disabled} />
         </div>
       )}
 

@@ -19,6 +19,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { useSidebar } from "@/shared/components/ui/sidebar";
 
 import { WorkspaceLayout } from "@/modules/review/components/workspace/workspace-layout";
+import { AnnotationCoverageSummary } from "@/modules/review/components/workspace/annotation-coverage-summary";
 import { ReviewWorkspaceFooter } from "@/modules/review/components/workspace/review-workspace-footer";
 import { usePdfPreview } from "@/modules/review/hooks/use-pdf-preview";
 import { useStagedCommentGuard } from "@/modules/review/hooks/use-staged-comment-guard";
@@ -156,6 +157,7 @@ export function ProgramChairReviewWorkspace({
         onRemoveDraft={removeDraft}
         footer={
           <ReviewWorkspaceFooter
+            highlights={<AnnotationCoverageSummary contents={syllabi.contents} />}
             status={status}
             isPending={isPending}
             draftCommentCount={draftComments.length}

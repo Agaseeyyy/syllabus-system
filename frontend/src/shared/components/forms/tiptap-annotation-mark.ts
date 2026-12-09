@@ -1,6 +1,12 @@
 import { Mark, mergeAttributes } from "@tiptap/core";
 
-import { ANNOTATION_ATTRIBUTE, normalizeAnnotationKey, type AnnotationKey } from "@syllabus-system/shared";
+import {
+  ANNOTATION_ATTRIBUTE,
+  getAnnotationDimension,
+  normalizeAnnotationKey,
+  type AnnotationKey,
+} from "@syllabus-system/shared";
+import { ANNOTATION_SHORTCUTS, applyAnnotationShortcut } from "@/shared/utils/annotation-shortcuts";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -35,7 +41,13 @@ export const AnnotationMark = Mark.create({
         parseHTML: (element: HTMLElement) => normalizeAnnotationKey(element.getAttribute(ANNOTATION_ATTRIBUTE)),
         renderHTML: (attributes: Record<string, unknown>) => {
           const key = normalizeAnnotationKey(attributes.key);
-          return key ? { [ANNOTATION_ATTRIBUTE]: key } : {};
+          if (!key) return {};
+          // Non-visual signal, no extra DOM: a screen reader hears the dimension
+          // behind the tint, and the title gives it to any pointer user.
+          const name = getAnnotationDimension(key)?.name ?? key.toUpperCase();
+          // Only the title: an aria-label on the span would be announced on
+          // top of the marked text and read the phrase twice.
+          return { [ANNOTATION_ATTRIBUTE]: key, title: `${name} highlight` };
         },
       },
     };
@@ -55,6 +67,17 @@ export const AnnotationMark = Mark.create({
 
   renderHTML({ HTMLAttributes }) {
     return ["span", mergeAttributes(HTMLAttributes), 0];
+  },
+
+  // Alt+Shift+1/2/3 toggle the three dimensions without leaving the editor
+  // (Alt+digit alone is the browser's tab switcher on Windows/Linux).
+  addKeyboardShortcuts() {
+    return Object.fromEntries(
+      Object.entries(ANNOTATION_SHORTCUTS).map(([shortcut, key]) => [
+        shortcut,
+        () => applyAnnotationShortcut(this.editor, key),
+      ]),
+    );
   },
 
   addCommands() {

@@ -63,6 +63,7 @@ test("computeAnnotationCoverage reports keys, unmarked dimensions and content", 
   assert.deepEqual(computeAnnotationCoverage(contents), {
     keys: ["sdg", "gad"],
     unmarked: ["ai"],
+    counts: { sdg: 1, gad: 1, ai: 0 },
     hasContent: true,
   });
 
@@ -70,6 +71,13 @@ test("computeAnnotationCoverage reports keys, unmarked dimensions and content", 
   assert.deepEqual(unmarked.keys, []);
   assert.deepEqual(unmarked.unmarked, ["sdg", "gad", "ai"]);
   assert.equal(unmarked.hasContent, true);
+
+  // Counts are per mark, not per field, and never leak into the other dimensions.
+  const counted = computeAnnotationCoverage({
+    a: '<p><span data-annotation="ai">x</span> and <span data-annotation="AI">y</span></p>',
+    b: [{ c: '<p><span data-annotation=" sdg ">z</span></p>' }],
+  });
+  assert.deepEqual(counted.counts, { sdg: 1, gad: 0, ai: 2 });
 
   const empty = computeAnnotationCoverage({ a: "<p></p>", b: "", c: null });
   assert.equal(empty.hasContent, false, "markup alone is not readable content");

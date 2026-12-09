@@ -1924,6 +1924,9 @@ async function runSyllabusSuggestion(params) {
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
   const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection && !intent.regeneratePopulated && !opsRouteBlocked;
+  // Mappings from the AI annotation pass, carried into the persisted proposal
+  // metadata beside sdgMappings (empty when the pass is skipped or fails).
+  let annotationMappings = [];
   const selectedGenerationKeys = mode === "full" ? null : mode === "section" ? [targetSection] : includeKeys;
   const selectedEntries = [...(structure.variables ?? []), ...(structure.loops ?? [])]
     .filter(entry => !selectedGenerationKeys || selectedGenerationKeys.includes(entry.name));
@@ -2013,7 +2016,11 @@ async function runSyllabusSuggestion(params) {
     // Manual SDG/GAD/AI marks are additive, advisory and generation-only: a
     // populated update or an edit-validation run reuses authored text and must
     // stay untouched, and the pass never throws on a model failure.
-    if (!isPopulatedUpdateRun) chunkedResult = (await mapDocumentAnnotations(chunkedResult, structure)).contents;
+    if (!isPopulatedUpdateRun) {
+      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure);
+      chunkedResult = annotationPass.contents;
+      annotationMappings = annotationPass.mappings;
+    }
     await planSectionReferenceCitations(chunkedResult, structure, {
       signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
       course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
@@ -2029,7 +2036,7 @@ async function runSyllabusSuggestion(params) {
     const persistArgs = { priorGroups, unfulfilledFacets, excludeSections: opsExclusions,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, annotationMappings,
       // §152 P0 — coordinated chunked runs use the same fresh path as full/auto.
       attachSelectedBookOverride: freshSelectedBookOverride({ wholeFullGeneration, coordinatedGeneration, exclusiveBooks, overrideTarget }), onEvent };
     const persisted = syllabusId ? await persistGeneratedProposal({ persistArgs }) : null;
@@ -2240,7 +2247,11 @@ async function runSyllabusSuggestion(params) {
   // After the SDG ids and the merge/repair steps they survive, so the marks sit
   // on the same final text the proposal is built from. Generation-only (the same
   // rule as the chunked route) and never blocking.
-  if (!isPopulatedUpdateRun) result = (await mapDocumentAnnotations(result, structure)).contents;
+  if (!isPopulatedUpdateRun) {
+    const annotationPass = await mapDocumentAnnotations(result, structure);
+    result = annotationPass.contents;
+    annotationMappings = annotationPass.mappings;
+  }
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.
   const jointSchedule = ["learning_plan", "course_outline"].every(role => (structure.loops ?? []).some(loop =>
@@ -2403,7 +2414,7 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const persisted = await persistGeneratedProposal({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, annotationMappings,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
     });
     if (persisted?.noChanges) {
@@ -2585,7 +2596,7 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const persisted = await persistGeneratedProposal({ persistArgs: { priorGroups, unfulfilledFacets, excludeSections: opsExclusions, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal,
-      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks,
+      exclusiveBooks: Boolean(exclusiveBooks), priorityBooks, annotationMappings,
       attachSelectedBookOverride: targetedSelectedBookOverride({ exclusiveBooks, overrideTarget }), onEvent },
     });
     if (persisted?.noChanges) {

@@ -43,6 +43,15 @@ const MAX_ISSUES = 20;
 const MAX_MODEL_BATCHES = 4;
 const MAX_TOTAL_MS = 4 * 60 * 1000;
 
+/**
+ * Kill switch (ANNOTATION_AI_ENABLED, default on). Read once at load: a
+ * disabled pass is invisible — no model call, no issue, contents untouched.
+ */
+const AI_ANNOTATION_ENABLED = (() => {
+  const raw = String(process.env.ANNOTATION_AI_ENABLED ?? "").trim().toLowerCase();
+  return raw === "" ? true : !["0", "false", "off", "no"].includes(raw);
+})();
+
 // Per-item tolerance is deliberate: one malformed annotation must never discard
 // the valid siblings returned alongside it. The envelope is checked here, the
 // values of every item are validated one by one in applyFieldAnnotations.
@@ -422,6 +431,7 @@ async function callAnnotationModel(fields) {
 async function mapDocumentAnnotations(contents, structure, options = {}) {
   const issues = [];
   const mappings = [];
+  if (!AI_ANNOTATION_ENABLED) return { contents, mappings, issues };
   try {
     const requested = Array.isArray(options.enabledKeys) && options.enabledKeys.length
       ? options.enabledKeys.map(normalizeAnnotationKey).filter(Boolean)
@@ -504,4 +514,4 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
   }
 }
 
-module.exports = { mapDocumentAnnotations, ENABLED_ANNOTATION_KEYS };
+module.exports = { mapDocumentAnnotations, ENABLED_ANNOTATION_KEYS, AI_ANNOTATION_ENABLED };

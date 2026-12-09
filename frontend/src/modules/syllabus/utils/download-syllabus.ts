@@ -11,6 +11,8 @@ type DownloadSyllabusArgs = {
   templateId: string;
   contents: SyllabusContents;
   format: DownloadFormat;
+  /** Staff default on; public share never reaches this helper. */
+  annotations?: boolean;
 };
 
 /**
@@ -23,18 +25,19 @@ export async function downloadSyllabus({
   templateId,
   contents,
   format,
+  annotations,
 }: DownloadSyllabusArgs) {
   const response =
     format === "pdf"
       ? await fetch(`/api/v1/syllabus/${syllabusId}/preview-pdf`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents }),
+          body: JSON.stringify({ contents, annotations }),
         })
       : await fetch(`/api/v1/templates/${templateId}/export`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ syllabus: contents }),
+          body: JSON.stringify({ syllabus: contents, annotations }),
         });
 
   if (!response.ok) {

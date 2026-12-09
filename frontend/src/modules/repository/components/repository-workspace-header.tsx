@@ -40,6 +40,9 @@ type RepositoryWorkspaceHeaderProps = {
   id: string;
   repository: Repository;
   bufferData?: PdfBuffer;
+  /** Export toggle owned by the workspace (drives the preview + DOCX). */
+  includeAnnotations?: boolean;
+  onIncludeAnnotationsChange?: (checked: boolean) => void;
   compareConfig?: {
     currentId: string;
     currentCourseCode?: string;
@@ -52,6 +55,8 @@ export function RepositoryWorkspaceHeader({
   id,
   repository,
   bufferData,
+  includeAnnotations = true,
+  onIncludeAnnotationsChange,
   compareConfig,
   viewerRef,
 }: RepositoryWorkspaceHeaderProps) {
@@ -82,7 +87,9 @@ export function RepositoryWorkspaceHeader({
         pdfBuffer: bufferData,
         pdfFilename: `${course?.courseCode ?? repository.courseCode ?? "syllabus"}.pdf`,
         fetchDocx: async () => {
-          const res = await fetch(`/pdf/repository/${id}/export?format=docx`);
+          const res = await fetch(
+            `/pdf/repository/${id}/export?format=docx&annotations=${includeAnnotations}`,
+          );
 
           if (!res.ok) {
             const body = await res.json().catch(() => null);
@@ -193,6 +200,10 @@ export function RepositoryWorkspaceHeader({
 
           <DownloadMenu
             onDownload={handleDownload}
+            annotations={{
+              checked: includeAnnotations,
+              onCheckedChange: (checked) => onIncludeAnnotationsChange?.(checked),
+            }}
             downloadingFormat={downloadingFormat}
             variant="icon"
           />

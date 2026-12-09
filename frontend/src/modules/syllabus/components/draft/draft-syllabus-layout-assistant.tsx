@@ -29,6 +29,9 @@ export function buildDraftCopilotProps({
   contents,
   termWeeks,
   onViewSelectedBookTarget,
+  onAnnotateDraft,
+  isAnnotating,
+  annotateDisabled,
 }: {
   ai: DraftAiApi;
   sections: DraftNavigation["sections"];
@@ -37,6 +40,9 @@ export function buildDraftCopilotProps({
   contents: SyllabusDraft["contents"];
   termWeeks?: number;
   onViewSelectedBookTarget?: (target: SelectedBookOverrideTarget) => void;
+  onAnnotateDraft?: () => void;
+  isAnnotating?: boolean;
+  annotateDisabled?: boolean;
 }) {
   const eligibleSections = sections.filter(isAiCopilotEligibleSection);
   // Label the scope options with the same document-section title the sidebar
@@ -102,6 +108,9 @@ export function buildDraftCopilotProps({
     onResolveTerminalClarification: ai.resolveTerminalClarification,
     onDismissClarification: () => ai.setClarificationPrompt(null),
     draftWarnings: computeCopilotWarnings({ contents, structure: syllabi.template?.structure, termWeeks }),
+    onAnnotateDraft,
+    isAnnotating,
+    annotateDisabled,
     linkedUpdates: ai.linkedUpdates,
     onDismissLinkedUpdate: ai.dismissLinkedUpdate,
 

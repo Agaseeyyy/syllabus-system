@@ -46,6 +46,8 @@ interface WorkspaceHeaderProps extends PanelContentProps {
    * editor route. Instructor uses `onEdit` to toggle edit mode in place. */
   editHref?: string;
   headerActions?: React.ReactNode;
+  /** Staff export toggle for the download menu (absent = server default). */
+  annotations?: { checked: boolean; onCheckedChange: (checked: boolean) => void };
   canManageSyllabus?: boolean;
   canEdit?: boolean;
   compareMode?: boolean;
@@ -82,6 +84,7 @@ export function WorkspaceHeader({
   onEdit,
   editHref,
   headerActions,
+  annotations,
   canManageSyllabus = true,
   canEdit = canManageSyllabus,
   compareMode = false,
@@ -286,6 +289,7 @@ export function WorkspaceHeader({
               <DownloadMenu
                 onDownload={onDownload}
                 downloadingFormat={downloadingFormat}
+                annotations={annotations}
                 variant="icon"
               />
             ) : null}

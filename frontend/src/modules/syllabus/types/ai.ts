@@ -298,6 +298,11 @@ export type AICopilotPanelProps = {
   reasonCode?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];
+  /** Explicit, opt-in "Annotate draft" action (never automatic). */
+  onAnnotateDraft?: () => void;
+  isAnnotating?: boolean;
+  /** ANNOTATION_AI_ENABLED is off: the action is shown, greyed out. */
+  annotateDisabled?: boolean;
   linkedUpdates?: LinkedUpdateFinding[];
   onDismissLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
 

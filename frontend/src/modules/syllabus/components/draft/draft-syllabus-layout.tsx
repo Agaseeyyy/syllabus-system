@@ -30,6 +30,8 @@ import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
+import { toast } from "sonner";
+import { annotateDraft } from "@/modules/syllabus/actions/annotate-draft.action";
 import type { SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
 import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
@@ -251,6 +253,8 @@ export function DraftSyllabusLayout({
     previewError,
     isPreviewing,
     downloadingFormat,
+    includeAnnotations,
+    setIncludeAnnotations,
     handleSave,
     handlePreview,
     handleDownload,
@@ -265,6 +269,38 @@ export function DraftSyllabusLayout({
     flushSave,
     drainInflightSaves,
   });
+
+  // F — explicit, opt-in annotation of the existing draft. Never automatic:
+  // only this button runs the pass, and a failure leaves the form untouched.
+  const [isAnnotating, setIsAnnotating] = useState(false);
+  const [annotateDisabled, setAnnotateDisabled] = useState(false);
+  const handleAnnotateDraft = useCallback(async () => {
+    setIsAnnotating(true);
+    try {
+      const contents = normalizeContentsForTemplate(form.getValues("contents"));
+      const result = await annotateDraft(syllabi.id, contents);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.disabled) {
+        // ANNOTATION_AI_ENABLED is off: say so once, mark the button, and never
+        // report "SDG 0 / GAD 0 / AI 0" as a successful annotation.
+        setAnnotateDisabled(true);
+        toast.info("Automatic annotation is off.");
+        return;
+      }
+      form.reset({ ...form.getValues(), contents: result.contents });
+      const summary = `SDG ${result.applied.sdg} · GAD ${result.applied.gad} · AI ${result.applied.ai}`;
+      if (result.issues.length) {
+        toast.warning(`Annotated the draft — ${summary}. ${result.issues.length} item(s) skipped.`);
+      } else {
+        toast.success(`Annotated the draft — ${summary}.`);
+      }
+    } finally {
+      setIsAnnotating(false);
+    }
+  }, [form, normalizeContentsForTemplate, syllabi.id]);
   const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,
@@ -288,6 +324,9 @@ export function DraftSyllabusLayout({
       contents: watchedContents,
       termWeeks,
       onViewSelectedBookTarget: handleViewSelectedBookTarget,
+      onAnnotateDraft: handleAnnotateDraft,
+      isAnnotating,
+      annotateDisabled,
     }),
     courseSdgSuggestions: (
       <CourseSdgSuggestions syllabi={syllabi} form={form} disabled={effectiveReadOnly}
@@ -375,6 +414,7 @@ export function DraftSyllabusLayout({
               <DownloadMenu
                 onDownload={handleDownload}
                 downloadingFormat={downloadingFormat}
+                annotations={{ checked: includeAnnotations, onCheckedChange: setIncludeAnnotations }}
                 variant="icon"
               />
             }

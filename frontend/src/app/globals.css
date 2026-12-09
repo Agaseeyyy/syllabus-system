@@ -139,9 +139,13 @@
   --warning-foreground: oklch(1 0 0);
   --info: oklch(0.75 0.12 235);
   --info-foreground: oklch(1 0 0);
-  --annotation-sdg: oklch(0.52 0.09 205);
-  --annotation-gad: oklch(0.58 0.11 100);
-  --annotation-ai: oklch(0.5 0.1 150);
+  /* Dark marks carry light body text: each token is dark enough for the
+     foreground to clear 4.5:1 (measured 5.68 / 5.73 / 5.76 against
+     oklch(0.9288 0.0126 255.5078); the old 0.52/0.58/0.50 measured
+     4.29 / 3.45 / 4.64). */
+  --annotation-sdg: oklch(0.45 0.09 205);
+  --annotation-gad: oklch(0.46 0.11 100);
+  --annotation-ai: oklch(0.45 0.1 150);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -403,21 +407,28 @@
 /* Manual SDG / GAD / AI annotations (editor and every read-only rendering).
    The mark stores only data-annotation="<key>"; the colour is resolved here.
    box-decoration-break keeps one tint across a wrapped span. */
+/* Colour alone cannot separate SDG from AI (they collapse to a 67-78 RGB
+   delta for deuteranopes), so each dimension also carries its own underline
+   style — solid, dashed, double — drawn from the surrounding text colour so it
+   survives both themes. */
 [data-annotation="sdg"],
 .annotation-sdg {
   background-color: var(--annotation-sdg);
+  border-bottom: 2px solid color-mix(in oklab, currentColor 45%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 [data-annotation="gad"],
 .annotation-gad {
   background-color: var(--annotation-gad);
+  border-bottom: 2px dashed color-mix(in oklab, currentColor 45%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 [data-annotation="ai"],
 .annotation-ai {
   background-color: var(--annotation-ai);
+  border-bottom: 3px double color-mix(in oklab, currentColor 45%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

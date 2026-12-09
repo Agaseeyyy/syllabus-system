@@ -26,11 +26,12 @@ test("readAnnotationCoverage reports coverage and never throws", () => {
 
   assert.deepEqual(
     readAnnotationCoverage({ contents: { topics: '<p><span data-annotation="sdg">x</span></p>' } }),
-    { keys: ["sdg"], unmarked: ["gad", "ai"], hasContent: true },
+    { keys: ["sdg"], unmarked: ["gad", "ai"], counts: { sdg: 1, gad: 0, ai: 0 }, hasContent: true },
   );
   assert.deepEqual(readAnnotationCoverage({ contents: null }), {
     keys: [],
     unmarked: ["sdg", "gad", "ai"],
+    counts: { sdg: 0, gad: 0, ai: 0 },
     hasContent: false,
   });
   assert.doesNotThrow(() => readAnnotationCoverage(undefined), "a missing syllabus is not fatal");

@@ -131,14 +131,14 @@ export function WordRibbonToolbar({
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 
-        {/* Manual SDG / GAD / AI annotations */}
-        {editor && (
-          <RichTextAnnotationControls
-            editor={editor}
-            disabled={isDisabled}
-            runEditorCommand={runEditorCommand}
-          />
-        )}
+        {/* Manual SDG / GAD / AI annotations. Always mounted: the group is the
+            only place that explains the highlight layer, so it must be visible
+            before a field has focus (the buttons disable themselves instead). */}
+        <RichTextAnnotationControls
+          editor={editor}
+          disabled={isDisabled}
+          runEditorCommand={runEditorCommand}
+        />
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 

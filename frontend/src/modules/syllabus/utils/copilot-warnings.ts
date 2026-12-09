@@ -244,17 +244,18 @@ export function computeCopilotWarnings({
     });
   }
 
-  // One card for the whole manual annotation layer: the three dimensions are
-  // one habit, not three chores, and the card names the ribbon where the
-  // SDG/GAD/AI buttons live. It appears only once the document has real text
-  // and nothing at all is marked; it never blocks approval or submission.
+  // One hint for the whole manual annotation layer: the three dimensions are
+  // one habit, not three chores. It is deliberately worded as guidance (the
+  // panel renders it in a neutral card, not in the amber warning carousel), it
+  // names the Highlights group in the ribbon, and it appears only once the
+  // document has real text and nothing at all is marked. Never a gate.
   const annotations = computeAnnotationCoverage(contents);
   if (annotations.hasContent && annotations.keys.length === 0) {
     warnings.push({
       id: "annotations",
-      title: "No SDG, GAD, or AI highlights",
+      title: "Add SDG, GAD and AI highlights",
       detail:
-        "Use the SDG, GAD, and AI buttons in the ribbon to highlight the statements that address each dimension. Highlights are optional and never block approval.",
+        "Select a statement and press SDG, GAD or AI in the Highlights group of the ribbon, or run Auto-highlight draft. Optional — highlights never block approval.",
     });
   }
 

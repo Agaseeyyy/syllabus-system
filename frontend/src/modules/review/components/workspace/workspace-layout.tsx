@@ -94,11 +94,16 @@ export function WorkspaceLayout({
   compareError,
   compareMode: comparisonRequested = false,
 }: WorkspaceLayoutProps) {
+  // Staff export toggle (internal review = staff export): highlights on by
+  // default. It is declared before the preview hook because the rendered
+  // preview IS the downloaded PDF for the "pdf" format.
+  const [includeAnnotations, setIncludeAnnotations] = useState(true);
   const fetched = usePdfPreview(
     previewUrl,
     syllabi?.contents ?? {},
     id,
     syllabi?.template?.id,
+    includeAnnotations,
   );
   const buffer = previewUrl ? fetched.buffer : pdfBuffer;
   const previewError = previewUrl ? fetched.error : pdfError;
@@ -151,7 +156,7 @@ export function WorkspaceLayout({
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ syllabus: syllabi.contents }),
+              body: JSON.stringify({ syllabus: syllabi.contents, annotations: includeAnnotations }),
             },
           );
           if (!res.ok) {
@@ -202,6 +207,7 @@ export function WorkspaceLayout({
       <div className="print:hidden">
         <WorkspaceHeader
           {...panelProps}
+          annotations={{ checked: includeAnnotations, onCheckedChange: setIncludeAnnotations }}
           viewerRef={viewerRef}
           courseCode={syllabi?.course.courseCode}
           courseTitle={syllabi?.course.title}

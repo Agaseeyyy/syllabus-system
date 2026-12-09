@@ -11,11 +11,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const format = (new URL(request.url).searchParams.get("format") ??
-    "pdf") as DownloadFormat;
+  const searchParams = new URL(request.url).searchParams;
+  const format = (searchParams.get("format") ?? "pdf") as DownloadFormat;
+  // Staff export toggle: only an explicit "false" turns the highlights off.
+  const annotations = searchParams.get("annotations") === "false" ? "false" : "true";
 
   const proxied = await proxyUpstream(
-    `${API_BASE_URL}/v1/repository/${id}/export?format=${format}`,
+    `${API_BASE_URL}/v1/repository/${id}/export?format=${format}&annotations=${annotations}`,
     {},
     (status, text) =>
       `Failed to download repository syllabus (${status}) ${text}`,

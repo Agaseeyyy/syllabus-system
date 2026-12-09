@@ -32,6 +32,14 @@ router.post("/:id/sdg-mapping", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.ST
     res.json(await require("./services/sdg-suggestions.service").mapSyllabusSdgs(req.params.id, req.user, contents));
   } catch (error) { next(error); }
 });
+router.post("/:id/annotations", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
+  // Explicit author action: annotate the current draft with SDG/GAD/AI marks.
+  try {
+    const { Syllabus } = require("@syllabus-system/shared");
+    const { contents } = Syllabus.pick({ contents: true }).parse(req.body ?? {});
+    res.json(await require("./services/annotations.service").annotateSyllabusContents(req.params.id, req.user, contents));
+  } catch (error) { next(error); }
+});
 router.post("/:id/sdg-suggestions", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
   try {
     const { Syllabus } = require("@syllabus-system/shared");

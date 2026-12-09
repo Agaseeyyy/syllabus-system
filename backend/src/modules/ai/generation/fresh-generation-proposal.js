@@ -8,6 +8,7 @@ const { citationLinesFromReferenceText, joinReferenceLines } = require("../refer
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
 const { NO_CHANGE_MESSAGE } = require("./no-op");
+const { annotationMetadataFor } = require("../../annotations");
 
 // Named, machine-readable reasons for every group this builder drops. The
 // generic "no reviewable changes" copy hid a wiring bug for a whole term: a
@@ -275,7 +276,7 @@ async function assertExclusiveFreshGenerationOutput({ structure, suggestion, gro
 }
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ annotationMappings = [], suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, instruction = null, exclusiveBooks = false, priorityBooks = [], attachSelectedBookOverride = false, onEvent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Week 1 is proposal content, never a deterministic rewrite target. The old
   // Week-1 guard also re-projected two-column outlines after repairing the
@@ -382,6 +383,9 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
+        // The AI annotation pass travels beside sdgMappings, scoped to this
+        // group's section; a failed or skipped pass adds nothing.
+        ...annotationMetadataFor(annotationMappings, entry.name),
         // §66 per-run discovery diagnostics; absent on the kill-switch path.
         ...(Array.isArray(generated) ? generated.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {} : {}),
       },

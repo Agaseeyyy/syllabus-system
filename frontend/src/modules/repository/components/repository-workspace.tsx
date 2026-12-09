@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CompareCandidate } from "@/modules/repository/components/repository-compare-dialog";
@@ -28,12 +28,15 @@ export function RepositoryWorkspace({
   compareConfig,
 }: RepositoryWorkspaceProps) {
   const viewerRef = useRef<PdfViewerHandle>(null);
+  // Staff export toggle: the rendered preview IS the downloaded PDF, so the
+  // flag has to drive the preview request (and its cache entry), not just DOCX.
+  const [includeAnnotations, setIncludeAnnotations] = useState(true);
 
   const {
     buffer: bufferData,
     error,
     loading,
-  } = useRepositoryPreview(id);
+  } = useRepositoryPreview(id, includeAnnotations);
   const { buffer: compareBufferData } = useRepositoryPreview(compareWith);
 
   return (
@@ -42,6 +45,8 @@ export function RepositoryWorkspace({
         id={id}
         repository={repository}
         bufferData={bufferData}
+        includeAnnotations={includeAnnotations}
+        onIncludeAnnotationsChange={setIncludeAnnotations}
         compareConfig={compareConfig}
         viewerRef={viewerRef}
       />

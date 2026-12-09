@@ -22,6 +22,7 @@ export function usePdfPreview(
   contents: SyllabusContents,
   syllabusId?: string,
   templateId?: string,
+  annotations = true,
 ) {
   const [buffer, setBuffer] = useState<Uint8Array | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -52,8 +53,12 @@ export function usePdfPreview(
     let cancelled = false;
 
     (async () => {
+      // Clean and annotated renders are different documents: the flag is part
+      // of the request and the cache key so a download can never serve the
+      // other mode's PDF.
+      const renderMode = annotations ? "annotations" : "clean";
       const cacheKey = await createPdfCacheKey(
-        ["syllabus", syllabusId, templateId],
+        ["syllabus", syllabusId, templateId, renderMode],
         contentsRef.current,
       );
 
@@ -65,7 +70,7 @@ export function usePdfPreview(
           fetch(previewUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: contentsRef.current }),
+            body: JSON.stringify({ contents: contentsRef.current, annotations }),
           }),
         );
         const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
@@ -82,7 +87,7 @@ export function usePdfPreview(
     return () => {
       cancelled = true;
     };
-  }, [previewUrl, retryKey, syllabusId, templateId]);
+  }, [annotations, previewUrl, retryKey, syllabusId, templateId]);
 
   return {
     buffer,
