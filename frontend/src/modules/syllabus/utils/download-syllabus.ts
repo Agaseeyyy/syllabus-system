@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+
 import { DOCX_MIME } from "@/shared/constants/mime";
 import type { DownloadFormat } from "@/shared/types/download";
 import {
@@ -56,4 +58,6 @@ export async function downloadSyllabus({
     }),
     filename,
   );
+  // A binary download gives no on-page feedback, so confirm it explicitly.
+  toast.success(`${filename} downloaded.`);
 }

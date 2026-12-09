@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+
 import type { DownloadFormat } from "@/shared/types/download";
 import {
   hasBufferData,
@@ -43,12 +45,15 @@ export async function downloadDocument({
       new Blob([new Uint8Array(data)], { type: "application/pdf" }),
       pdfFilename,
     );
+    toast.success(`${pdfFilename} downloaded.`);
     return;
   }
 
   if (!fetchDocx) throw new Error("DOCX export is not available");
   const { blob, filename } = await fetchDocx();
   triggerDownload(blob, filename);
+  // A binary download gives no on-page feedback, so confirm it on every surface.
+  toast.success(`${filename} downloaded.`);
 }
 
 /** Triggers a browser file download from a Blob. */

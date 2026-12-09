@@ -59,6 +59,36 @@ export function isAiEditableTemplateField(
   return true;
 }
 
+/**
+ * Annotation eligibility is deliberately NOT the AI-generation rule: a field the
+ * model may not rewrite can still be worth highlighting (a course-filled
+ * description, a template-filled outcome body). Prose sources are accepted;
+ * signatures, names, dates and pure controls never are, because a highlight on a
+ * signatory line is noise.
+ */
+const ANNOTATION_SIGNATORY_NAMES = new Set([
+  "prepared_by", "noted_by", "approved_by", "checked_by", "reviewed_by",
+  "recommended_by", "instructor_name", "date_prepared",
+]);
+const ANNOTATION_PROSE_SOURCES = new Set(["user", "course", "template", "grading"]);
+
+export function isAnnotationEligibleTemplateField(
+  field: { name?: string; label?: string; locked?: boolean; valueSource?: string; binding?: string; source?: { signatoryRole?: string } },
+  loop?: { valueSource?: string },
+): boolean {
+  const name = String(field?.name ?? "");
+  if (!name || name.startsWith("_") || name.startsWith("show_")) return false;
+  if (field?.locked) return false;
+  if (ANNOTATION_SIGNATORY_NAMES.has(name)) return false;
+  if (field?.binding === "sign_off" || field?.source?.signatoryRole) return false;
+  if (/\b(signature|signatory)\b/i.test(String(field?.label ?? ""))) return false;
+  if (field?.valueSource && !ANNOTATION_PROSE_SOURCES.has(field.valueSource)) return false;
+  const loopSource = String(loop?.valueSource ?? "");
+  // Week/date cells and dropdowns are not prose.
+  if (loopSource === "calendar" || loopSource === "choice") return false;
+  return true;
+}
+
 export const TEMPLATE_SECTION_ROLES = [
   "generic", "learning_plan", "course_outline", "course_outcomes", "program_outcomes",
   "program_indicators", "program_matrix", "alignment", "grading_system",

@@ -101,21 +101,23 @@ test("existing manual marks are preserved while new ones are added", async () =>
   assert.match(result.contents.course_description, /<span data-annotation="gad">gender and development<\/span>/);
 });
 
-test("a fully marked document skips the model call entirely", async () => {
+test("a fully marked document is still checked for unmarked text", async () => {
   const contents = {
     course_description: [
       '<p><span data-annotation="sdg">a</span>',
       '<span data-annotation="gad">b</span>',
-      '<span data-annotation="ai">c</span></p>',
+      '<span data-annotation="ai">c</span> and gender and development.</p>',
     ].join(""),
   };
-  const stub = stubModel(() => [{ key: "sdg", quote: "a" }]);
-  const result = await mapDocumentAnnotations(contents, STRUCTURE, { callModel: stub.callModel });
+  const stub = stubModel(() => [{ key: "gad", quote: "gender and development" }]);
+  const result = await mapDocumentAnnotations(contents, STRUCTURE, {
+    callModel: stub.callModel,
+    contentKey: "fully-marked",
+  });
 
-  assert.equal(stub.calls.length, 0, "no call when every enabled key is already present");
-  assert.equal(result.contents, contents);
-  assert.deepEqual(result.mappings, []);
-  assert.deepEqual(result.issues, []);
+  // Having one mark per key is not "done": the prose may still carry unmarked text.
+  assert.equal(stub.calls.length, 1, "the model still runs on a fully marked document");
+  assert.match(result.contents.course_description, /<span data-annotation="gad">gender and development<\/span>/);
 });
 
 test("a model failure is non-fatal and returns the input", async () => {
@@ -429,6 +431,7 @@ test("a stopped pass keeps the batches it already applied", async () => {
   const result = await mapDocumentAnnotations({ learning_plan: rows }, STRUCTURE, {
     callModel: stub.callModel,
     maxBatches: 1,
+    contentKey: "batch-budget",
   });
 
   assert.match(result.contents.learning_plan[0].topics, /data-annotation="ai"/, "completed work is kept");

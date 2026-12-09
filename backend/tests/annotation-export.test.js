@@ -156,6 +156,7 @@ stubModule("modules/templates/index.js", {
   },
   normalizeProgramPoCoContents: (contents) => contents,
   fillEmptyWithPlaceholders: (contents) => contents,
+  stripUnresolvedPlaceholders: (contents) => ({ contents, removed: 0 }),
 });
 stubModule("shared/lib/document-converter.js", { convertDocxBufferToPdf: async () => Buffer.from("pdf") });
 stubModule("modules/syllabus/services/standards.service.js", {

@@ -17,6 +17,7 @@
 // <p>…</p>). Marks are spliced into the original string instead of re-serialising
 // it, so entities and untouched markup stay byte-identical.
 
+const crypto = require("node:crypto");
 const { z } = require("zod");
 const { generateText } = require("ai");
 const { getDatabaseConfiguredModel } = require("../../shared/lib/llm-client");
@@ -24,10 +25,9 @@ const {
   ANNOTATION_ATTRIBUTE,
   ANNOTATION_KEYS,
   autoAnnotationDimensions,
-  computeAnnotationCoverage,
   defaultAnnotationDimensions,
   getTopicContentField,
-  isAiEditableTemplateField,
+  isAnnotationEligibleTemplateField,
   mergeAnnotationDimensions,
   normalizeAnnotationKey,
 } = require("@syllabus-system/shared");
@@ -72,6 +72,23 @@ const PROMPT_RULES = [
   "The quote must be a verbatim substring of one supplied node's text. Never return character offsets, HTML tags, attributes,",
   "colours or rewritten text, and never quote list markers or numbering that are not part of the node text.",
   "Prefer one short quote per distinct statement; return at most three quotes per field.",
+  // Wording mirrors how the CHED reference document actually marks its own text
+  // (yellow = GAD, green = AI, cyan = SDG). Per-dimension guidance in the
+  // settings replaces any of these defaults for that dimension.
+  "Mark the statement or clause that carries the predicate, not a bare concept label: prefer a full sentence fragment such as",
+  "'integrates gender-responsive practices in capstone design' over the single word 'gender'.",
+  "SDG: accept a goal ID (for example SDG 4) and a short goal list as a valid mark; do not require a full sentence.",
+  "GAD: only gender or inclusivity framing qualifies (GAD/GEDI, gender-responsive, gender-fair, gender equity, inclusivity).",
+  "A social, ethical or environmental consequence statement is not GAD by itself: when the object is environmental or",
+  "sustainability-related (for example e-waste from campus computing), SDG wins over GAD.",
+  "AI: AI-tool use in an assessment or resource cell is AI content — 'Similarity reports from Turnitin and Grammarly are",
+  "reviewed for academic integrity' in an assessment or resource cell must be marked AI.",
+  "A bare tool-usage or tracking sentence in prose is NOT AI content: 'Track Turnitin usage each term and review the",
+  "results.' states no purpose and gets no mark. The sentence must state what the tool is used for (academic integrity,",
+  "feedback, originality review) or sit in an assessment or resource cell; otherwise mark the capability or the ethics",
+  "statement, never the tool name alone.",
+  "One key per span, with precedence GAD > AI > SDG: when a sentence would qualify for several dimensions, return only the",
+  "highest-precedence key so a mixed sentence is never triple-marked.",
 ];
 
 /**
@@ -98,6 +115,7 @@ function buildAnnotationPrompt(dimensions = []) {
   return [
     "Mark existing text in the supplied fields with the manual highlights used by this syllabus system.",
     `Only these keys are allowed: ${keys.join(", ")}.`,
+    "A dimension's guidance below replaces the matching default rule for that dimension.",
     sections,
     ...PROMPT_RULES,
   ].filter(Boolean).join("\n");
@@ -409,13 +427,13 @@ function collectFields(contents, structure, issues) {
   };
   for (const variable of structure?.variables ?? []) {
     if (isReferencesEntry(variable)) continue;
-    if (!isAiEditableTemplateField(variable)) continue;
+    if (!isAnnotationEligibleTemplateField(variable)) continue;
     add(contents, variable.name, { section: variable.name, field: variable.name });
   }
   for (const loop of structure?.loops ?? []) {
     if (isReferencesEntry(loop)) continue;
     const field = getTopicContentField(loop);
-    if (!field || !isAiEditableTemplateField(field, loop)) continue;
+    if (!field || !isAnnotationEligibleTemplateField(field, loop)) continue;
     if (!Array.isArray(contents?.[loop.name])) continue;
     for (const [rowIndex, row] of contents[loop.name].entries()) {
       add(row, field.name, { section: loop.name, rowIndex, field: field.name });
@@ -461,6 +479,23 @@ async function callAnnotationModel(fields, systemPrompt = SYSTEM_PROMPT, keys = 
   return JSON.parse(response.text);
 }
 
+// Bounded per-process memo of the last applied pass, so a repeat run with the
+// same content and configuration skips the model while any edit re-runs it.
+const lastPassSignatures = new Map();
+const MAX_SIGNATURE_ENTRIES = 200;
+
+function annotationSignature(contents, dimensions, enabledKeys) {
+  const material = JSON.stringify({
+    contents,
+    keys: enabledKeys,
+    config: dimensions.map(dimension => [
+      dimension.key, dimension.enabled, dimension.auto, dimension.guidance,
+      (dimension.sources ?? []).map(source => source.sha256 ?? source.url ?? source.filename ?? ""),
+    ]),
+  });
+  return crypto.createHash("sha256").update(material).digest("hex");
+}
+
 /**
  * Adds manual annotations to a generated draft.
  *
@@ -490,11 +525,13 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     }
     const systemPrompt = buildAnnotationPrompt(dimensions);
 
-    // Nothing to do when the document already marks every enabled BUILT-IN
-    // dimension (custom keys are not part of the shared coverage reader).
-    const covered = new Set(computeAnnotationCoverage(contents).keys);
-    const builtinEnabled = enabledKeys.filter(key => ANNOTATION_KEYS.includes(key));
-    if (builtinEnabled.length > 0 && builtinEnabled.every(key => covered.has(key))) {
+    // Re-run guard: skip only when this exact content and configuration were
+    // already passed. Having some marks is NOT a reason to skip — a draft can
+    // hold three manual marks and still have unmarked prose.
+    const signature = annotationSignature(contents, dimensions, enabledKeys);
+    // Keyed by the document, not the program: two syllabi can share a signature.
+    const passKey = String(options.contentKey ?? options.syllabusId ?? options.programId ?? "default");
+    if (lastPassSignatures.get(passKey) === signature) {
       return { contents, mappings, issues };
     }
 
@@ -557,6 +594,13 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         if (!target) continue;
         target[entry.key] = content;
         mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
+      }
+    }
+    // Record the pass only when the model actually ran and the result applied.
+    if (mappings.length > 0) {
+      lastPassSignatures.set(passKey, signature);
+      if (lastPassSignatures.size > MAX_SIGNATURE_ENTRIES) {
+        lastPassSignatures.delete(lastPassSignatures.keys().next().value);
       }
     }
     return { contents: next, mappings, issues };

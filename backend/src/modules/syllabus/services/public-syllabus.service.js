@@ -159,6 +159,7 @@ const {
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
   fillEmptyWithPlaceholders,
+  stripUnresolvedPlaceholders,
 } = require("../../templates");
 
 async function getPublicSyllabusPdfBuffer(token) {
@@ -218,13 +219,24 @@ async function getPublicSyllabusPdfBuffer(token) {
     syllabus.template?.structure,
   );
 
+  // Public-render boundary: an empty section can still be submitted, so unresolved
+  // "[COURSE OUTCOMES]" style markers are stripped here and reported. Staff
+  // renders keep them, and submitting is never blocked.
+  const publicContents = stripUnresolvedPlaceholders(effectiveContents);
+  if (publicContents.removed > 0) {
+    console.warn("[public-share] stripped unresolved placeholders", {
+      syllabusId: syllabus.id,
+      tokens: publicContents.removed,
+    });
+  }
+
   // Public share is always regenerated clean: the manual annotation layer is
   // dropped at parse time, so an annotated internal render can never leak into
   // the shared PDF. This is the only writer of the PDF cache below, so every
   // cached entry is a clean render too.
   const { buffer: docxBuffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
-    normalizeProgramPoCoContents(effectiveContents, syllabus.template?.structure),
+    normalizeProgramPoCoContents(publicContents.contents, syllabus.template?.structure),
     { annotations: false },
   );
 

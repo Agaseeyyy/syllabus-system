@@ -234,8 +234,39 @@ function fillEmptyWithPlaceholders(contents = {}, structure = {}) {
   return next;
 }
 
+// A preview marker is "[LABEL]" with an upper-case label. Only that shape is a
+// placeholder; prose brackets such as "[sic]" or a citation "[1]" stay intact.
+const PLACEHOLDER_TOKEN_RE = /\[\s*([A-Z][A-Z0-9 &/().'_-]{0,60})\s*\]/g;
+
+/**
+ * Removes preview placeholders that survived into a rendered document (an empty
+ * section can be submitted, and the public PDF must not expose "[WEEK]"). Only
+ * used at the public-render boundary: staff exports keep the markers.
+ *
+ * @returns {{ contents: any, removed: number }}
+ */
+function stripUnresolvedPlaceholders(contents) {
+  let removed = 0;
+  const walk = value => {
+    if (typeof value === "string") {
+      return value.replace(PLACEHOLDER_TOKEN_RE, () => {
+        removed += 1;
+        return "";
+      });
+    }
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, walk(entry)]));
+    }
+    return value;
+  };
+  const next = walk(contents);
+  return { contents: next, removed };
+}
+
 module.exports = {
   buildPlaceholderContents,
   fillEmptyWithPlaceholders,
+  stripUnresolvedPlaceholders,
 };
 

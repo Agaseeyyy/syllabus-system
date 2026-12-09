@@ -1,3 +1,4 @@
+const { descriptiveDocxFilename } = require("./utils/export-filename");
 const { AppError } = require("../../shared/utils/AppError");
 function sanitizeFilename(name){ return String(name).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,80) || "download"; }
 const { templateService } = require("./index.js");
@@ -147,7 +148,9 @@ async function exportSyllabus(req, res, next) {
       { annotations: req.body.annotations },
     );
 
-    const filename = `export-${template.name.replace(/\s+/g, "_")}-${Date.now()}.docx`;
+    // Same convention as the PDF download: course code + title, not the
+    // template's internal name.
+    const filename = descriptiveDocxFilename(syllabus, template.name);
 
     res.setHeader(
       CONTENT_TYPE_HEADER,
