@@ -18,7 +18,7 @@ export async function SignatoriesOutcomesSection() {
     return (
       <SettingsSection
         id="signatories-heading"
-        title="Signatories and outcomes"
+        title="Signatories & outcomes"
         description="The chair signature block and the outcome catalogs."
       >
         <Alert variant="destructive">
@@ -40,7 +40,7 @@ export async function SignatoriesOutcomesSection() {
   return (
     <SettingsSection
       id="signatories-heading"
-      title="Signatories and outcomes"
+      title="Signatories & outcomes"
       description={
         programName
           ? `Chair signature block, outcomes and indicators, and course outcome catalogs for ${programName}.`

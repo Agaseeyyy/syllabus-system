@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Separator } from "@/shared/components/ui/separator";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { AnnotationDimensionsEditor } from "@/modules/settings/components/annotation-dimensions-editor";
-import { ProgramSettingsFrame } from "@/modules/settings/components/program-settings-frame";
+import { ProgramSettingsTabs } from "@/modules/settings/components/program-settings-tabs";
+import { SettingsPageShell } from "@/modules/settings/components/settings-page-shell";
 import { SettingsSection } from "@/modules/settings/components/settings-section";
 import { SignatoriesOutcomesSection } from "@/modules/settings/components/signatories-outcomes-section";
 import { StandardsListsSection } from "@/modules/settings/components/standards-lists-section";
@@ -41,65 +41,41 @@ export default async function ProgramSettingsPage() {
   const settings = settingsRes.data;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="@container/main flex min-h-page flex-1 flex-col bg-muted/40 p-4 lg:p-6">
-        <div className="mx-auto flex w-full max-w-275 flex-col gap-6">
-          <header className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">Program settings</h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              The standards, outcomes and highlight rules every draft in your program is checked
-              against.
-            </p>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              {annotationSettings.ok ? (
-                <>
-                  <span className="font-medium text-foreground">
-                    {annotationSettings.data.programName}
-                  </span>
-                  <Separator orientation="vertical" className="h-3" />
-                </>
-              ) : null}
-              <span className="text-muted-foreground">AY {settings.academicYear}</span>
-              <Separator orientation="vertical" className="h-3" />
-              <span className="text-muted-foreground">{settings.semester}</span>
-              <Separator orientation="vertical" className="h-3" />
-              <span className="text-muted-foreground">{settings.termWeeks} weeks</span>
-            </div>
-          </header>
-
-          <ProgramSettingsFrame
-            standards={
-              <Suspense fallback={<SectionFallback />}>
-                <StandardsListsSection />
-              </Suspense>
-            }
-            signatories={
-              <Suspense fallback={<SectionFallback />}>
-                <SignatoriesOutcomesSection />
-              </Suspense>
-            }
-            highlights={
-              annotationSettings.ok ? (
-                <AnnotationDimensionsEditor
-                  programId={annotationSettings.data.programId}
-                  programName={annotationSettings.data.programName}
-                  initialDimensions={annotationSettings.data.dimensions}
-                  overflow={annotationSettings.data.overflow}
-                  droppedCount={annotationSettings.data.dropped}
-                />
-              ) : (
-                <SettingsSection
-                  id="content-highlights-heading"
-                  title="Content highlights"
-                  description="Dimensions the AI may mark in program syllabi."
-                >
-                  <p className="text-sm text-muted-foreground">{annotationSettings.error}</p>
-                </SettingsSection>
-              )
-            }
-          />
-        </div>
-      </div>
-    </div>
+    <SettingsPageShell>
+      <ProgramSettingsTabs
+        academicYear={settings.academicYear}
+        semester={settings.semester}
+        termWeeks={settings.termWeeks}
+        standards={
+          <Suspense fallback={<SectionFallback />}>
+            <StandardsListsSection />
+          </Suspense>
+        }
+        signatories={
+          <Suspense fallback={<SectionFallback />}>
+            <SignatoriesOutcomesSection />
+          </Suspense>
+        }
+        highlights={
+          annotationSettings.ok ? (
+            <AnnotationDimensionsEditor
+              programId={annotationSettings.data.programId}
+              programName={annotationSettings.data.programName}
+              initialDimensions={annotationSettings.data.dimensions}
+              overflow={annotationSettings.data.overflow}
+              droppedCount={annotationSettings.data.dropped}
+            />
+          ) : (
+            <SettingsSection
+              id="content-highlights-heading"
+              title="Content highlights"
+              description="Dimensions the AI may mark in program syllabi."
+            >
+              <p className="text-sm text-muted-foreground">{annotationSettings.error}</p>
+            </SettingsSection>
+          )
+        }
+      />
+    </SettingsPageShell>
   );
 }

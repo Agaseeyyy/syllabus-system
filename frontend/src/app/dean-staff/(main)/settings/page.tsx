@@ -5,6 +5,7 @@ import { SyllabusStandardsPanel } from "@/modules/settings/components/syllabus-s
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { getAiConfig } from "@/modules/admin/data/get-ai-config";
 import { SettingsForm } from "@/modules/settings/components/settings-form";
+import { SettingsPageShell } from "@/modules/settings/components/settings-page-shell";
 import { SettingsAiPanel } from "@/modules/settings/components/settings-ai-panel";
 import { RuntimeEnvironmentCard } from "@/modules/settings/components/runtime-environment-card";
 
@@ -31,21 +32,19 @@ export default async function SettingsPage(props: {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="@container/main flex min-h-page flex-1 flex-col gap-6 p-4 lg:p-6 bg-muted/40">
-        <SettingsForm
-          settings={settingsRes.data}
-          initialTab={searchParams.tab}
-          aiPanel={
-            <SettingsAiPanel
-              aiConfig={aiRes.ok ? aiRes.data : null}
-              isAdmin={false}
-            />
-          }
-          runtimePanel={<RuntimeEnvironmentCard />}
-          standardsPanel={<Suspense fallback={<p className="text-sm text-muted-foreground">Loading program standards…</p>}><SyllabusStandardsPanel /></Suspense>}
-        />
-      </div>
-    </div>
+    <SettingsPageShell>
+      <SettingsForm
+        settings={settingsRes.data}
+        initialTab={searchParams.tab}
+        aiPanel={
+          <SettingsAiPanel
+            aiConfig={aiRes.ok ? aiRes.data : null}
+            isAdmin={false}
+          />
+        }
+        runtimePanel={<RuntimeEnvironmentCard />}
+        standardsPanel={<Suspense fallback={<p className="text-sm text-muted-foreground">Loading program standards…</p>}><SyllabusStandardsPanel /></Suspense>}
+      />
+    </SettingsPageShell>
   );
 }

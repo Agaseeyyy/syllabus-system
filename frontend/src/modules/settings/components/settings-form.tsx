@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +45,7 @@ import { TermDurationControl } from "@/modules/settings/components/term-duration
 import { TermImpactPreview } from "@/modules/settings/components/term-impact-preview";
 import { SettingsMaintenanceCard } from "@/modules/settings/components/settings-maintenance-card";
 import { SettingsContextRibbon } from "@/modules/settings/components/settings-context-ribbon";
+import { SettingsTabList, type SettingsTab } from "@/modules/settings/components/settings-tab-list";
 
 interface SettingsFormProps {
   settings: Settings;
@@ -223,6 +224,13 @@ export function SettingsForm({
       : `AY ${settings.academicYear} (${settings.semester})`
     : "";
 
+  const tabs: SettingsTab[] = [
+    ...(standardsPanel ? [{ value: "standards", label: "Program Standards & Lists" }] : []),
+    { value: "academic", label: "Academic Calendar", icon: Calendar },
+    { value: "ai", label: isAdmin ? "AI & API Keys" : "AI & Model Policies", icon: KeyRound },
+    { value: "governance", label: "Runtime & Governance", icon: ShieldCheck },
+  ];
+
   return (
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
       {/* Top Academic Context Ribbon */}
@@ -236,21 +244,7 @@ export function SettingsForm({
 
       {/* Main Tabs Navigation */}
       <Tabs defaultValue={defaultTab}>
-        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          {standardsPanel && <TabsTrigger value="standards">Program Standards & Lists</TabsTrigger>}
-          <TabsTrigger value="academic">
-            <Calendar className="size-4" />
-            <span>Academic Calendar</span>
-          </TabsTrigger>
-          <TabsTrigger value="ai">
-            <KeyRound className="size-4" />
-            <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
-          </TabsTrigger>
-          <TabsTrigger value="governance">
-            <ShieldCheck className="size-4" />
-            <span>Runtime & Governance</span>
-          </TabsTrigger>
-        </TabsList>
+        <SettingsTabList tabs={tabs} />
         {standardsPanel && <TabsContent value="standards" className="mt-6">{standardsPanel}</TabsContent>}
 
         {/* TAB 1: Academic Calendar (Primary functional form) */}

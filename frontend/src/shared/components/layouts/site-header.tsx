@@ -13,15 +13,7 @@ import { Status, StatusIndicator, StatusLabel } from "../ui/status";
 
 // ─── SiteHeader ───────────────────────────────────────────────────────────────
 
-export function SiteHeader({
-  titleAs = "h1",
-}: {
-  /**
-   * A page that renders its own h1 passes "p" here so the document keeps a
-   * single h1 instead of two competing page titles.
-   */
-  titleAs?: "h1" | "p";
-}) {
+export function SiteHeader() {
   const pathname = usePathname();
   const pageHeader = headerConfig[pathname];
   const pageTitle = pageHeader?.title;
@@ -63,13 +55,9 @@ export function SiteHeader({
 
         {/* Page title + description */}
         <div>
-          {titleAs === "h1" ? (
-            <h1 className="font-bold dark:text-foreground line-clamp-1 fluid-lg">
-              {pageTitle}
-            </h1>
-          ) : (
-            <p className="font-bold dark:text-foreground line-clamp-1 fluid-lg">{pageTitle}</p>
-          )}
+          <h1 className="font-bold dark:text-foreground line-clamp-1 fluid-lg">
+            {pageTitle}
+          </h1>
           <p className="text-sm text-muted-foreground line-clamp-1 max-md:text-xs">
             {pageDescription}
           </p>

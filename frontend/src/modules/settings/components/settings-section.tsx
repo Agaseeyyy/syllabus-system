@@ -35,11 +35,11 @@ export function SettingsSection({
       <Card>
         <CardHeader>
           <CardTitle>
-            <h2 id={id} className="text-base font-semibold tracking-tight">
-              {title}
-            </h2>
+            {/* No type utilities: the h2 inherits CardTitle's exact line box,
+                so a Program Chair card header is as tall as an Admin one. */}
+            <h2 id={id}>{title}</h2>
           </CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardDescription className="max-w-3xl">{description}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex min-w-0 flex-col gap-4">{children}</div>

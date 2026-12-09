@@ -23,7 +23,7 @@ export async function StandardsListsSection() {
     return (
       <SettingsSection
         id="standards-heading"
-        title="Standards & lists"
+        title="Program standards & lists"
         description="Standards and option lists that fill template fields."
       >
         <Alert variant="destructive">
@@ -54,7 +54,7 @@ export async function StandardsListsSection() {
   return (
     <SettingsSection
       id="standards-heading"
-      title="Standards & lists"
+      title="Program standards & lists"
       description={
         sharedSettings
           ? "Shared templates, syllabus policies, and the option lists that fill template fields."
