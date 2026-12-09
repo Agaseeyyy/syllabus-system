@@ -66,26 +66,76 @@ export function isAiEditableTemplateField(
  * signatures, names, dates and pure controls never are, because a highlight on a
  * signatory line is noise.
  */
-const ANNOTATION_SIGNATORY_NAMES = new Set([
-  "prepared_by", "noted_by", "approved_by", "checked_by", "reviewed_by",
-  "recommended_by", "instructor_name", "date_prepared",
+// Token match, not substring: `dean_name`, `signature_date` and `sign_date` are
+// identity fields, while prose such as "name the concept" must not be caught by
+// the word "name" appearing inside it. An identity word only disqualifies a field
+// when it is the LAST token (`dean_name`, `approval_date`) or, in a two-token
+// key, the first (`date_signed`, `signature_date`).
+const ANNOTATION_IDENTITY_TOKENS = new Set([
+  "name", "date", "dated", "signed", "signature", "signatory", "signatories",
 ]);
-const ANNOTATION_PROSE_SOURCES = new Set(["user", "course", "template", "grading"]);
+// A signatory block is a signature line even when the key is `prepared_by`.
+const ANNOTATION_SIGNATORY_TOKENS = new Set([
+  "prepared", "noted", "approved", "checked", "reviewed", "recommended",
+]);
+// Pure metadata labels never read as prose, so a highlight there is noise.
+const ANNOTATION_METADATA_NAMES = new Set([
+  "course_code", "course_title", "semester", "academic_year", "year_level",
+  "section", "room", "schedule", "units", "credits", "prerequisites",
+  "course_type", "lecture_hours", "lab_hours", "term",
+]);
+const ANNOTATION_PROSE_SOURCES = new Set(["user", "course", "template", "grading", "program"]);
+
+function tokensOf(value: string): string[] {
+  return value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function looksLikeIdentity(value: string, { firstTokenToo }: { firstTokenToo: boolean }): boolean {
+  const tokens = tokensOf(value);
+  if (tokens.length === 0) return false;
+  if (ANNOTATION_IDENTITY_TOKENS.has(tokens[tokens.length - 1])) return true;
+  return firstTokenToo && tokens.length <= 2 && ANNOTATION_IDENTITY_TOKENS.has(tokens[0]);
+}
+
+function isIdentityField(name: string, label: string): boolean {
+  // A key is an identifier, so a leading `date_`/`signature_` disqualifies it.
+  if (looksLikeIdentity(name, { firstTokenToo: true })) return true;
+  // A label is prose: only its LAST word can mark the whole field as identity,
+  // which keeps "Name the concept" eligible.
+  if (looksLikeIdentity(label, { firstTokenToo: false })) return true;
+  const tokens = tokensOf(name);
+  return tokens.length === 2 && ANNOTATION_SIGNATORY_TOKENS.has(tokens[0]) && tokens[1] === "by";
+}
 
 export function isAnnotationEligibleTemplateField(
-  field: { name?: string; label?: string; locked?: boolean; valueSource?: string; binding?: string; source?: { signatoryRole?: string } },
-  loop?: { valueSource?: string },
+  field: {
+    name?: string;
+    label?: string;
+    locked?: boolean;
+    valueSource?: string;
+    binding?: string;
+    source?: { signatoryRole?: string };
+    semantic?: { role?: string };
+  },
+  loop?: { valueSource?: string; semantic?: { role?: string } },
 ): boolean {
   const name = String(field?.name ?? "");
+  const label = String(field?.label ?? "");
   if (!name || name.startsWith("_") || name.startsWith("show_")) return false;
-  if (field?.locked) return false;
-  if (ANNOTATION_SIGNATORY_NAMES.has(name)) return false;
+  if (ANNOTATION_METADATA_NAMES.has(name)) return false;
+  // Identity and date fields are never prose, whatever the template calls them.
+  if (isIdentityField(name, label)) return false;
+  // A references column inside a normal loop is a citation list, not prose.
+  if (String(field?.semantic?.role ?? "") === "references") return false;
+  // Locking is an editing rule, not a marking rule: annotation is read-only
+  // tagging, so a locked program outcome or seeded calendar row is still prose.
   if (field?.binding === "sign_off" || field?.source?.signatoryRole) return false;
   if (/\b(signature|signatory)\b/i.test(String(field?.label ?? ""))) return false;
   if (field?.valueSource && !ANNOTATION_PROSE_SOURCES.has(field.valueSource)) return false;
   const loopSource = String(loop?.valueSource ?? "");
-  // Week/date cells and dropdowns are not prose.
-  if (loopSource === "calendar" || loopSource === "choice") return false;
+  // Only dropdowns are excluded: calendar-sourced loops can hold prose cells.
+  if (loopSource === "choice") return false;
+  // Alignment and program-outcome matrices are prose even when program-owned.
   return true;
 }
 

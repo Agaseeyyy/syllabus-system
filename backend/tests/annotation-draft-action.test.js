@@ -29,8 +29,23 @@ const SYLLABUS_SERVICE = require(syllabusServicePath);
 const STRUCTURE = { variables: [{ name: "course_description" }], loops: [] };
 const CONTENTS = { course_description: "<p>gender and development</p>" };
 
+const UPDATED_AT = new Date("2026-01-01T00:00:00.000Z");
+
 function stubSyllabus(status = "DRAFT") {
-  SYLLABUS_SERVICE.findSyllabusById = async () => ({ status, contents: CONTENTS, template: { structure: STRUCTURE } });
+  SYLLABUS_SERVICE.findSyllabusById = async () => ({
+    status, contents: CONTENTS, updatedAt: UPDATED_AT, template: { structure: STRUCTURE },
+  });
+}
+
+function fakeClient({ match = 1 } = {}) {
+  const calls = { updateMany: [], findUnique: [] };
+  return {
+    calls,
+    syllabus: {
+      updateMany: async args => { calls.updateMany.push(args); return { count: match }; },
+      findUnique: async args => { calls.findUnique.push(args); return { updatedAt: new Date("2026-01-02T00:00:00.000Z") }; },
+    },
+  };
 }
 
 test("the action annotates an editable draft and summarises the marks", async () => {
@@ -42,8 +57,12 @@ test("the action annotates an editable draft and summarises the marks", async ()
     issues: ["1 annotation quote(s) were not found in course_description."],
   };
 
-  const result = await annotateSyllabusContents("syllabus_1", { id: "user_1" }, CONTENTS);
+  const client = fakeClient();
+  const result = await annotateSyllabusContents("syllabus_1", { id: "user_1" }, CONTENTS, client);
 
+  assert.equal(result.persisted, true, "the mapped contents are written server-side");
+  assert.equal(client.calls.updateMany[0].where.updatedAt, UPDATED_AT, "the write is guarded by the version the pass read");
+  assert.match(JSON.stringify(client.calls.updateMany[0].data.contents), /data-annotation/);
   assert.deepEqual(result.applied, { sdg: 1, gad: 1, ai: 0 });
   assert.equal(result.mappingCount, 1);
   assert.equal(result.issues.length, 1);
@@ -65,4 +84,20 @@ test("a failed pass returns the posted contents untouched", async () => {
   assert.equal(result.contents, CONTENTS);
   assert.deepEqual(result.applied, { sdg: 0, gad: 0, ai: 0 });
   assert.equal(result.mappingCount, 0);
+});
+
+test("a lost guarded write is reported instead of a silent success", async () => {
+  stubSyllabus();
+  passResult = {
+    contents: { course_description: '<p><span data-annotation="gad">gender and development</span></p>' },
+    mappings: [{ section: "course_description", field: "course_description", annotations: [{ key: "gad" }] }],
+    issues: [],
+  };
+  const client = fakeClient({ match: 0 });
+  const result = await annotateSyllabusContents("syllabus_1", { id: "user_1" }, CONTENTS, client);
+
+  assert.equal(result.persisted, false, "a concurrent autosave wins: nothing was written");
+  assert.equal(result.updatedAt, null, "no new version is adopted");
+  assert.equal(result.applied.gad, 1, "the caller still sees what the model produced");
+  assert.equal(client.calls.findUnique.length, 0);
 });

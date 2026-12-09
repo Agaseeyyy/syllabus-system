@@ -26,12 +26,11 @@ const {
   ANNOTATION_KEYS,
   autoAnnotationDimensions,
   defaultAnnotationDimensions,
-  getTopicContentField,
   isAnnotationEligibleTemplateField,
   mergeAnnotationDimensions,
   normalizeAnnotationKey,
 } = require("@syllabus-system/shared");
-const { SDG_FIELD_TEXT_LIMIT, SDG_MAPPING_BATCH_SIZE } = require("../sdg");
+const { SDG_FIELD_TEXT_LIMIT } = require("../sdg");
 
 /** Fallback dimensions when a program has no stored configuration. */
 const ENABLED_ANNOTATION_KEYS = ANNOTATION_KEYS;
@@ -43,8 +42,14 @@ const MAX_ISSUES = 20;
  * elapsed time. Past either limit the remaining fields stay unmarked and the
  * generation continues (annotations are advisory, never worth a stalled run).
  */
-const MAX_MODEL_BATCHES = 4;
-const MAX_TOTAL_MS = 4 * 60 * 1000;
+// One pass must cover a whole draft: a real template has >120 prose fields, so
+// batches are capped by characters as well as by field count.
+const ANNOTATION_BATCH_FIELDS = 16;
+const ANNOTATION_BATCH_CHARS = 12000;
+// Soft cap: a 127-field draft at ~2000 chars needs ~22 batches at this budget.
+// Hitting the cap is reported, never silent.
+const MAX_MODEL_BATCHES = 48;
+const MAX_TOTAL_MS = 6 * 60 * 1000;
 
 /**
  * Kill switch (ANNOTATION_AI_ENABLED, default on). Read once at load: a
@@ -62,7 +67,7 @@ const resultSchema = z.object({
   fields: z.array(z.object({
     id: z.string(),
     annotations: z.array(z.unknown()).max(40).nullish().transform(list => list ?? []),
-  }).strict()).max(SDG_MAPPING_BATCH_SIZE * 4),
+  }).strict()).max(ANNOTATION_BATCH_FIELDS * 4),
 }).strict();
 
 const PROMPT_RULES = [
@@ -77,10 +82,19 @@ const PROMPT_RULES = [
   // settings replaces any of these defaults for that dimension.
   "Mark the statement or clause that carries the predicate, not a bare concept label: prefer a full sentence fragment such as",
   "'integrates gender-responsive practices in capstone design' over the single word 'gender'.",
+  "Never mark a label, heading or field title. 'SDG Focus:', 'Course Outcomes', 'Week', 'Assessment' and any cell text",
+  "without a verb are titles, not content: return no annotation for them even when the word matches a dimension.",
+  "Check every supplied field, including program outcomes, course outcomes, indicators and alignment rows, for GAD and AI",
+  "content as well as SDG; do not restrict those checks to learning-plan rows.",
   "SDG: accept a goal ID (for example SDG 4) and a short goal list as a valid mark; do not require a full sentence.",
   "GAD: only gender or inclusivity framing qualifies (GAD/GEDI, gender-responsive, gender-fair, gender equity, inclusivity).",
-  "A social, ethical or environmental consequence statement is not GAD by itself: when the object is environmental or",
-  "sustainability-related (for example e-waste from campus computing), SDG wins over GAD.",
+  "SDG also covers societal and environmental impact: 'computing as a discipline and its societal role', 'designs against",
+  "constraints and societal considerations' and any sustainability statement are SDG.",
+  "GAD covers accessibility and social inclusion: mark 'digital accessibility practices', 'accessibility considerations',",
+  "inclusive design and social inclusion as GAD. A social/ethical consequence statement is not GAD by itself: when the",
+  "object is environmental or sustainability-related (for example e-waste from campus computing), SDG wins over GAD.",
+  "Precedence applies WITHIN a sentence: when one clause is GAD and another is AI, mark only the GAD clause. Do not mark a",
+  "whole multi-clause sentence when one clause carries the concept, unless the clause boundary is inseparable.",
   "AI: AI-tool use in an assessment or resource cell is AI content — 'Similarity reports from Turnitin and Grammarly are",
   "reviewed for academic integrity' in an assessment or resource cell must be marked AI.",
   "A bare tool-usage or tracking sentence in prose is NOT AI content: 'Track Turnitin usage each term and review the",
@@ -432,11 +446,16 @@ function collectFields(contents, structure, issues) {
   }
   for (const loop of structure?.loops ?? []) {
     if (isReferencesEntry(loop)) continue;
-    const field = getTopicContentField(loop);
-    if (!field || !isAnnotationEligibleTemplateField(field, loop)) continue;
     if (!Array.isArray(contents?.[loop.name])) continue;
+    // Every eligible column is prose, not just the learning-plan topic cell:
+    // program outcomes, indicators, alignment rows, requirements and the other
+    // plan columns all carry the sentences GAD and AI are marked on.
+    const fields = (loop.fields ?? []).filter(field => isAnnotationEligibleTemplateField(field, loop));
+    if (!fields.length) continue;
     for (const [rowIndex, row] of contents[loop.name].entries()) {
-      add(row, field.name, { section: loop.name, rowIndex, field: field.name });
+      for (const field of fields) {
+        add(row, field.name, { section: loop.name, rowIndex, field: field.name });
+      }
     }
   }
   return fields;
@@ -543,22 +562,39 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     const maxBatches = Number.isFinite(options.maxBatches) ? options.maxBatches : MAX_MODEL_BATCHES;
     const budgetMs = Number.isFinite(options.totalBudgetMs) ? options.totalBudgetMs : MAX_TOTAL_MS;
     const startedAt = Date.now();
-    let batches = 0;
+    let batchCount = 0;
 
-    for (let offset = 0; offset < fields.length; offset += SDG_MAPPING_BATCH_SIZE) {
+    // Prose first: a long learned sentence is worth marking before a short
+    // metadata cell, and it keeps the character budget filled with content.
+    const ordered = [...fields].sort((left, right) => right.value.length - left.value.length);
+    const batches = [];
+    let current = [];
+    let currentChars = 0;
+    for (const entry of ordered) {
+      const size = entry.value.length;
+      if (current.length > 0 && (current.length >= ANNOTATION_BATCH_FIELDS || currentChars + size > ANNOTATION_BATCH_CHARS)) {
+        batches.push(current);
+        current = [];
+        currentChars = 0;
+      }
+      current.push(entry);
+      currentChars += size;
+    }
+    if (current.length) batches.push(current);
+
+    for (const batch of batches) {
       // Budget rule: at most `maxBatches` model calls and `budgetMs` of total
       // elapsed time for the whole pass, checked before every batch (>= so a
       // zero budget stops immediately). Partial policy: batches already applied
       // are kept — never rolled back — the remaining fields are skipped, and one
       // issue reports the stop.
-      if (batches >= maxBatches || Date.now() - startedAt >= budgetMs) {
+      if (batchCount >= maxBatches || Date.now() - startedAt >= budgetMs) {
         if (issues.length < MAX_ISSUES) {
           issues.push("Annotation mapping stopped at its budget; some fields were left unmarked.");
         }
         break;
       }
-      batches += 1;
-      const batch = fields.slice(offset, offset + SDG_MAPPING_BATCH_SIZE);
+      batchCount += 1;
       let result;
       try {
         result = resultSchema.parse(await callModel(batch.map(entry => ({

@@ -13,6 +13,9 @@ export type AnnotateDraftResult =
       issues: string[];
       /** ANNOTATION_AI_ENABLED is off: nothing was marked, nothing to report. */
       disabled: boolean;
+      /** The server already wrote the mapped contents under a version guard. */
+      persisted: boolean;
+      updatedAt: string | null;
     }
   | { ok: false; error: string };
 
@@ -38,6 +41,8 @@ export async function annotateDraft(id: string, contents: SyllabusContents): Pro
       applied: result.applied as { sdg: number; gad: number; ai: number },
       issues: (result.issues ?? []) as string[],
       disabled: result.disabled === true,
+      persisted: result.persisted === true,
+      updatedAt: (result.updatedAt as string | null) ?? null,
     };
   } catch {
     return { ok: false as const, error: "Could not reach SAM to annotate the draft. The original content is unchanged." };

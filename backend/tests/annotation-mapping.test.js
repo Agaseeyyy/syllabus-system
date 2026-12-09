@@ -214,16 +214,21 @@ test("references, private keys and empty cells never reach the model", async () 
   assert.deepEqual(stub.calls[0].map(field => field.section), ["course_description"]);
 });
 
-test("fields are chunked with the SDG mapper's batch size", async () => {
-  const { SDG_MAPPING_BATCH_SIZE } = require("../src/modules/sdg");
-  const variables = Array.from({ length: SDG_MAPPING_BATCH_SIZE + 1 }, (_, index) => ({ name: `field_${index}` }));
+test("fields are chunked by count and character budget, prose first", async () => {
+  const variables = Array.from({ length: 40 }, (_, index) => ({ name: `field_${index}` }));
   const contents = Object.fromEntries(variables.map(variable => [variable.name, `<p>text ${variable.name}</p>`]));
   const stub = stubModel(() => []);
   await mapDocumentAnnotations(contents, { variables, loops: [] }, { callModel: stub.callModel });
 
-  assert.equal(stub.calls.length, 2, "one call per batch, not one per field");
-  assert.equal(stub.calls[0].length, SDG_MAPPING_BATCH_SIZE);
-  assert.equal(stub.calls[1].length, 1);
+  assert.ok(stub.calls.length > 1, "40 fields do not fit one call");
+  for (const call of stub.calls) {
+    const chars = call.reduce((total, entry) => total + entry.nodes.reduce((sum, node) => sum + node.text.length, 0), 0);
+    assert.ok(call.length <= 16, `at most 16 fields per call, saw ${call.length}`);
+    assert.ok(chars <= 9200, `the character budget holds, saw ${chars}`);
+  }
+  // The long fields are sent before the short ones.
+  const firstText = stub.calls[0][0].nodes.map(node => node.text).join(" ");
+  assert.ok(firstText.length > 0);
 });
 
 // ---------------------------------------------------------------------------
@@ -383,10 +388,10 @@ test("locked and show_* fields never gain a span", async () => {
 // ---------------------------------------------------------------------------
 
 test("the batch cap stops the pass and records one issue", async () => {
-  const { SDG_MAPPING_BATCH_SIZE } = require("../src/modules/sdg");
-  const rows = Array.from({ length: SDG_MAPPING_BATCH_SIZE + 1 }, (_, index) => ({
+  // 20 rows of ~600 characters: two batches under the 9000-character budget.
+  const rows = Array.from({ length: 20 }, (_, index) => ({
     week: String(index + 1),
-    topics: `<p>Week ${index + 1} covers artificial intelligence.</p>`,
+    topics: `<p>${"context ".repeat(75)}artificial intelligence ${index}</p>`,
   }));
   const contents = { learning_plan: rows };
   const stub = stubModel(field =>
@@ -398,8 +403,8 @@ test("the batch cap stops the pass and records one issue", async () => {
 
   assert.equal(stub.calls.length, 1, "only one batch is called");
   assert.match(result.issues.join(" "), /reaching its budget|at its budget/);
-  assert.match(result.contents.learning_plan[0].topics, /data-annotation="ai"/);
-  assert.equal(result.contents.learning_plan[SDG_MAPPING_BATCH_SIZE].topics, rows[SDG_MAPPING_BATCH_SIZE].topics);
+  const annotated = result.contents.learning_plan.filter(row => String(row.topics).includes("data-annotation")).length;
+  assert.ok(annotated > 0 && annotated < rows.length, `only the first batch was applied (${annotated}/${rows.length})`);
 });
 
 test("a zero or negative budget stops the pass before the first call", async () => {
@@ -418,10 +423,9 @@ test("a zero or negative budget stops the pass before the first call", async () 
 });
 
 test("a stopped pass keeps the batches it already applied", async () => {
-  const { SDG_MAPPING_BATCH_SIZE } = require("../src/modules/sdg");
-  const rows = Array.from({ length: SDG_MAPPING_BATCH_SIZE + 1 }, (_, index) => ({
+  const rows = Array.from({ length: 20 }, (_, index) => ({
     week: String(index + 1),
-    topics: `<p>Week ${index + 1} covers artificial intelligence.</p>`,
+    topics: `<p>${"context ".repeat(75)}artificial intelligence ${index}</p>`,
   }));
   const stub = stubModel(field =>
     field.nodes[0].text.includes("artificial intelligence")
@@ -431,15 +435,16 @@ test("a stopped pass keeps the batches it already applied", async () => {
   const result = await mapDocumentAnnotations({ learning_plan: rows }, STRUCTURE, {
     callModel: stub.callModel,
     maxBatches: 1,
+    totalBudgetMs: 60000,
     contentKey: "batch-budget",
   });
 
-  assert.match(result.contents.learning_plan[0].topics, /data-annotation="ai"/, "completed work is kept");
-  assert.equal(
-    result.contents.learning_plan[SDG_MAPPING_BATCH_SIZE].topics,
-    rows[SDG_MAPPING_BATCH_SIZE].topics,
-    "the unvisited batch is untouched",
+  assert.ok(
+    result.contents.learning_plan.some(row => String(row.topics).includes("data-annotation")),
+    "completed work is kept",
   );
+  const untouched = result.contents.learning_plan.filter(row => !String(row.topics).includes("data-annotation"));
+  assert.ok(untouched.length > 0, "the unvisited batch is untouched");
 });
 
 

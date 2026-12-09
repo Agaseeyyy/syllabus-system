@@ -197,7 +197,34 @@ function prefillSelectedProgramOutcomesInContents(
       trimToSelection: isFullyLocked,
     });
   }
+
+  // Annotation spans are read-only tagging, not authored text: a rebuilt cell
+  // keeps the marks from the incoming row whenever the visible text is the same.
+  // Without this, a locked program_indicator loses its highlight on every save.
+  for (const loop of structure?.loops ?? []) {
+    const rows = Array.isArray(next[loop.name]) ? next[loop.name] : [];
+    const previous = (Array.isArray(contents?.[loop.name]) ? contents[loop.name] : [])
+      .filter(row => row && typeof row === "object");
+    if (!rows.length || !previous.length) continue;
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      for (const field of loop.fields ?? []) {
+        if (!field?.name) continue;
+        const target = row[field.name];
+        if (typeof target !== "string" || !target) continue;
+        const marked = previous.find(candidate =>
+          /data-annotation=/.test(String(candidate[field.name] ?? "")) &&
+          plainCellText(candidate[field.name]) === plainCellText(target));
+        if (marked) row[field.name] = marked[field.name];
+      }
+    }
+  }
   return next;
+}
+
+/** Visible text of a cell, with tags and annotation spans ignored. */
+function plainCellText(value) {
+  return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 // Matches imported PO text against the template's locked POs, then prefills the matched set renumbered.

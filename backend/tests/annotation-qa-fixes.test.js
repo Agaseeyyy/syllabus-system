@@ -30,11 +30,27 @@ const STRUCTURE = {
       valueSource: "course",
       semantic: { role: "learning_plan", confirmed: true },
       topicSdgFieldId: "f_content",
-      fields: [{
-        name: "content",
-        valueSource: "user",
-        semantic: { confirmed: true, role: "learning_content", id: "f_content" },
-      }],
+      fields: [
+        { name: "content", valueSource: "user", semantic: { confirmed: true, role: "learning_content", id: "f_content" } },
+        { name: "outcomes", valueSource: "user" },
+        { name: "assessment", valueSource: "user" },
+        { name: "resources", valueSource: "course" },
+      ],
+    },
+    {
+      name: "program_outcomes",
+      valueSource: "program",
+      fields: [{ name: "outcome", valueSource: "program" }, { name: "code", valueSource: "template" }],
+    },
+    {
+      name: "alignment",
+      valueSource: "program",
+      fields: [{ name: "alignment", valueSource: "program" }],
+    },
+    {
+      name: "course_requirements",
+      valueSource: "user",
+      fields: [{ name: "requirement", valueSource: "user" }],
     },
   ],
 };
@@ -47,7 +63,15 @@ function contents() {
     _internal_note: "<p>Gender and development</p>",
     course_title: "<p>Capstone Project 2</p>",
     course_outcomes: [{ outcome: "<p>Apply AI tools responsibly in projects.</p>", code: "<p>CO1</p>" }],
-    learning_plan: [{ content: "<p>Week 1: inclusive design workshop.</p>" }],
+    learning_plan: [{
+      content: "<p>Week 1: inclusive design workshop.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+      assessment: "<p>Similarity reports from Turnitin are reviewed for academic integrity.</p>",
+      resources: "<p>Grammarly writing support.</p>",
+    }],
+    program_outcomes: [{ outcome: "<p>Demonstrate social responsibility in practice.</p>", code: "<p>PO1</p>" }],
+    alignment: [{ alignment: "<p>PO1 aligns with CO1 through the capstone.</p>" }],
+    course_requirements: [{ requirement: "<p>Attend the gender-awareness seminar.</p>" }],
   };
 }
 
@@ -80,7 +104,15 @@ test("annotation eligibility reads course-filled prose and skips signatories", a
   assert.equal(sentNames.includes("prepared_by"), false, "prepared_by is a signature field");
   assert.equal(sentNames.includes("noted_by"), false);
   assert.equal(sentNames.includes("_internal_note"), false, "private keys never leave");
-  assert.ok(sentNames.includes("course_title"), "course-filled prose is sent even when generation is disabled");
+  assert.equal(sentNames.includes("course_title"), false, "a pure metadata label is not annotatable");
+  for (const section of ["program_outcomes", "alignment", "course_requirements"]) {
+    assert.ok(sentFields.some(entry => entry.section === section), `${section} prose is sent`);
+  }
+  const planFields = sentFields.filter(entry => entry.section === "learning_plan").map(entry => entry.field);
+  for (const column of ["content", "outcomes", "assessment", "resources"]) {
+    assert.ok(planFields.includes(column), `plan column ${column} is sent`);
+  }
+  assert.equal(planFields.includes("code"), false, "a template-owned code column is skipped");
   assert.ok(sentFields.some(entry => entry.section === "learning_plan"), "topic content is sent");
 });
 
@@ -92,7 +124,7 @@ test("a second run with new unmarked text still calls the model", async () => {
     programId: "prog_rerun",
     callModel: first.callModel,
   });
-  assert.equal(first.calls.length, 1);
+  assert.ok(first.calls.length >= 1, "the pass calls the model");
   assert.ok(one.mappings.length > 0);
 
   // Same content and configuration: nothing changed, so the pass is skipped.
@@ -113,7 +145,7 @@ test("a second run with new unmarked text still calls the model", async () => {
     programId: "prog_rerun",
     callModel: third.callModel,
   });
-  assert.equal(third.calls.length, 1, "edited content is re-sent");
+  assert.ok(third.calls.length >= 1, "edited content is re-sent");
 });
 
 test("the prompt carries the reference-document marking rules", () => {
@@ -158,4 +190,102 @@ test("DOCX downloads are named after the course, not the template", () => {
   }, "CCS_official_test_mappings");
   assert.equal(name, "CCS 401 - Capstone Project 2.docx");
   assert.equal(descriptiveDocxFilename({}, "CCS_official"), "CCS_official.docx");
+});
+
+test("spans written by the AI pass survive normalization and the stored row", async () => {
+  const { normalizeProgramPoCoContents } = require(path.join(SRC, "modules/templates"));
+  const structure = {
+    variables: [{ name: "course_description" }],
+    loops: [{
+      name: "learning_plan",
+      semantic: { role: "learning_plan", confirmed: true },
+      fields: [{
+        name: "content", valueSource: "user",
+        semantic: { confirmed: true, role: "learning_content", id: "f_content" },
+      }],
+    }],
+  };
+  const stored = {
+    course_description: "<p>Students examine gender-responsive design and AI ethics.</p>",
+    learning_plan: [{ content: "<p>Week 1 covers gender and development.</p>" }],
+  };
+  const stub = modelReturning("gender and development");
+  const pass = await mapDocumentAnnotations(stored, structure, {
+    dimensions: defaultAnnotationDimensions(),
+    programId: "prog_persist",
+    contentKey: "persist",
+    callModel: stub.callModel,
+  });
+  assert.ok(pass.mappings.length > 0, "the pass applied at least one mark");
+
+  // The save path normalizes contents before writing; the mark must survive it.
+  const normalized = normalizeProgramPoCoContents(pass.contents, structure);
+  // Then it is written as JSON and read back, exactly like the stored column.
+  const row = JSON.parse(JSON.stringify(normalized));
+  const spans = (JSON.stringify(row).match(/data-annotation/g) ?? []).length;
+  assert.equal(spans, pass.mappings.reduce((total, mapping) => total + (mapping.annotations?.length ?? 0), 0));
+  assert.match(row.learning_plan[0].content, /data-annotation="gad"/);
+});
+
+test("identity, date and references fields are never annotatable", () => {
+  const { isAnnotationEligibleTemplateField } = require("@syllabus-system/shared");
+  const structure = {
+    variables: [
+      { name: "dean_name", label: "Dean" },
+      { name: "chair_name", label: "Program Chair" },
+      { name: "program_name", label: "Program" },
+      { name: "signature_date", label: "Date signed" },
+      { name: "sign_date" },
+      { name: "approval_date" },
+      { name: "course_description", label: "Course description" },
+      { name: "name_the_concept", label: "Name the concept" },
+    ],
+    loops: [{
+      name: "learning_plan",
+      valueSource: "user",
+      fields: [
+        { name: "content", label: "Learning content" },
+        { name: "references", label: "References", semantic: { role: "references" } },
+      ],
+    }],
+  };
+  const refused = structure.variables
+    .filter(variable => ["dean_name", "chair_name", "program_name", "signature_date", "sign_date", "approval_date"].includes(variable.name))
+    .filter(variable => isAnnotationEligibleTemplateField(variable));
+  assert.deepEqual(refused, [], "name/date/signature fields are refused");
+
+  const references = structure.loops[0].fields.find(field => field.name === "references");
+  assert.equal(isAnnotationEligibleTemplateField(references, structure.loops[0]), false, "a references column is refused");
+
+  const prose = structure.variables.find(variable => variable.name === "course_description");
+  assert.equal(isAnnotationEligibleTemplateField(prose), true, "normal prose stays eligible");
+  // Token matching, not substring: "name the concept" is prose, "dean_name" is not.
+  const concept = structure.variables.find(variable => variable.name === "name_the_concept");
+  assert.equal(isAnnotationEligibleTemplateField(concept), true, "a prose key containing 'name' still works");
+});
+
+test("a locked program_indicator keeps its annotation through the save prefill", () => {
+  const { prefillSelectedProgramOutcomesInContents } = require(path.join(SRC, "modules/templates/structure/program-outcomes"));
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "program_outcomes",
+      valueSource: "program",
+      fields: [
+        { name: "program_outcomes", binding: "program_outcomes", locked: true },
+        { name: "program_indicator", locked: true },
+      ],
+    }],
+  };
+  const selected = [{ code: "PO1", text: "Apply computing knowledge responsibly", indicators: ["Demonstrate inclusive design practices"] }];
+  const contents = {
+    program_outcomes: [{
+      program_outcomes: "<p>PO1: Apply computing knowledge responsibly</p>",
+      program_indicator: '<p>Demonstrate <span data-annotation="gad">inclusive design</span> practices</p>',
+    }],
+  };
+  const prefilled = prefillSelectedProgramOutcomesInContents(contents, structure, selected, {});
+  const row = prefilled.program_outcomes[0];
+  const serialized = JSON.stringify(row);
+  assert.match(serialized, /data-annotation/, "the locked indicator keeps its mark");
 });

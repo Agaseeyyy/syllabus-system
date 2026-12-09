@@ -32,9 +32,10 @@ import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-co
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import { toast } from "sonner";
 import { annotateDraft } from "@/modules/syllabus/actions/annotate-draft.action";
+import { mergeAddedAnnotations } from "@/modules/syllabus/utils/merge-annotations";
 import type { SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
 import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
-import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusContents, SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 import { DraftStandardsSelections } from "./draft-standards-selections";
 import { CourseSdgSuggestions } from "./course-sdg-suggestions";
@@ -290,8 +291,28 @@ export function DraftSyllabusLayout({
         toast.info("Automatic annotation is off.");
         return;
       }
-      form.reset({ ...form.getValues(), contents: result.contents });
+      // Drain any autosave that was in flight when the pass returned. Its
+      // response carries the pre-annotation contents and would reset the form
+      // back over them (the mark would then be lost on the next save).
+      await drainInflightSaves();
+      // Merge only the added spans onto the LIVE form values: a full reset would
+      // throw away anything typed while the model was running.
+      const live = form.getValues("contents") as Record<string, unknown>;
+      const wasDirty = form.formState.isDirty;
+      const merged = mergeAddedAnnotations(live, contents as Record<string, unknown>, result.contents as Record<string, unknown>);
+      form.reset({ ...form.getValues(), contents: merged as unknown as SyllabusContents });
+      // A draft that had unsaved edits stays dirty, so the next save persists them.
+      if (wasDirty) form.setValue("contents", merged as unknown as SyllabusContents, { shouldDirty: true });
       const summary = `SDG ${result.applied.sdg} · GAD ${result.applied.gad} · AI ${result.applied.ai}`;
+      if (!result.persisted) {
+        // The guarded write lost the row to a concurrent autosave: nothing was
+        // stored, so never adopt a version and never claim success.
+        toast.error(`Annotations were not saved — ${summary}. Save the draft and run it again.`);
+        return;
+      }
+      // The pass persists server-side under a version guard, so locked cells
+      // (never form fields) keep their marks.
+      if (result.updatedAt) setCurrentUpdatedAt(result.updatedAt);
       if (result.issues.length) {
         toast.warning(`Annotated the draft — ${summary}. ${result.issues.length} item(s) skipped.`);
       } else {
@@ -300,7 +321,7 @@ export function DraftSyllabusLayout({
     } finally {
       setIsAnnotating(false);
     }
-  }, [form, normalizeContentsForTemplate, syllabi.id]);
+  }, [drainInflightSaves, form, normalizeContentsForTemplate, syllabi.id]);
   const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,
