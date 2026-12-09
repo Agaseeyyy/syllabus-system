@@ -10,6 +10,12 @@ const { getTopicContentField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPI
 const { SDG_CATALOG } = require("./catalog");
 const { parseSdgIds } = require("./policy");
 
+// Chunking contract shared with other mapping passes (annotations): fields are
+// sent in batches of this size, and a field larger than the limit is skipped
+// rather than split mid-text.
+const SDG_MAPPING_BATCH_SIZE = 8;
+const SDG_FIELD_TEXT_LIMIT = 50000;
+
 const idsSchema = z.array(z.enum(SDG_CATALOG.options.map(option => option.id))).max(17);
 // Empty collections can be omitted/null for none/review. Mapped annotations
 // still require valid IDs and nonempty source evidence before content changes.
@@ -99,7 +105,7 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
     const source = textNodes(value);
     const entry = { id: `field_${pending.length}`, owner, key, metadataKey, address, value, source };
     if (!value.trim()) return;
-    if (value.length > 50000) { issues.push("An SDG field is too large for automatic mapping. Review its annotation manually."); return; }
+    if (value.length > SDG_FIELD_TEXT_LIMIT) { issues.push("An SDG field is too large for automatic mapping. Review its annotation manually."); return; }
     if (structured && metadataKey === TOPIC_SDG_MAPPING && Object.hasOwn(owner, TOPIC_SDG_IDS)) {
       const ids = idsSchema.parse(parseSdgIds(owner[TOPIC_SDG_IDS]));
       const body = removeTopicSdgAnnotation(value);
@@ -121,8 +127,8 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
     for (const [rowIndex, row] of next[loop.name].entries()) collect(row, field.name, TOPIC_SDG_MAPPING,
       { section: loop.name, rowIndex, field: field.name });
   }
-  for (let offset = 0; offset < pending.length; offset += 8) {
-    const batch = pending.slice(offset, offset + 8);
+  for (let offset = 0; offset < pending.length; offset += SDG_MAPPING_BATCH_SIZE) {
+    const batch = pending.slice(offset, offset + SDG_MAPPING_BATCH_SIZE);
     const result = resultSchema.parse(await callModel(batch.map(entry => ({ id: entry.id,
       role: entry.metadataKey === COURSE_SDG_MAPPING ? "course_sdg_focus" : "learning_content",
       nodes: entry.source.nodes.map(({ id, node }) => ({ id, text: node.value })), }))));
@@ -159,4 +165,4 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
   return { contents: next, courseIds: [...new Set(courseIds)], mappings, issues };
 }
 
-module.exports = { mapDocumentSdgs };
+module.exports = { mapDocumentSdgs, SDG_MAPPING_BATCH_SIZE, SDG_FIELD_TEXT_LIMIT };

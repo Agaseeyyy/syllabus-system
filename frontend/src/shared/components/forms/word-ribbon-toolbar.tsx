@@ -18,6 +18,7 @@ import { useActiveEditorOptional } from "./active-editor-context";
 import { WordRibbonListControls } from "./word-ribbon-list-controls";
 import { WordRibbonMarkControls } from "./word-ribbon-mark-controls";
 import { RichTextTableControls } from "./rich-text-table-controls";
+import { RichTextAnnotationControls } from "./rich-text-annotation-controls";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import {
@@ -127,6 +128,17 @@ export function WordRibbonToolbar({
           isDisabled={isDisabled}
           runEditorCommand={runEditorCommand}
         />
+
+        <Separator orientation="vertical" className="h-5 mx-1" />
+
+        {/* Manual SDG / GAD / AI annotations */}
+        {editor && (
+          <RichTextAnnotationControls
+            editor={editor}
+            disabled={isDisabled}
+            runEditorCommand={runEditorCommand}
+          />
+        )}
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 

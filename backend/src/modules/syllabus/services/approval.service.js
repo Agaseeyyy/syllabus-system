@@ -1,4 +1,5 @@
 const { prisma } = require("../../../shared/lib/db");
+const { computeAnnotationCoverage } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { ROLES } = require("../../../shared/constants/roles");
 const settingsService = require("../../settings");
@@ -35,6 +36,21 @@ async function submitForReview({ syllabusId, actorId } = {}) {
   }, { isolationLevel: "Serializable" });
 
   return syllabus;
+}
+
+/**
+ * Manual annotation coverage for the submit response. Deliberately a read-only
+ * derivation: SDG/GAD/AI marks never gate a submission, so the caller reports
+ * what is unmarked and the instructor decides. Returns null when the payload
+ * cannot be read — a coverage failure must never surface as a submit error.
+ */
+function readAnnotationCoverage(syllabus) {
+  try {
+    return computeAnnotationCoverage(syllabus?.contents ?? null);
+  } catch (err) {
+    console.error("Could not derive annotation coverage for a submitted syllabus:", err);
+    return null;
+  }
 }
 
 async function approveSyllabus({ syllabusId, actorId, note } = {}) {
@@ -135,6 +151,7 @@ async function listComments({ syllabusId, actor } = {}) {
 
 module.exports = {
   submitForReview,
+  readAnnotationCoverage,
   approveSyllabus,
   requestRevision,
   resolveRevisions,

@@ -14,7 +14,7 @@ const {
   hasTemplateStructure,
   resolveTemplateFilePath,
 } = require("./utils/template-paths");
-const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
+const { annotationsEnabled, buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 const { neutralizeTableConditionalBold } = require("../../shared/utils/docx-table-plain");
 const { normalizeDocxTableBorders } = require("../../shared/utils/docx-table-borders");
@@ -101,10 +101,15 @@ async function generateTemplateDocument(id, data, options = {}) {
 
     validateTemplateData(effectiveStructure, normalizedData);
 
+    // Manual SDG/GAD/AI marks are on by default for staff-facing output.
+    // Only a real boolean true keeps them: callers that must never render them
+    // (public share) pass false, and the parser then drops the layer instead of
+    // stripping spans afterwards.
     const { buffer } = await buildDocumentWithDocbuilder(
       filePath,
       effectiveStructure,
       normalizedData,
+      { annotations: annotationsEnabled(options.annotations) },
     );
 
     return {

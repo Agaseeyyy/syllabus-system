@@ -4,10 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { getAnnotationDimension, type AnnotationKey } from "@syllabus-system/shared";
+
 import { submitSyllabus } from "@/modules/syllabus/actions/submit-syllabus.action";
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { UseFormReturn } from "react-hook-form";
 import type { SyllabusContents, SyllabusDraftFormValues } from "@/modules/syllabus/types/syllabus";
+
+function annotationLabels(keys: AnnotationKey[]): string {
+  return keys.map((key) => getAnnotationDimension(key)?.label ?? key).join(", ");
+}
 
 export type SubmitConfirm = {
   title: string;
@@ -41,6 +47,15 @@ export function useSubmitSyllabus(
     setIsSubmitting(false);
     if (result.ok) {
       toast.success("Submitted syllabus for review.");
+      // Advisory only: the submission already succeeded. The instructor can
+      // dismiss this and keep editing in the ribbon whenever they want.
+      const unmarked = result.annotationCoverage?.unmarked ?? [];
+      if (result.annotationCoverage?.hasContent && unmarked.length > 0) {
+        toast.warning("Syllabus submitted without annotation highlights", {
+          description: `Unmarked dimensions: ${annotationLabels(unmarked)}. This does not block review — use the SDG, GAD, and AI buttons in the ribbon to highlight related statements.`,
+          duration: 12000,
+        });
+      }
       router.refresh();
     } else {
       toast.error(result.error ?? "Could not submit syllabus. Try again.");

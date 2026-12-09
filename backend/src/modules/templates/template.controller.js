@@ -139,9 +139,12 @@ async function exportSyllabus(req, res, next) {
       throw new AppError("Invalid syllabus data.", 400);
     }
 
+    // Staff-facing export: SDG/GAD/AI highlights render unless the caller
+    // explicitly turns them off. Public share never reaches this route.
     const { buffer, template } = await templateService.generateTemplateDocument(
       id,
       syllabus,
+      { annotations: req.body.annotations },
     );
 
     const filename = `export-${template.name.replace(/\s+/g, "_")}-${Date.now()}.docx`;

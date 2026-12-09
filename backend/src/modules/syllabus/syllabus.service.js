@@ -702,7 +702,7 @@ async function findSyllabusById(id, user) {
   };
 }
 
-async function generateSyllabusPdfPreview(id, contents, user) {
+async function generateSyllabusPdfPreview(id, contents, user, { annotations } = {}) {
   if (!contents || typeof contents !== "object") {
     throw new AppError("Invalid syllabus contents.", 400);
   }
@@ -763,6 +763,8 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   const { buffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
     normalizeProgramPoCoContents(effectiveContents, syllabus.template.structure),
+    // Staff-facing preview: annotations stay on unless the caller says no.
+    { annotations },
   );
 
   return {

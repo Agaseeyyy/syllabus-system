@@ -2,6 +2,11 @@
 
 // Pure runs -> HTML converter for rich-text format inheritance (Layer 3).
 // Emits only the inline tags parseHtmlToRuns decodes, so the round trip is lossless.
+// A run's annotation key (from a mapped w:highlight, see the document adapter)
+// is emitted as the OUTERMOST span so the export parser reads it back. Any
+// other highlight value never reaches a run in the first place.
+
+const { ANNOTATION_ATTRIBUTE, normalizeAnnotationKey } = require("@syllabus-system/shared");
 
 const ESCAPES = [
   ["&", "&amp;"],
@@ -46,7 +51,17 @@ function runToInlineHtml(run) {
     sub ? "sub" : "",
   ].filter(Boolean);
 
-  return tags.reduceRight((acc, tag) => `<${tag}>${acc}</${tag}>`, text);
+  return annotateRunHtml(tags.reduceRight((acc, tag) => `<${tag}>${acc}</${tag}>`, text), run);
+}
+
+/**
+ * Wraps run HTML in its annotation span. A nested key is never added: if the
+ * markup already carries one, the explicit inner tag wins.
+ */
+function annotateRunHtml(html, run) {
+  const annotation = normalizeAnnotationKey(run && run.annotation);
+  if (!annotation || /data-annotation=/i.test(html)) return html;
+  return `<span ${ANNOTATION_ATTRIBUTE}="${annotation}">${html}</span>`;
 }
 
 function runsToHtml(runs, { align, extraParagraphs } = {}) {

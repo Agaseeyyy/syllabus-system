@@ -68,6 +68,11 @@
   --warning-foreground: oklch(1 0 0);
   --info: oklch(0.62 0.15 248);
   --info-foreground: oklch(1 0 0);
+  /* Manual SDG / GAD / AI annotations. Stored content carries the dimension
+     key only; these three tokens are the whole palette of that layer. */
+  --annotation-sdg: oklch(0.86 0.1 205);
+  --annotation-gad: oklch(0.93 0.14 100);
+  --annotation-ai: oklch(0.88 0.13 150);
   --border: oklch(0.885 0.014 255.5);
   --input: oklch(0.885 0.014 255.5);
   --ring: oklch(0.5461 0.2152 262.8809);
@@ -134,6 +139,9 @@
   --warning-foreground: oklch(1 0 0);
   --info: oklch(0.75 0.12 235);
   --info-foreground: oklch(1 0 0);
+  --annotation-sdg: oklch(0.52 0.09 205);
+  --annotation-gad: oklch(0.58 0.11 100);
+  --annotation-ai: oklch(0.5 0.1 150);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -390,6 +398,28 @@
 .rich-text-content th {
   font-weight: 600;
   background: color-mix(in oklch, currentColor 7%, transparent) !important;
+}
+
+/* Manual SDG / GAD / AI annotations (editor and every read-only rendering).
+   The mark stores only data-annotation="<key>"; the colour is resolved here.
+   box-decoration-break keeps one tint across a wrapped span. */
+[data-annotation="sdg"],
+.annotation-sdg {
+  background-color: var(--annotation-sdg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+[data-annotation="gad"],
+.annotation-gad {
+  background-color: var(--annotation-gad);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+[data-annotation="ai"],
+.annotation-ai {
+  background-color: var(--annotation-ai);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 /* An empty paragraph has no line box, so a cleared field would collapse.
    Give it a line's height and a non-breaking space to render. */

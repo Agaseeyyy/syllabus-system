@@ -19,6 +19,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { RichTextListControls } from "./rich-text-list-controls";
 import { RichTextTableControls } from "./rich-text-table-controls";
+import { RichTextAnnotationControls } from "./rich-text-annotation-controls";
 
 type RichTextToolbarProps = {
   editor: Editor;
@@ -79,6 +80,10 @@ export function RichTextToolbar({ editor, disabled, activeMarks }: RichTextToolb
       <Separator orientation="vertical" className="h-6" />
 
       <RichTextListControls editor={editor} disabled={disabled} />
+
+      <Separator orientation="vertical" className="h-6" />
+
+      <RichTextAnnotationControls editor={editor} disabled={disabled} />
 
       <Separator orientation="vertical" className="h-6" />
 

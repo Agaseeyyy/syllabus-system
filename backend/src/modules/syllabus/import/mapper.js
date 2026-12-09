@@ -15,7 +15,7 @@ const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
-  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE } = require("@syllabus-system/shared");
+  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, ANNOTATION_ATTRIBUTE, normalizeAnnotationKey } = require("@syllabus-system/shared");
 
 const ALLOWED_HTML_ELEMENTS = new Set([
   "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "sup", "sub",
@@ -123,6 +123,11 @@ async function sanitizeImportedHtml(value, { stripLeadingSeparator = false } = {
         attrs.push({ name, value: "true" });
       } else if (tagName === "p" && name === SDG_FOCUS_ATTRIBUTE && attribute.value === "true") {
         attrs.push({ name, value: "true" });
+      } else if (tagName === "span" && name === ANNOTATION_ATTRIBUTE) {
+        // Imported palette highlights arrive as annotation spans; only the
+        // three dimension keys survive the whitelist, nothing else is kept.
+        const key = normalizeAnnotationKey(attribute.value);
+        if (key) attrs.push({ name, value: key });
       }
     }
     if (tagName === "a" && attrs.some((attribute) => attribute.name === "href")) {

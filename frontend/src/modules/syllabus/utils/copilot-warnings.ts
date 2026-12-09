@@ -1,4 +1,5 @@
 import {
+  computeAnnotationCoverage,
   getTopicContentField,
   isAiEditableTemplateField,
   readSdgIds,
@@ -240,6 +241,20 @@ export function computeCopilotWarnings({
         label: "Map SDGs",
         instruction: `Add applicable SDGs to every topic in the ${sdg.firstLabel} without changing the topic text.`,
       },
+    });
+  }
+
+  // One card for the whole manual annotation layer: the three dimensions are
+  // one habit, not three chores, and the card names the ribbon where the
+  // SDG/GAD/AI buttons live. It appears only once the document has real text
+  // and nothing at all is marked; it never blocks approval or submission.
+  const annotations = computeAnnotationCoverage(contents);
+  if (annotations.hasContent && annotations.keys.length === 0) {
+    warnings.push({
+      id: "annotations",
+      title: "No SDG, GAD, or AI highlights",
+      detail:
+        "Use the SDG, GAD, and AI buttons in the ribbon to highlight the statements that address each dimension. Highlights are optional and never block approval.",
     });
   }
 

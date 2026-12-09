@@ -35,10 +35,21 @@ async function findById(req, res, next) {
   }
 }
 
+// `?annotations=` is a string; convert it at the transport boundary so the
+// service only ever sees a real boolean. Only an explicit "false" turns the
+// layer off; absent or unrecognised values stay undefined, which the export
+// funnel reads as the staff default (on).
+function readAnnotationsFlag(value) {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return undefined;
+}
+
 async function preview(req, res, next) {
   try {
     const repository = await repositoryService.previewRepositoryById(
       req.params.id,
+      { annotations: readAnnotationsFlag(req.query.annotations) },
     );
     res.json(repository);
   } catch (err) {
@@ -60,6 +71,7 @@ async function exportRepository(req, res, next) {
     const buffer = await repositoryService.exportRepository({
       format: req.query.format,
       id: req.params.id,
+      annotations: readAnnotationsFlag(req.query.annotations),
     });
     if (req.query.format === "pdf") {
       res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);

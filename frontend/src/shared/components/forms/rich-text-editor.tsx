@@ -14,6 +14,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import { CustomBulletList, CustomOrderedList } from "./tiptap-custom-lists";
 import { ImportedTextStyle, ImportedParagraphSpacing, ImportedListSpacing } from "./tiptap-imported-formatting";
+import { AnnotationMark } from "./tiptap-annotation-mark";
 import { useTemplateFont } from "./template-font-context";
 
 import { cn } from "@/shared/utils/utils";
@@ -86,6 +87,7 @@ export function RichTextEditor({
       CustomOrderedList,
       ImportedTextStyle,
       ImportedParagraphSpacing,
+      AnnotationMark,
       ImportedListSpacing,
       IndentParagraph.configure({
         indentSize: 20,

@@ -1,5 +1,6 @@
 "use strict";
 
+const { readAnnotationKeyFromHighlight } = require("@syllabus-system/shared");
 const { groupTabularParagraphs } = require("./tabular");
 
 const PROTECTED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -108,6 +109,13 @@ function formattedRun(text, properties) {
   if (typeof family === "string" && family) run.fontFamily = family;
   const color = colorHex(properties);
   if (color) run.color = color;
+  // Only the three palette highlights are annotations; every other w:highlight
+  // value is ignored, exactly as it was before the annotation layer existed.
+  const highlight = properties.highlight && typeof properties.highlight === "object"
+    ? properties.highlight.val ?? properties.highlight.value
+    : properties.highlight;
+  const annotation = readAnnotationKeyFromHighlight(highlight);
+  if (annotation) run.annotation = annotation;
   return run;
 }
 

@@ -10,6 +10,10 @@
 // <table>…</table> pairs, so stored wrapper-less drafts otherwise export with
 // zero tables. Pure shared util (no cross-module barrel edge).
 const { ensureTableWrappers } = require("../../../shared/utils/table-wrappers");
+// Manual annotation layer: the key rules are domain data owned by the shared
+// package, so the DOCX parser cannot drift from the renderer or the coverage
+// reader (" SDG " / DATA-ANNOTATION are the same mark everywhere).
+const { normalizeAnnotationKey } = require("@syllabus-system/shared");
 
 const ENTITIES = {
   "&amp;": "&",
@@ -38,6 +42,15 @@ function readTextStyle(attrs) {
   return style;
 }
 
+/**
+ * Reads the manual annotation dimension from a start tag. Only the three
+ * built-in keys are annotations; anything else is not a dimension.
+ */
+function readAnnotationKey(attrs) {
+  const match = String(attrs ?? "").match(/data-annotation\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  return normalizeAnnotationKey(match?.[1] ?? match?.[2] ?? match?.[3]);
+}
+
 function readParagraphSpacing(attrs) {
   const spacing = {};
   for (const [css, key] of [["margin-top", "before"], ["margin-bottom", "after"]]) {
@@ -54,14 +67,19 @@ function readParagraphSpacing(attrs) {
 
 /**
  * Parses inline HTML tags into formatting runs.
- * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
+ * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, <span[style]>,
+ * <span[data-annotation]>, and standard HTML entities.
  * The editor's page-break marker emits a { pageBreak: true } pseudo-run;
  * consumers strip it and request a body-level break (it cannot live in a run).
+ *
+ * options.annotations === false drops the manual SDG/GAD/AI layer entirely:
+ * no annotation key on any run, so the export carries no mark and no styling.
  */
-function parseHtmlToRuns(html) {
+function parseHtmlToRuns(html, options = {}) {
   if (!html || typeof html !== "string") {
     return [{ text: String(html ?? "") }];
   }
+  const keepAnnotations = options.annotations !== false;
 
   const runs = [];
   const tagRegex = /<(\/)?([a-zA-Z0-9]+)[^>]*>|([^<]+)/g;
@@ -74,6 +92,8 @@ function parseHtmlToRuns(html) {
   let subscript = false;
   let textStyle = {};
   const styleStack = [];
+  let annotation = null;
+  const annotationStack = [];
   // Open <p>/<div> frames. A paragraph that closes with no content is a
   // blank line (the editor serializes an empty line as <p></p>), so it must
   // still emit its own boundary break at close.
@@ -88,15 +108,25 @@ function parseHtmlToRuns(html) {
       const decodedText = decodeEntities(text);
       if (/^[\s]*$/.test(decodedText) && /[\r\n]/.test(decodedText) && blockStack.length === 0) continue;
       if (decodedText) {
-        runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript, ...textStyle });
+        runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript, ...textStyle,
+          ...(annotation ? { annotation } : {}) });
         markBlockContent();
       }
     } else if (tagName) {
       const tag = tagName.toLowerCase();
       const closing = Boolean(isClose);
       if (tag === "span") {
-        if (closing) textStyle = styleStack.pop() ?? {};
-        else { styleStack.push(textStyle); textStyle = { ...textStyle, ...readTextStyle(match[0]) }; }
+        if (closing) {
+          textStyle = styleStack.pop() ?? {};
+          annotation = annotationStack.pop() ?? null;
+        } else {
+          styleStack.push(textStyle);
+          textStyle = { ...textStyle, ...readTextStyle(match[0]) };
+          annotationStack.push(annotation);
+          // Nested marks keep the outermost dimension when the inner span has
+          // none; an inner dimension replaces the outer one for its own text.
+          if (keepAnnotations) annotation = readAnnotationKey(match[0]) ?? annotation;
+        }
       }
       if (tag === "b" || tag === "strong") bold = !closing;
       else if (tag === "i" || tag === "em") italic = !closing;
@@ -251,7 +281,7 @@ function readExplicitWidth(attrs) {
  * Parses HTML block structures (paragraphs, lists, tables) into an array of
  * paragraph run lists.
  */
-function parseHtmlToParagraphs(html) {
+function parseHtmlToParagraphs(html, options = {}) {
   if (Array.isArray(html)) {
     if (html.length === 0) return [{ runs: [{ text: "" }], indentLeft: 0 }];
     // Extract column keys from row objects and build a visual table
@@ -284,7 +314,7 @@ function parseHtmlToParagraphs(html) {
         tableHtml += "</tr>";
       }
       tableHtml += "</tbody></table>";
-      return parseHtmlToParagraphs(tableHtml);
+      return parseHtmlToParagraphs(tableHtml, options);
     }
     const runs = html.map((item) => ({ runs: [{ text: String(item ?? "") }], indentLeft: 0 }));
     return runs.length > 0 ? runs : [{ runs: [{ text: "" }], indentLeft: 0 }];
@@ -321,17 +351,42 @@ function parseHtmlToParagraphs(html) {
     // <br> is a line break even without block tags: without this, an editor
     // payload of "<br>"-joined lines renders as ONE paragraph where every
     // line after the first shares the first line's (zero) indent — no hang.
-    return clean
-      .split(/<br\s*\/?>/i)
-      .flatMap((seg) => seg.split(/\r?\n/))
-      .map((line) => {
-        const runs = parseHtmlToRuns(line);
-        const text = runs.map((r) => r.text || "").join("");
-        const synth = syntheticIndentForText(text);
-        return synth
-          ? { runs, indentLeft: synth.indentLeft, hangIndent: synth.hangIndent }
-          : { runs, indentLeft: 0 };
-      });
+    //
+    // Splitting the string cuts any span straddling the break in half:
+    // '<span data-annotation="sdg">a<br>b</span>' left the second line with no
+    // opening tag, so its mark vanished. Re-open the spans that are still open
+    // at each split, the way the <p>-wrapped path keeps them via the stack.
+    const lines = [];
+    let openSpans = [];
+    let buffer = "";
+    const flushLine = () => {
+      lines.push(openSpans.join("") + buffer);
+      for (const match of buffer.matchAll(/<span\b[^>]*>|<\/span\s*>/gi)) {
+        if (match[0][1] === "/") openSpans.pop();
+        else openSpans.push(match[0]);
+      }
+      buffer = "";
+    };
+    for (const token of clean.split(/(<br\s*\/?>)/i)) {
+      if (/^<br\s*\/?>$/i.test(token)) {
+        flushLine();
+        continue;
+      }
+      for (const piece of token.split(/(\r?\n)/)) {
+        if (piece === "\n" || piece === "\r\n") flushLine();
+        else buffer += piece;
+      }
+    }
+    flushLine();
+
+    return lines.map((line) => {
+      const runs = parseHtmlToRuns(line, options);
+      const text = runs.map((r) => r.text || "").join("");
+      const synth = syntheticIndentForText(text);
+      return synth
+        ? { runs, indentLeft: synth.indentLeft, hangIndent: synth.hangIndent }
+        : { runs, indentLeft: 0 };
+    });
   }
 
   const blocks = [];
@@ -339,6 +394,9 @@ function parseHtmlToParagraphs(html) {
   let currentBlock = null;
   let textStyle = {};
   const styleStack = [];
+  const keepAnnotations = options.annotations !== false;
+  let annotation = null;
+  const annotationStack = [];
   let liPendingPrefix = null;
   let liPendingIndent = 0;
   let liPendingHang = 0;
@@ -510,7 +568,7 @@ function parseHtmlToParagraphs(html) {
         // HTML headers carry semantic emphasis even without an explicit strong
         // element. Keep that meaning in both run and paragraph render paths.
         const cellHtml = /^<th\b/i.test(tdM[0]) ? `<strong>${tdM[2]}</strong>` : tdM[2];
-        const cellRuns = parseHtmlToRuns(cellHtml).filter((r) => (r.text || "") !== "");
+        const cellRuns = parseHtmlToRuns(cellHtml, options).filter((r) => (r.text || "") !== "");
         cells[column] = cellRuns.length ? cellRuns : [{ text: "" }];
         // A descendant paragraph's alignment must not become the cell default.
         const alignMatch = tdM[1].match(/text-align:\s*(left|right|center|justify)/i);
@@ -518,7 +576,7 @@ function parseHtmlToParagraphs(html) {
         rowSpans[column] = {
           colspan,
           rowspan,
-          paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(cellHtml)),
+          paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(cellHtml, options)),
           ...(align ? { align: align === "justify" ? "both" : align } : {}),
         };
         for (let offset = 0; offset < colspan; offset += 1) {
@@ -670,6 +728,7 @@ function parseHtmlToParagraphs(html) {
         currentBlock.runs.push({
           text: liPendingPrefix + decodedText,
           bold, italic, underline, strikeout, superscript, subscript, ...textStyle,
+          ...(annotation ? { annotation } : {}),
         });
         currentBlock.indentLeft = liPendingIndent;
         currentBlock.hangIndent = liPendingHang;
@@ -678,6 +737,7 @@ function parseHtmlToParagraphs(html) {
         currentBlock.runs.push({
           text: decodedText,
           bold, italic, underline, strikeout, superscript, subscript, ...textStyle,
+          ...(annotation ? { annotation } : {}),
         });
       }
       continue;
@@ -780,8 +840,15 @@ function parseHtmlToParagraphs(html) {
 
     // Inline marks
     if (tag === "span") {
-      if (closing) textStyle = styleStack.pop() ?? {};
-      else { styleStack.push(textStyle); textStyle = { ...textStyle, ...readTextStyle(attrs) }; }
+      if (closing) {
+        textStyle = styleStack.pop() ?? {};
+        annotation = annotationStack.pop() ?? null;
+      } else {
+        styleStack.push(textStyle);
+        textStyle = { ...textStyle, ...readTextStyle(attrs) };
+        annotationStack.push(annotation);
+        if (keepAnnotations) annotation = readAnnotationKey(attrs) ?? annotation;
+      }
     }
     if (tag === "b" || tag === "strong") bold = !closing;
     else if (tag === "i" || tag === "em") italic = !closing;

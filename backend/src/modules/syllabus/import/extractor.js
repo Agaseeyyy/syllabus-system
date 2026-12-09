@@ -1,6 +1,7 @@
 // File-text extraction for DOCX syllabus imports.
 const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
+const { ANNOTATION_ATTRIBUTE, normalizeAnnotationKey } = require("@syllabus-system/shared");
 const { extractSemanticStructure } = require("../../templates");
 const { detectListMarker, normalizeListParagraphs, stripListMarker, renderListParagraphs } = require("./list-format");
 
@@ -59,6 +60,12 @@ function serializeRuns(runs) {
     if (run?.fontFamily && /^[a-z0-9 ,._-]+$/i.test(run.fontFamily) && !/symbol|wingdings/i.test(run.fontFamily)) styles.push(`font-family:${run.fontFamily}`);
     if (/^#[a-f0-9]{6}$/i.test(run?.color ?? "")) styles.push(`color:${run.color}`);
     if (styles.length) html = `<span style="${styles.join(";")}">${html}</span>`;
+    // Same contract as run-format-html.js: the annotation span is outermost and
+    // never nests over markup that already carries a key (the inner tag wins).
+    const annotation = normalizeAnnotationKey(run?.annotation);
+    if (annotation && !/data-annotation=/i.test(html)) {
+      html = `<span ${ANNOTATION_ATTRIBUTE}="${annotation}">${html}</span>`;
+    }
     return html;
   }).join("");
 }

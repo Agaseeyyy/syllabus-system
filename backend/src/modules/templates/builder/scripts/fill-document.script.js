@@ -4,6 +4,7 @@
 //
 // Expected shape:
 //   { templatePath, outputPath, defaultFontFamily,
+//     annotationHighlights?: { sdg: "cyan", gad: "yellow", ai: "green" },
 //     scalars: [{ kind: "inline"|"block", tag, runs?|paragraphs? }],
 //     loops:   [{ tag, rows: [{ cells: [{ colIdx, paragraphs }] }], preserveRows?, protectedCols? }] }
 //
@@ -38,6 +39,17 @@ function applyImportedTextStyle(r, rData) {
   }
 }
 
+// Manual SDG/GAD/AI annotations: a run carries only the dimension key, and the
+// Word highlight value (highlightColor enumeration) arrives in the payload.
+// Missing map or key = no highlight, so an export with the layer off applies
+// nothing even if a stale key survived.
+function applyAnnotationHighlight(r, rData) {
+  if (!rData.annotation || !cfg.annotationHighlights) return;
+  var highlight = cfg.annotationHighlights[rData.annotation];
+  if (!highlight) return;
+  try { r.SetHighlight(highlight); } catch (_eHighlight) {}
+}
+
 // Filled fields use the same justified default as the editor. Explicit
 // content alignment still takes precedence over that default.
 function normalizeJustification(p, explicitJc) {
@@ -62,6 +74,7 @@ function makeTextRun(rData, fontFamily) {
   if (rData.strikeout) r.SetStrikeout(true);
   applyVertAlign(r, rData);
   applyImportedTextStyle(r, rData);
+  applyAnnotationHighlight(r, rData);
   addRunText(r, rData.text);
   return r;
 }
@@ -77,6 +90,7 @@ function makeInlineRun(rData, textPr) {
   if (rData.strikeout) r.SetStrikeout(true);
   applyVertAlign(r, rData);
   applyImportedTextStyle(r, rData);
+  applyAnnotationHighlight(r, rData);
   addRunText(r, rData.text);
   return r;
 }
@@ -228,6 +242,7 @@ function createRichTable(rows, colPercentages, spans) {
         if (cv.strikeout) run.SetStrikeout(true);
         applyVertAlign(run, cv);
         applyImportedTextStyle(run, cv);
+        applyAnnotationHighlight(run, cv);
         addRunText(run, cv.text);
         if (p0 && p0.AddElement) p0.AddElement(run);
       }

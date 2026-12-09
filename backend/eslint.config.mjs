@@ -250,6 +250,22 @@ export default defineConfig([
               },
             },
             {
+              // Annotation passes reuse the SDG mapper's chunking constants so a
+              // generated document is split the same way for both passes.
+              from: { element: { type: 'module', captured: { moduleName: 'annotations' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sdg' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // Generation runs the annotation pass at the same post-generation
+              // points as the SDG mapping, through its public API.
+              from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'annotations' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               // Syllabus import resolves/creates course records through the
               // courses module's public API.
               from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },

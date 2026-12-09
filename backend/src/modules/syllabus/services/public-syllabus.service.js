@@ -218,9 +218,14 @@ async function getPublicSyllabusPdfBuffer(token) {
     syllabus.template?.structure,
   );
 
+  // Public share is always regenerated clean: the manual annotation layer is
+  // dropped at parse time, so an annotated internal render can never leak into
+  // the shared PDF. This is the only writer of the PDF cache below, so every
+  // cached entry is a clean render too.
   const { buffer: docxBuffer } = await templateService.generateTemplateDocument(
     syllabus.templateId,
     normalizeProgramPoCoContents(effectiveContents, syllabus.template?.structure),
+    { annotations: false },
   );
 
   const pdfBuffer = await convertDocxBufferToPdf(docxBuffer);

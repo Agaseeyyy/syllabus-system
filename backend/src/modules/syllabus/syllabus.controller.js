@@ -301,6 +301,9 @@ async function previewPdf(req, res, next) {
         req.params.id,
         contents,
         req.user,
+        // JSON body: forwarded as-is; the export funnel accepts only a real
+        // boolean true, so anything else renders clean.
+        { annotations: req.body?.annotations },
       );
 
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
@@ -337,9 +340,21 @@ async function submitSyllabus(req, res, next) {
       actorId: req.user.id,
     });
 
+    // The status transaction is already committed, so nothing derived from the
+    // contents may fail this response: a coverage error drops the advisory
+    // warning and the instructor still gets the successful submit.
+    let annotationCoverage = null;
+    try {
+      annotationCoverage = approvalService.readAnnotationCoverage(syllabus);
+    } catch (err) {
+      console.error("Annotation coverage unavailable after submit:", err);
+    }
+
     res.json({
       message: "Syllabus submitted for review successfully",
       resources: syllabus,
+      // Non-blocking: the instructor may dismiss this and keep the submission.
+      ...(annotationCoverage ? { annotationCoverage } : {}),
     });
   } catch (err) {
     next(err);

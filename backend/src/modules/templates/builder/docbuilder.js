@@ -9,11 +9,27 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
 const { normalizeDocxJustification } = require("../../../shared/utils/docx-justification");
 const { runStaticBuilderScript } = require("../docx/docbuilder-runtime");
+const { ANNOTATION_DIMENSIONS } = require("@syllabus-system/shared");
 const {
   parseHtmlToRuns,
   parseHtmlToParagraphs,
   scaleIndentsForTableCells,
 } = require("./html-parse");
+
+/**
+ * Manual annotation switch, in one place. Absent means "staff default" (on);
+ * once a value is supplied only a real boolean true enables the layer, so
+ * "false", 0, null and "true" all render clean instead of silently annotating.
+ */
+function annotationsEnabled(value) {
+  return value === undefined ? true : value === true;
+}
+
+// The DOCX side of the annotation palette. Runs carry the dimension key only;
+// this map turns it into a Word highlight value inside the fill script.
+const ANNOTATION_HIGHLIGHTS = Object.fromEntries(
+  ANNOTATION_DIMENSIONS.map((dimension) => [dimension.key, dimension.docxHighlight]),
+);
 
 const FILL_SCRIPT = "fill-document.script.js";
 
@@ -99,7 +115,11 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     defaultFontFamily = "Arial",
     structureLoops = [],
     structureVariables = [],
+    // Manual SDG/GAD/AI marks are a staff-facing reading aid; public share
+    // forces this off so a shared PDF can never carry them.
+    annotations,
   } = options;
+  const parseOptions = { annotations: annotationsEnabled(annotations) };
 
   const scalars = [];
   for (const scalar of slots.scalars || []) {
@@ -110,14 +130,14 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     const tag = scalar.tag || (isBlock ? `s__block_${scalar.name}` : `s__${scalar.name}`);
 
     if (isBlock) {
-      scalars.push({ kind: "block", tag, drawing: scalar.drawing, paragraphs: applyDefaultAlignment(parseHtmlToParagraphs(rawVal), defaultJc) });
+      scalars.push({ kind: "block", tag, drawing: scalar.drawing, paragraphs: applyDefaultAlignment(parseHtmlToParagraphs(rawVal, parseOptions), defaultJc) });
     } else {
       if (scalar.richText) assertRichTextSupported(String(rawVal ?? ""), scalar.name);
       // Same contract as the loop cells: tag-bearing values from the rich
       // editor parse into runs even when the slot is not marked rich-text.
       const rawText = String(rawVal ?? "");
       const isHtml = scalar.richText || /<[a-z][^>]*>/i.test(rawText.trim());
-      const parsedRuns = isHtml ? parseHtmlToRuns(rawText) : [{ text: rawText }];
+      const parsedRuns = isHtml ? parseHtmlToRuns(rawText, parseOptions) : [{ text: rawText }];
       // The marker pseudo-run cannot become an inline run (a break inside a
       // cell is not rendered by Word or x2t): strip it and ask the fill script
       // for a body-level page break below the element hosting this slot.
@@ -172,12 +192,12 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
         cells.push({
           colIdx: 0,
           paragraphs: scaleIndentsForTableCells(
-            parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK")
+            parseHtmlToParagraphs(rowItem.duration || rowItem.week || "CARE WEEK", parseOptions)
           ),
         });
         cells.push({
           colIdx: 1,
-          paragraphs: parseHtmlToParagraphs("CARE WEEK"),
+          paragraphs: parseHtmlToParagraphs("CARE WEEK", parseOptions),
         });
       } else {
         for (const field of loop.fields || []) {
@@ -202,7 +222,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
           const cellText = String(cellRaw ?? "");
           const isHtmlCell = /<[a-z][^>]*>/i.test(cellText.trim());
           const paragraphs = field.richText || isHtmlCell
-            ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw))
+            ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw, parseOptions))
             : cellText.split("\n").map((line) => ({ runs: [{ text: line }] }));
           // Copied cell paragraphs can inherit justification and paragraph
           // gaps from table styles even when GetJc() has no direct value.
@@ -229,7 +249,16 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     });
   }
 
-  return { templatePath, outputPath, defaultFontFamily, scalars, loops };
+  return {
+    templatePath,
+    outputPath,
+    defaultFontFamily,
+    scalars,
+    loops,
+    // Omitted entirely when the annotation layer is off, so the payload holds
+    // no colour a disabled export could apply.
+    ...(parseOptions.annotations ? { annotationHighlights: ANNOTATION_HIGHLIGHTS } : {}),
+  };
 }
 
 /**
@@ -240,7 +269,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
  * @param {Object} structure - Template structure schema (variables, loops, lockedFields)
  * @returns {Promise<{ buffer: Buffer }>}
  */
-async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
+async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}, options = {}) {
   if (!templatePath) {
     throw new AppError("Template path is required for document generation", 400);
   }
@@ -289,6 +318,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       defaultFontFamily,
       structureLoops: structure.loops || [],
       structureVariables: structure.variables || [],
+      annotations: annotationsEnabled(options.annotations),
     });
 
     if (process.env.DEBUG_SCRIPT) {
@@ -327,6 +357,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
 
 module.exports = {
   buildDocumentWithDocbuilder,
+  annotationsEnabled,
   buildFillArgument,
   resolveSlotsFromTemplate,
   applyDefaultAlignment,

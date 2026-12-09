@@ -213,7 +213,7 @@ async function findRepositoryById(id) {
   };
 }
 
-async function previewRepositoryById(id) {
+async function previewRepositoryById(id, { annotations } = {}) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
     select: {
@@ -243,7 +243,8 @@ async function previewRepositoryById(id) {
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
     normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
-    { usePlaceholders: true },
+    // Staff-facing document: annotations stay on unless the caller says no.
+    { usePlaceholders: true, annotations },
   );
 
   return {
@@ -255,7 +256,7 @@ async function previewRepositoryById(id) {
   };
 }
 
-async function exportRepository({ format, id }) {
+async function exportRepository({ format, id, annotations }) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
     select: {
@@ -284,7 +285,8 @@ async function exportRepository({ format, id }) {
   const { buffer } = await templateService.generateTemplateDocument(
     repository.templateId,
     normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
-    { usePlaceholders: true },
+    // Staff-facing document: annotations stay on unless the caller says no.
+    { usePlaceholders: true, annotations },
   );
 
   if (format === "pdf") {

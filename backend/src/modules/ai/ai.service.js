@@ -27,6 +27,7 @@ const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, buildZodSchema, buildJsonShapeGuide } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
+const { mapDocumentAnnotations } = require("../annotations");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel, narrowAutoRouteToNamedBinding } = require("./generation/request-strategy");
 const { editableSectionKeys } = require("./generation/template-lock");
@@ -2009,6 +2010,10 @@ async function runSyllabusSuggestion(params) {
     const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
     if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
     chunkedResult = ensureTableSeparationInContents(mapping.contents, structure);
+    // Manual SDG/GAD/AI marks are additive, advisory and generation-only: a
+    // populated update or an edit-validation run reuses authored text and must
+    // stay untouched, and the pass never throws on a model failure.
+    if (!isPopulatedUpdateRun) chunkedResult = (await mapDocumentAnnotations(chunkedResult, structure)).contents;
     await planSectionReferenceCitations(chunkedResult, structure, {
       signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
       course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
@@ -2232,6 +2237,10 @@ async function runSyllabusSuggestion(params) {
   result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy, lockedFields: templateLockedFields });
   result = Object.fromEntries(Object.entries(result).filter(([key]) => authorizedOutputKeys.has(key)));
   result = ensureTableSeparationInContents(result, structure);
+  // After the SDG ids and the merge/repair steps they survive, so the marks sit
+  // on the same final text the proposal is built from. Generation-only (the same
+  // rule as the chunked route) and never blocking.
+  if (!isPopulatedUpdateRun) result = (await mapDocumentAnnotations(result, structure)).contents;
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.
   const jointSchedule = ["learning_plan", "course_outline"].every(role => (structure.loops ?? []).some(loop =>
