@@ -1,17 +1,13 @@
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { ChevronDown, Plus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { Badge } from "@/shared/components/ui/badge";
 import { Separator } from "@/shared/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { getSyllabusStandards } from "../data/get-syllabus-standards";
 import { getSettings } from "../data/get-settings";
-import { ProgramStandardsEditor } from "./program-standards-editor";
-import { ChoiceCatalogEditor } from "./choice-catalog-editor";
+import { ProgramSignatoriesBlock } from "./program-signatories-block";
+import { SelectionListsBlock } from "./selection-lists-block";
 import { SharedStandardsEditor } from "./shared-standards-editor";
 import { SyllabusPoliciesEditor } from "./syllabus-policies-editor";
-import { CourseOutcomeStandardsEditor } from "./course-outcome-standards-editor";
-import { ProgramStandardsWorkspace } from "./program-standards-workspace";
 
 export async function SyllabusStandardsPanel() {
   const [result, session, settings] = await Promise.all([
@@ -89,87 +85,23 @@ export async function SyllabusStandardsPanel() {
           value="programs"
           className="mt-6 data-[state=inactive]:hidden"
         >
-          {programs.length ? (
-            <div className="flex flex-col gap-5">
-              <div>
-                <h2 className="text-lg font-semibold">Program signatories and outcomes</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Dean Staff can maintain each program chair signatory. Program chairs maintain the
-                  outcome and program indicator catalogs.
-                </p>
-              </div>
-              {courseOutcomeError && canManageProgramOutcomes && (
-                <Alert variant="destructive">
-                  <AlertTitle>Course outcomes unavailable</AlertTitle>
-                  <AlertDescription>{courseOutcomeError}</AlertDescription>
-                </Alert>
-              )}
-              <div className="flex flex-col gap-3">
-                {programs.map((program) => {
-                  const programCourseCatalogs = courseOutcomeCatalogs.filter(
-                    (catalog) => catalog.programId === program.id,
-                  );
-
-                  return (
-                    <details
-                      key={program.id}
-                      className="group rounded-lg border bg-card open:shadow-sm"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-                        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="font-medium">{program.name}</span>
-                          <Badge variant="outline">
-                            {canManageProgramOutcomes
-                              ? `Revision ${program.standards.revision}`
-                              : "Chair signatory editable"}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {program.standards.outcomes.length} outcomes
-                          </span>
-                        </span>
-                        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                      </summary>
-                      <Separator />
-                      <div className="px-4 py-4">
-                        <ProgramStandardsWorkspace
-                          programOutcomeCount={program.standards.outcomes.length}
-                          courseCount={(coursesByProgram[program.id] ?? []).length}
-                          programStandards={
-                            <ProgramStandardsEditor
-                              key={`${program.id}-${program.standards.revision}`}
-                              name={program.name}
-                              standards={program.standards}
-                              canEditChair={canManageProgramChair}
-                              canEditOutcomes={canManageProgramOutcomes}
-                              showHeading={false}
-                            />
-                          }
-                          courseOutcomes={
-                            canManageProgramOutcomes ? (
-                              <CourseOutcomeStandardsEditor
-                                key={`${program.id}-${programCourseCatalogs
-                                  .map((catalog) => `${catalog.courseId}:${catalog.revision}`)
-                                  .join("|")}`}
-                                programId={program.id}
-                                courses={coursesByProgram[program.id] ?? []}
-                                catalogs={programCourseCatalogs}
-                                canEdit
-                              />
-                            ) : undefined
-                          }
-                        />
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
+          <div className="flex flex-col gap-5">
+            <div>
+              <h2 className="text-lg font-semibold">Program signatories and outcomes</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Dean Staff can maintain each program chair signatory. Program chairs maintain the
+                outcome and program indicator catalogs.
+              </p>
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No program is assigned to this account. Ask an administrator to set the program
-              assignment.
-            </p>
-          )}
+            <ProgramSignatoriesBlock
+              programs={programs}
+              coursesByProgram={coursesByProgram}
+              courseOutcomeCatalogs={courseOutcomeCatalogs}
+              courseOutcomeError={courseOutcomeError}
+              canManageProgramChair={canManageProgramChair}
+              canManageProgramOutcomes={canManageProgramOutcomes}
+            />
+          </div>
         </TabsContent>
 
         <TabsContent forceMount value="lists" className="mt-6 data-[state=inactive]:hidden">
@@ -181,75 +113,22 @@ export async function SyllabusStandardsPanel() {
               template content when no active options are available.
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            {catalogs.map((catalog) => {
-              const owner = catalog.programId
-                ? (programs.find((program) => program.id === catalog.programId)?.name ?? "Program")
-                : "Shared CCS settings";
-              const activeOptions = catalog.options.filter((option) => !option.archived).length;
-
-              return (
-                <details
-                  key={catalog.id}
-                  className="group rounded-lg border bg-card open:shadow-sm"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium">{catalog.label}</span>
-                      {catalog.key === "sdg" && (
-                        <Badge variant="outline">Official SDG catalog</Badge>
-                      )}
-                      <span className="text-xs text-muted-foreground">
-                        {owner} · {activeOptions} {activeOptions === 1 ? "option" : "options"}
-                      </span>
-                    </span>
-                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                  </summary>
-                  <Separator />
-                  <div className="px-4 py-4">
-                    <ChoiceCatalogEditor
-                      key={`${catalog.id}-${catalog.revision}`}
-                      catalog={catalog}
-                      programId={catalog.programId}
-                      canEdit={catalog.programId ? canManageProgramLists : canManageShared}
-                      sharedCatalogs={catalogs.filter((item) => !item.programId && item.key !== "sdg")}
-                      showHeading={false}
-                    />
-                  </div>
-                </details>
-              );
-            })}
-            <details className="group rounded-lg border border-dashed bg-card">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-                <span className="flex min-w-0 items-center gap-2">
-                  <Plus className="size-4 shrink-0 text-muted-foreground" />
-                  <span>
-                    <span className="block font-medium">Create a selection list</span>
-                    <span className="block text-xs text-muted-foreground">
-                      Add a named list of options, then connect it to a template field.
-                    </span>
-                  </span>
-                </span>
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="border-t px-4 py-4">
-                <ChoiceCatalogEditor
-                  key={`new-${catalogs.length}-${settings.ok ? settings.data.defaultTemplateId ?? "none" : "none"}`}
-                  programId={canManageShared ? null : (programs[0]?.id ?? null)}
-                  canEdit={canManageShared || (canManageProgramLists && programs.length > 0)}
-                  sharedCatalogs={catalogs.filter((item) => !item.programId && item.key !== "sdg")}
-                  existingCatalogKeys={existingCatalogKeys}
-                  scopes={[
-                    ...(canManageShared ? [{ programId: null, label: "Shared CCS settings" }] : []),
-                    ...(canManageProgramLists
-                      ? programs.map((program) => ({ programId: program.id, label: program.name }))
-                      : []),
-                  ]}
-                  showHeading={false}
-                />
-              </div>
-            </details>
-          </div>
+          <SelectionListsBlock
+            catalogs={catalogs}
+            programs={programs}
+            existingCatalogKeys={existingCatalogKeys}
+            canManageShared={canManageShared}
+            canManageProgramLists={canManageProgramLists}
+            sharedCatalogs={catalogs.filter((item) => !item.programId && item.key !== "sdg")}
+            scopes={[
+              ...(canManageShared ? [{ programId: null, label: "Shared CCS settings" }] : []),
+              ...(canManageProgramLists
+                ? programs.map((program) => ({ programId: program.id, label: program.name }))
+                : []),
+            ]}
+            defaultTemplateId={settings.ok ? settings.data.defaultTemplateId ?? null : null}
+            programCount={programs.length}
+          />
         </TabsContent>
       </Tabs>
     </div>

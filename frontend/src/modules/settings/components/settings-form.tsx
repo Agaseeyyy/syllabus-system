@@ -50,7 +50,6 @@ interface SettingsFormProps {
   settings: Settings;
   isAdmin?: boolean;
   isProgramChair?: boolean;
-  standardsOnly?: boolean;
   initialTab?: string;
   /** Server-rendered AI tab, passed in so its markup stays out of this bundle. */
   aiPanel?: ReactNode;
@@ -89,15 +88,13 @@ export function SettingsForm({
   settings,
   isAdmin = false,
   isProgramChair = false,
-  standardsOnly = false,
   initialTab,
   aiPanel,
   runtimePanel,
   standardsPanel,
 }: SettingsFormProps) {
-  const defaultTab = standardsOnly
-    ? "standards"
-    : initialTab && (TAB_VALUES as readonly string[]).includes(initialTab)
+  const defaultTab =
+    initialTab && (TAB_VALUES as readonly string[]).includes(initialTab)
       ? initialTab
       : "academic";
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
@@ -239,35 +236,23 @@ export function SettingsForm({
 
       {/* Main Tabs Navigation */}
       <Tabs defaultValue={defaultTab}>
-        <TabsList
-          className={
-            standardsOnly
-              ? "w-fit max-w-full justify-start"
-              : "w-full justify-start overflow-x-auto overflow-y-hidden"
-          }
-        >
+        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden">
           {standardsPanel && <TabsTrigger value="standards">Program Standards & Lists</TabsTrigger>}
-          {!standardsOnly && (
-            <>
-              <TabsTrigger value="academic">
-                <Calendar className="size-4" />
-                <span>Academic Calendar</span>
-              </TabsTrigger>
-              <TabsTrigger value="ai">
-                <KeyRound className="size-4" />
-                <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
-              </TabsTrigger>
-              <TabsTrigger value="governance">
-                <ShieldCheck className="size-4" />
-                <span>Runtime & Governance</span>
-              </TabsTrigger>
-            </>
-          )}
+          <TabsTrigger value="academic">
+            <Calendar className="size-4" />
+            <span>Academic Calendar</span>
+          </TabsTrigger>
+          <TabsTrigger value="ai">
+            <KeyRound className="size-4" />
+            <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
+          </TabsTrigger>
+          <TabsTrigger value="governance">
+            <ShieldCheck className="size-4" />
+            <span>Runtime & Governance</span>
+          </TabsTrigger>
         </TabsList>
         {standardsPanel && <TabsContent value="standards" className="mt-6">{standardsPanel}</TabsContent>}
 
-        {!standardsOnly && (
-          <>
         {/* TAB 1: Academic Calendar (Primary functional form) */}
         <TabsContent value="academic" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -458,11 +443,9 @@ export function SettingsForm({
             )}
           </div>
         </TabsContent>
-          </>
-        )}
       </Tabs>
 
-      {!standardsOnly && <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Archive the previous term?</AlertDialogTitle>
@@ -493,7 +476,7 @@ export function SettingsForm({
             <AlertDialogAction onClick={confirmArchiveDialog}>Save Settings</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>}
+      </AlertDialog>
     </div>
   );
 }

@@ -2,7 +2,15 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { PlusIcon, RotateCcwIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ChevronRightIcon,
+  LinkIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
 
 import {
   ANNOTATION_MAX_DIMENSIONS,
@@ -26,23 +34,24 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { ButtonGroup } from "@/shared/components/ui/button-group";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+  Field,
+  FieldError,
+  FieldLabel,
+} from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Separator } from "@/shared/components/ui/separator";
 import { Switch } from "@/shared/components/ui/switch";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { cn } from "@/shared/utils/utils";
 import {
   addAnnotationUrl,
   saveAnnotationSettings,
   uploadAnnotationPdf,
 } from "@/modules/settings/actions/annotation-settings.action";
+import { SettingsSection } from "@/modules/settings/components/settings-section";
 
 type AnnotationDimensionsEditorProps = {
   programId: string;
@@ -56,6 +65,12 @@ const SOURCE_STATE_LABEL: Record<string, string> = {
   ready: "Ready",
   pending: "Pending",
   failed: "Failed",
+};
+
+const SOURCE_STATE_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
+  ready: "success",
+  pending: "warning",
+  failed: "destructive",
 };
 
 const SAVE_FAILED = "Could not reach the server. Your changes are still here — try saving again.";
@@ -82,14 +97,19 @@ export function AnnotationDimensionsEditor({
   const [saved, setSaved] = useState<AnnotationDimensionConfig[]>(initialDimensions);
   const [isSaving, setIsSaving] = useState(false);
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
+  const [urlFormFor, setUrlFormFor] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sourceErrors, setSourceErrors] = useState<Record<string, string>>({});
   const [pendingRemove, setPendingRemove] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
-  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [selectedKey, setSelectedKey] = useState<string>("");
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+
   const dirty = JSON.stringify(dimensions) !== JSON.stringify(saved);
+  const savedByKey = new Map(saved.map(dimension => [dimension.key, JSON.stringify(dimension)]));
 
   const errors: Record<string, string> = {};
   for (const dimension of dimensions) {
@@ -101,6 +121,26 @@ export function AnnotationDimensionsEditor({
   }
   const blockingError = errors.summary ?? Object.values(errors)[0] ?? null;
   const showError = (path: string) => (touched[path] || submitAttempted ? errors[path] : undefined);
+
+  const selectedIndex = dimensions.findIndex(dimension => dimension.key === selectedKey);
+  const activeIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const active = dimensions[activeIndex];
+
+  const savedKeys = new Set(saved.map(dimension => dimension.key));
+  const addedCount = dimensions.filter(dimension => !savedKeys.has(dimension.key)).length;
+  const removedCount = saved.filter(
+    dimension => !dimensions.some(item => item.key === dimension.key),
+  ).length;
+  const editedCount = dimensions.filter(
+    dimension =>
+      savedKeys.has(dimension.key) &&
+      savedByKey.get(dimension.key) !== JSON.stringify(dimension),
+  ).length;
+  const dirtySummary = [
+    editedCount ? `${editedCount} edited` : "",
+    addedCount ? `${addedCount} added` : "",
+    removedCount ? `${removedCount} removed` : "",
+  ].filter(Boolean).join(" · ") || "Waiting to save";
 
   const patch = (index: number, changes: Partial<AnnotationDimensionConfig>) => {
     setDimensions(current => current.map((item, position) => (position === index ? { ...item, ...changes } : item)));
@@ -127,6 +167,7 @@ export function AnnotationDimensionsEditor({
     const dimension = dimensions[index];
     if (!dimension || dimension.builtin) return;
     setDimensions(current => current.filter((_, position) => position !== index));
+    setSelectedKey("");
     setSaveError(null);
   };
 
@@ -150,6 +191,8 @@ export function AnnotationDimensionsEditor({
       key, label: "Custom", name: "Custom highlight", guidance: "", sources: [],
       required: false, auto: true, enabled: true, builtin: false,
     }]);
+    setSelectedKey(key);
+    setMobileDetail(true);
     setSaveError(null);
   };
 
@@ -168,6 +211,16 @@ export function AnnotationDimensionsEditor({
     if (blockingError) {
       setSaveError(blockingError);
       toast.error(blockingError);
+      // Move the editor to the first dimension that blocks, so the message and
+      // the offending field are on screen together.
+      const blockedKey = Object.keys(errors)
+        .filter(path => path !== "summary")
+        .map(path => path.split(":")[1])
+        .find(key => key && dimensions.some(dimension => dimension.key === key));
+      if (blockedKey) {
+        setSelectedKey(blockedKey);
+        setMobileDetail(true);
+      }
       return;
     }
     setIsSaving(true);
@@ -207,6 +260,7 @@ export function AnnotationDimensionsEditor({
       }
       addSource(index, result.data);
       setUrlDrafts(current => ({ ...current, [dimension.key]: "" }));
+      setUrlFormFor(null);
       toast[result.data.state === "pending" ? "warning" : "success"](
         result.data.state === "pending" ? result.data.message ?? "Saved as pending." : "Source added.",
       );
@@ -243,281 +297,412 @@ export function AnnotationDimensionsEditor({
   };
 
   const customLabels = dimensions.filter(dimension => !dimension.builtin).map(dimension => dimension.label);
+  const atDimensionCap = dimensions.length >= ANNOTATION_MAX_DIMENSIONS;
 
   return (
-    <Card aria-labelledby="content-highlights-heading">
-      <CardHeader>
-        {/* role=heading keeps the card title in the document outline without
-            restyling the shadcn Card primitive. */}
-        <CardTitle role="heading" aria-level={2} id="content-highlights-heading">
-          Content highlights
-        </CardTitle>
-        <CardDescription>
-          Dimensions the AI may mark in {programName} syllabi, with the guidance and source material it grounds on.
-          Up to {ANNOTATION_MAX_DIMENSIONS} dimensions, {ANNOTATION_MAX_SOURCES} sources each
-          ({ANNOTATION_SOURCE_MAX_PAGES} pages / 20 MB per PDF). Only SDG, GAD and AI export as Word highlights.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-4">
-          {overflow ? (
-            <p role="status" className="text-xs font-medium">
-              This program has more than {ANNOTATION_MAX_DIMENSIONS} stored dimensions. Only {ANNOTATION_MAX_DIMENSIONS} are
-              shown ({droppedCount} not loaded, customs after the cap). Remove unused dimensions and save to clean it up.
-            </p>
-          ) : null}
-          {errors.summary ? (
-            <p role="alert" className="text-xs font-medium text-destructive">{errors.summary}</p>
-          ) : null}
-
-          {dimensions.map((dimension, index) => {
-            const enabled = dimension.enabled;
-            const atSourceCap = dimension.sources.length >= ANNOTATION_MAX_SOURCES;
-            return (
-              <div key={dimension.key} className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Badge variant="outline" mono title="Stored key, fixed after the first save">{dimension.key}</Badge>
-                    {dimension.builtin ? <Badge variant="secondary">Built-in</Badge> : null}
-                  </div>
-                  {/* Each label travels with its switch, so a narrow header wraps
-                      whole pairs and never splits "Required" from its control. */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor={`enabled-${dimension.key}`}>Enabled</Label>
-                      <Switch
-                        id={`enabled-${dimension.key}`}
-                        checked={enabled}
-                        onCheckedChange={checked => patch(index, { enabled: checked === true })}
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor={`auto-${dimension.key}`}>Auto</Label>
-                      <Switch
-                        id={`auto-${dimension.key}`}
-                        checked={dimension.auto}
-                        onCheckedChange={checked => patch(index, { auto: checked === true })}
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor={`required-${dimension.key}`}>Required</Label>
-                      <Switch
-                        id={`required-${dimension.key}`}
-                        checked={dimension.required}
-                        onCheckedChange={checked => patch(index, { required: checked === true })}
-                      />
-                    </div>
-                    {!dimension.builtin ? (
-                      <div className="ml-auto flex items-center">
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="icon-sm"
-                          aria-label="Remove dimension"
-                          onClick={() => (dimension.sources.length > 0 ? setPendingRemove(index) : removeDimension(index))}
-                        >
-                          <Trash2Icon aria-hidden />
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                {/* The switches above stay live; the body dims so an off
-                    dimension never looks active. */}
-                <div className="flex flex-col gap-3">
-                  {!enabled ? (
-                    <p className="text-xs text-muted-foreground">
-                      This dimension is off — it is not marked by the AI and not highlighted on export.
-                    </p>
-                  ) : null}
-
-                  <div className="flex flex-col gap-3 data-[state=off]:opacity-60" data-state={enabled ? "on" : "off"}>
-                    <div className="grid gap-2 lg:grid-cols-2">
-                      <div className="flex flex-col gap-1">
-                        <Label htmlFor={`label-${dimension.key}`}>Label</Label>
-                        <Input
-                          id={`label-${dimension.key}`}
-                          value={dimension.label}
-                          maxLength={24}
-                          aria-invalid={showError(`label:${dimension.key}`) ? true : undefined}
-                          aria-describedby={showError(`label:${dimension.key}`) ? `label-error-${dimension.key}` : undefined}
-                          onChange={event => patchLabel(index, event.target.value)}
-                          onBlur={() => setTouched(current => ({ ...current, [`label:${dimension.key}`]: true }))}
-                        />
-                        {showError(`label:${dimension.key}`) ? (
-                          <p id={`label-error-${dimension.key}`} role="alert" className="text-xs text-destructive">
-                            {errors[`label:${dimension.key}`]}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Label htmlFor={`name-${dimension.key}`}>Full name</Label>
-                        <Input
-                          id={`name-${dimension.key}`}
-                          value={dimension.name}
-                          maxLength={80}
-                          aria-invalid={showError(`name:${dimension.key}`) ? true : undefined}
-                          aria-describedby={showError(`name:${dimension.key}`) ? `name-error-${dimension.key}` : undefined}
-                          onChange={event => patch(index, { name: event.target.value })}
-                          onBlur={() => setTouched(current => ({ ...current, [`name:${dimension.key}`]: true }))}
-                        />
-                        {showError(`name:${dimension.key}`) ? (
-                          <p id={`name-error-${dimension.key}`} role="alert" className="text-xs text-destructive">
-                            {errors[`name:${dimension.key}`]}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <Label htmlFor={`guidance-${dimension.key}`}>Guidance for the AI</Label>
-                      <Textarea
-                        id={`guidance-${dimension.key}`}
-                        value={dimension.guidance}
-                        rows={2}
-                        maxLength={2000}
-                        placeholder="What counts as a highlight for this dimension?"
-                        onChange={event => patch(index, { guidance: event.target.value })}
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-medium text-foreground">Sources</p>
-                        <p className="text-xs text-muted-foreground">
-                          {dimension.sources.length}/{ANNOTATION_MAX_SOURCES} sources
-                        </p>
-                      </div>
-                      {dimension.sources.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No sources yet.</p>
-                      ) : (
-                        <ul className="flex flex-col gap-1">
-                          {dimension.sources.map((source, sourceIndex) => (
-                            <li key={`${source.url ?? source.filename}-${sourceIndex}`} className="flex min-w-0 items-center gap-2 text-xs">
-                              <Badge variant={source.state === "ready" ? "secondary" : "outline"}>
-                                {SOURCE_STATE_LABEL[source.state ?? "ready"] ?? "Ready"}
-                              </Badge>
-                              <span className="min-w-0 truncate text-muted-foreground">
-                                {source.filename ?? source.url ?? "Source"}
-                              </span>
-                              {source.fetchedAt ? (
-                                <span className="shrink-0 text-muted-foreground">{source.fetchedAt.slice(0, 10)}</span>
-                              ) : null}
-                              <Button
-                                type="button"
-                                variant="quiet"
-                                size="icon-xs"
-                                aria-label="Remove source"
-                                onClick={() => removeSource(index, sourceIndex)}
-                              >
-                                <Trash2Icon className="size-3" aria-hidden />
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      <div className="flex flex-col gap-1">
-                        <Label htmlFor={`source-url-${dimension.key}`}>Source URL</Label>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                          <Input
-                            id={`source-url-${dimension.key}`}
-                            type="url"
-                            placeholder="https://…"
-                            value={urlDrafts[dimension.key] ?? ""}
-                            onChange={event => setUrlDrafts(current => ({ ...current, [dimension.key]: event.target.value }))}
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={atSourceCap}
-                            onClick={() => void addUrl(index)}
-                          >
-                            Add URL
-                          </Button>
-                          <input
-                            ref={element => { fileInputs.current[dimension.key] = element; }}
-                            type="file"
-                            accept="application/pdf,.pdf"
-                            className="sr-only"
-                            tabIndex={-1}
-                            aria-hidden
-                            onChange={event => void addPdf(index, event.target.files?.[0])}
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={atSourceCap}
-                            onClick={() => fileInputs.current[dimension.key]?.click()}
-                          >
-                            <UploadIcon data-icon="inline-start" />
-                            Upload PDF
-                          </Button>
-                        </div>
-                      </div>
-                      {sourceErrors[dimension.key] ? (
-                        <p role="alert" className="text-xs text-destructive">{sourceErrors[dimension.key]}</p>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          <Separator />
-
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={dimensions.length >= ANNOTATION_MAX_DIMENSIONS}
-                title={dimensions.length >= ANNOTATION_MAX_DIMENSIONS
-                  ? `At most ${ANNOTATION_MAX_DIMENSIONS} dimensions, including the three built-ins.`
-                  : undefined}
-                onClick={addDimension}
-              >
-                <PlusIcon data-icon="inline-start" />
-                Add dimension
-              </Button>
-              <Button type="button" variant="quiet" size="sm" onClick={() => setResetOpen(true)}>
-                <RotateCcwIcon data-icon="inline-start" />
-                Reset to defaults
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                {dimensions.length} of {ANNOTATION_MAX_DIMENSIONS} dimensions
-              </span>
-            </div>
-
-            {saveError ? (
+    <SettingsSection
+      id="content-highlights-heading"
+      title="Content highlights"
+      description={`Dimensions the AI may mark in ${programName} syllabi, with the guidance and sources it grounds on.`}
+      footer={
+        dirty ? (
+          <>
+            {/* Phones pin the bar to the viewport (the shell's main is an
+                overflow container, so `sticky` cannot); the spacer keeps the
+                last source row clear of it. */}
+            <div aria-hidden className="h-24 lg:hidden" />
+            <div
+              role="region"
+              aria-label="Unsaved changes"
+              data-slot="card-footer"
+              className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t border-border bg-card px-4 py-3 lg:static lg:rounded-b-xl lg:bg-muted/50"
+            >
+            {saveError && saveError !== errors.summary ? (
               <p role="alert" className="text-xs font-medium text-destructive">{saveError}</p>
             ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              {dirty ? <span className="text-xs text-muted-foreground">Unsaved changes</span> : null}
-              <div className="ml-auto flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!dirty || isSaving}
-                  onClick={() => { setDimensions(saved); setSaveError(null); }}
-                >
-                  Discard
-                </Button>
-                <Button type="button" size="sm" disabled={!dirty || isSaving} onClick={() => void save()}>
-                  {isSaving ? "Saving…" : "Save highlights"}
-                </Button>
+            {errors.summary ? (
+              <p role="alert" className="text-xs font-medium text-destructive">{errors.summary}</p>
+            ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <p className="text-sm font-medium">Unsaved changes</p>
+                  <p className="text-xs text-muted-foreground">{dirtySummary}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSaving}
+                    onClick={() => { setDimensions(saved); setSaveError(null); }}
+                  >
+                    Discard
+                  </Button>
+                  <Button type="button" size="sm" disabled={isSaving} onClick={() => void save()}>
+                    {isSaving ? "Saving…" : "Save highlights"}
+                  </Button>
+                </div>
               </div>
             </div>
+          </>
+        ) : null
+      }
+    >
+      {overflow ? (
+        <p role="status" className="text-xs font-medium">
+          This program has more than {ANNOTATION_MAX_DIMENSIONS} stored dimensions. Only {ANNOTATION_MAX_DIMENSIONS} are
+          shown ({droppedCount} not loaded, customs after the cap). Remove unused dimensions and save to clean it up.
+        </p>
+      ) : null}
+
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+        <div className={cn("flex min-w-0 flex-col gap-3 lg:w-56 lg:shrink-0", mobileDetail && "hidden lg:flex")}>
+          <ul aria-label="Highlight dimensions" className="flex flex-col gap-0.5">
+            {dimensions.map(dimension => {
+              const isActive = dimension.key === active?.key;
+              const isDirty = savedByKey.get(dimension.key) !== JSON.stringify(dimension);
+              const sourceCount = dimension.sources.length;
+              return (
+                <li key={dimension.key}>
+                  <button
+                    type="button"
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => { setSelectedKey(dimension.key); setMobileDetail(true); }}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors",
+                      isActive ? "bg-muted" : "hover:bg-muted/60",
+                      !dimension.enabled && "text-muted-foreground",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        dimension.enabled ? "bg-chart-2" : "bg-muted-foreground/40",
+                      )}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-mono text-xs text-muted-foreground">
+                        {dimension.key} · {sourceCount} {sourceCount === 1 ? "source" : "sources"}
+                      </span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-sm font-medium">
+                          {dimension.label.trim() || "Untitled"}
+                        </span>
+                        {dimension.builtin ? <Badge variant="secondary" size="xs">Built-in</Badge> : null}
+                        {isDirty ? (
+                          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
+                        ) : null}
+                      </span>
+                    </span>
+                    <ChevronRightIcon aria-hidden className="size-4 shrink-0 lg:hidden" />
+                    {isDirty ? <span className="sr-only">Unsaved changes</span> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={atDimensionCap}
+              title={atDimensionCap
+                ? `At most ${ANNOTATION_MAX_DIMENSIONS} dimensions, including the three built-ins.`
+                : undefined}
+              onClick={addDimension}
+            >
+              <PlusIcon data-icon="inline-start" />
+              Add dimension
+            </Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => setResetOpen(true)}>
+              <RotateCcwIcon data-icon="inline-start" />
+              Reset
+            </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {dimensions.length} of {ANNOTATION_MAX_DIMENSIONS} dimensions. Only SDG, GAD and AI
+            export as Word highlights.
+          </p>
         </div>
-      </CardContent>
+
+        <Separator orientation="vertical" className="hidden self-stretch lg:block" />
+
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col gap-4 lg:max-h-144 lg:overflow-y-auto",
+            !mobileDetail && "hidden lg:flex",
+          )}
+        >
+          {active ? (
+            <>
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="sm"
+                      className="lg:hidden"
+                      onClick={() => setMobileDetail(false)}
+                    >
+                      <ArrowLeftIcon data-icon="inline-start" />
+                      All dimensions
+                    </Button>
+                    <span
+                      className="truncate font-mono text-xs text-muted-foreground"
+                      title="Stored key. Generated from the label and fixed once the dimension is saved."
+                    >
+                      {active.key}
+                    </span>
+                    {active.builtin ? (
+                      <Badge variant="secondary" size="xs">Built-in</Badge>
+                    ) : (
+                      <Badge variant="outline" size="xs">Custom</Badge>
+                    )}
+                  </div>
+                  {!active.builtin ? (
+                    <Button
+                      type="button"
+                      variant="quiet-destructive"
+                      size="sm"
+                      onClick={() => (active.sources.length > 0 ? setPendingRemove(activeIndex) : removeDimension(activeIndex))}
+                    >
+                      <Trash2Icon data-icon="inline-start" />
+                      Remove
+                    </Button>
+                  ) : null}
+                </div>
+                <h3 className="text-base font-medium">{active.label.trim() || "Untitled dimension"}</h3>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={showError(`label:${active.key}`) ? true : undefined}>
+                    <FieldLabel htmlFor={`label-${active.key}`}>Label</FieldLabel>
+                    <Input
+                      id={`label-${active.key}`}
+                      value={active.label}
+                      maxLength={24}
+                      aria-invalid={showError(`label:${active.key}`) ? true : undefined}
+                      aria-describedby={showError(`label:${active.key}`) ? `label-error-${active.key}` : undefined}
+                      onChange={event => patchLabel(activeIndex, event.target.value)}
+                      onBlur={() => setTouched(current => ({ ...current, [`label:${active.key}`]: true }))}
+                    />
+                    <FieldError id={`label-error-${active.key}`}>
+                      {showError(`label:${active.key}`)}
+                    </FieldError>
+                    <p className="text-xs text-muted-foreground">
+                      Short name used on the highlight ribbon.
+                    </p>
+                  </Field>
+                  <Field data-invalid={showError(`name:${active.key}`) ? true : undefined}>
+                    <FieldLabel htmlFor={`name-${active.key}`}>Full name</FieldLabel>
+                    <Input
+                      id={`name-${active.key}`}
+                      value={active.name}
+                      maxLength={80}
+                      aria-invalid={showError(`name:${active.key}`) ? true : undefined}
+                      aria-describedby={showError(`name:${active.key}`) ? `name-error-${active.key}` : undefined}
+                      onChange={event => patch(activeIndex, { name: event.target.value })}
+                      onBlur={() => setTouched(current => ({ ...current, [`name:${active.key}`]: true }))}
+                    />
+                    <FieldError id={`name-error-${active.key}`}>
+                      {showError(`name:${active.key}`)}
+                    </FieldError>
+                    <p className="text-xs text-muted-foreground">
+                      Long name used in warnings and tooltips.
+                    </p>
+                  </Field>
+                </div>
+
+                <div className="flex flex-col divide-y divide-border sm:flex-row sm:divide-x sm:divide-y-0">
+                  {[
+                    {
+                      id: `enabled-${active.key}`,
+                      label: "Enabled",
+                      checked: active.enabled,
+                      hint: "Marked in drafts and highlighted on export.",
+                      onChange: (checked: boolean) => patch(activeIndex, { enabled: checked }),
+                    },
+                    {
+                      id: `auto-${active.key}`,
+                      label: "Auto",
+                      checked: active.auto,
+                      hint: "Runs when a draft is annotated automatically.",
+                      onChange: (checked: boolean) => patch(activeIndex, { auto: checked }),
+                    },
+                    {
+                      id: `required-${active.key}`,
+                      label: "Required",
+                      checked: active.required,
+                      hint: "Warns when a draft skips it. Never blocks saving or approval.",
+                      onChange: (checked: boolean) => patch(activeIndex, { required: checked }),
+                    },
+                  ].map((behaviour) => (
+                    <div
+                      key={behaviour.id}
+                      className="flex flex-1 flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor={behaviour.id}>{behaviour.label}</Label>
+                        <Switch
+                          id={behaviour.id}
+                          checked={behaviour.checked}
+                          aria-describedby={`${behaviour.id}-hint`}
+                          onCheckedChange={checked => behaviour.onChange(checked === true)}
+                        />
+                      </div>
+                      <p id={`${behaviour.id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
+                        {behaviour.hint}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4 data-[state=off]:opacity-60" data-state={active.enabled ? "on" : "off"}>
+                <Field>
+                  <FieldLabel htmlFor={`guidance-${active.key}`}>Guidance for the AI</FieldLabel>
+                  <Textarea
+                    id={`guidance-${active.key}`}
+                    value={active.guidance}
+                    rows={2}
+                    maxLength={2000}
+                    placeholder="What counts as a highlight for this dimension?"
+                    onChange={event => patch(activeIndex, { guidance: event.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Optional. Added to the AI instructions for this dimension.
+                  </p>
+                </Field>
+
+                <div role="group" aria-labelledby={`sources-${active.key}`} className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 id={`sources-${active.key}`} className="text-sm font-medium">Sources</h4>
+                    <span className="text-xs text-muted-foreground">
+                      {active.sources.length}/{ANNOTATION_MAX_SOURCES} sources
+                    </span>
+                  </div>
+
+                  {active.sources.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No sources yet. Guidance alone still applies.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-border">
+                      {active.sources.map((source, sourceIndex) => (
+                        <li
+                          key={`${source.url ?? source.filename}-${sourceIndex}`}
+                          className="flex min-w-0 items-center gap-2 py-1.5"
+                        >
+                          <Badge variant={SOURCE_STATE_VARIANT[source.state ?? "ready"] ?? "muted"} size="sm">
+                            {SOURCE_STATE_LABEL[source.state ?? "ready"] ?? "Ready"}
+                          </Badge>
+                          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                            {source.filename ?? source.url ?? "Source"}
+                          </span>
+                          {source.fetchedAt ? (
+                            <span className="shrink-0 text-xs text-muted-foreground">{source.fetchedAt.slice(0, 10)}</span>
+                          ) : null}
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            size="icon-xs"
+                            aria-label={`Remove ${source.filename ?? source.url ?? "source"}`}
+                            onClick={() => removeSource(activeIndex, sourceIndex)}
+                          >
+                            <Trash2Icon aria-hidden />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <ButtonGroup>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}
+                        aria-expanded={urlFormFor === active.key}
+                        onClick={() => setUrlFormFor(current => (current === active.key ? null : active.key))}
+                      >
+                        <LinkIcon data-icon="inline-start" />
+                        Add URL
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}
+                        onClick={() => fileInput.current?.click()}
+                      >
+                        <UploadIcon data-icon="inline-start" />
+                        Add PDF
+                      </Button>
+                    </ButtonGroup>
+                    <p className="text-xs text-muted-foreground">
+                      Up to {ANNOTATION_MAX_SOURCES} sources · {ANNOTATION_SOURCE_MAX_PAGES} pages or 20 MB per PDF
+                    </p>
+                  </div>
+
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden
+                    onChange={event => {
+                      void addPdf(activeIndex, event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+
+                  {urlFormFor === active.key ? (
+                    <form
+                      className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                      onSubmit={event => {
+                        event.preventDefault();
+                        void addUrl(activeIndex);
+                      }}
+                    >
+                      <Input
+                        type="url"
+                        aria-label="Source URL"
+                        placeholder="https://…"
+                        autoFocus
+                        value={urlDrafts[active.key] ?? ""}
+                        onChange={event => setUrlDrafts(current => ({ ...current, [active.key]: event.target.value }))}
+                      />
+                      <div className="flex items-center gap-2">
+                        <Button type="submit" variant="outline" size="sm" disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}>
+                          Add source
+                        </Button>
+                        <Button type="button" variant="quiet" size="sm" onClick={() => setUrlFormFor(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  {sourceErrors[active.key] ? (
+                    <p role="alert" className="text-xs text-destructive">{sourceErrors[active.key]}</p>
+                  ) : null}
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No dimension is selected.
+            </p>
+          )}
+        </div>
+      </div>
 
       <AlertDialog open={pendingRemove !== null} onOpenChange={open => { if (!open) setPendingRemove(null); }}>
         <AlertDialogContent>
@@ -533,7 +718,7 @@ export function AnnotationDimensionsEditor({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => { if (pendingRemove !== null) removeDimension(pendingRemove); setPendingRemove(null); }}
+              onClick={() => { if (pendingRemove !== null) removeDimension(pendingRemove); setPendingRemove(null); setMobileDetail(false); }}
             >
               Remove
             </AlertDialogAction>
@@ -559,6 +744,8 @@ export function AnnotationDimensionsEditor({
                 setDimensions(defaultAnnotationDimensions());
                 setSaveError(null);
                 setResetOpen(false);
+                setSelectedKey("");
+                setMobileDetail(false);
               }}
             >
               Reset
@@ -566,6 +753,6 @@ export function AnnotationDimensionsEditor({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </SettingsSection>
   );
 }
