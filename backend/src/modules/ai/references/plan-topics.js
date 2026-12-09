@@ -312,7 +312,10 @@ function instructionalRowContext(row, columns, renderFields = []) {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith("_") &&
     key !== columns.referencesField && !renderFields.includes(key) && !CITATION_WORKING_KEYS.includes(key))
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([key, value]) => [key, key === columns.topicField ? removeTopicSdgAnnotation(String(value ?? "")) : value]));
+    // Annotation markup is presentational in EVERY column, not just the topic
+    // cell: the pass can mark a learning outcome or assessment cell after the
+    // requirements are planned, and raw HTML in the context would read as drift.
+    .map(([key, value]) => [key, typeof value === "string" ? removeTopicSdgAnnotation(value) : value]));
 }
 
 // Review/assessment-shaped rows whose scope is unknown: the planner reports
@@ -484,6 +487,89 @@ function buildTopicRequirements(rows, columns, { itemClassifications = null } = 
   return requirements;
 }
 
+// Debug affordance for the 422: name the first failing comparison instead of
+// guessing. Strings are truncated so a warn line stays readable in production.
+const MISMATCH_PREVIEW = 120;
+function preview(value) {
+  const text = typeof value === "string" ? value : JSON.stringify(value ?? null);
+  return String(text ?? "").slice(0, MISMATCH_PREVIEW);
+}
+
+// First differing character plus 80 characters of context on each side. Cheap
+// enough to run on every failure and precise enough to name the drifted key.
+function contextAround(value, index) {
+  const text = String(value ?? "");
+  const start = Math.max(0, index - 80);
+  return text.slice(start, Math.min(text.length, index + 80));
+}
+
+function stringDiff(expectedText, actualText, extra = {}) {
+  const expected = String(expectedText ?? "");
+  const actual = String(actualText ?? "");
+  let index = 0;
+  while (index < expected.length && index < actual.length && expected[index] === actual[index]) index += 1;
+  return {
+    check: "rowContext",
+    ...extra,
+    index,
+    expected: contextAround(expected, index),
+    actual: contextAround(actual, index),
+  };
+}
+
+function rowContextDiff(expectedJson, actualJson) {
+  let expected;
+  let actual;
+  try {
+    expected = JSON.parse(expectedJson);
+    actual = JSON.parse(actualJson);
+  } catch {
+    return stringDiff(expectedJson, actualJson);
+  }
+  const isPlainObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  if (!isPlainObject(expected) || !isPlainObject(actual)) return stringDiff(expectedJson, actualJson);
+  for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+    const planned = expected[key];
+    const live = actual[key];
+    if (JSON.stringify(planned) === JSON.stringify(live)) continue;
+    if (typeof planned === "string" && typeof live === "string") {
+      return stringDiff(planned, live, { key });
+    }
+    return { check: "rowContext", key, expected: preview(planned), actual: preview(live) };
+  }
+  return stringDiff(expectedJson, actualJson);
+}
+
+function describeTopicMismatch(requirements, rows, columns) {
+  const topicRows = (rows ?? []).filter(row => typeof row?.[columns.topicField] === "string" && row[columns.topicField].trim());
+  if (requirements.length !== topicRows.length) {
+    return { check: "rowCount", expected: String(requirements.length), actual: String(topicRows.length) };
+  }
+  for (const requirement of requirements) {
+    const row = rows[requirement.rowIndex];
+    if (!row) return { check: "rowMissing", rowIndex: requirement.rowIndex, expected: preview(requirement.rowId), actual: "missing" };
+    const rowType = columns.careWeekField ? row?.[columns.careWeekField] ?? null : null;
+    const actualType = rowType === true ? "care_week" : rowType ? String(rowType) : null;
+    const plannedContext = JSON.stringify(requirement.rowContext);
+    const liveContext = JSON.stringify(instructionalRowContext(row, columns, requirement.renderFields));
+    if (plannedContext !== liveContext) {
+      return { ...rowContextDiff(plannedContext, liveContext), rowIndex: requirement.rowIndex };
+    }
+    const checks = [
+      ["rowId", requirement.rowId, row._rowId],
+      ["topicField", requirement.topicField, columns.topicField],
+      ["topicText", removeTopicSdgAnnotation(requirement.topicText), removeTopicSdgAnnotation(String(row[columns.topicField] ?? ""))],
+      ["rowType", requirement.rowType ?? null, actualType],
+      ["weekText", columns.weekField ? requirement.weekText : null, columns.weekField ? String(row[columns.weekField] ?? "") : null],
+    ];
+    for (const [check, expected, actual] of checks) {
+      if (JSON.stringify(expected) === JSON.stringify(actual)) continue;
+      return { check, rowIndex: requirement.rowIndex, expected: preview(expected), actual: preview(actual) };
+    }
+  }
+  return { check: "unknown" };
+}
+
 // Validate the original requirements without parsing/decomposing the final
 // prose again. A renderer cannot silently change the evidence's target.
 function assertTopicRequirementsCurrent(requirements, rows, columns) {
@@ -499,7 +585,18 @@ function assertTopicRequirementsCurrent(requirements, rows, columns) {
   });
   if (stale) {
     const { AppError } = require("../../../shared/utils/AppError");
-    throw new AppError("The learning plan changed after its citation requirements were established. Regenerate the linked sections. Your saved content has not changed.", 422);
+    // Instrumented: the first mismatch travels with the error (and a warn line)
+    // so the exact comparison that drifted is visible without reproducing blind.
+    let detail;
+    try {
+      detail = describeTopicMismatch(requirements, rows, columns);
+    } catch (error) {
+      detail = { check: "diagnosticFailed", expected: String(error?.message ?? "").slice(0, MISMATCH_PREVIEW), actual: "" };
+    }
+    console.warn("[topic-guard] requirement mismatch", JSON.stringify(detail));
+    const failure = new AppError("The learning plan changed after its citation requirements were established. Regenerate the linked sections. Your saved content has not changed.", 422);
+    failure.data = { topicGuard: detail };
+    throw failure;
   }
 }
 

@@ -289,3 +289,85 @@ test("a locked program_indicator keeps its annotation through the save prefill",
   const serialized = JSON.stringify(row);
   assert.match(serialized, /data-annotation/, "the locked indicator keeps its mark");
 });
+
+test("an annotation span never changes the citation topic contract", () => {
+  const { removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+  const plain = "<p>Design accessible interfaces</p>";
+  const annotated = '<p><span data-annotation="sdg">Design accessible interfaces</span></p>';
+  const withFocus = '<p>Design accessible interfaces<span data-sdg-focus="4">4</span></p>';
+  const both = '<p><span data-annotation="ai">Design</span> accessible <span data-annotation="gad">interfaces</span><span data-sdg-focus="4">4</span></p>';
+
+  assert.equal(removeTopicSdgAnnotation(annotated), plain, "the annotation wrapper is presentational");
+  assert.equal(removeTopicSdgAnnotation(withFocus), plain, "the SDG marker is still dropped");
+  assert.equal(removeTopicSdgAnnotation(both), plain, "both wrappers are neutralised together");
+  // The guard compares through this normalizer, so the plan snapshot and the
+  // annotated rows compare equal instead of throwing the 422.
+  assert.equal(removeTopicSdgAnnotation(annotated), removeTopicSdgAnnotation(plain.replace("<p>", "<p>")));
+});
+
+test("the citation guard accepts a topic row carrying annotation spans", () => {
+  const { assertTopicRequirementsCurrent, buildTopicRequirements } = require(path.join(SRC, "modules/ai/references/plan-topics"));
+  const columns = { topicField: "content", weekField: "week", renderFields: [] };
+  const plainTopic = "<p>Design accessible interfaces</p>";
+  const rows = [{ _rowId: "r1", week: "1", content: plainTopic }];
+  // Build the requirements the way the planner does, then annotate the row.
+  const requirements = buildTopicRequirements(rows, columns);
+  // What the annotation pass leaves behind on the same row.
+  const annotatedRows = [{
+    ...rows[0],
+    content: '<p><span data-annotation="gad">Design accessible interfaces</span><span data-sdg-focus="4">4</span></p>',
+  }];
+  assert.doesNotThrow(() => assertTopicRequirementsCurrent(requirements, rows, columns));
+  assert.doesNotThrow(
+    () => assertTopicRequirementsCurrent(requirements, annotatedRows, columns),
+    "annotation markup must never trip the 422",
+  );
+});
+
+test("the guard reports which comparison drifted", () => {
+  const { assertTopicRequirementsCurrent, buildTopicRequirements } = require(path.join(SRC, "modules/ai/references/plan-topics"));
+  const columns = { topicField: "content", weekField: "week", renderFields: [] };
+  const rows = [{ _rowId: "r1", week: "1", content: "<p>Design accessible interfaces</p>" }];
+  const requirements = buildTopicRequirements(rows, columns);
+  // The blank-cell repair pass rewrites the week label after planning.
+  const mutated = [{ ...rows[0], week: "1 (moved)" }];
+  let failure;
+  try {
+    assertTopicRequirementsCurrent(requirements, mutated, columns);
+  } catch (error) {
+    failure = error;
+  }
+  assert.ok(failure, "the guard still refuses the drift");
+  assert.equal(failure.status, 422);
+  assert.equal(failure.message.includes("Regenerate the linked sections"), true, "the user-facing message is unchanged");
+  // rowContext is diffed field by field, so the drifted key is named exactly.
+  assert.equal(failure.data.topicGuard.check, "rowContext");
+  assert.equal(failure.data.topicGuard.rowIndex, 0);
+  assert.equal(failure.data.topicGuard.key, "week");
+  assert.equal(failure.data.topicGuard.index, 1, "index of the first differing character");
+  assert.ok(failure.data.topicGuard.actual.includes("1 (moved)"), "live context is included");
+  assert.ok(failure.data.topicGuard.expected.length <= 160, "context stays truncated");
+});
+
+test("an annotation span in a plan column never trips the citation guard", () => {
+  const { assertTopicRequirementsCurrent, buildTopicRequirements } = require(path.join(SRC, "modules/ai/references/plan-topics"));
+  const columns = { topicField: "content", weekField: "week", renderFields: [] };
+  const rows = [{
+    _rowId: "r9",
+    week: "10",
+    content: "<p>Automated systems</p>",
+    desired_learning_outcomes: "<p>Describe the role of automated systems</p>",
+  }];
+  const requirements = buildTopicRequirements(rows, columns);
+  // The annotation pass marks a NON-topic column after planning.
+  const annotated = [{
+    ...rows[0],
+    desired_learning_outcomes: '<p><span data-annotation="ai">Describe the role of automated systems</span></p>',
+  }];
+  assert.doesNotThrow(
+    () => assertTopicRequirementsCurrent(requirements, annotated, columns),
+    "annotation markup in any context column is presentational",
+  );
+  // The same row with plain text is equally current.
+  assert.doesNotThrow(() => assertTopicRequirementsCurrent(requirements, rows, columns));
+});
