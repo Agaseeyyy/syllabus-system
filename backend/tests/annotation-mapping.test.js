@@ -211,7 +211,9 @@ test("references, private keys and empty cells never reach the model", async () 
   await mapDocumentAnnotations(contents, structure, { callModel: stub.callModel });
 
   assert.equal(stub.calls.length, 1);
-  assert.deepEqual(stub.calls[0].map(field => field.section), ["course_description"]);
+  // References are now offered: the prompt marks a citation only when it is
+  // gender-related. Private keys and empty cells still never leave the server.
+  assert.deepEqual(stub.calls[0].map(field => field.section), ["course_description", "references"]);
 });
 
 test("fields are chunked by count and character budget, prose first", async () => {

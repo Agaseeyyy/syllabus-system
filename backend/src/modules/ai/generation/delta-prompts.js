@@ -447,6 +447,17 @@ function readOnlyValueOf(value) {
  * One prompt composer for every authorized delta shape: the fixed target, the
  * exact JSON shape, the hard rules, and the read-only current content.
  */
+// Institutional content policy mirrored from the reference syllabus: the
+// highlights are only possible when the generated prose actually carries the
+// concepts. Generic, never course-specific, and citation-free by design (a
+// reference is only written from catalog results elsewhere).
+const CONTENT_ANNOTATION_POLICY = [
+  "Week 1 of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI) in <the course's field>\" and later weeks keep the same institutional tone.",
+  "Give at least one course outcome and at least one program indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice).",
+  "Across the term, include at least five spaced desired-learning-outcome items shaped \"Evaluate/Design ... ethical, gender-responsive and inclusive ...\", and at least four shaped \"AI-assisted ... responsible use of Artificial Intelligence ...\".",
+  "When references are generated, include one or two institutional gender/GAD citations that the catalog actually returned; never invent a citation.",
+];
+
 function buildDeltaPrompt({
   heading,
   outputShape,
@@ -458,6 +469,7 @@ function buildDeltaPrompt({
   existingValue = null,
   course = {},
   constraints = {},
+  contentPolicy = [],
 }) {
   const guide = fieldNames ? fieldGuideOf(loop, fieldNames) : "";
   const parts = [
@@ -469,7 +481,7 @@ function buildDeltaPrompt({
   if (guide) {
     parts.push("", "TEMPLATE FIELDS:", guide);
   }
-  parts.push("", "HARD RULES:", ...hardRules.map((rule, i) => `${i + 1}. ${rule}`));
+  parts.push("", "HARD RULES:", ...[...hardRules, ...contentPolicy].map((rule, i) => `${i + 1}. ${rule}`));
   parts.push(
     "",
     "AUTHORIZED TARGET (fixed before generation — it cannot change):",
@@ -516,6 +528,9 @@ function buildAppendPrompt({
     authorizationSummary:
       authorizationSummary ??
       `add new rows to "${targetSection}" only; every existing row stays byte-identical`,
+    contentPolicy: ["learning_plan", "course_outcomes", "program_outcomes"].includes(loop?.semantic?.role)
+      ? CONTENT_ANNOTATION_POLICY
+      : [],
     instruction,
     existingValue: existingRows,
     course,
@@ -717,6 +732,7 @@ function buildAuthorizationFence(authorizationSummary) {
 }
 
 module.exports = {
+  CONTENT_ANNOTATION_POLICY,
   buildAppendDeltaSchema,
   buildAppendPrompt,
   buildAppendTextPrompt,

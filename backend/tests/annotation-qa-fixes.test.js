@@ -371,3 +371,156 @@ test("an annotation span in a plan column never trips the citation guard", () =>
   // The same row with plain text is equally current.
   assert.doesNotThrow(() => assertTopicRequirementsCurrent(requirements, rows, columns));
 });
+
+test("rubric, TLA, assessment, time-frame and CARE units are never annotatable", () => {
+  const { isAnnotationEligibleTemplateField } = require("@syllabus-system/shared");
+  const plain = { name: "content", label: "Learning content" };
+  assert.equal(isAnnotationEligibleTemplateField(plain), true, "prose stays eligible");
+  for (const role of ["learning_activity", "assessment", "week_range", "care_week_flag", "rubric"]) {
+    assert.equal(
+      isAnnotationEligibleTemplateField({ name: "cell", semantic: { role } }),
+      false,
+      `${role} is excluded`,
+    );
+  }
+  assert.equal(
+    isAnnotationEligibleTemplateField({ name: "criterion" }, { semantic: { role: "rubric" } }),
+    false,
+    "a rubric loop is excluded",
+  );
+  assert.equal(
+    isAnnotationEligibleTemplateField({ name: "criteria" }, { semantic: { role: "course_outcomes" } }),
+    true,
+    "a prose loop is still eligible",
+  );
+});
+
+test("a gender reference is marked and a rubric sentence is not", async () => {
+  const structure = {
+    variables: [{ name: "suggested_additional_references", semantic: { role: "references" } }],
+    loops: [{
+      name: "rubric",
+      semantic: { role: "rubric" },
+      fields: [{ name: "criterion", semantic: { role: "rubric" } }],
+    }],
+  };
+  const contents = {
+    suggested_additional_references: "<p>PCW-DepEd-CHED-TESDA JMC 2025-03 on gender-responsive teaching.</p>",
+    rubric: [{ criterion: "<p>Demonstrates ethical, inclusive and gender-responsive analysis.</p>" }],
+  };
+  const calls = [];
+  const callModel = async fields => {
+    calls.push(fields);
+    return { fields: fields.map(entry => ({
+      id: entry.id,
+      annotations: entry.field === "suggested_additional_references"
+        ? [{ key: "gad", quote: "gender-responsive teaching" }]
+        : [],
+    })) };
+  };
+  const result = await mapDocumentAnnotations(contents, structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "gad-reference",
+    callModel,
+  });
+  assert.match(result.contents.suggested_additional_references, /data-annotation="gad">gender-responsive teaching/);
+  assert.equal(JSON.stringify(result.contents.rubric).includes("data-annotation"), false, "rubric cells stay clean");
+  assert.equal(calls.flat().some(entry => entry.section === "rubric"), false, "the rubric never reaches the model");
+});
+
+test("the generation policy carries the Week 1 GAD/GEDI and spaced-DLO rules", () => {
+  const { buildAppendPrompt } = require(path.join(SRC, "modules/ai/generation/delta-prompts"));
+  const loop = {
+    name: "learning_plan",
+    semantic: { role: "learning_plan", confirmed: true },
+    fields: [{ name: "content" }, { name: "desired_learning_outcomes" }],
+  };
+  const prompt = buildAppendPrompt({
+    targetSection: "V. Learning Plan",
+    loop,
+    minimumAdditions: 3,
+    constraints: {},
+  });
+  assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)/);
+  assert.match(prompt, /at least one course outcome and at least one program indicator/);
+  assert.match(prompt, /at least five spaced desired-learning-outcome items/);
+  assert.match(prompt, /at least four shaped/);
+  assert.match(prompt, /never invent a citation/);
+});
+
+test("a rubric table inside a normal assessment column is never annotated", async () => {
+  // Real shape: course_assessment_measures is an ordinary rich-text variable
+  // holding "MIDTERM PROJECT RUBRIC: PARTIAL INDEX AND ABSTRACT SET".
+  const structure = {
+    variables: [{ name: "course_assessment_measures", label: "Course assessment measures" }],
+    loops: [],
+  };
+  const contents = {
+    course_assessment_measures: [
+      "<p>MIDTERM PROJECT RUBRIC: PARTIAL INDEX AND ABSTRACT SET</p>",
+      "<table><tr><td>Demonstrates ethical, inclusive and gender-responsive analysis.</td></tr></table>",
+    ].join(""),
+  };
+  const calls = [];
+  const callModel = async fields => {
+    calls.push(fields);
+    return { fields: fields.map(entry => ({ id: entry.id, annotations: [{ key: "gad", quote: "gender-responsive analysis" }] })) };
+  };
+  const result = await mapDocumentAnnotations(contents, structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "rubric-in-column",
+    callModel,
+  });
+  assert.equal(JSON.stringify(result.contents).includes("data-annotation"), false, "no rubric cell is marked");
+  assert.equal(calls.length, 0, "the rubric column never reaches the model");
+});
+
+test("fresh generation prompts carry the institutional content policy", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(path.join(SRC, "modules/ai/generation/generate-chunked.js"), "utf8");
+  // Wired into buildChunkPrompt, gated to outcome / learning-plan chunks.
+  assert.match(source, /const \{ CONTENT_ANNOTATION_POLICY \} = require\("\.\/delta-prompts"\)/);
+  assert.match(source, /INSTITUTIONAL CONTENT POLICY/);
+  assert.match(source, /chunk\.keys[^\n]*learning_plan\|course_outcomes/);
+  assert.match(source, /base \+ contentPolicy/);
+});
+
+test("a resources cell that merely mentions a rubric stays annotatable", async () => {
+  // Real shape: learning_plan[].resources_materials lists "Exhibit presentation
+  // rubric" next to tool names. That is not a rubric block, so AI tool marks
+  // must still be possible there.
+  const structure = {
+    variables: [],
+    loops: [{ name: "learning_plan", fields: [{ name: "resources_materials" }] }],
+  };
+  const contents = {
+    learning_plan: [
+      { resources_materials: "<p>Exhibit presentation rubric</p><p>Learning Management System (LeOnS)</p>" },
+    ],
+  };
+  const calls = [];
+  const callModel = async fields => {
+    calls.push(fields);
+    return {
+      fields: fields.map(entry => ({
+        id: entry.id,
+        annotations: [{ key: "ai", quote: "Learning Management System (LeOnS)" }],
+      })),
+    };
+  };
+  const result = await mapDocumentAnnotations(contents, structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "rubric-mention-only",
+    callModel,
+  });
+  assert.equal(calls.length, 1, "the resources cell reaches the model");
+  assert.match(
+    result.contents.learning_plan[0].resources_materials,
+    /<span data-annotation="ai">Learning Management System \(LeOnS\)<\/span>/,
+  );
+  assert.equal(
+    /data-annotation="[a-z]+">Exhibit presentation rubric/.test(result.contents.learning_plan[0].resources_materials),
+    false,
+    "the rubric mention itself is not marked",
+  );
+});

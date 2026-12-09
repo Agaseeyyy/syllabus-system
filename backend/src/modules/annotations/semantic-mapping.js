@@ -84,6 +84,8 @@ const PROMPT_RULES = [
   "'integrates gender-responsive practices in capstone design' over the single word 'gender'.",
   "Never mark a label, heading or field title. 'SDG Focus:', 'Course Outcomes', 'Week', 'Assessment' and any cell text",
   "without a verb are titles, not content: return no annotation for them even when the word matches a dimension.",
+  "Mark a reference only when the citation is gender-related (GAD/GEDI, gender equality, inclusivity); a plain citation",
+  "stays unmarked.",
   "Check every supplied field, including program outcomes, course outcomes, indicators and alignment rows, for GAD and AI",
   "content as well as SDG; do not restrict those checks to learning-plan rows.",
   "SDG: accept a goal ID (for example SDG 4) and a short goal list as a valid mark; do not require a full sentence.",
@@ -422,6 +424,23 @@ function isReferencesEntry(entry) {
 }
 
 /**
+ * A rubric block is a heading/title line ("MIDTERM PROJECT RUBRIC: ..."), an
+ * all-caps RUBRIC label, a heading element mentioning a rubric, or any cell that
+ * carries the word next to a table of criteria. A bare mention ("exhibit
+ * presentation rubric") is not a rubric block and keeps the field annotatable.
+ */
+function isRubricBlock(value) {
+  if (!/\brubric\b/i.test(value.replace(/<[^>]*>/g, " "))) return false;
+  const plain = value.replace(/<[^>]*>/g, " ");
+  return (
+    /<table[\s>]/i.test(value) ||
+    /\brubric\b\s*[:\-–—]/i.test(plain) ||
+    /\bRUBRIC\b/.test(plain) ||
+    /<h[1-6][^>]*>[^<]*\brubric\b/i.test(value)
+  );
+}
+
+/**
  * The same fields the SDG mapper reads (loop topic content fields) plus every
  * other user-authored scalar with readable text, filtered through the shared
  * eligibility helper so locked, autofill and show_* fields can never gain a
@@ -433,6 +452,15 @@ function collectFields(contents, structure, issues) {
   const add = (owner, key, address) => {
     const value = owner?.[key];
     if (typeof value !== "string" || !value.trim()) return;
+    // "N/A" and its variants are placeholders, never annotatable prose.
+    if (/^\s*(?:n\/?a|none|not applicable)\s*$/i.test(value.replace(/<[^>]*>/g, " "))) return;
+    // A rubric can live inside a normal rich-text column (course assessment
+    // measures holds a "MIDTERM PROJECT RUBRIC" table), so the loop/field role
+    // cannot catch it. Rubric criteria are never annotated: skip the field.
+    // Only rubric *blocks* count (a table, a heading/colon title or caps); a
+    // resources cell that merely lists "... presentation rubric" stays eligible
+    // so its tool names can still be marked.
+    if (isRubricBlock(value)) return;
     if (value.length > SDG_FIELD_TEXT_LIMIT) {
       if (issues.length < MAX_ISSUES) issues.push(`A field in ${address.section} is too large for automatic annotation.`);
       return;
@@ -440,7 +468,8 @@ function collectFields(contents, structure, issues) {
     fields.push({ id: `field_${fields.length}`, owner, key, address, value, source: scanField(value) });
   };
   for (const variable of structure?.variables ?? []) {
-    if (isReferencesEntry(variable)) continue;
+    // A references variable is a citation list, not a bibliography table: the
+    // prompt marks it only when the citation itself is gender-related.
     if (!isAnnotationEligibleTemplateField(variable)) continue;
     add(contents, variable.name, { section: variable.name, field: variable.name });
   }

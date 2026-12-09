@@ -125,8 +125,15 @@ export function isAnnotationEligibleTemplateField(
   if (ANNOTATION_METADATA_NAMES.has(name)) return false;
   // Identity and date fields are never prose, whatever the template calls them.
   if (isIdentityField(name, label)) return false;
-  // A references column inside a normal loop is a citation list, not prose.
-  if (String(field?.semantic?.role ?? "") === "references") return false;
+  // A references COLUMN inside a normal loop is a citation list, not prose. A
+  // references VARIABLE (no loop) is a citation list the prompt may mark when a
+  // citation is gender-related.
+  if (loop && String(field?.semantic?.role ?? "") === "references") return false;
+  // Units the reference syllabus never marks: teaching/learning activities,
+  // assessment tasks, the week/time frame, CARE flags and rubric cells.
+  const EXCLUDED_ROLES = new Set(["learning_activity", "assessment", "week_range", "care_week_flag", "rubric"]);
+  if (EXCLUDED_ROLES.has(String(field?.semantic?.role ?? ""))) return false;
+  if (String(loop?.semantic?.role ?? "") === "rubric") return false;
   // Locking is an editing rule, not a marking rule: annotation is read-only
   // tagging, so a locked program outcome or seeded calendar row is still prose.
   if (field?.binding === "sign_off" || field?.source?.signatoryRole) return false;
