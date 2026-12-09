@@ -430,9 +430,10 @@ export function AnnotationDimensionsEditor({
 
         <Separator orientation="vertical" className="hidden self-stretch lg:block" />
 
+        {/* overflow-x-clip is explicit: overflow-y alone computes overflow-x to auto and shows a bar. */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-4 lg:max-h-144 lg:overflow-y-auto",
+            "flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip lg:max-h-144 lg:overflow-y-auto",
             !mobileDetail && "hidden lg:flex",
           )}
         >
@@ -478,9 +479,9 @@ export function AnnotationDimensionsEditor({
                 <h3 className="text-base font-medium">{active.label.trim() || "Untitled dimension"}</h3>
               </div>
 
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field data-invalid={showError(`label:${active.key}`) ? true : undefined}>
+              <div className="flex min-w-0 flex-col gap-4">
+                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                  <Field className="min-w-0" data-invalid={showError(`label:${active.key}`) ? true : undefined}>
                     <FieldLabel htmlFor={`label-${active.key}`}>Label</FieldLabel>
                     <Input
                       id={`label-${active.key}`}
@@ -498,7 +499,7 @@ export function AnnotationDimensionsEditor({
                       Short name used on the highlight ribbon.
                     </p>
                   </Field>
-                  <Field data-invalid={showError(`name:${active.key}`) ? true : undefined}>
+                  <Field className="min-w-0" data-invalid={showError(`name:${active.key}`) ? true : undefined}>
                     <FieldLabel htmlFor={`name-${active.key}`}>Full name</FieldLabel>
                     <Input
                       id={`name-${active.key}`}
@@ -518,7 +519,7 @@ export function AnnotationDimensionsEditor({
                   </Field>
                 </div>
 
-                <div className="flex flex-col divide-y divide-border sm:flex-row sm:divide-x sm:divide-y-0">
+                <div className="grid min-w-0 grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   {[
                     {
                       id: `enabled-${active.key}`,
@@ -544,10 +545,13 @@ export function AnnotationDimensionsEditor({
                   ].map((behaviour) => (
                     <div
                       key={behaviour.id}
-                      className="flex flex-1 flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0"
+                      className="flex min-w-0 flex-col gap-1.5 py-3 pr-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-3"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor={behaviour.id}>{behaviour.label}</Label>
+                      {/* pr-3 and -mr-3 seat the Switch's 12px expanded hit area inside the cell's padding. */}
+                      <div className="-mr-3 flex min-w-0 items-center justify-between gap-2 pr-3">
+                        <Label htmlFor={behaviour.id} className="min-w-0 break-words">
+                          {behaviour.label}
+                        </Label>
                         <Switch
                           id={behaviour.id}
                           checked={behaviour.checked}
@@ -555,7 +559,10 @@ export function AnnotationDimensionsEditor({
                           onCheckedChange={checked => behaviour.onChange(checked === true)}
                         />
                       </div>
-                      <p id={`${behaviour.id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
+                      <p
+                        id={`${behaviour.id}-hint`}
+                        className="min-w-0 break-words text-xs leading-relaxed text-muted-foreground"
+                      >
                         {behaviour.hint}
                       </p>
                     </div>
