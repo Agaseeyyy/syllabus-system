@@ -642,7 +642,10 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupId
     try {
       const outcome = await prisma.$transaction(
         async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, rejectedGroupIds, fieldDecisions, user }),
-        { isolationLevel: "Serializable" },
+        // Applying a multi-section proposal rewrites the whole contents row and
+        // its bookkeeping; the 5 s Prisma default expired mid-commit (5125 ms
+        // observed) and the client saw a 500. Serializable isolation stays.
+        { isolationLevel: "Serializable", timeout: 30000 },
       );
 
       // Broadcast only after the transaction committed.
