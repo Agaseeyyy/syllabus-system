@@ -1,14 +1,14 @@
 "use strict";
 
 // Deterministic GAD/AI anchor hints for the learning plan. About five
-// staggered rows per dimension are picked from the plan's own rows (or the
-// term weeks before any rows exist), excluding CARE/exam/empty rows, and the
-// hint goes into the generation prompt so the model can carry the concept in
-// both the topic and the DLO. Anchors steer only: nothing counts, trims,
-// inserts, or rewrites generated text, and no outcome is enforced.
+// staggered rows per dimension are suggested from the plan's own rows,
+// excluding CARE/exam/empty rows, and the hint goes into the generation
+// prompt so the model can carry the concept in both the topic and the DLO.
+// Anchors steer only: nothing counts, trims, inserts, or rewrites generated
+// text, no outcome is enforced, and missing rows simply yield no hint.
 
 const { learningPlanColumnRoles } = require("../../templates");
-const { rowDeclaresCare, weekSpanFrom } = require("./delta-validator");
+const { rowDeclaresCare, weekSpanFrom, termWeekFormulas } = require("./delta-validator");
 
 const DIMENSION_KEYS = ["gad", "ai"];
 const DIMENSION_TOPIC_PHRASE = {
@@ -26,25 +26,14 @@ function outcomeFieldOf(loop) {
     ?? null;
 }
 
-// Exam (milestone) weeks for a term length: midterm exam one week before the
-// mid-term CARE week, final exam in the last teaching week. Same formulas the
-// syllabus prompt inlines for the model.
-function planMilestoneWeeks(termWeeks) {
-  const weeks = Number(termWeeks);
-  if (!Number.isInteger(weeks) || weeks < 4) return [];
-  const midtermWeek = Math.max(2, Math.floor((weeks - 2) / 2) + 1) + 1;
-  const midtermExamWeek = Math.max(1, midtermWeek - 1);
-  const finalExamWeek = Math.max(midtermExamWeek + 1, weeks - 1);
-  return [midtermExamWeek, finalExamWeek];
-}
-
-// Institutional week structure. CARE weeks are the mid-term CARE week (one
-// week after the midterm exam) and the final term week.
+// Institutional week structure, from the shared delta-validator formulas the
+// syllabus prompt also uses. CARE weeks are the mid-term CARE week (one week
+// after the midterm exam) and the final term week.
 function termMilestoneInfo(termWeeks) {
   const weeks = Number(termWeeks);
-  const examWeeks = planMilestoneWeeks(termWeeks);
-  if (!Number.isInteger(weeks) || weeks < 4 || !examWeeks.length) return { examWeeks: [], careWeeks: [] };
-  return { examWeeks, careWeeks: [examWeeks[0] + 1, weeks] };
+  if (!Number.isInteger(weeks) || weeks < 4) return { examWeeks: [], careWeeks: [] };
+  const { midtermWeek, midtermExamWeek, finalExamWeek } = termWeekFormulas(weeks);
+  return { examWeeks: [midtermExamWeek, finalExamWeek], careWeeks: [midtermWeek, weeks] };
 }
 
 function describePlanRows({ contents = {}, loops = [], milestones = [] } = {}) {
@@ -113,10 +102,10 @@ function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
     }
   }
   if (!lines.length) return "";
-  return `\nDIMENSION ANCHOR ROWS (fixed before generation — carry each dimension only on its listed rows, in both the topic and the DLO):\n${lines.join("\n")}\nOn every other row, do not mention gender-responsive/GAD or AI-assisted/artificial intelligence in the topic or the desired learning outcome.\n`;
+  return `\nDIMENSION ANCHOR ROWS (suggested before generation — these rows are a good place to carry each dimension, in both the topic and the DLO; other rows may also mention a dimension when the lesson genuinely supports it, and a row should mention a dimension only when its topic supports it):\n${lines.join("\n")}\n`;
 }
 
 module.exports = {
-  DIMENSION_KEYS, outcomeFieldOf, planMilestoneWeeks, termMilestoneInfo, describePlanRows, describeTermWeeks,
+  termMilestoneInfo, describePlanRows, describeTermWeeks,
   computeAnchors, buildAnchorHint,
 };

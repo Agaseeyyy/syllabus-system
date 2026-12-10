@@ -445,8 +445,11 @@ test("the generation policy carries the Week 1 GAD/GEDI and spaced-DLO rules", (
   });
   assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)/);
   assert.match(prompt, /at least one course outcome and at least one program indicator/);
-  assert.match(prompt, /at least five spaced desired-learning-outcome items/);
-  assert.match(prompt, /at least four shaped/);
+  // Intent, not a count: dimensions ride where content supports them, and a
+  // week never claims a dimension its topic does not support.
+  assert.match(prompt, /carry both dimensions where the course content supports them/);
+  assert.match(prompt, /must not claim a dimension in its outcome that its topic does not support/);
+  assert.doesNotMatch(prompt, /at least five spaced|at least four shaped/);
   assert.match(prompt, /never invent a citation/);
 });
 

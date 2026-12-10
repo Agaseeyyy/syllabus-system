@@ -73,6 +73,18 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
+// Institutional week formulas, single source for the syllabus prompt text and
+// anchor week selection: the mid-term CARE week, the midterm exam one week
+// before it, and the final exam in the last teaching week. No validity guard:
+// callers that need one (termMilestoneInfo) apply their own.
+function termWeekFormulas(termWeeks) {
+  const weeks = Number(termWeeks);
+  const midtermWeek = Math.max(2, Math.floor((weeks - 2) / 2) + 1) + 1;
+  const midtermExamWeek = Math.max(1, midtermWeek - 1);
+  const finalExamWeek = Math.max(midtermExamWeek + 1, weeks - 1);
+  return { midtermWeek, midtermExamWeek, finalExamWeek };
+}
+
 // The marker labels the cell; a topic that merely mentions CARE week is not a
 // CARE week. Template default rows write exactly "CARE Week" (optionally with a
 // short suffix such as "- consultation"), and the schedule fit moves those rows.
@@ -678,6 +690,7 @@ module.exports = {
   sectionUnchanged,
   hashValue,
   weekNumberFrom,
+  termWeekFormulas,
   weekSpanFrom,
   rowDeclaresCare,
   weekViolations,

@@ -18,7 +18,7 @@ const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQu
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
-const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
+const { describePlanRows, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -430,11 +430,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         const sourceRows = Array.isArray(tierContext?.[key]) && tierContext[key].length
           ? tierContext[key]
           : (Array.isArray(basePromptArgs.currentContents?.[key]) ? basePromptArgs.currentContents[key] : []);
-        let described = describePlanRows({ contents: { [key]: sourceRows }, loops: [loop], milestones: examWeeks });
-        if (described.filter(r => r.eligible).length < 5) {
-          const synthetic = describeTermWeeks(termWeeks);
-          if (synthetic.length) described = synthetic;
-        }
+        const described = describePlanRows({ contents: { [key]: sourceRows }, loops: [loop], milestones: examWeeks });
         const hint = buildAnchorHint(described, computeAnchors(described));
         if (hint) hints.push(hint);
       }

@@ -4,8 +4,9 @@ const path = require("node:path");
 
 const SRC = path.resolve(__dirname, "../src");
 const {
-  describePlanRows, computeAnchors, buildAnchorHint, termMilestoneInfo, planMilestoneWeeks,
+  describePlanRows, computeAnchors, buildAnchorHint, termMilestoneInfo,
 } = require(path.join(SRC, "modules/ai/generation/annotation-anchors"));
+const { getSyllabusPrompt } = require(path.join(SRC, "modules/ai/llm/prompts"));
 
 const LOOP = {
   name: "learning_plan",
@@ -37,10 +38,38 @@ function rowsFixture() {
   ];
 }
 
-test("term structure matches the prompt formulas (19 weeks)", () => {
+test("term structure matches the real prompt week values (19 weeks)", () => {
   assert.deepEqual(termMilestoneInfo(19), { examWeeks: [9, 18], careWeeks: [10, 19] });
-  for (let weeks = 4; weeks <= 30; weeks += 1) {
-    assert.deepEqual(termMilestoneInfo(weeks).examWeeks, planMilestoneWeeks(weeks), `weeks=${weeks} must reuse the prompts helper`);
+  // Compare against the numbers the syllabus prompt actually emits, not a
+  // second copy of the formula in this module.
+  const structure = {
+    variables: [],
+    loops: [{
+      ...LOOP,
+      fields: [...LOOP.fields, { name: "row_type", semantic: { role: "care_week_flag", confirmed: true } }],
+    }],
+  };
+  const promptWeek = (prompt, pattern, label) => {
+    const match = prompt.match(pattern);
+    assert.ok(match, `prompt must name the ${label} week`);
+    return Number(match[1]);
+  };
+  for (const weeks of [4, 18, 19, 20, 30]) {
+    const prompt = getSyllabusPrompt({
+      planningContext: { weeks, yearLevel: 1, programs: [{ name: "BS Information Technology" }], courseSdgIds: [] },
+      courseTitle: "Introduction to Computing",
+      courseDescription: "An introduction to computing.",
+      courseCode: "IT 101",
+      currentContents: {},
+      instruction: "",
+      contextSections: {},
+      structure,
+      lockedFields: {},
+    });
+    const info = termMilestoneInfo(weeks);
+    assert.equal(info.careWeeks[0], promptWeek(prompt, /CARE WEEKS: Week (\d+) and Week \d+ are institutional CARE Weeks/, "mid-term CARE"), `weeks=${weeks} CARE`);
+    assert.equal(info.examWeeks[0], promptWeek(prompt, /"Week (\d+)" \(midterm examination\)/, "midterm examination"), `weeks=${weeks} midterm exam`);
+    assert.equal(info.examWeeks[1], promptWeek(prompt, /"Week (\d+)" \(final examination or defense\)/, "final examination"), `weeks=${weeks} final exam`);
   }
 });
 
@@ -88,4 +117,7 @@ test("anchor hint names the week, the DLO duty and the topic duty", () => {
   assert.match(hint, /this row should carry a gender-responsive DLO; its Content Area topic should mention/);
   assert.match(hint, /this row should carry an AI-assisted DLO; its Content Area topic should mention/);
   assert.match(hint, /Week 1/);
+  // Suggestion, never a quota or exclusivity rule.
+  assert.match(hint, /other rows may also mention a dimension when the lesson genuinely supports it/);
+  assert.doesNotMatch(hint, /only on its listed rows|do not mention gender-responsive\/GAD or AI-assisted\/artificial intelligence in the topic/);
 });

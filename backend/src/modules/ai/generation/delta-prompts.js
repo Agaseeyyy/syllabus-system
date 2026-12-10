@@ -454,7 +454,7 @@ function readOnlyValueOf(value) {
 const CONTENT_ANNOTATION_POLICY = [
   "Week 1 of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI) in <the course's field>\" and later weeks keep the same institutional tone.",
   "Give at least one course outcome and at least one program indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice).",
-  "Across the term, include at least five spaced desired-learning-outcome items shaped \"Evaluate/Design ... ethical, gender-responsive and inclusive ...\", and at least four shaped \"AI-assisted ... responsible use of Artificial Intelligence ...\".",
+  "Across the term, carry both dimensions where the course content supports them: gender-responsive desired-learning-outcome items shaped \"Evaluate/Design ... ethical, gender-responsive and inclusive ...\" and AI-assisted items shaped \"AI-assisted ... responsible use of Artificial Intelligence ...\" where the lesson genuinely supports them. A week must not claim a dimension in its outcome that its topic does not support.",
   "When references are generated, include one or two institutional gender/GAD citations that the catalog actually returned; never invent a citation.",
 ];
 

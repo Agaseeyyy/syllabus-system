@@ -8,6 +8,7 @@ const {
 const { getGradingColumnRole, GRADING_ROW_LABELS } = require("@syllabus-system/shared");
 const { stripCitationWorkingState, stripCitationWorkingStateFromContents } = require("../references/plan-topics");
 const { extractWeekReferences } = require("../generation/request-interpretation");
+const { termWeekFormulas } = require("../generation/delta-validator");
 const { parseFragment } = require("parse5");
 
 // WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
@@ -504,7 +505,7 @@ function getSystemPrompt({
 // the care weeks from the adjustable term length. The mid-term CARE week
 // sits one week after the midterm exam. The final CARE week is the last week.
 // 18 weeks -> Week 10. 19 weeks -> Week 10. 20 weeks -> Week 11.
-const midtermWeek = Math.max(2, Math.floor((planningContext.weeks - 2) / 2) + 1) + 1;
+const { midtermWeek, midtermExamWeek, finalExamWeek } = termWeekFormulas(planningContext.weeks);
 
 // CARE weeks are a property of the template, not of a column called "row_type"
 // or a week column called "duration": name whatever the template declares, and
@@ -513,8 +514,6 @@ const planLoops = (structure?.loops ?? []).filter(isLearningPlanLoop);
 const quoteColumns = (names) => names.map(name => `"${name}"`).join(" or ");
 const careMarkers = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).careWeekField).filter(Boolean))];
 const weekColumns = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).weekField).filter(Boolean))];
-const midtermExamWeek = Math.max(1, midtermWeek - 1);
-const finalExamWeek = Math.max(midtermExamWeek + 1, planningContext.weeks - 1);
 const careWeekGuidance = careMarkers.length === 0
   ? "- Do not create care-week rows: this template's weekly matrix declares no CARE-week marker column."
   : `- Set ${quoteColumns(careMarkers)} to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
@@ -1174,9 +1173,7 @@ function getSyllabusPrompt({
   // lands on Week 10, a 19-week term on Week 10, a 20-week term on Week 11.
   // Update validation does not use this formula: it reads the weeks actually
   // marked care_week in the saved draft.
-const midtermWeek = Math.max(2, Math.floor((planningContext.weeks - 2) / 2) + 1) + 1;
-  const midtermExamWeek = Math.max(1, midtermWeek - 1);
-  const finalExamWeek = Math.max(midtermExamWeek + 1, planningContext.weeks - 1);
+const { midtermWeek, midtermExamWeek, finalExamWeek } = termWeekFormulas(planningContext.weeks);
   const onsitePct = planningContext.onsitePct ?? 70;
   const offsitePct = planningContext.offsitePct ?? 30;
   const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
@@ -1292,7 +1289,7 @@ function getRevisionPrompt({
   // lands on Week 10, a 19-week term on Week 10, a 20-week term on Week 11.
   // Update validation does not use this formula: it reads the weeks actually
   // marked care_week in the saved draft.
-const midtermWeek = Math.max(2, Math.floor((planningContext.weeks - 2) / 2) + 1) + 1;
+const { midtermWeek } = termWeekFormulas(planningContext.weeks);
   const onsitePct = planningContext.onsitePct ?? 70;
   const offsitePct = planningContext.offsitePct ?? 30;
   const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
