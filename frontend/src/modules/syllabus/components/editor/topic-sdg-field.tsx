@@ -1,7 +1,7 @@
 "use client";
 
 import { useController, useWatch } from "react-hook-form";
-import { COURSE_SDG_IDS, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, readSdgIds, readSdgMapping, removeTopicSdgAnnotation, formatSdgLabel, renderTopicSdgAnnotation } from "@syllabus-system/shared";
+import { COURSE_SDG_IDS, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, readSdgIds, readSdgMapping, removeTopicSdgAnnotation, formatSdgLabel, renderTopicSdgAnnotation, sameSdgMappingContent, stripAnnotationMarkup } from "@syllabus-system/shared";
 import { ClickToEditField } from "./click-to-edit-field";
 import { ChoiceListFieldEditor } from "./choice-list-field-editor";
 import { Button } from "@/shared/components/ui/button";
@@ -25,12 +25,12 @@ export function TopicSdgField({ value, onChange, label, hideFieldLabel, sectionI
   const { field: mapping } = useController({ control, name: `contents.${sectionId}.${rowIndex}.${TOPIC_SDG_MAPPING}` as SyllabusPath, defaultValue: "" });
   const ids = readSdgIds(field.value);
   const record = readSdgMapping(mapping.value);
-  const mapped = !value.trim() || record?.content === value && record.status !== "review";
+  const mapped = !value.trim() || (record !== null && sameSdgMappingContent(record.content, value) && record.status !== "review");
   const setGoals = (next: string[]) => {
     const labels = next.map(id => formatSdgLabel(id, catalog!.options.find(option => option.id === id)!.label));
     const content = removeTopicSdgAnnotation(value) + renderTopicSdgAnnotation(labels);
     field.onChange(JSON.stringify(next));
-    mapping.onChange(JSON.stringify({ version: 1, status: next.length ? "mapped" : "none", content, ids: next }));
+    mapping.onChange(JSON.stringify({ version: 1, status: next.length ? "mapped" : "none", content: stripAnnotationMarkup(content), ids: next }));
     onChange(content);
   };
   const scopedCatalog = catalog && { ...catalog, options: catalog.options.filter(option => courseIds.includes(option.id)) };

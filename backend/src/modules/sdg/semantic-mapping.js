@@ -6,7 +6,8 @@ const { generateText } = require("ai");
 const { getDatabaseConfiguredModel } = require("../../shared/lib/llm-client");
 const { AppError } = require("../../shared/utils/AppError");
 const { getTopicContentField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING,
-  readSdgMapping, removeTopicSdgAnnotation, renderTopicSdgAnnotation, formatSdgLabel } = require("@syllabus-system/shared");
+  readSdgMapping, removeTopicSdgAnnotation, renderTopicSdgAnnotation, formatSdgLabel,
+  sameSdgMappingContent, stripAnnotationMarkup } = require("@syllabus-system/shared");
 const { SDG_CATALOG } = require("./catalog");
 const { parseSdgIds } = require("./policy");
 
@@ -98,7 +99,7 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
     if (include && !include.some(target => target.section === address.section && target.rowIndex === address.rowIndex && target.field === address.field)) return;
     const value = String(owner[key] ?? "");
     const saved = readSdgMapping(owner[metadataKey]);
-    if (saved?.content === value && idsSchema.safeParse(saved.ids).success) {
+    if (saved && sameSdgMappingContent(saved.content, value) && idsSchema.safeParse(saved.ids).success) {
       if (metadataKey === COURSE_SDG_MAPPING) courseIds.push(...saved.ids);
       return;
     }
@@ -112,7 +113,9 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
       const labels = ids.map(id => formatSdgLabel(id, SDG_CATALOG.options.find(option => option.id === id).label));
       const content = body + renderTopicSdgAnnotation(labels);
       owner[key] = content;
-      owner[metadataKey] = JSON.stringify({ version: 1, status: ids.length ? "mapped" : "none", content, ids });
+      // The snapshot records the text, not the markup: carrying the annotation
+      // wrappers here duplicated every highlighted word with escaped HTML.
+      owner[metadataKey] = JSON.stringify({ version: 1, status: ids.length ? "mapped" : "none", content: stripAnnotationMarkup(content), ids });
       mappings.push({ ...address, sourceText: value, content, ids, metadata: owner[metadataKey] });
       return;
     }
@@ -142,7 +145,7 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
         const reason = mapped.reason || "Review an ambiguous SDG annotation.";
         issues.push(reason);
         const ids = entry.metadataKey === TOPIC_SDG_MAPPING ? idsSchema.parse(parseSdgIds(entry.owner[TOPIC_SDG_IDS])) : [];
-        const metadata = JSON.stringify({ version: 1, status: "review", content: entry.value, ids, reason });
+        const metadata = JSON.stringify({ version: 1, status: "review", content: stripAnnotationMarkup(entry.value), ids, reason });
         entry.owner[entry.metadataKey] = metadata;
         mappings.push({ ...entry.address, sourceText: entry.value, content: entry.value, ids, metadata });
         continue;
@@ -156,7 +159,7 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
       const labels = ids.map(id => formatSdgLabel(id, SDG_CATALOG.options.find(option => option.id === id).label));
       const content = entry.metadataKey === TOPIC_SDG_MAPPING ? body + renderTopicSdgAnnotation(labels) : entry.value;
       entry.owner[entry.key] = content;
-      entry.owner[entry.metadataKey] = JSON.stringify({ version: 1, status: mapped.status, content, ids });
+      entry.owner[entry.metadataKey] = JSON.stringify({ version: 1, status: mapped.status, content: stripAnnotationMarkup(content), ids });
       if (entry.metadataKey === TOPIC_SDG_MAPPING) entry.owner[TOPIC_SDG_IDS] = JSON.stringify(ids);
       else courseIds.push(...ids);
       mappings.push({ ...entry.address, sourceText: entry.value, content, ids, metadata: entry.owner[entry.metadataKey] });

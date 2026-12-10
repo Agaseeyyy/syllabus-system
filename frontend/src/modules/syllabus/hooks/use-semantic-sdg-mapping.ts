@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
-import { getTopicContentField, readSdgMapping, TOPIC_ROW_ID, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING } from "@syllabus-system/shared";
+import { getTopicContentField, readSdgMapping, sameSdgMappingContent, TOPIC_ROW_ID, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING } from "@syllabus-system/shared";
 import { mapSdgContent } from "../actions/map-sdg-content.action";
 import type { SyllabusDraftFormValues } from "../types/wizard";
 import type { TemplateStructure } from "../types/syllabus";
@@ -21,7 +21,10 @@ export function useSemanticSdgMapping(id: string, structure: TemplateStructure |
         value: String(row[field.name] ?? ""), metadata: row[TOPIC_SDG_MAPPING],
       });
     }
-    const pending = fields.filter(field => field.value.trim() && readSdgMapping(field.metadata)?.content !== field.value);
+    const pending = fields.filter(field => {
+      const saved = readSdgMapping(field.metadata);
+      return field.value.trim() && (!saved || !sameSdgMappingContent(saved.content, field.value));
+    });
     const signature = JSON.stringify([id, pending.map(field => field.value)]);
   useEffect(() => {
     if (disabled || !structure || signature === JSON.stringify([id, []]) || signature === lastAttempt.current) return;

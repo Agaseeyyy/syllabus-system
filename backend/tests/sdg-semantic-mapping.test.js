@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../src/modules/sdg");
 const { buildZodSchema, buildGeminiResponseSchema, coerceAiStringsFromStructure } = require("../src/modules/templates");
-const { TOPIC_SDG_MAPPING, TOPIC_SDG_IDS, readSdgMapping } = require("@syllabus-system/shared");
+const { TOPIC_SDG_MAPPING, TOPIC_SDG_IDS, readSdgMapping, sameSdgMappingContent } = require("@syllabus-system/shared");
 const { sanitizeMapped, applyStoredDefaultsToContents } = require("../src/modules/syllabus/import/mapper");
 
 const structure = { variables: [], loops: [{ name: "opaque_rows", semantic: { id: "loop-id", role: "learning_plan", confirmed: true },
@@ -261,4 +261,30 @@ test("fresh generated SDG metadata keeps JSON arrays through string coercion", a
   }
   const invalid = coerceAiStringsFromStructure({ opaque_rows: [{ opaque_content: "Topic", [TOPIC_SDG_IDS]: '["SDG99"]' }] }, structure, options);
   assert.throws(() => resolveTopicSdgs(invalid, structure, ["SDG4"]), /official catalog/);
+});
+
+test("a stored SDG snapshot keeps the visible text and drops the highlight markup around it", async () => {
+  // Production order: map SDGs first, then the annotation pass wraps words in
+  // <span data-annotation>. A later mapping pass used to copy those wrappers into
+  // _sdgMapping.content, so the snapshot held a second, escaped copy of the row.
+  const annotated = '<p>Research ethics</p><p><span data-annotation="gad">Gender-responsive</span> sampling</p>';
+  let calls = 0;
+  const callModel = async fields => {
+    calls++;
+    return { fields: fields.map(field => ({ id: field.id, status: "none", ids: [], ranges: [] })) };
+  };
+  const result = await mapDocumentSdgs({ opaque_rows: [{ opaque_content: annotated, _sdgIds: "[]" }] }, structure, { callModel });
+  const row = result.contents.opaque_rows[0];
+  const record = readSdgMapping(row[TOPIC_SDG_MAPPING]);
+  // The row keeps its highlight; the snapshot does not duplicate it.
+  assert.match(row.opaque_content, /<span data-annotation="gad">Gender-responsive<\/span>/);
+  assert.equal(record.content.includes("data-annotation"), false);
+  assert.equal(record.content, '<p>Research ethics</p><p>Gender-responsive sampling</p>');
+  // Same text, so the snapshot stays current and nothing is re-interpreted: a
+  // raw string comparison would call it stale, the text comparison does not.
+  assert.equal(record.content === row.opaque_content, false);
+  assert.equal(sameSdgMappingContent(record.content, row.opaque_content), true);
+  const again = await mapDocumentSdgs(result.contents, structure, { callModel });
+  assert.equal(calls, 1);
+  assert.deepEqual(again.contents, result.contents);
 });

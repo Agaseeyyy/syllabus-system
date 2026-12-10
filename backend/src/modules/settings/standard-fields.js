@@ -2,7 +2,8 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getChoiceCatalogKey, getGradingColumnRole, GRADING_ROW_LABELS, formatGradingCriteria, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
 const { getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
-const { COURSE_SDG_SELECTION, COURSE_SDG_MAPPING, readSdgMapping, formatSdgLabel } = require("@syllabus-system/shared");
+const { COURSE_SDG_SELECTION, COURSE_SDG_MAPPING, readSdgMapping, formatSdgLabel,
+  sameSdgMappingContent, stripAnnotationMarkup } = require("@syllabus-system/shared");
 const { getCourseSdgIds, resolveTopicSdgs } = require("../sdg");
 
 const MANAGED_SOURCES = new Set(["program", "course", "grading", "calendar", "choice"]);
@@ -289,8 +290,9 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
   const sdgHeader = structure.variables?.find(field => field.binding === "sdg_focus");
   if (sdgHeader && resolvedContents[sdgHeader.name] === managedValues[sdgHeader.name]) {
     resolvedContents[COURSE_SDG_MAPPING] = JSON.stringify({ version: 1, status: courseSdgIds.length ? "mapped" : "none",
-      content: String(resolvedContents[sdgHeader.name] ?? ""), ids: courseSdgIds });
-  } else if (sdgHeader && readSdgMapping(resolvedContents[COURSE_SDG_MAPPING])?.content !== resolvedContents[sdgHeader.name]) {
+      content: stripAnnotationMarkup(String(resolvedContents[sdgHeader.name] ?? "")), ids: courseSdgIds });
+  } else if (sdgHeader && !sameSdgMappingContent(readSdgMapping(resolvedContents[COURSE_SDG_MAPPING])?.content ?? "",
+    String(resolvedContents[sdgHeader.name] ?? ""))) {
     delete resolvedContents[COURSE_SDG_MAPPING];
   }
   snapshot.courseSdgIds = courseSdgIds;

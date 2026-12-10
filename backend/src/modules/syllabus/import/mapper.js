@@ -15,7 +15,8 @@ const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
-  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, ANNOTATION_ATTRIBUTE, normalizeAnnotationKey } = require("@syllabus-system/shared");
+  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, ANNOTATION_ATTRIBUTE, normalizeAnnotationKey,
+  sameSdgMappingContent } = require("@syllabus-system/shared");
 
 const ALLOWED_HTML_ELEMENTS = new Set([
   "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "sup", "sub",
@@ -273,7 +274,7 @@ function missingRequiredImportFields(parsed, structure, sourceText) {
 // unchanged. Edited or sanitized content needs a fresh semantic interpretation.
 function retainSdgMapping(source, target, fieldName, metadataKey) {
   const mapping = readSdgMapping(source[metadataKey]);
-  if (mapping?.content !== target[fieldName]) return;
+  if (!mapping || !sameSdgMappingContent(mapping.content, target[fieldName])) return;
   target[metadataKey] = JSON.stringify(mapping);
   if (metadataKey === TOPIC_SDG_MAPPING) target[TOPIC_SDG_IDS] = JSON.stringify(mapping.ids);
 }

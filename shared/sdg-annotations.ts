@@ -37,6 +37,39 @@ export function removeMarkedSdgAnnotation(value: string): string {
   return serialize(root);
 }
 
+/**
+ * Unwrap the manual annotation spans, keeping the words they highlight and every
+ * other node as it is. A stored mapping is a snapshot of text, never a second
+ * copy of the markup: the SDG focus block stays, highlight wrappers go.
+ */
+export function stripAnnotationMarkup(value: string): string {
+  if (!/data-annotation/i.test(value)) return value;
+  const root = parseFragment(value);
+  function visit(node: DefaultTreeAdapterMap["parentNode"]) {
+    const next: DefaultTreeAdapterMap["parentNode"]["childNodes"] = [];
+    for (const child of node.childNodes) {
+      if ("childNodes" in child) visit(child as DefaultTreeAdapterMap["parentNode"]);
+      if (hasAttribute(child, ["data-annotation"]) && "childNodes" in child) {
+        next.push(...(child.childNodes as DefaultTreeAdapterMap["parentNode"]["childNodes"]));
+        continue;
+      }
+      next.push(child);
+    }
+    node.childNodes = next;
+  }
+  visit(root);
+  return serialize(root);
+}
+
+/**
+ * A stored mapping stays current while it describes the same text. Annotation
+ * wrappers are presentation: they must never make a mapping look stale and send
+ * it back through interpretation.
+ */
+export function sameSdgMappingContent(saved: string, value: string): boolean {
+  return saved === value || stripAnnotationMarkup(saved) === stripAnnotationMarkup(value);
+}
+
 export function readSdgMapping(value: unknown): { content: string; ids: string[]; status: "mapped" | "none" | "review"; reason?: string } | null {
   try {
     const record = typeof value === "string" ? JSON.parse(value) : value;

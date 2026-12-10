@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { ListChecks } from "lucide-react";
-import { COURSE_SDG_SELECTION, COURSE_SDG_MAPPING, readSdgMapping } from "@syllabus-system/shared";
+import { COURSE_SDG_SELECTION, COURSE_SDG_MAPPING, readSdgMapping, sameSdgMappingContent } from "@syllabus-system/shared";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
@@ -99,7 +99,7 @@ export function DraftStandardsSelections({
     const currentSdgIds =
       mapping &&
       (syllabi.template?.structure?.variables ?? []).some(
-        (field) => field.binding === "sdg_focus" && contents[field.name] === mapping.content,
+        (field) => field.binding === "sdg_focus" && sameSdgMappingContent(mapping.content, String(contents[field.name] ?? "")),
       )
         ? mapping.ids
         : [];

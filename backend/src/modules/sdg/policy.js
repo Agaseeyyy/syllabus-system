@@ -4,7 +4,8 @@ const { z } = require("zod");
 const { AppError } = require("../../shared/utils/AppError");
 const { COURSE_SDG_SELECTION, COURSE_SDG_IDS, TOPIC_ROW_ID, TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, getTopicContentField, removeTopicSdgAnnotation, formatSdgLabel, renderTopicSdgAnnotation } = require("@syllabus-system/shared");
 const { SDG_CATALOG } = require("./catalog");
-const { TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING, readSdgMapping } = require("@syllabus-system/shared");
+const { TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING, readSdgMapping, sameSdgMappingContent,
+  stripAnnotationMarkup } = require("@syllabus-system/shared");
 
 const validIds = new Set(SDG_CATALOG.options.map(option => option.id));
 const idsSchema = z.array(z.string()).max(17);
@@ -115,7 +116,8 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
       const content = customized ? original : body + annotation;
       const mapping = readSdgMapping(row[TOPIC_SDG_MAPPING]);
       return { ...row, [TOPIC_ROW_ID]: id, [TOPIC_SDG_IDS]: JSON.stringify(selected), [field.name]: content,
-        ...(mapping?.content === original ? { [TOPIC_SDG_MAPPING]: JSON.stringify({ ...mapping, content, ids: selected }) } : {}) };
+        ...(mapping && sameSdgMappingContent(mapping.content, original)
+          ? { [TOPIC_SDG_MAPPING]: JSON.stringify({ ...mapping, content: stripAnnotationMarkup(content), ids: selected }) } : {}) };
     });
   }
   return { contents: next, topics, issues: [...new Set(issues)] };
