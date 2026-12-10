@@ -18,7 +18,7 @@ const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQu
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
-const { describePlanRows, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
+const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -417,8 +417,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       ? `\nINSTITUTIONAL CONTENT POLICY:\n${CONTENT_ANNOTATION_POLICY.map((rule, index) => `${index + 1}. ${rule}`).join("\n")}\n`
       : "";
     // Deterministic GAD/AI anchors: ~5 staggered rows per dimension derived
-    // from the plan's actual rows (or the term weeks when no rows exist yet),
-    // excluding CARE/exam/empty rows. Both topic and DLO carry the concept.
+    // from the plan's actual rows, excluding CARE/exam/empty rows. A fresh
+    // draft is seeded with one all-blank shell row, which is never eligible,
+    // so when no row is eligible the anchors fall back to the term weeks —
+    // best-effort only, with no threshold to reach. Both topic and DLO
+    // carry the concept.
     const anchorHint = (() => {
       if (stageLabel === "learning_plan_detail") return "";
       const termWeeks = basePromptArgs.planningContext?.weeks;
@@ -430,7 +433,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         const sourceRows = Array.isArray(tierContext?.[key]) && tierContext[key].length
           ? tierContext[key]
           : (Array.isArray(basePromptArgs.currentContents?.[key]) ? basePromptArgs.currentContents[key] : []);
-        const described = describePlanRows({ contents: { [key]: sourceRows }, loops: [loop], milestones: examWeeks });
+        let described = describePlanRows({ contents: { [key]: sourceRows }, loops: [loop], milestones: examWeeks });
+        if (!described.some(r => r.eligible)) {
+          const synthetic = describeTermWeeks(termWeeks);
+          if (synthetic.length) described = synthetic;
+        }
         const hint = buildAnchorHint(described, computeAnchors(described));
         if (hint) hints.push(hint);
       }

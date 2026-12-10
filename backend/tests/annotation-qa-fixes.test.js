@@ -430,7 +430,7 @@ test("a gender reference is marked and a rubric sentence is not", async () => {
   assert.equal(calls.flat().some(entry => entry.section === "rubric"), false, "the rubric never reaches the model");
 });
 
-test("the generation policy carries the Week 1 GAD/GEDI and spaced-DLO rules", () => {
+test("the generation policy carries the Week 1 GAD/GEDI opening and the dimension intent without a quota", () => {
   const { buildAppendPrompt } = require(path.join(SRC, "modules/ai/generation/delta-prompts"));
   const loop = {
     name: "learning_plan",

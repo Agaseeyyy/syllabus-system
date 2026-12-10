@@ -5,7 +5,9 @@
 // excluding CARE/exam/empty rows, and the hint goes into the generation
 // prompt so the model can carry the concept in both the topic and the DLO.
 // Anchors steer only: nothing counts, trims, inserts, or rewrites generated
-// text, no outcome is enforced, and missing rows simply yield no hint.
+// text, and no outcome is enforced. A fresh draft's single all-blank shell
+// row is never eligible, so the caller falls back to describeTermWeeks(19)
+// style term-week rows when no plan row is eligible.
 
 const { learningPlanColumnRoles } = require("../../templates");
 const { rowDeclaresCare, weekSpanFrom, termWeekFormulas } = require("./delta-validator");

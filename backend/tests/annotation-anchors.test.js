@@ -4,7 +4,7 @@ const path = require("node:path");
 
 const SRC = path.resolve(__dirname, "../src");
 const {
-  describePlanRows, computeAnchors, buildAnchorHint, termMilestoneInfo,
+  describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo,
 } = require(path.join(SRC, "modules/ai/generation/annotation-anchors"));
 const { getSyllabusPrompt } = require(path.join(SRC, "modules/ai/llm/prompts"));
 
@@ -35,6 +35,8 @@ function rowsFixture() {
     row("Week 17", "Professional portfolio", "Present a portfolio of coursework artifacts."),
     row("Week 18", "Final integration", "Integrate all lessons in a capstone review."),
     row("Week 19", "CARE Week", "N/A"),
+    row("", "", ""),
+    row("Week 20", "", ""),
   ];
 }
 
@@ -86,6 +88,30 @@ test("describePlanRows excludes CARE, exam-milestone and empty rows", () => {
   assert.equal(byWeek.get("Week 9").eligible, false);
   assert.equal(byWeek.get("Week 9").milestone, true);
   assert.equal(byWeek.get("Week 1").eligible, true);
+  assert.equal(byWeek.get("").eligible, false, "an all-blank shell row is ineligible");
+  assert.equal(byWeek.get("Week 20").eligible, true, "a week-only shell row is eligible: the week cell alone makes it non-empty");
+});
+
+
+test("a fresh plan (single blank shell row) still produces an anchor hint from term weeks", () => {
+  // Seed shape from content-initializer: one row, every editable field "".
+  const fresh = [{ time_frame: "", content_area: "", desired_learning_outcomes: "", references: "" }];
+  const described = describePlanRows({
+    contents: { learning_plan: fresh },
+    loops: [LOOP],
+    milestones: termMilestoneInfo(19).examWeeks,
+  });
+  assert.equal(described.length, 1);
+  assert.equal(described.some(r => r.eligible), false, "the blank shell row anchors nothing");
+  assert.equal(buildAnchorHint(described, computeAnchors(described)), "");
+  // Caller fallback (generate-chunked): no eligible rows -> term weeks.
+  const synthetic = describeTermWeeks(19);
+  const hint = buildAnchorHint(synthetic, computeAnchors(synthetic));
+  assert.ok(hint.length > 0, "fresh drafts still get anchor suggestions");
+  assert.match(hint, /Week 1/);
+  assert.match(hint, /gender-responsive/);
+  assert.match(hint, /AI-assisted/);
+  assert.doesNotMatch(hint, /^- Week (?:9|10|18|19):/m, "CARE and exam weeks are never suggested");
 });
 
 
