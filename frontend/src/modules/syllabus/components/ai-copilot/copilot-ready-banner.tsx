@@ -7,6 +7,9 @@ import { Button } from "@/shared/components/ui/button";
 
 type CopilotReadyBannerProps = {
   pendingSectionCount: number;
+  // A run is still in flight: sections keep arriving, so this count is not the
+  // job's terminal section count and accepting now would persist a partial draft.
+  generating?: boolean;
   // Parts of the request the server could not deliver. They belong beside the
   // suggestions, not in a toast that disappears before it is read.
   shortfalls?: string[];
@@ -16,6 +19,7 @@ type CopilotReadyBannerProps = {
 
 export function CopilotReadyBanner({
   pendingSectionCount,
+  generating = false,
   shortfalls,
   onReviewSuggestions,
   onAcceptAllPending,
@@ -29,7 +33,7 @@ export function CopilotReadyBanner({
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-foreground">
           {pendingSectionCount} section suggestion
-          {pendingSectionCount === 1 ? "" : "s"} ready
+          {pendingSectionCount === 1 ? "" : "s"} {generating ? "so far" : "ready"}
         </span>
         <Button
           type="button"
@@ -56,10 +60,10 @@ export function CopilotReadyBanner({
           size="sm"
           variant="outline"
           className="flex-1"
-          disabled={pendingSectionCount === 0}
+          disabled={pendingSectionCount === 0 || generating}
           onClick={() => onAcceptAllPending()}
         >
-          Accept all ({pendingSectionCount})
+          {generating ? `Accept all (${pendingSectionCount}) — generation running` : `Accept all (${pendingSectionCount})`}
         </Button>
       </div>
     </div>

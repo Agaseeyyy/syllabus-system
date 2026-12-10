@@ -477,6 +477,7 @@ export function AICopilotPanel({
               {pendingSectionCount > 0 ? (
                 <CopilotReadyBanner
                   pendingSectionCount={pendingSectionCount}
+                  generating={busy}
                   shortfalls={unfulfilledFacets?.map((facet) => facet.reason)}
                   onReviewSuggestions={onReviewSuggestions}
                   onAcceptAllPending={onAcceptAllPending}
