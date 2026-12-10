@@ -291,18 +291,20 @@ test("a locked program_indicator keeps its annotation through the save prefill",
 });
 
 test("an annotation span never changes the citation topic contract", () => {
-  const { removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+  const { removeTopicSdgAnnotation, removeMarkedSdgAnnotation } = require("@syllabus-system/shared");
   const plain = "<p>Design accessible interfaces</p>";
   const annotated = '<p><span data-annotation="sdg">Design accessible interfaces</span></p>';
   const withFocus = '<p>Design accessible interfaces<span data-sdg-focus="4">4</span></p>';
   const both = '<p><span data-annotation="ai">Design</span> accessible <span data-annotation="gad">interfaces</span><span data-sdg-focus="4">4</span></p>';
 
-  assert.equal(removeTopicSdgAnnotation(annotated), plain, "the annotation wrapper is presentational");
+  assert.equal(removeTopicSdgAnnotation(annotated), plain, "the SDG wrapper is presentational");
   assert.equal(removeTopicSdgAnnotation(withFocus), plain, "the SDG marker is still dropped");
-  assert.equal(removeTopicSdgAnnotation(both), plain, "both wrappers are neutralised together");
-  // The guard compares through this normalizer, so the plan snapshot and the
-  // annotated rows compare equal instead of throwing the 422.
-  assert.equal(removeTopicSdgAnnotation(annotated), removeTopicSdgAnnotation(plain.replace("<p>", "<p>")));
+  // Rebuild path: GAD/AI highlights survive an SDG re-map; only SDG goes.
+  assert.equal(removeTopicSdgAnnotation(both), '<p><span data-annotation="ai">Design</span> accessible <span data-annotation="gad">interfaces</span></p>', "remap keeps GAD/AI spans");
+  // The guard compares through the strip-all normalizer, so the plan snapshot
+  // and the annotated rows compare equal instead of throwing the 422.
+  assert.equal(removeMarkedSdgAnnotation(both), plain, "both wrappers are neutralised together for comparison");
+  assert.equal(removeMarkedSdgAnnotation(annotated), removeMarkedSdgAnnotation(plain.replace("<p>", "<p>")));
 });
 
 test("the citation guard accepts a topic row carrying annotation spans", () => {

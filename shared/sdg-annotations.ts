@@ -15,6 +15,19 @@ export function hasMarkedSdgAnnotation(value: string): boolean {
   return visit(parseFragment(value));
 }
 
+function isSdgAnnotationSpan(node: DefaultTreeAdapterMap["node"]): boolean {
+  if (!("attrs" in node)) return false;
+  const value = node.attrs.find(attribute => attribute.name === "data-annotation")?.value;
+  return value !== undefined && value.trim().toLowerCase() === "sdg";
+}
+
+function hasSdgMarker(value: string): boolean {
+  const visit = (node: DefaultTreeAdapterMap["node"]): boolean =>
+    hasAttribute(node, ["data-sdg-focus"]) || isSdgAnnotationSpan(node) ||
+    ("childNodes" in node && node.childNodes.some(visit));
+  return visit(parseFragment(value));
+}
+
 export function removeMarkedSdgAnnotation(value: string): string {
   if (!hasMarkedSdgAnnotation(value)) return value;
   const root = parseFragment(value);
@@ -24,8 +37,37 @@ export function removeMarkedSdgAnnotation(value: string): string {
       // A focus marker is an empty placeholder: drop it.
       if (hasAttribute(child, ["data-sdg-focus"])) continue;
       if ("childNodes" in child) visit(child);
-      // An annotation span is a wrapper around real words: unwrap it.
+      // An annotation span is a wrapper around real words: unwrap it. This is
+      // the comparison normalizer (snapshots, hashes, citation guard), so it
+      // neutralises EVERY dimension's wrapper identically on both sides.
       if (hasAttribute(child, ["data-annotation"]) && "childNodes" in child) {
+        next.push(...(child.childNodes as DefaultTreeAdapterMap["parentNode"]["childNodes"]));
+        continue;
+      }
+      next.push(child);
+    }
+    node.childNodes = next;
+  }
+  visit(root);
+  return serialize(root);
+}
+
+/**
+ * Narrow sibling for REBUILDING a topic's SDG footer: drop the focus marker
+ * and unwrap only data-annotation="sdg" spans. GAD/AI (and any other
+ * dimension) highlights belong to the cell and must survive an SDG re-map;
+ * comparison callers use removeMarkedSdgAnnotation above instead.
+ */
+export function removeSdgMarkers(value: string): string {
+  if (!hasSdgMarker(value)) return value;
+  const root = parseFragment(value);
+  function visit(node: DefaultTreeAdapterMap["parentNode"]) {
+    const next: DefaultTreeAdapterMap["parentNode"]["childNodes"] = [];
+    for (const child of node.childNodes) {
+      // A focus marker is an empty placeholder: drop it.
+      if (hasAttribute(child, ["data-sdg-focus"])) continue;
+      if ("childNodes" in child) visit(child);
+      if (isSdgAnnotationSpan(child) && "childNodes" in child) {
         next.push(...(child.childNodes as DefaultTreeAdapterMap["parentNode"]["childNodes"]));
         continue;
       }

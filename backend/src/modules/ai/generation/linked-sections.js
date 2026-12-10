@@ -1,6 +1,6 @@
 "use strict";
 
-const { SDG_FOCUS_ATTRIBUTE, isAiEditableTemplateField, removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+const { SDG_FOCUS_ATTRIBUTE, isAiEditableTemplateField, removeMarkedSdgAnnotation } = require("@syllabus-system/shared");
 const { findStructureEntry, roleOfEntry, sectionsWithRole } = require("./intent-resolver");
 const { parse, textOf } = require("./operation-document");
 const { rowDeclaresCare, weekSpanFrom } = require("./delta-validator");
@@ -33,7 +33,7 @@ function cellText(value) {
   const spaced = value.replace(/<br\s*\/?>/gi, " ").replace(/<\/(?:p|div|li|ul|ol|h[1-6]|tr|td|th)>/gi, " ");
   // The SDG focus line belongs to the row, so it must not dominate a
   // comparison of what the row is actually about.
-  const stripped = removeTopicSdgAnnotation(spaced)
+  const stripped = removeMarkedSdgAnnotation(spaced)
     .replace(new RegExp(`<p[^>]*${SDG_FOCUS_ATTRIBUTE}="true"[^>]*>[\\s\\S]*?</p>`, "gi"), " ");
   return textOf(parse(stripped)).replace(/\s+/g, " ").trim();
 }

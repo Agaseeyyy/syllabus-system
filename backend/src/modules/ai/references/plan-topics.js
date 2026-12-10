@@ -2,7 +2,7 @@
 
 const { createHash, randomUUID } = require("node:crypto");
 const { parseFragment } = require("parse5");
-const { removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+const { removeMarkedSdgAnnotation } = require("@syllabus-system/shared");
 const { z } = require("zod");
 
 // Only unmistakable administrative labels are exempt. A phrase containing an
@@ -160,7 +160,7 @@ function normalizePhrase(text) {
 // content line it claims to classify: markup, SDG annotations, casing and
 // leading list punctuation are not part of it.
 function lineMatchKey(text) {
-  return normalizePhrase(removeTopicSdgAnnotation(String(text ?? "").replace(/<[^>]*>/g, " "))).toLowerCase();
+  return normalizePhrase(removeMarkedSdgAnnotation(String(text ?? "").replace(/<[^>]*>/g, " "))).toLowerCase();
 }
 
 // A draft-stage annotation binds one content line of one scheduled row. The row
@@ -280,7 +280,7 @@ function decomposeTopicPhrase(text) {
 }
 
 function topicSnapshotHash(topicText) {
-  return createHash("sha256").update(normalizePhrase(removeTopicSdgAnnotation(String(topicText ?? "")).replace(/<[^>]*>/g, " "))).digest("hex").slice(0, 24);
+  return createHash("sha256").update(normalizePhrase(removeMarkedSdgAnnotation(String(topicText ?? "")).replace(/<[^>]*>/g, " "))).digest("hex").slice(0, 24);
 }
 
 // Citation working state is the review's own record — mappings, suitability
@@ -315,7 +315,7 @@ function instructionalRowContext(row, columns, renderFields = []) {
     // Annotation markup is presentational in EVERY column, not just the topic
     // cell: the pass can mark a learning outcome or assessment cell after the
     // requirements are planned, and raw HTML in the context would read as drift.
-    .map(([key, value]) => [key, typeof value === "string" ? removeTopicSdgAnnotation(value) : value]));
+    .map(([key, value]) => [key, typeof value === "string" ? removeMarkedSdgAnnotation(value) : value]));
 }
 
 // Review/assessment-shaped rows whose scope is unknown: the planner reports
@@ -373,7 +373,7 @@ function buildTopicRequirements(rows, columns, { itemClassifications = null } = 
     // Lines: parsed list items when the cell is a list, else paragraph/line
     // breaks. Plain paragraphs and <br> boundaries are preserved — a merged
     // paragraph pair must not become one opaque topic.
-    const root = parseFragment(removeTopicSdgAnnotation(topicText));
+    const root = parseFragment(removeMarkedSdgAnnotation(topicText));
     const items = [];
     const textOf = node => {
       if (node.nodeName === "#text") return node.value;
@@ -558,7 +558,7 @@ function describeTopicMismatch(requirements, rows, columns) {
     const checks = [
       ["rowId", requirement.rowId, row._rowId],
       ["topicField", requirement.topicField, columns.topicField],
-      ["topicText", removeTopicSdgAnnotation(requirement.topicText), removeTopicSdgAnnotation(String(row[columns.topicField] ?? ""))],
+      ["topicText", removeMarkedSdgAnnotation(requirement.topicText), removeMarkedSdgAnnotation(String(row[columns.topicField] ?? ""))],
       ["rowType", requirement.rowType ?? null, actualType],
       ["weekText", columns.weekField ? requirement.weekText : null, columns.weekField ? String(row[columns.weekField] ?? "") : null],
     ];
@@ -579,7 +579,7 @@ function assertTopicRequirementsCurrent(requirements, rows, columns) {
     const rowType = columns.careWeekField ? row?.[columns.careWeekField] ?? null : null;
     return !row || row._rowId !== requirement.rowId || requirement.topicField !== columns.topicField ||
       JSON.stringify(instructionalRowContext(row, columns, requirement.renderFields)) !== JSON.stringify(requirement.rowContext) ||
-      removeTopicSdgAnnotation(String(row[columns.topicField] ?? "")) !== removeTopicSdgAnnotation(requirement.topicText) ||
+      removeMarkedSdgAnnotation(String(row[columns.topicField] ?? "")) !== removeMarkedSdgAnnotation(requirement.topicText) ||
       (rowType === true ? "care_week" : rowType ? String(rowType) : null) !== requirement.rowType ||
       (columns.weekField && requirement.weekText !== String(row[columns.weekField] ?? ""));
   });

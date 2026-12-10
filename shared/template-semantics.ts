@@ -1,4 +1,4 @@
-import { removeMarkedSdgAnnotation } from "./sdg-annotations.js";
+import { removeSdgMarkers } from "./sdg-annotations.js";
 // Labels and storage keys belong to the document. Roles describe behavior.
 export const COURSE_SDG_SELECTION = "_courseSdgs";
 export const COURSE_SDG_IDS = "_courseSdgIds";
@@ -26,7 +26,10 @@ export function readSdgIds(value: unknown): string[] {
 }
 
 export function removeTopicSdgAnnotation(value: string) {
-  return removeMarkedSdgAnnotation(value);
+  // Rebuild path only: drop the SDG focus/span so the footer can be rebuilt,
+  // leaving GAD/AI highlight wrappers untouched. Comparison/hash/guard
+  // callers use removeMarkedSdgAnnotation (strip-all) from sdg-annotations.
+  return removeSdgMarkers(value);
 }
 
 export function getTopicContentField<T extends { semantic?: { role?: string; id?: string; confirmed?: boolean } }>(

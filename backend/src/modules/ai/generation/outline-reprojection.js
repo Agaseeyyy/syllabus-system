@@ -15,7 +15,7 @@
 // Pure: no model calls, no I/O. The caller turns the patch into a separate,
 // clearly labeled proposal group that the reviewer accepts or rejects.
 
-const { isAiEditableTemplateField, removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+const { isAiEditableTemplateField, removeMarkedSdgAnnotation } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles } = require("../../templates");
 const { weekSpanFrom } = require("./delta-validator");
 
@@ -75,7 +75,7 @@ function reprojectOutlineWeeks({ baselineContents = {}, candidateContents = {}, 
       if (!span) continue;
       // The SDG footer is learning-plan-only server-rendered metadata: an
       // outline row must never inherit it from the plan's topic cell.
-      const topic = removeTopicSdgAnnotation(after[columns.topicField]);
+      const topic = removeMarkedSdgAnnotation(after[columns.topicField]);
       if (typeof topic !== "string" || !topic.trim()) continue;
       baselineContents[outline.name].forEach((outlineRow, outlineIndex) => {
         if (!overlaps(weekSpanFrom(outlineRow[outlineColumns.weekField]), span)) return;

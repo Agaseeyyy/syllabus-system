@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { vi, test, expect, beforeEach } from "vitest";
-import { COURSE_SDG_IDS, COURSE_SDG_SELECTION, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING, removeTopicSdgAnnotation } from "@syllabus-system/shared";
+import { COURSE_SDG_IDS, COURSE_SDG_SELECTION, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING, removeTopicSdgAnnotation, renderTopicSdgAnnotation, formatSdgLabel } from "@syllabus-system/shared";
 import { TopicSdgField } from "@/modules/syllabus/components/editor/topic-sdg-field";
 import { CourseSdgSuggestions } from "@/modules/syllabus/components/draft/course-sdg-suggestions";
 import { DraftStandardsSelections } from "@/modules/syllabus/components/draft/draft-standards-selections";
@@ -25,6 +25,14 @@ test("picker changes remove only marked annotations, independent of their text",
   const body = '<p><strong>Research</strong></p>';
   const original = body + '<section data-sdg-focus="true"><em>Unfamiliar translated annotation</em></section><p>Keep this note.</p>';
   expect(removeTopicSdgAnnotation(original)).toBe(body + '<p>Keep this note.</p>');
+});
+
+test("re-mapping keeps the GAD highlight and rebuilds the SDG label", () => {
+  const cell = '<p><span data-annotation="gad">gender-responsive design</span> and <span data-annotation="sdg">Quality Education</span> projects</p>';
+  const remapped = removeTopicSdgAnnotation(cell) + renderTopicSdgAnnotation([formatSdgLabel("SDG4", "Quality Education")]);
+  expect(remapped).toContain('data-annotation="gad"');
+  expect(remapped).not.toContain('data-annotation="sdg"');
+  expect(remapped).toContain("SDG Focus:");
 });
 
 for (const topic of ["Research (a differently phrased SDG annotation)", "<p>Research</p><p data-sdg-focus=\"true\"><b>Metas mundiales:</b> educación de calidad</p>"]) {
