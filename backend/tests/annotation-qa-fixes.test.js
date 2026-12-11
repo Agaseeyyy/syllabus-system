@@ -587,6 +587,10 @@ test("the generation policy unconditionally carries the CHED orientation opener,
   // Containment: dimension prose outside orientation + the mandated clauses
   // only where the cell's own content genuinely contains it.
   assert.match(prompt, /Institutional dimension prose is seeded in the orientation week row and in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations/);
+  // A cell restating the mandated clause copies both canonical texts
+  // verbatim — shortened/reworded variants (measured paraphrase dropping
+  // "in this field") produce over-broad annotation spans downstream.
+  assert.match(prompt, /A cell that restates the mandated clause — for example a learning-plan desired-learning-outcomes cell — must copy both canonical texts verbatim \("ethical, inclusive and gender-responsive practice" and "responsible use of artificial intelligence in this field"\), never a shortened or reworded variant; a cell that cannot carry the full clause carries no clause at all\./);
   assert.doesNotMatch(prompt, /belongs only in the orientation week row/);
   // Intent + scoped bad/good pair: specificity tied to the week's own topic
   // condition, never a named week carrying a copyable dimension sentence.
