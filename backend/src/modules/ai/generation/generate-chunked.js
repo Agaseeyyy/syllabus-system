@@ -18,7 +18,7 @@ const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQu
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
-const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, resolveAiGrounded } = require("./annotation-anchors");
+const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -412,27 +412,22 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       llmModel, callModel: generateChunkWithRetry, signal,
     });
     // The institutional content policy applies to FRESH generation of outcome and
-    // learning-plan chunks; update runs use the delta prompts instead.
-    const contentPolicy = (chunk.keys ?? []).some(key => /learning_plan|course_outcomes|program_outcomes|program_indicators/.test(String(key)))
+    // learning-plan chunks; update runs use the delta prompts instead. Per the
+    // CHED memo it is unconditional (GAD + responsible AI in every course's
+    // orientation) — no keyword-evidence gating anywhere.
+    const contentPolicy = (chunk.keys ?? []).some(key => ["learning_plan", "course_outcomes", "program_outcomes", "program_indicators"].includes(entryByName.get(key)?.semantic?.role))
       ? `\nINSTITUTIONAL CONTENT POLICY:\n${CONTENT_ANNOTATION_POLICY.map((rule, index) => `${index + 1}. ${rule}`).join("\n")}\n`
       : "";
-    // Deterministic GAD/AI anchors: ~5 staggered rows per dimension derived
-    // from the plan's actual rows, excluding CARE/exam/empty rows. A fresh
-    // draft is seeded with one all-blank shell row, which is never eligible,
-    // so when no row is eligible the anchors fall back to the term weeks —
-    // best-effort only, with no threshold to reach. AI anchors are gated on
-    // course evidence: the description plus the generated course outcomes
-    // already accumulated in tierContext must mention AI, else none suggest.
+    // Orientation anchors: the first eligible row is the only suggested row
+    // for either dimension (CHED orientation), excluding CARE/exam/empty
+    // rows. A fresh draft is seeded with one all-blank shell row, which is
+    // never eligible, so when no row is eligible the anchors fall back to
+    // the term weeks — best-effort only, with no threshold to reach. Later
+    // weeks are never steered by a hint.
     const anchorHint = (() => {
       if (stageLabel === "learning_plan_detail") return "";
       const termWeeks = basePromptArgs.planningContext?.weeks;
       const { examWeeks } = termMilestoneInfo(termWeeks);
-      const aiGrounded = resolveAiGrounded({
-        description: basePromptArgs.courseDescription,
-        entries: [...entryByName.values()],
-        tierContext,
-        currentContents: basePromptArgs.currentContents,
-      });
       const hints = [];
       for (const key of chunk.keys ?? []) {
         const loop = entryByName.get(key);
@@ -445,7 +440,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           const synthetic = describeTermWeeks(termWeeks);
           if (synthetic.length) described = synthetic;
         }
-        const hint = buildAnchorHint(described, computeAnchors(described, { aiGrounded }));
+        const hint = buildAnchorHint(described, computeAnchors(described));
         if (hint) hints.push(hint);
       }
       return hints.join("");

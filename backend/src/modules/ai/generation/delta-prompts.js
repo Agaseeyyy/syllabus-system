@@ -447,15 +447,18 @@ function readOnlyValueOf(value) {
  * One prompt composer for every authorized delta shape: the fixed target, the
  * exact JSON shape, the hard rules, and the read-only current content.
  */
-// Institutional content policy mirrored from the reference syllabus: the
-// highlights are only possible when the generated prose actually carries the
-// concepts. Generic, never course-specific, and citation-free by design (a
-// reference is only written from catalog results elsewhere).
+// Institutional content policy (CHED memo, user decision 2026-12-11): GAD
+// and responsible AI use are required in every course, especially during
+// orientation — unconditional by design, never keyword-evidence-gated
+// (detection proved unreliable in both directions). The highlights are only
+// possible when the generated prose actually carries the concepts. Generic,
+// never course-specific, and citation-free by design (a reference is only
+// written from catalog results elsewhere).
 const CONTENT_ANNOTATION_POLICY = [
-  // First two rules are institutional policy from the reference syllabus — their counts are deliberate, do not flag as quotas.
-  "Week 1 of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI) in <the course's field>\" and later weeks keep the same institutional tone.",
-  "Give at least one course outcome and at least one program indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice).",
-  "Across the term, carry each dimension only where the week's content genuinely supports it, and never add a dimension to a topic to justify an outcome; a week must not claim a dimension in its outcome that its topic does not support.",
+  "The orientation week (Week 1) of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI), and responsible AI use in <the course's field>\".",
+  "Give at least one course outcome and at least one course indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice) and a responsible-AI-use clause (responsible use of artificial intelligence in this field).",
+  "Across the term, carry each dimension only where the week's content genuinely supports it, and never add a dimension to a topic to justify an outcome; a week must not claim a dimension in its outcome that its topic does not support. Name the week's actual topic and the actual dimension practice — bad: \"Describe how task allocation can accommodate diverse team capacities.\"; good: \"In a week whose topic is teamwork, apply gender-responsive task allocation criteria when assigning roles in the team project.\"",
+  "An integration, review or consolidation week (for example \"Integration of Weeks 11-17\") restates and consolidates only; it never introduces a new dimension sentence. Weeks that host an actual activity — teamwork, ethics, capstone, practicum — may carry a dimension when the sentence names that week's real topic.",
   "When references are generated, include one or two institutional gender/GAD citations that the catalog actually returned; never invent a citation.",
 ];
 

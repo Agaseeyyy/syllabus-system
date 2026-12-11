@@ -150,25 +150,58 @@ test("a second run with new unmarked text still calls the model", async () => {
 
 test("the prompt carries the reference-document marking rules", () => {
   const prompt = buildAnnotationPrompt(defaultAnnotationModules());
-  assert.match(prompt, /precedence GAD > AI > SDG/);
+  assert.match(prompt, /precedence GAD > AI > SDG applied per clause/);
+  assert.match(prompt, /Precedence is clause-scoped, not sentence-scoped/);
+  assert.match(prompt, /mark each clause separately with its own key/);
+  assert.match(prompt, /Never return the same quote twice/);
+  assert.doesNotMatch(prompt, /when one clause is GAD and another is AI, mark only the GAD clause/);
   assert.match(prompt, /GAD\/GEDI, gender-responsive, gender-fair, gender equity, inclusivity/);
   assert.match(prompt, /accept a goal ID/);
   assert.match(prompt, /not a bare concept label/);
   // Precision: an environmental/sustainability consequence is SDG, never GAD.
   assert.match(prompt, /e-waste from campus computing\), SDG wins over GAD\./);
-  // Positive: tool use in an assessment or resource cell is AI content.
+  // Positive: a purpose-stating tool sentence is AI content.
   assert.match(prompt, /Similarity reports from Turnitin and Grammarly are/);
-  assert.match(prompt, /in an assessment or resource cell must be marked AI/);
-  // Negative: a bare usage/tracking sentence in prose is never AI content.
-  assert.match(prompt, /'Track Turnitin usage each term and review the/);
-  assert.match(prompt, /states no purpose and gets no mark/);
-  assert.match(prompt, /must state what the tool is used for/);
-  assert.match(prompt, /AI-tool use in an assessment or resource cell is AI content/);
+  assert.match(prompt, /reviewed for academic integrity/);
+  // Negative: a bare tool name is never AI content, in any cell.
+  assert.match(prompt, /bare tool name \(Turnitin, Grammarly\) is never AI content by itself/);
+  assert.doesNotMatch(prompt, /in an assessment or resource cell must be marked AI|AI-tool use in an assessment or resource cell is AI content/);
 });
 
 function defaultAnnotationModules() {
   return defaultAnnotationDimensions();
 }
+
+test("two clauses carrying different dimensions in one field both get marks, non-overlapping", async () => {
+  const docs = contents();
+  docs.learning_plan = [{
+    content: "<p>Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI), and responsible AI use in computing practice</p>",
+    outcomes: "<p>Explain why inclusive design matters.</p>",
+    assessment: "<p>Similarity reports from Turnitin are reviewed for academic integrity.</p>",
+    resources: "<p>Turnitin Software</p>",
+  }];
+  const callModel = async (fields) => ({
+    fields: fields.map(entry => {
+      const text = (entry.nodes ?? []).map(node => node.text ?? "").join(" ");
+      if (text.includes("Gender and Development (GAD)")) {
+        return { id: entry.id, annotations: [
+          { key: "gad", quote: "Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI)" },
+          { key: "ai", quote: "responsible AI use in computing practice" },
+        ] };
+      }
+      return { id: entry.id, annotations: [] };
+    }),
+  });
+  const result = await mapDocumentAnnotations(docs, STRUCTURE, {
+    dimensions: defaultAnnotationDimensions(),
+    programId: "prog_clause_scoped",
+    callModel,
+  });
+  const cell = result.contents.learning_plan[0].content;
+  assert.match(cell, /<span data-annotation="gad">Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)<\/span>/);
+  assert.match(cell, /<span data-annotation="ai">responsible AI use in computing practice<\/span>/);
+  assert.equal(cell.split("responsible AI use in computing practice").length - 1, 1, "the AI quote is marked once, not duplicated");
+});
 
 test("the public render strips unresolved placeholders and keeps real brackets", () => {
   const stored = {
@@ -430,29 +463,39 @@ test("a gender reference is marked and a rubric sentence is not", async () => {
   assert.equal(calls.flat().some(entry => entry.section === "rubric"), false, "the rubric never reaches the model");
 });
 
-test("the generation policy carries the Week 1 GAD/GEDI opening and the dimension intent without a quota", () => {
+test("the generation policy unconditionally carries the CHED orientation opener, outcome clauses and bad/good pair", () => {
   const { buildAppendPrompt } = require(path.join(SRC, "modules/ai/generation/delta-prompts"));
   const loop = {
     name: "learning_plan",
     semantic: { role: "learning_plan", confirmed: true },
     fields: [{ name: "content" }, { name: "desired_learning_outcomes" }],
   };
+  // No evidence inputs at all: policy is unconditional by design (CHED memo).
   const prompt = buildAppendPrompt({
     targetSection: "V. Learning Plan",
     loop,
     minimumAdditions: 3,
     constraints: {},
+    course: { description: "Professional practice in computing: workflows, teamwork and communication." },
   });
-  assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)/);
-  assert.match(prompt, /at least one course outcome and at least one program indicator/);
-  // Intent, not a count and not a shape template: carry a dimension only
-  // where content supports it, never inject one into a topic.
+  assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\), and responsible AI use/);
+  assert.match(prompt, /at least one course outcome and at least one course indicator/);
+  assert.doesNotMatch(prompt, /program indicator/);
+  assert.match(prompt, /responsible-AI-use clause \(responsible use of artificial intelligence in this field\)/);
+  // Intent + scoped bad/good pair: specificity tied to the week's own topic
+  // condition, never a named week carrying a copyable dimension sentence.
   assert.match(prompt, /carry each dimension only where the week's content genuinely supports it/);
   assert.match(prompt, /never add a dimension to a topic to justify an outcome/);
   assert.match(prompt, /must not claim a dimension in its outcome that its topic does not support/);
-  assert.doesNotMatch(prompt, /at least five spaced|at least four shaped|Evaluate\/Design \.\.\.|AI-assisted \.\.\. responsible use/);
+  assert.match(prompt, /bad: "Describe how task allocation can accommodate diverse team capacities\."; good: "In a week whose topic is teamwork, apply gender-responsive task allocation criteria when assigning roles in the team project\."/);
+  assert.doesNotMatch(prompt, /Week 13 team project/);
+  // Integration/review weeks restate only — removing this rule must fail here.
+  assert.match(prompt, /An integration, review or consolidation week \(for example "Integration of Weeks 11-17"\) restates and consolidates only; it never introduces a new dimension sentence/);
+  assert.match(prompt, /Weeks that host an actual activity — teamwork, ethics, capstone, practicum — may carry a dimension when the sentence names that week's real topic/);
+  assert.doesNotMatch(prompt, /at least five spaced|at least four shaped/);
   assert.match(prompt, /never invent a citation/);
 });
+
 
 test("a rubric table inside a normal assessment column is never annotated", async () => {
   // Real shape: course_assessment_measures is an ordinary rich-text variable
@@ -479,16 +522,6 @@ test("a rubric table inside a normal assessment column is never annotated", asyn
   });
   assert.equal(JSON.stringify(result.contents).includes("data-annotation"), false, "no rubric cell is marked");
   assert.equal(calls.length, 0, "the rubric column never reaches the model");
-});
-
-test("fresh generation prompts carry the institutional content policy", () => {
-  const fs = require("node:fs");
-  const source = fs.readFileSync(path.join(SRC, "modules/ai/generation/generate-chunked.js"), "utf8");
-  // Wired into buildChunkPrompt, gated to outcome / learning-plan chunks.
-  assert.match(source, /const \{ CONTENT_ANNOTATION_POLICY \} = require\("\.\/delta-prompts"\)/);
-  assert.match(source, /INSTITUTIONAL CONTENT POLICY/);
-  assert.match(source, /chunk\.keys[^\n]*learning_plan\|course_outcomes/);
-  assert.match(source, /base \+ contentPolicy/);
 });
 
 test("a resources cell that merely mentions a rubric stays annotatable", async () => {

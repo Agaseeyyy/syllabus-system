@@ -142,7 +142,6 @@ const globalStubs = {
         return { plan: structuredClone(boundary.rows), scheduledContentAnnotations: structuredClone(boundary.annotations) };
       }
       if (key === "outline") return { outline: boundary.rows.map(entry => ({ week: entry.week, topic: entry.topic })) };
-      if (key === "objectives") return { objectives: [{ outcome: boundary.courseOutcomeText ?? "" }] };
       return { [key]: "" };
     },
     generateOnce: async options => {
@@ -263,14 +262,12 @@ Object.assign(relations, {
 
 const column = (name, role) => ({ name, valueSource: "user", semantic: { role, confirmed: true } });
 
-function replayStructure({ additional = false, withOutcomes = false } = {}) {
+function replayStructure({ additional = false } = {}) {
   return {
     variables: [{ name: "bibliography", valueSource: "user", resourceContent: "references",
       referencePurpose: additional ? "additional" : "bibliography", semantic: { role: "references", confirmed: true } }],
-    sectionOrder: withOutcomes ? ["bibliography", "objectives", "plan", "outline"] : ["bibliography", "plan", "outline"],
+    sectionOrder: ["bibliography", "plan", "outline"],
     loops: [
-      ...(withOutcomes ? [{ name: "objectives", valueSource: "user", minRows: 1, semantic: { role: "course_outcomes", confirmed: true },
-        fields: [column("outcome", "learning_outcome")] }] : []),
       { name: "plan", valueSource: "user", minRows: 1, semantic: { role: "learning_plan", confirmed: true },
         fields: [column("week", "week_range"), column("topic", "learning_content"), column("outcome", "generic"),
           column("activities", "learning_activity"), column("assessment", "generic"), column("refs", "references"),
@@ -287,17 +284,17 @@ function replayStructure({ additional = false, withOutcomes = false } = {}) {
  * the ordering claim - nothing judged during finalization - is proven.
  */
 async function replay({ rows, annotations, searches, queries, additional = false, additionalSelection = [], maxCalls = 32,
-  courseOutcomeText = null, planningWeeks = null }) {
+  planningWeeks = null }) {
   const counts = { toolInvocations: 0, searchesExecuted: 0, discovery: 0, weekGapDiscovery: 0, relaxedDiscovery: 0,
     relevanceCalls: 0, modelRequests: 0, draftTurns: 0, reviewerCalls: 0, viewSelections: 0, log: [], prompts: [] };
-  Object.assign(boundary, { counts, searches, queries, rows, annotations, additionalSelection, phase: "draft", courseOutcomeText });
+  Object.assign(boundary, { counts, searches, queries, rows, annotations, additionalSelection, phase: "draft" });
   const before = persistence.reads;
   const citationPlans = new Map();
   try {
     delete require.cache[generationPath];
     const { generateFullChunked } = require(generationPath);
     const result = await generateFullChunked({
-      llmModel: {}, structure: replayStructure({ additional, withOutcomes: courseOutcomeText !== null }), schemaOptions: {}, contextSections: {}, lockedFields: {},
+      llmModel: {}, structure: replayStructure({ additional }), schemaOptions: {}, contextSections: {}, lockedFields: {},
       basePromptArgs: { courseTitle: COURSE.title, courseCode: COURSE.courseCode, courseDescription: COURSE.description,
         currentContents: {}, instruction: "", citationRequest: POLICY_REQUEST,
         ...(planningWeeks ? { planningContext: { weeks: planningWeeks, yearLevel: 1 } } : {}) },
@@ -553,25 +550,27 @@ test("replay: bibliography membership keeps the credited works and reports quota
     + `week-gap discovery=${counts.weekGapDiscovery}, relaxed discovery=${counts.relaxedDiscovery}`);
 });
 
-// D7: the AI anchor gate wired through generate-chunked. The outcomes loop
-// is named "objectives" (role course_outcomes), so a literal-key lookup
-// would miss it; COURSE.description carries no AI either.
-test("replay: AI anchor lines appear in the plan prompt only when a course outcome evidences AI", async () => {
-  const run = async (courseOutcomeText) => {
-    const { counts } = await replay({
-      rows: TERM, annotations: TERM_ANNOTATIONS, searches: TERM_SEARCHES, queries: Object.keys(TERM_SEARCHES),
-      courseOutcomeText, planningWeeks: 19 });
-    const planPrompt = counts.prompts.find(prompt => prompt.includes("DIMENSION ANCHOR ROWS"));
-    assert.ok(planPrompt, "the plan chunk prompt carries anchor suggestions");
-    return planPrompt;
-  };
-  const ungated = await run("Explain software workflows within organizations.");
-  assert.match(ungated, /gender-responsive DLO only if its topic supports it/, "GAD suggestions stay");
-  assert.doesNotMatch(ungated, /AI-assisted DLO/, "no AI evidence anywhere -> no AI anchor lines");
-
-  const grounded = await run("Apply AI-assisted research tools to a requirements task.");
-  assert.match(grounded, /AI-assisted DLO only if its topic supports it/, "AI in a generated course outcome grounds AI suggestions");
+// CHED wiring: the plan prompt always carries the unconditional orientation
+// policy, and anchor suggestions name the orientation row only (Week 1 via
+// the term-week fallback) — never a later week. COURSE carries no dimension
+// vocabulary; the behaviour must not depend on evidence either way.
+test("replay: plan prompt carries the unconditional orientation policy and orientation-only anchors", async () => {
+  const { counts } = await replay({
+    rows: TERM, annotations: TERM_ANNOTATIONS, searches: TERM_SEARCHES, queries: Object.keys(TERM_SEARCHES),
+    planningWeeks: 19 });
+  const planPrompt = counts.prompts.find(prompt => prompt.includes("INSTITUTIONAL CONTENT POLICY"));
+  assert.ok(planPrompt, "the plan chunk prompt was captured");
+  assert.match(planPrompt, /Introduction to Gender and Development \(GAD\).*responsible AI use/);
+  assert.match(planPrompt, /at least one course outcome and at least one course indicator/);
+  assert.match(planPrompt, /never introduces a new dimension sentence/);
+  assert.match(planPrompt, /never add a dimension to a topic to justify an outcome/);
+  const suggestionLines = planPrompt.split("\n").filter(line => line.includes("good place for a"));
+  assert.equal(suggestionLines.length, 2, "exactly the two orientation suggestions (one per dimension)");
+  assert.ok(suggestionLines.every(line => line.startsWith("- Week 1:")), "no later week is steered by a hint");
+  assert.match(planPrompt, /gender-responsive DLO only if its topic supports it/);
+  assert.match(planPrompt, /AI-assisted DLO only if its topic supports it/);
 });
+
 
 // Each replay and the end of the file re-assert the boundary, so a violation
 // caught and swallowed inside one scenario still fails the run.

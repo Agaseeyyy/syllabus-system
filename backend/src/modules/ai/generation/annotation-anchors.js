@@ -1,45 +1,21 @@
 "use strict";
 
-// Deterministic GAD/AI anchor hints for the learning plan. About five
-// staggered rows per dimension are suggested from the plan's own rows,
-// excluding CARE/exam/empty rows, and the hint goes into the generation
-// prompt so the model can carry the concept in a desired learning outcome.
-// Anchors steer only: nothing counts, trims, inserts, or rewrites generated
-// text, and no outcome is enforced. A fresh draft's single all-blank shell
-// row is never eligible, so the caller falls back to describeTermWeeks(19)
-// style term-week rows when no plan row is eligible. AI anchors are emitted
-// only when the course description or generated course outcomes mention AI.
+// Deterministic GAD/AI anchor hints for the learning plan. Per CHED policy
+// (user decision, 2026-12-11) GAD and responsible AI use are required in
+// every course's orientation, so the anchor suggestion is restricted to the
+// first eligible (orientation) row only — later weeks are never steered by
+// a hint. CARE/exam/empty rows are excluded. Anchors steer only: nothing
+// counts, trims, inserts, or rewrites generated text, and no outcome is
+// enforced. A fresh draft's single all-blank shell row is never eligible, so
+// the caller falls back to describeTermWeeks(19) style term-week rows when
+// no plan row is eligible. No keyword-evidence gating exists by design:
+// detection proved unreliable in both directions (false positives on
+// ordinary words/names, false negatives on real carrying text).
 
 const { learningPlanColumnRoles } = require("../../templates");
 const { rowDeclaresCare, weekSpanFrom, termWeekFormulas } = require("./delta-validator");
 
 const DIMENSION_KEYS = ["gad", "ai"];
-
-// AI evidence gate: anchors suggest AI only where the course itself speaks
-// of AI (description or generated course outcomes). No evidence, no AI list.
-// Known limitation (D5): keyword evidence can false-positive on incidental
-// AI mentions; accepted — the gate only ever suppresses anchors.
-const AI_EVIDENCE_PATTERN = /\bAI-assisted\b|\bartificial intelligence\b|\bgenerative AI\b|\bAI\b/i;
-
-function hasAiEvidence(text) {
-  return AI_EVIDENCE_PATTERN.test(String(text ?? ""));
-}
-
-// Evidence for the AI gate: the course description plus every confirmed
-// course-outcomes entry's text (resolved by semantic role, never by literal
-// section name — the same resolution document-context.js uses). Values may
-// be generated rows (tierContext) or saved rows (currentContents).
-function resolveAiGrounded({ description = "", entries = [], tierContext = {}, currentContents = {} } = {}) {
-  const flattenText = (v) => Array.isArray(v) ? v.map(flattenText).join(" ")
-    : (v && typeof v === "object" ? Object.values(v).map(flattenText).join(" ") : String(v ?? ""));
-  const texts = [String(description ?? "")];
-  for (const entry of entries ?? []) {
-    if (entry?.semantic?.confirmed && entry.semantic.role === "course_outcomes") {
-      texts.push(flattenText(tierContext?.[entry.name]), flattenText(currentContents?.[entry.name]));
-    }
-  }
-  return hasAiEvidence(texts.join(" "));
-}
 
 const stripText = (value) => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
 
@@ -103,16 +79,14 @@ function describeTermWeeks(termWeeks) {
   });
 }
 
-// ~5 evenly spread eligible rows per dimension, staggered by fraction so the
-// two lists do not all collide (a shared row is fine, mirroring the reference).
-function computeAnchors(describedRows = [], { aiGrounded = false } = {}) {
-  const eligible = describedRows.filter(row => row?.eligible);
-  const pick = (fractions) => [...new Set(fractions.map(f => eligible[Math.round(f * (eligible.length - 1))]?.rowIndex).filter(v => v !== undefined))];
-  if (!eligible.length) return { gad: [], ai: [] };
-  return {
-    gad: pick([0, 0.25, 0.5, 0.75, 1]),
-    ai: aiGrounded ? pick([0.15, 0.35, 0.55, 0.75, 0.92]) : [],
-  };
+// Orientation-only anchors: the first eligible row (the opening row) is the
+// single suggested row for both dimensions. Later weeks receive dimension
+// prose only when their own topic supports it — the model's judgment, never
+// a hint. CARE/exam/empty rows are already excluded via eligibility.
+function computeAnchors(describedRows = []) {
+  const first = (describedRows ?? []).find(row => row?.eligible);
+  if (!first) return { gad: [], ai: [] };
+  return { gad: [first.rowIndex], ai: [first.rowIndex] };
 }
 
 function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
@@ -131,5 +105,5 @@ function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
 
 module.exports = {
   termMilestoneInfo, describePlanRows, describeTermWeeks,
-  computeAnchors, buildAnchorHint, hasAiEvidence, resolveAiGrounded,
+  computeAnchors, buildAnchorHint,
 };
