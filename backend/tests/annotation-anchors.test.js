@@ -4,7 +4,7 @@ const path = require("node:path");
 
 const SRC = path.resolve(__dirname, "../src");
 const {
-  describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, hasAiEvidence,
+  describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, hasAiEvidence, resolveAiGrounded,
 } = require(path.join(SRC, "modules/ai/generation/annotation-anchors"));
 const { getSyllabusPrompt } = require(path.join(SRC, "modules/ai/llm/prompts"));
 
@@ -106,7 +106,7 @@ test("a fresh plan (single blank shell row) still produces an anchor hint from t
   assert.equal(buildAnchorHint(described, computeAnchors(described)), "");
   // Caller fallback (generate-chunked): no eligible rows -> term weeks.
   const synthetic = describeTermWeeks(19);
-  const hint = buildAnchorHint(synthetic, computeAnchors(synthetic));
+  const hint = buildAnchorHint(synthetic, computeAnchors(synthetic, { aiGrounded: true }));
   assert.ok(hint.length > 0, "fresh drafts still get anchor suggestions");
   assert.match(hint, /Week 1/);
   assert.match(hint, /gender-responsive/);
@@ -121,10 +121,11 @@ test("anchors are five per dimension, staggered, within eligible rows", () => {
     loops: [LOOP],
     milestones: termMilestoneInfo(19).examWeeks,
   });
-  const anchors = computeAnchors(described);
+  const anchors = computeAnchors(described, { aiGrounded: true });
   const eligibleIdx = new Set(described.filter(r => r.eligible).map(r => r.rowIndex));
   assert.equal(anchors.gad.length, 5);
   assert.equal(anchors.ai.length, 5);
+  assert.deepEqual(computeAnchors(described).ai, [], "fail-closed: a caller that forgets the flag gets no AI anchors");
   assert.ok(anchors.gad.every(i => eligibleIdx.has(i)));
   assert.ok(anchors.ai.every(i => eligibleIdx.has(i)));
   assert.notDeepEqual(anchors.gad, anchors.ai);
@@ -139,9 +140,9 @@ test("anchor hint names the week and suggests a DLO, without instructing topic i
     loops: [LOOP],
     milestones: termMilestoneInfo(19).examWeeks,
   });
-  const hint = buildAnchorHint(described, computeAnchors(described));
-  assert.match(hint, /this row is a good place for a gender-responsive desired learning outcome/);
-  assert.match(hint, /this row is a good place for an AI-assisted desired learning outcome/);
+  const hint = buildAnchorHint(described, computeAnchors(described, { aiGrounded: true }));
+  assert.match(hint, /this row is a good place for a gender-responsive DLO only if its topic supports it/);
+  assert.match(hint, /this row is a good place for an AI-assisted DLO only if its topic supports it/);
   assert.match(hint, /Week 1/);
   // The one promoted rule, and never an instruction to mention a dimension in a topic.
   assert.match(hint, /a row should mention a dimension only when its topic supports it/);
@@ -167,6 +168,32 @@ test("AI anchors are gated on course evidence; GAD anchors are not", () => {
   assert.deepEqual(ungrounded.ai, [], "no AI evidence anywhere -> no AI anchors, not filler");
   assert.deepEqual(ungrounded.gad, grounded.gad, "GAD anchors are unaffected by the AI gate");
   const hint = buildAnchorHint(described, ungrounded);
-  assert.doesNotMatch(hint, /AI-assisted desired learning outcome/);
-  assert.match(hint, /gender-responsive desired learning outcome/);
+  assert.doesNotMatch(hint, /AI-assisted DLO/);
+  assert.match(hint, /gender-responsive DLO/);
+});
+
+
+test("resolveAiGrounded resolves course outcomes by semantic role, not literal key", () => {
+  const entries = [
+    { name: "objectives", semantic: { role: "course_outcomes", confirmed: true } },
+    { name: "plan", semantic: { role: "learning_plan", confirmed: true } },
+    { name: "draft_outcomes", semantic: { role: "course_outcomes", confirmed: false } },
+  ];
+  const tierContext = { objectives: [{ outcome: "Explain software workflows in organizations." }] };
+  assert.equal(resolveAiGrounded({ description: "Computing fundamentals.", entries, tierContext, currentContents: {} }), false);
+  assert.equal(resolveAiGrounded({
+    description: "Computing fundamentals.", entries,
+    tierContext: { objectives: [{ outcome: "Apply AI-assisted tools to a requirements task." }] },
+    currentContents: {},
+  }), true, "AI in a generated outcome grounds the gate");
+  assert.equal(resolveAiGrounded({
+    description: "Computing fundamentals.", entries, tierContext: {},
+    currentContents: { objectives: [{ outcome: "Use artificial intelligence responsibly." }] },
+  }), true, "AI in a saved outcome grounds the gate");
+  assert.equal(resolveAiGrounded({
+    description: "Computing fundamentals.", entries, tierContext: {},
+    currentContents: { draft_outcomes: [{ outcome: "Discuss generative AI." }] },
+  }), false, "unconfirmed role entries are not evidence");
+  assert.equal(resolveAiGrounded({ description: "An AI-aware computing course.", entries: [], tierContext: {}, currentContents: {} }), true,
+    "the description alone can ground the gate");
 });

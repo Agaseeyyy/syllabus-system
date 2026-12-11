@@ -130,6 +130,7 @@ const globalStubs = {
         return { [key]: boundary.rows.map((entry, index) => ({ _blockKey: `block_${index + 1}`, activities: `Guided work for ${entry.week}` })) };
       }
       if (key === "plan") {
+        counts.prompts?.push(options.syllabusPrompt);
         // The agent-authored model turn really calls the offered tool, so the
         // real search-budget counter and the real retention path run.
         for (const query of boundary.queries) {
@@ -141,6 +142,7 @@ const globalStubs = {
         return { plan: structuredClone(boundary.rows), scheduledContentAnnotations: structuredClone(boundary.annotations) };
       }
       if (key === "outline") return { outline: boundary.rows.map(entry => ({ week: entry.week, topic: entry.topic })) };
+      if (key === "objectives") return { objectives: [{ outcome: boundary.courseOutcomeText ?? "" }] };
       return { [key]: "" };
     },
     generateOnce: async options => {
@@ -261,12 +263,14 @@ Object.assign(relations, {
 
 const column = (name, role) => ({ name, valueSource: "user", semantic: { role, confirmed: true } });
 
-function replayStructure({ additional = false } = {}) {
+function replayStructure({ additional = false, withOutcomes = false } = {}) {
   return {
     variables: [{ name: "bibliography", valueSource: "user", resourceContent: "references",
       referencePurpose: additional ? "additional" : "bibliography", semantic: { role: "references", confirmed: true } }],
-    sectionOrder: ["bibliography", "plan", "outline"],
+    sectionOrder: withOutcomes ? ["bibliography", "objectives", "plan", "outline"] : ["bibliography", "plan", "outline"],
     loops: [
+      ...(withOutcomes ? [{ name: "objectives", valueSource: "user", minRows: 1, semantic: { role: "course_outcomes", confirmed: true },
+        fields: [column("outcome", "learning_outcome")] }] : []),
       { name: "plan", valueSource: "user", minRows: 1, semantic: { role: "learning_plan", confirmed: true },
         fields: [column("week", "week_range"), column("topic", "learning_content"), column("outcome", "generic"),
           column("activities", "learning_activity"), column("assessment", "generic"), column("refs", "references"),
@@ -282,19 +286,21 @@ function replayStructure({ additional = false } = {}) {
  * by this file. `counts.log` interleaves reviewer calls and pipeline events so
  * the ordering claim - nothing judged during finalization - is proven.
  */
-async function replay({ rows, annotations, searches, queries, additional = false, additionalSelection = [], maxCalls = 32 }) {
+async function replay({ rows, annotations, searches, queries, additional = false, additionalSelection = [], maxCalls = 32,
+  courseOutcomeText = null, planningWeeks = null }) {
   const counts = { toolInvocations: 0, searchesExecuted: 0, discovery: 0, weekGapDiscovery: 0, relaxedDiscovery: 0,
-    relevanceCalls: 0, modelRequests: 0, draftTurns: 0, reviewerCalls: 0, viewSelections: 0, log: [] };
-  Object.assign(boundary, { counts, searches, queries, rows, annotations, additionalSelection, phase: "draft" });
+    relevanceCalls: 0, modelRequests: 0, draftTurns: 0, reviewerCalls: 0, viewSelections: 0, log: [], prompts: [] };
+  Object.assign(boundary, { counts, searches, queries, rows, annotations, additionalSelection, phase: "draft", courseOutcomeText });
   const before = persistence.reads;
   const citationPlans = new Map();
   try {
     delete require.cache[generationPath];
     const { generateFullChunked } = require(generationPath);
     const result = await generateFullChunked({
-      llmModel: {}, structure: replayStructure({ additional }), schemaOptions: {}, contextSections: {}, lockedFields: {},
+      llmModel: {}, structure: replayStructure({ additional, withOutcomes: courseOutcomeText !== null }), schemaOptions: {}, contextSections: {}, lockedFields: {},
       basePromptArgs: { courseTitle: COURSE.title, courseCode: COURSE.courseCode, courseDescription: COURSE.description,
-        currentContents: {}, instruction: "", citationRequest: POLICY_REQUEST },
+        currentContents: {}, instruction: "", citationRequest: POLICY_REQUEST,
+        ...(planningWeeks ? { planningContext: { weeks: planningWeeks, yearLevel: 1 } } : {}) },
       tools: { lookupBook: {} },
       lookupSubject: { title: COURSE.title, code: COURSE.courseCode, description: COURSE.description },
       lookupBudget: { count: 0 }, contextReadKeysByKey: {}, catalogEvidence: createCatalogEvidenceStore(), citationPlans,
@@ -545,6 +551,26 @@ test("replay: bibliography membership keeps the credited works and reports quota
     "every rescue discovery belongs to exactly one bounded phase");
   t.diagnostic(`REPLAY bibliography mode: distinct cited works=${lines}, membership refusals=${constrained.length}, `
     + `week-gap discovery=${counts.weekGapDiscovery}, relaxed discovery=${counts.relaxedDiscovery}`);
+});
+
+// D7: the AI anchor gate wired through generate-chunked. The outcomes loop
+// is named "objectives" (role course_outcomes), so a literal-key lookup
+// would miss it; COURSE.description carries no AI either.
+test("replay: AI anchor lines appear in the plan prompt only when a course outcome evidences AI", async () => {
+  const run = async (courseOutcomeText) => {
+    const { counts } = await replay({
+      rows: TERM, annotations: TERM_ANNOTATIONS, searches: TERM_SEARCHES, queries: Object.keys(TERM_SEARCHES),
+      courseOutcomeText, planningWeeks: 19 });
+    const planPrompt = counts.prompts.find(prompt => prompt.includes("DIMENSION ANCHOR ROWS"));
+    assert.ok(planPrompt, "the plan chunk prompt carries anchor suggestions");
+    return planPrompt;
+  };
+  const ungated = await run("Explain software workflows within organizations.");
+  assert.match(ungated, /gender-responsive DLO only if its topic supports it/, "GAD suggestions stay");
+  assert.doesNotMatch(ungated, /AI-assisted DLO/, "no AI evidence anywhere -> no AI anchor lines");
+
+  const grounded = await run("Apply AI-assisted research tools to a requirements task.");
+  assert.match(grounded, /AI-assisted DLO only if its topic supports it/, "AI in a generated course outcome grounds AI suggestions");
 });
 
 // Each replay and the end of the file re-assert the boundary, so a violation

@@ -18,7 +18,7 @@ const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQu
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
-const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, hasAiEvidence } = require("./annotation-anchors");
+const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, resolveAiGrounded } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -427,13 +427,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       if (stageLabel === "learning_plan_detail") return "";
       const termWeeks = basePromptArgs.planningContext?.weeks;
       const { examWeeks } = termMilestoneInfo(termWeeks);
-      const flattenText = (v) => Array.isArray(v) ? v.map(flattenText).join(" ")
-        : (v && typeof v === "object" ? Object.values(v).map(flattenText).join(" ") : String(v ?? ""));
-      const aiGrounded = hasAiEvidence([
-        basePromptArgs.courseDescription,
-        flattenText(tierContext?.course_outcomes),
-        flattenText(basePromptArgs.currentContents?.course_outcomes),
-      ].join(" "));
+      const aiGrounded = resolveAiGrounded({
+        description: basePromptArgs.courseDescription,
+        entries: [...entryByName.values()],
+        tierContext,
+        currentContents: basePromptArgs.currentContents,
+      });
       const hints = [];
       for (const key of chunk.keys ?? []) {
         const loop = entryByName.get(key);

@@ -452,6 +452,7 @@ function readOnlyValueOf(value) {
 // concepts. Generic, never course-specific, and citation-free by design (a
 // reference is only written from catalog results elsewhere).
 const CONTENT_ANNOTATION_POLICY = [
+  // First two rules are institutional policy from the reference syllabus — their counts are deliberate, do not flag as quotas.
   "Week 1 of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI) in <the course's field>\" and later weeks keep the same institutional tone.",
   "Give at least one course outcome and at least one program indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice).",
   "Across the term, carry each dimension only where the week's content genuinely supports it, and never add a dimension to a topic to justify an outcome; a week must not claim a dimension in its outcome that its topic does not support.",

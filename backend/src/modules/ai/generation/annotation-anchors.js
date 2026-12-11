@@ -17,10 +17,28 @@ const DIMENSION_KEYS = ["gad", "ai"];
 
 // AI evidence gate: anchors suggest AI only where the course itself speaks
 // of AI (description or generated course outcomes). No evidence, no AI list.
+// Known limitation (D5): keyword evidence can false-positive on incidental
+// AI mentions; accepted — the gate only ever suppresses anchors.
 const AI_EVIDENCE_PATTERN = /\bAI-assisted\b|\bartificial intelligence\b|\bgenerative AI\b|\bAI\b/i;
 
 function hasAiEvidence(text) {
   return AI_EVIDENCE_PATTERN.test(String(text ?? ""));
+}
+
+// Evidence for the AI gate: the course description plus every confirmed
+// course-outcomes entry's text (resolved by semantic role, never by literal
+// section name — the same resolution document-context.js uses). Values may
+// be generated rows (tierContext) or saved rows (currentContents).
+function resolveAiGrounded({ description = "", entries = [], tierContext = {}, currentContents = {} } = {}) {
+  const flattenText = (v) => Array.isArray(v) ? v.map(flattenText).join(" ")
+    : (v && typeof v === "object" ? Object.values(v).map(flattenText).join(" ") : String(v ?? ""));
+  const texts = [String(description ?? "")];
+  for (const entry of entries ?? []) {
+    if (entry?.semantic?.confirmed && entry.semantic.role === "course_outcomes") {
+      texts.push(flattenText(tierContext?.[entry.name]), flattenText(currentContents?.[entry.name]));
+    }
+  }
+  return hasAiEvidence(texts.join(" "));
 }
 
 const stripText = (value) => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
@@ -87,7 +105,7 @@ function describeTermWeeks(termWeeks) {
 
 // ~5 evenly spread eligible rows per dimension, staggered by fraction so the
 // two lists do not all collide (a shared row is fine, mirroring the reference).
-function computeAnchors(describedRows = [], { aiGrounded = true } = {}) {
+function computeAnchors(describedRows = [], { aiGrounded = false } = {}) {
   const eligible = describedRows.filter(row => row?.eligible);
   const pick = (fractions) => [...new Set(fractions.map(f => eligible[Math.round(f * (eligible.length - 1))]?.rowIndex).filter(v => v !== undefined))];
   if (!eligible.length) return { gad: [], ai: [] };
@@ -104,7 +122,7 @@ function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
     for (const rowIndex of anchors[key] ?? []) {
       const row = byIndex.get(rowIndex);
       const label = stripText(row?.week) || `row ${rowIndex + 1}`;
-      lines.push(`- ${label}: this row is a good place for a${key === "gad" ? " gender-responsive" : "n AI-assisted"} desired learning outcome.`);
+      lines.push(`- ${label}: this row is a good place for a${key === "gad" ? " gender-responsive" : "n AI-assisted"} DLO only if its topic supports it.`);
     }
   }
   if (!lines.length) return "";
@@ -113,5 +131,5 @@ function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
 
 module.exports = {
   termMilestoneInfo, describePlanRows, describeTermWeeks,
-  computeAnchors, buildAnchorHint, hasAiEvidence,
+  computeAnchors, buildAnchorHint, hasAiEvidence, resolveAiGrounded,
 };
