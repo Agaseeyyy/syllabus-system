@@ -562,3 +562,129 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   assert.deepEqual(missing.result.course_outcomes, plainRows, "no fabrication: the first draft ships verbatim");
   assert.equal(missing.events.filter(e => e.type === "policy_clause_missing").length, 1, "one recorded miss event");
 });
+
+// Round 12 (§3.4): F1 scoped CQI line + course_requirements clause-bleed check.
+test("F1: the CQI chunk receives the scoped containment line, not the full policy", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const calls = [];
+  const structure = {
+    variables: [{ name: "continuous_quality_improvement_measures", valueSource: "user", semantic: { role: "cqi_measures", confirmed: true } }],
+    loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+      { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+      { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+    ] }],
+  };
+  const stubs = {
+    "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+    "../llm/llm-call": { generateChunkWithRetry: async options => {
+      const key = options.schemaOptions.includeKeys[0];
+      calls.push({ key, prompt: options.syllabusPrompt });
+      return key === "course_outcomes"
+        ? { course_outcomes: [{ course_outcome: "Outcome", course_indicator: "Indicator" }] }
+        : { [key]: "<p>Quality review text.</p>" };
+    } },
+    "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+    "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+    "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+    "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+  };
+  const originalLoad = Module._load;
+  const cached = require.cache[generationPath];
+  try {
+    Module._load = function(request, parent, ...args) {
+      if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+      return originalLoad.call(this, request, parent, ...args);
+    };
+    delete require.cache[generationPath];
+    const { generateFullChunked } = require(generationPath);
+    Module._load = originalLoad;
+    await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+      contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {} });
+  } finally {
+    Module._load = originalLoad;
+    if (cached) require.cache[generationPath] = cached;
+    else delete require.cache[generationPath];
+  }
+  const cqiCall = calls.find(call => call.key === "continuous_quality_improvement_measures");
+  assert.ok(cqiCall, "the CQI chunk ran");
+  assert.match(cqiCall.prompt, /QUALITY-MECHANISMS CONTAINMENT: institutional dimension prose belongs to the orientation row and the mandated clauses; this cell writes about the course's own quality mechanisms and carries a dimension only when its own content genuinely does\./);
+  assert.doesNotMatch(cqiCall.prompt, /INSTITUTIONAL CONTENT POLICY:/, "the full six-rule policy is not delivered to the CQI chunk");
+  assert.doesNotMatch(cqiCall.prompt, /orientation week \(Week 1\) of the learning plan opens with/);
+});
+
+test("round 12: clause-bleed check — clean skips, bleed re-asks once, persistent bleed ships with one policy_bleed event, seeded evidence skips", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const structure = { loops: [
+    { name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+      { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+      { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+    ] },
+    { name: "course_requirements", valueSource: "user", semantic: { role: "course_requirements", confirmed: true }, fields: [
+      { name: "project_tasks", valueSource: "user" },
+    ] },
+  ], variables: [] };
+  const clauseRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
+    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+  }];
+  const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
+  const bleedingReq = [{ project_tasks: "The study documents ethical, inclusive and gender-responsive data handling and responsible use of artificial intelligence in this field." }];
+  async function runWith(sequence, courseDescription = "Probability and statistics for computing.") {
+    const calls = [];
+    const events = [];
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        calls.push(options.schemaOptions.includeKeys[0]);
+        const entry = sequence[Math.min(calls.length - 1, sequence.length - 1)];
+        return { course_outcomes: structuredClone(clauseRows), course_requirements: structuredClone(entry) };
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing", courseDescription }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+
+  const clean = await runWith([cleanReq]);
+  assert.equal(clean.calls.length, 1, "clean requirements: zero extra model calls");
+  assert.equal(clean.events.filter(e => e.type === "policy_bleed").length, 0, "clean requirements: no event");
+  assert.deepEqual(clean.result.course_requirements, cleanReq);
+
+  const cleaned = await runWith([bleedingReq, cleanReq]);
+  assert.equal(cleaned.calls.length, 2, "bleeding requirements: exactly one re-ask");
+  assert.deepEqual(cleaned.result.course_requirements, cleanReq, "the cleaned retry ships");
+  assert.equal(cleaned.events.filter(e => e.type === "policy_bleed").length, 0);
+
+  const persistent = await runWith([bleedingReq, bleedingReq]);
+  assert.equal(persistent.calls.length, 2, "persistent bleed: one re-ask, never a loop");
+  assert.deepEqual(persistent.result.course_requirements, bleedingReq, "fail-open: first draft ships verbatim");
+  const bleedEvents = persistent.events.filter(e => e.type === "policy_bleed");
+  assert.equal(bleedEvents.length, 1, "exactly one policy_bleed event");
+  assert.match(bleedEvents[0].message, /course_requirements/);
+
+  const seeded = await runWith([bleedingReq], "Inclusive design and responsible artificial intelligence in computing practice, with gender-responsive methods.");
+  assert.equal(seeded.calls.length, 1, "seeded evidence carries the vocabulary: check skipped entirely");
+  assert.equal(seeded.events.filter(e => e.type === "policy_bleed").length, 0);
+  assert.deepEqual(seeded.result.course_requirements, bleedingReq);
+});
