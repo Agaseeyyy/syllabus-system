@@ -508,7 +508,7 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   const plainRows = [{ course_outcome: "Analyze data sets.", course_indicator: "Identifies variables." }];
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   async function runWith(sequence) {
     const calls = [];
@@ -518,7 +518,7 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
       "../llm/llm-call": { generateChunkWithRetry: async options => {
         const key = options.schemaOptions.includeKeys[0];
         calls.push(key);
-        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]) };
+        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]), _mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" } };
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
       "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
@@ -574,7 +574,7 @@ test("round 21: clause presence is row-scoped — field-wide split hits trigger 
     { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
     { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
   ] }], variables: [] };
-  const validIndicator = "Applies gender-responsive practice and responsible AI use norms.";
+  const validIndicator = "Applies gender-responsive practice and responsible use of artificial intelligence in this field.";
   const bothRows = [{ course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.", course_indicator: validIndicator }];
   const fieldWideRows = [
     { course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice.", course_indicator: validIndicator },
@@ -589,7 +589,7 @@ test("round 21: clause presence is row-scoped — field-wide split hits trigger 
       "../llm/llm-call": { generateChunkWithRetry: async options => {
         const key = options.schemaOptions.includeKeys[0];
         calls.push({ key, prompt: options.syllabusPrompt });
-        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]) };
+        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]), _mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" } };
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
       "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
@@ -630,7 +630,7 @@ test("round 21: clause presence is row-scoped — field-wide split hits trigger 
 
   const aiOnly = await runWith([aiOnlyRows, bothRows]);
   assert.equal(aiOnly.calls.length, 2, "round 21: AI-only row triggers the bounded repair");
-  assert.match(aiOnly.calls.at(-1).prompt, /course outcome row 1 \(course_outcomes\.course_outcome\) missing gad/, "round 21: retry names the row and the missing dimension");
+  assert.match(aiOnly.calls.at(-1).prompt, /course outcome \(course_outcomes\.course_outcome\) missing declared gad clause text/, "round 21/24: retry names the field and the missing declared dimension");
   assert.deepEqual(aiOnly.result.course_outcomes, bothRows);
 
   const plainOutcome = { course_outcome: "Analyze data sets and report findings.", course_indicator: validIndicator };
@@ -713,7 +713,7 @@ test("round 12: clause-bleed check — clean skips, bleed re-asks once, persiste
   ], variables: [] };
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const bleedingReq = [{ project_tasks: "The study documents ethical, inclusive and gender-responsive data handling and responsible use of artificial intelligence in this field." }];
@@ -725,7 +725,7 @@ test("round 12: clause-bleed check — clean skips, bleed re-asks once, persiste
       "../llm/llm-call": { generateChunkWithRetry: async options => {
         calls.push(options.schemaOptions.includeKeys[0]);
         const entry = sequence[Math.min(calls.length - 1, sequence.length - 1)];
-        return { course_outcomes: structuredClone(clauseRows), course_requirements: structuredClone(entry) };
+        return { course_outcomes: structuredClone(clauseRows), course_requirements: structuredClone(entry), _mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" } };
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
       "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
@@ -784,7 +784,7 @@ test("round 14/15: CQI clause-bleed check — clean skips, bleed re-asks once an
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const bleedingReq = [{ project_tasks: "The study documents ethical, inclusive and gender-responsive data handling and responsible use of artificial intelligence in this field." }];
@@ -820,7 +820,7 @@ test("round 14/15: CQI clause-bleed check — clean skips, bleed re-asks once an
         const out = {};
         if (hasReq) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
         if (hasCqi) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
-        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows); if (keys.includes("course_outcomes")) out._mandatedClauses = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
         return out;
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
@@ -923,7 +923,7 @@ test("round 16: assembly sweep catches the paraphrased QA-ADV-172839 bleed in an
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const paraphraseReq = [
@@ -954,7 +954,7 @@ test("round 16: assembly sweep catches the paraphrased QA-ADV-172839 bleed in an
         const out = {};
         if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
         if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
-        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows); if (keys.includes("course_outcomes")) out._mandatedClauses = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
         return out;
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
@@ -1021,7 +1021,7 @@ test("round 17: sweep exemptions and guards — genuine AI and inclusive-design 
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
@@ -1049,7 +1049,7 @@ test("round 17: sweep exemptions and guards — genuine AI and inclusive-design 
         const out = {};
         if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
         if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
-        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows); if (keys.includes("course_outcomes")) out._mandatedClauses = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
         return out;
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
@@ -1164,7 +1164,7 @@ test("round 19: bare-vocabulary sweep catches 'any AI tool use' and paraphrase v
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
@@ -1191,7 +1191,7 @@ test("round 19: bare-vocabulary sweep catches 'any AI tool use' and paraphrase v
         const out = {};
         if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
         if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
-        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows); if (keys.includes("course_outcomes")) out._mandatedClauses = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
         return out;
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
@@ -1272,7 +1272,7 @@ test("round 20: GAD strong-term bleed caught and repaired (pin), course-title ev
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const clauseRows = [{
     course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
-    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+    course_indicator: "Applies gender-responsive practice and responsible use of artificial intelligence in this field.",
   }];
   const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
   const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
@@ -1298,7 +1298,7 @@ test("round 20: GAD strong-term bleed caught and repaired (pin), course-title ev
         const out = {};
         if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
         if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
-        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows); if (keys.includes("course_outcomes")) out._mandatedClauses = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
         return out;
       } },
       "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
@@ -1367,4 +1367,98 @@ test("round 20: GAD strong-term bleed caught and repaired (pin), course-title ev
   assert.equal(strongSoft.calls.length, 3, "round 20: 'gender-responsive accessible practice' triggers via the strong term");
   assert.deepEqual(strongSoft.result.course_requirements, cleanReq, "round 20: strong+soft bleed cleaned ships");
   assert.equal(strongSoft.events.filter(e => e.type === "policy_bleed_repaired").length, 1);
+});
+
+// Round 24 (memo §4.1): the mandate record. The outcomes chunk declares the
+// exact clause text per dimension in _mandatedClauses; presence and
+// same-row geometry are deterministic substring checks against the
+// declaration. The field is stripped and flows out via options.policyState.
+test("round 24: mandate record geometry — vacuous declaration passes substring, declared-but-absent and missing declaration repair, same-row split names row+dimension, failed retry is discarded and first declaration retained", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+    { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+    { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+  ] }], variables: [] };
+  const STD = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
+  const row = (outcome, indicator) => ({ course_outcome: outcome, course_indicator: indicator });
+  const bothText = "Demonstrate gender-responsive practice and responsible use of artificial intelligence in this field.";
+  const bothIndicator = "Applies gender-responsive practice and responsible use of artificial intelligence in this field.";
+  const bothRows = [row(bothText, bothIndicator)];
+  async function runWith(sequence) {
+    const calls = [];
+    const events = [];
+    const policyState = { mandatedClauses: null };
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const key = options.schemaOptions.includeKeys[0];
+        calls.push({ key, prompt: options.syllabusPrompt });
+        const entry = sequence[Math.min(calls.length - 1, sequence.length - 1)];
+        return { [key]: structuredClone(entry.rows), ...(entry.declared ? { _mandatedClauses: { ...entry.declared } } : {}) };
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, policyState, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result, policyState };
+  }
+
+  const vacuousRows = [row("Demonstrate safe computing practice and responsible use of artificial intelligence in this field.",
+    "Applies safe computing practice and responsible use of artificial intelligence in this field.")];
+  const vacuous = await runWith([{ rows: vacuousRows, declared: { gad: "safe computing practice", ai: STD.ai } }]);
+  assert.equal(vacuous.calls.length, 1, "round 24: vacuous declaration passes deterministic substring geometry (semantic vacuity is the §4.2 judge's job, not this round)");
+  assert.equal(vacuous.events.filter(e => e.type === "policy_clauses_present").length, 1);
+  assert.equal(vacuous.policyState.mandatedClauses.gad, "safe computing practice", "round 24: declaration flows out via policyState");
+  assert.equal("_mandatedClauses" in vacuous.result, false, "round 24: internal field stripped from contents");
+
+  const absentDeclared = { gad: "inclusive excellence in every interaction", ai: STD.ai };
+  const absentFixed = [row("Demonstrate inclusive excellence in every interaction and responsible use of artificial intelligence in this field.",
+    "Applies inclusive excellence in every interaction and responsible use of artificial intelligence in this field.")];
+  const absent = await runWith([{ rows: bothRows, declared: absentDeclared }, { rows: absentFixed, declared: absentDeclared }]);
+  assert.equal(absent.calls.length, 2, "round 24: declared-but-absent triggers the bounded repair");
+  assert.match(absent.calls.at(-1).prompt, /missing declared gad clause text/);
+  assert.deepEqual(absent.result.course_outcomes, absentFixed, "round 24: retry satisfying its declaration ships");
+
+  const missingDecl = await runWith([{ rows: bothRows }, { rows: bothRows, declared: STD }]);
+  assert.equal(missingDecl.calls.length, 2, "round 24: missing declaration triggers the bounded repair");
+  assert.match(missingDecl.calls.at(-1).prompt, /_mandatedClauses\.gad/);
+  assert.deepEqual(missingDecl.result.course_outcomes, bothRows);
+  assert.equal(missingDecl.policyState.mandatedClauses.gad, STD.gad, "round 24: retry declaration adopted on success");
+
+  const splitRows = [
+    row("Demonstrate gender-responsive practice in all reporting.", bothIndicator),
+    row("Apply responsible use of artificial intelligence in this field throughout.", bothIndicator),
+  ];
+  const split = await runWith([{ rows: splitRows, declared: STD }, { rows: bothRows, declared: STD }]);
+  assert.equal(split.calls.length, 2, "round 24: same-row split triggers the bounded repair");
+  assert.match(split.calls.at(-1).prompt, /course outcome row 2 \(course_outcomes\.course_outcome\) missing gad/, "round 24: split repair names the partial row and missing dimension");
+  assert.deepEqual(split.result.course_outcomes, bothRows);
+
+  const retryDeclared = { gad: "equitable participation in every team activity", ai: STD.ai };
+  const discard = await runWith([{ rows: bothRows, declared: absentDeclared }, { rows: bothRows, declared: retryDeclared }]);
+  assert.equal(discard.calls.length, 2, "round 24: failed retry consumes exactly one re-ask");
+  assert.deepEqual(discard.result.course_outcomes, bothRows, "round 24: retry failing its own checks is discarded, first draft ships verbatim");
+  assert.equal(discard.events.filter(e => e.type === "policy_clause_missing").length, 1);
+  assert.equal(discard.events.filter(e => e.type === "policy_clauses_repaired").length, 0);
+  assert.equal(discard.policyState.mandatedClauses.gad, absentDeclared.gad, "round 24: first declaration retained when the retry is discarded");
 });

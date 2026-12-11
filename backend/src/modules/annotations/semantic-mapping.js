@@ -812,17 +812,23 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         // The first-pass result stands; refused quotes stay refused.
       }
     }
-    // Mandated-clause coverage cross-check (round 21, once, budget-checked):
-    // for the course_outcome/course_indicator cells only, if a dimension's
-    // mandated-clause vocabulary is present in the cell text but no span of
-    // that dimension covers any part of the cell, re-ask the annotation once
-    // for that field with the clause-scoped instruction. Still unmarked
-    // after that: one informational event naming field + dimension. Spans
-    // are never attached deterministically and quotes are never fabricated —
-    // the re-ask goes through the same guard as every other mark.
+    // Mandated-clause coverage cross-check (round 21, record-driven since
+    // round 24): for the course_outcome/course_indicator cells only, locate
+    // the RECORDED clause text (options.mandatedClauses, declared by the
+    // outcomes chunk) by substring in the cell, then require at least one
+    // span of that dimension overlapping it. No record for the run → the
+    // cross-check is skipped entirely (generation-only behaviour, as
+    // before). Miss → one annotation re-ask → one informational
+    // policy_clause_unmarked event. Spans are never attached
+    // deterministically and quotes are never fabricated — the re-ask goes
+    // through the same guard as every other mark.
     {
-      const MANDATED_GAD_PATTERN = /gender|inclusiv/i;
-      const MANDATED_AI_PATTERN = /responsible[^\n<>]{0,80}(artificial intelligence|\bAI\b)|(?:artificial intelligence|\bAI\b)[^\n<>]{0,80}responsible/i;
+      const mandatedRecord = options.mandatedClauses && typeof options.mandatedClauses === "object"
+        ? {
+          gad: normalizeQuoteForMatch(options.mandatedClauses.gad ?? ""),
+          ai: normalizeQuoteForMatch(options.mandatedClauses.ai ?? ""),
+        }
+        : null;
       const mandatedFieldKeys = new Set();
       for (const loop of structure?.loops ?? []) {
         if (loop?.semantic?.role !== "course_outcomes") continue;
@@ -844,12 +850,32 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         ? next[entry.address.section]?.[entry.key]
         : next[entry.address.section]?.[entry.address.rowIndex]?.[entry.key];
       const missingCoverageFor = (entry) => {
-        const text = String(entry.value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-        const present = [];
-        if (MANDATED_GAD_PATTERN.test(text)) present.push("gad");
-        if (MANDATED_AI_PATTERN.test(text)) present.push("ai");
-        const covered = new Set(spansInContent(finalContentOf(entry)).map(span => span.key));
-        return present.filter(dim => enabledKeys.includes(dim) && !covered.has(dim));
+        if (!mandatedRecord) return [];
+        const text = normalizeQuoteForMatch(String(entry.value ?? "").replace(/<[^>]*>/g, " "));
+        const spans = spansInContent(finalContentOf(entry));
+        const missing = [];
+        for (const dim of ["gad", "ai"]) {
+          if (!enabledKeys.includes(dim)) continue;
+          const clause = mandatedRecord[dim];
+          if (!clause) continue;
+          const clauseStart = text.indexOf(clause);
+          if (clauseStart < 0) continue;
+          const clauseEnd = clauseStart + clause.length;
+          const covered = spans
+            .filter(span => span.key === dim)
+            .some(span => {
+              const quote = normalizeQuoteForMatch(span.quote);
+              if (!quote) return false;
+              let at = text.indexOf(quote);
+              while (at >= 0) {
+                if (at < clauseEnd && at + quote.length > clauseStart) return true;
+                at = text.indexOf(quote, at + 1);
+              }
+              return false;
+            });
+          if (!covered) missing.push(dim);
+        }
+        return missing;
       };
       const mandatedEntries = fields.filter(entry => mandatedFieldKeys.has(`${entry.address.section}.${entry.address.field}`));
       const missingEntries = mandatedEntries.filter(entry => missingCoverageFor(entry).length);
@@ -885,7 +911,7 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         }
         for (const entry of mandatedEntries) {
           for (const dim of missingCoverageFor(entry)) {
-            emitPolicyEvent("policy_clause_unmarked", `Mandated clause vocabulary present but unmarked for ${dim} in ${entry.address.section}.${entry.address.field} row ${entry.address.rowIndex + 1}; keeping the draft as generated.`);
+            emitPolicyEvent("policy_clause_unmarked", `Recorded mandated clause present but unmarked for ${dim} in ${entry.address.section}.${entry.address.field} row ${entry.address.rowIndex + 1}; keeping the draft as generated.`);
           }
         }
       }

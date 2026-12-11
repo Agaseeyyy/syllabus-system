@@ -712,6 +712,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-repaired",
     callModel: repairedStub.callModel,
+    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
     onEvent: (type, message) => repairedEvents.push({ type, message }),
   });
   assert.equal(repairedStub.calls.length, 2, "round 21: exactly one annotation re-ask for the unspanned clause");
@@ -728,6 +729,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-missed",
     callModel: missedStub.callModel,
+    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
     onEvent: (type, message) => missedEvents.push({ type, message }),
   });
   assert.equal(missedStub.calls.length, 2, "round 21: one re-ask, never a loop");
@@ -749,6 +751,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-covered",
     callModel: coveredStub.callModel,
+    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
     onEvent: (type, message) => coveredEvents.push({ type, message }),
   });
   assert.equal(coveredStub.calls.length, 1, "round 21: covered clauses need no re-ask");
@@ -804,6 +807,7 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   const surviving = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round22-nbsp-survives",
+    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
     callModel: survivingStub.callModel,
     onEvent: (type, message) => survivingEvents.push({ type, message }),
   });
@@ -820,6 +824,7 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   const missing = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round22-nbsp-missing",
+    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
     callModel: missingStub.callModel,
     onEvent: (type, message) => missingEvents.push({ type, message }),
   });
@@ -827,4 +832,88 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   assert.equal(missingEvents.filter(e => e.type === "policy_clause_unmarked").length, 0, "round 22: re-ask resolved the &nbsp; quote — no unmarked event");
   assert.match(missing.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive&nbsp;practice<\/span>/);
   assert.match(missing.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">responsible use of artificial intelligence<\/span>/, "round 22: the merge preserved the existing ai span");
+});
+
+// Round 24 (memo §4.1): coverage is record-driven, not vocabulary-driven.
+// The declared clause text is located by substring in the mandated rows; a
+// dimension needs a span overlapping that located text. No record → the
+// cross-check skips entirely.
+test("round 24: coverage follows the mandate record — located clause without overlapping span re-asks once, no record skips, declared text absent from the cell does not fire", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: "<p>Demonstrate gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
+      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+    }],
+  });
+  function sequenceStub(perCall) {
+    const calls = [];
+    return {
+      calls,
+      async callModel(fields) {
+        const callIndex = calls.push(fields) - 1;
+        const annotationsFor = perCall[Math.min(callIndex, perCall.length - 1)] ?? {};
+        return {
+          fields: fields.map(entry => ({
+            id: entry.id,
+            annotations: annotationsFor[entry.field] ?? [],
+          })),
+        };
+      },
+    };
+  }
+  const record = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" };
+
+  const withRecord = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+    { course_outcome: [{ key: "gad", quote: "gender-responsive practice" }] },
+  ]);
+  const withRecordEvents = [];
+  const repaired = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round24-record-reask",
+    callModel: withRecord.callModel,
+    mandatedClauses: record,
+    onEvent: (type, message) => withRecordEvents.push({ type, message }),
+  });
+  assert.equal(withRecord.calls.length, 2, "round 24: located gad clause without overlapping span gets exactly one re-ask");
+  assert.equal(withRecordEvents.filter(e => e.type === "policy_clause_unmarked").length, 0);
+  assert.match(repaired.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive practice<\/span>/);
+
+  const noRecord = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+  ]);
+  const noRecordEvents = [];
+  await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round24-no-record",
+    callModel: noRecord.callModel,
+    onEvent: (type, message) => noRecordEvents.push({ type, message }),
+  });
+  assert.equal(noRecord.calls.length, 1, "round 24: no record for the run — coverage cross-check skipped, no re-ask");
+  assert.equal(noRecordEvents.filter(e => e.type === "policy_clause_unmarked").length, 0, "round 24: no unmarked event without a record");
+
+  const absentRecord = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+  ]);
+  const absentEvents = [];
+  await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round24-record-absent",
+    callModel: absentRecord.callModel,
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: record.ai },
+    onEvent: (type, message) => absentEvents.push({ type, message }),
+  });
+  assert.equal(absentRecord.calls.length, 1, "round 24: declared gad text absent from the cell — substring locate fails, no re-ask despite unspanned gender wording");
+  assert.equal(absentEvents.filter(e => e.type === "policy_clause_unmarked").length, 0);
 });
