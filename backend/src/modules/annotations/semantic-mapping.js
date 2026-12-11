@@ -100,6 +100,10 @@ const PROMPT_RULES = [
   "responsible-AI-use clause in the orientation topic). Do not mark a whole multi-clause sentence when one",
   "clause carries the concept, unless the clause boundary is inseparable. Never return the same quote twice",
   "and never use overlapping quotes.",
+  "Example — an indicator reading 'Data handling reflects ethical, inclusive and gender-responsive practice",
+  "and responsible use of artificial intelligence in this field' returns TWO annotations: {\"key\":\"gad\",",
+  "\"quote\":\"ethical, inclusive and gender-responsive practice\"} and {\"key\":\"ai\",\"quote\":\"responsible use",
+  "of artificial intelligence in this field\"} — never one quote covering both clauses.",
   "AI: a bare tool name (Turnitin, Grammarly) is never AI content by itself, in any cell — a resource listing or",
   "usage-tracking sentence gets no mark. Mark AI only when the text itself states the tool's AI purpose, e.g.",
   "'Similarity reports from Turnitin and Grammarly are reviewed for academic integrity' (originality/AI-text",
@@ -335,6 +339,26 @@ function crossesBreak(breaks, start, end) {
 }
 
 /**
+ * Clause-scope guard (round 10): a single returned quote must not cover text
+ * carrying two different dimensions' markers (the whole-sentence mandated
+ * indicator marked GAD with its AI tail unmarked). Such a quote is refused
+ * fail-closed — never split by string surgery — and the caller re-asks the
+ * field once for separate per-clause quotes. Built-in markers only; custom
+ * dimensions have no marker lexicon and are not guarded.
+ */
+const DIMENSION_MARKERS = {
+  gad: /\b(gad|gedi)\b|gender|inclusiv|equit/i,
+  ai: /artificial intelligence|\bAI\b/i,
+  sdg: /\bSDG\b|quality education|climate change|reduced inequalities/i,
+};
+function quoteCoversMultipleDimensions(quote, enabledKeys) {
+  const found = Object.entries(DIMENSION_MARKERS)
+    .filter(([key, pattern]) => enabledKeys.includes(key) && pattern.test(quote))
+    .map(([key]) => key);
+  return found.length >= 2;
+}
+
+/**
  * Applies one field's annotations, refusing anything the model got wrong.
  * A quote that spans inline markup is wrapped node by node, so the mark reads as
  * one continuous highlight while no tag is split and no existing mark is nested.
@@ -344,7 +368,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
   const accepted = [];
   const edits = [];
   const taken = [];
-  const refused = { unknownKey: 0, missingQuote: 0, notFound: 0, overlap: 0, duplicate: 0 };
+  const refused = { unknownKey: 0, missingQuote: 0, notFound: 0, overlap: 0, duplicate: 0, multiDimension: 0 };
 
   const conflict = (key, start, end) => {
     let duplicate = false;
@@ -374,6 +398,10 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
     const quote = stripModelMarkup(candidate.quote);
     if (!quote) {
       refused.missingQuote += 1;
+      continue;
+    }
+    if (quoteCoversMultipleDimensions(quote, enabledKeys)) {
+      refused.multiDimension += 1;
       continue;
     }
 
@@ -627,6 +655,29 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     const budgetMs = Number.isFinite(options.totalBudgetMs) ? options.totalBudgetMs : MAX_TOTAL_MS;
     const startedAt = Date.now();
     let batchCount = 0;
+    const firstAcceptedById = new Map();
+    const reaskEntries = [];
+    const reaskIds = new Set();
+    const reportRefusals = (entry, refused) => {
+      for (const [kind, count] of Object.entries(refused)) {
+        if (count > 0 && issues.length < MAX_ISSUES) {
+          issues.push(`${count} annotation ${kind === "notFound" ? "quote(s) were not found"
+            : kind === "overlap" ? "span(s) overlapped existing marks"
+              : kind === "duplicate" ? "key(s) were already marked"
+                : kind === "missingQuote" ? "item(s) had no usable quote"
+                  : kind === "multiDimension" ? "quote(s) covered two dimensions"
+                    : "key(s) were not valid"} in ${entry.address.section}.`);
+        }
+      }
+    };
+    const setFieldContent = (entry, content) => {
+      const target = entry.address.rowIndex === undefined
+        ? next
+        : Array.isArray(next[entry.address.section]) ? next[entry.address.section][entry.address.rowIndex] : null;
+      if (!target) return false;
+      target[entry.key] = content;
+      return true;
+    };
 
     // Prose first: a long learned sentence is worth marking before a short
     // metadata cell, and it keeps the character budget filled with content.
@@ -678,22 +729,50 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         const entry = batch.find(candidate => candidate.id === returned.id);
         if (!entry) continue; // unknown ids are ignored, never fatal
         const { accepted, refused, content } = applyFieldAnnotations(entry, returned.annotations, enabledKeys);
-        for (const [kind, count] of Object.entries(refused)) {
-          if (count > 0 && issues.length < MAX_ISSUES) {
-            issues.push(`${count} annotation ${kind === "notFound" ? "quote(s) were not found"
-              : kind === "overlap" ? "span(s) overlapped existing marks"
-                : kind === "duplicate" ? "key(s) were already marked"
-                  : kind === "missingQuote" ? "item(s) had no usable quote"
-                    : "key(s) were not valid"} in ${entry.address.section}.`);
-          }
+        reportRefusals(entry, refused);
+        firstAcceptedById.set(entry.id, accepted);
+        if (refused.multiDimension > 0 && !reaskIds.has(entry.id)) {
+          reaskIds.add(entry.id);
+          reaskEntries.push(entry);
         }
         if (!accepted.length) continue;
-        const target = entry.address.rowIndex === undefined
-          ? next
-          : Array.isArray(next[entry.address.section]) ? next[entry.address.section][entry.address.rowIndex] : null;
-        if (!target) continue;
-        target[entry.key] = content;
+        if (!setFieldContent(entry, content)) continue;
         mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
+      }
+    }
+
+    // Clause-scope re-ask (once, budget-checked): fields whose whole-sentence
+    // quote was refused get one more model call for separate per-clause
+    // quotes; their final marks are first-pass accepted merged with the
+    // re-ask's, re-applied through the same guard. A failed re-ask leaves
+    // the first-pass result standing (the refused quote stays refused).
+    if (reaskEntries.length && batchCount < maxBatches && Date.now() - startedAt < budgetMs) {
+      batchCount += 1;
+      try {
+        const reaskResult = resultSchema.parse(await callModel(reaskEntries.map(entry => ({
+          id: entry.id,
+          section: entry.address.section,
+          field: entry.address.field,
+          nodes: entry.source.segments
+            .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
+            .filter(node => node.text.trim()),
+        })), `${systemPrompt}\nA previous quote covered two dimensions in one span and was refused. Return separate non-overlapping quotes, one per clause, each with its own key.`, enabledKeys));
+        for (const returned of reaskResult.fields) {
+          const entry = reaskEntries.find(candidate => candidate.id === returned.id);
+          if (!entry) continue;
+          const merged = [...(firstAcceptedById.get(entry.id) ?? []), ...(returned.annotations ?? [])];
+          const { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
+          reportRefusals(entry, refused);
+          if (!accepted.length || !setFieldContent(entry, content)) continue;
+          for (let index = mappings.length - 1; index >= 0; index -= 1) {
+            const mapping = mappings[index];
+            if (mapping.section === entry.address.section && mapping.field === entry.address.field
+              && mapping.rowIndex === entry.address.rowIndex) mappings.splice(index, 1);
+          }
+          mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
+        }
+      } catch (_) {
+        // The first-pass result stands; refused quotes stay refused.
       }
     }
     // Record the pass only when the model actually ran and the result applied.

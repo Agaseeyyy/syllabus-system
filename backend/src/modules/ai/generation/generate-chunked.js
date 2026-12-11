@@ -77,6 +77,22 @@ function chunkUsesThinking(chunk, thinkingChunks) {
   return thinkingChunks.has(chunk.name);
 }
 
+// M1: mandated CO/CI clause presence, checked deterministically on the
+// generated outcomes rows. Presence only — this never writes text and never
+// gates generation; a miss earns exactly one focused re-ask (in the chunk
+// loop below), and a second miss is recorded, not fabricated.
+function plainClauseText(value) {
+  return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+function clauseFieldRole(field) {
+  return field?.semantic?.confirmed ? field.semantic.role : field?.binding;
+}
+const GAD_CLAUSE_PATTERN = /gender|inclusiv/i;
+const AI_CLAUSE_PATTERN = /responsible[^\n<>]{0,80}(artificial intelligence|\bAI\b)|(?:artificial intelligence|\bAI\b)[^\n<>]{0,80}responsible/i;
+function rowsCarryClause(rows, fieldName, pattern) {
+  return (rows ?? []).some(row => pattern.test(plainClauseText(row?.[fieldName])));
+}
+
 /**
  * Generate a full draft chunk by chunk with the tier DAG above.
  * @param {object} options
@@ -716,6 +732,65 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         signal?.throwIfAborted();
         if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET", "CITATION_IDENTITY_AMBIGUOUS"].includes(retryErr.reasonCode)) throw retryErr;
         console.warn("[ai/generate-chunked] partial-row retry failed; keeping first output:", retryErr?.message);
+      }
+    }
+    // M1 bounded repair: check the mandated clauses on the final outcomes
+    // rows; a miss re-asks once for only the missing field(s) with the same
+    // policy line. Still missing after that single retry: accept the output
+    // and record the miss — never fabricate text, never loop, and never
+    // target a locked field.
+    if (chunk.name === CHUNK_NAMES.OUTCOMES) {
+      const clauseNeedsFor = (candidate) => {
+        const needs = [];
+        for (const key of chunk.keys) {
+          const loop = entryByName.get(key);
+          if (!loop || loop.semantic?.role !== "course_outcomes") continue;
+          const rows = Array.isArray(candidate?.[loop.name]) ? candidate[loop.name] : [];
+          const targets = [
+            { field: loop.fields?.find(field => clauseFieldRole(field) === "course_outcome"), label: "course outcome" },
+            { field: loop.fields?.find(field => clauseFieldRole(field) === "course_indicator"), label: "course indicator" },
+          ];
+          for (const { field, label } of targets) {
+            if (!field || field.locked || (Array.isArray(lockedFields?.[loop.name]) && lockedFields[loop.name].includes(field.name))) continue;
+            if (!rowsCarryClause(rows, field.name, GAD_CLAUSE_PATTERN) || !rowsCarryClause(rows, field.name, AI_CLAUSE_PATTERN)) {
+              needs.push(`${label} (${loop.name}.${field.name})`);
+            }
+          }
+        }
+        return needs;
+      };
+      const clauseNeeds = clauseNeedsFor(result);
+      if (clauseNeeds.length) {
+        const retryPrompt = buildChunkPrompt(
+          `\nOUTCOMES CLAUSE REPAIR (single retry): the previous draft is missing the mandated clause(s) in: ${clauseNeeds.join(", ")}. Return the complete outcomes chunk in the same shape with all other content unchanged, adding the missing clause(s) to at least one of each named field. ${outcomesRequirement}`,
+        );
+        try {
+          const clauseRetryResult = await generateChunkWithRetry({
+            signal,
+            llmModel,
+            systemPrompt: chunkSystemPrompt,
+            syllabusPrompt: retryPrompt,
+            zodSchema: chunkZodSchema,
+            structure: chunkStructure,
+            schemaOptions: chunkSchemaOptions,
+            tools: chunkTools,
+            maxTokens: chunkMaxTokens,
+            toolCollector: chunkToolTexts,
+            usageCollector: chunkUsage,
+            temperature: chunkTemperature,
+            useThinking: chunkUseThinking,
+            parallelStrike: parallel ? parallelStrike : null,
+          });
+          if (!clauseNeedsFor(clauseRetryResult).length) {
+            for (const key of chunk.keys) if (clauseRetryResult[key] !== undefined) result[key] = clauseRetryResult[key];
+            emitEvent("policy_clauses_repaired", `Added the mandated outcome/indicator clause(s) after one repair retry (${clauseNeeds.join(", ")}).`);
+          } else {
+            emitEvent("policy_clause_missing", `Mandated outcome/indicator clause(s) still missing after one repair retry (${clauseNeeds.join(", ")}); keeping the draft as generated.`);
+          }
+        } catch (clauseRetryErr) {
+          signal?.throwIfAborted();
+          emitEvent("policy_clause_missing", `Mandated outcome/indicator clause(s) missing and the repair retry failed (${clauseNeeds.join(", ")}): ${String(clauseRetryErr?.message ?? clauseRetryErr).slice(0, 160)}; keeping the draft as generated.`);
+        }
       }
     }
     // Seam-down honesty backstop: a REFERENCES chunk whose lookupBook calls

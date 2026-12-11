@@ -495,3 +495,70 @@ test("the outcomes chunk prompt carries the dedicated CO/CI clause requirement",
   assert.match(outcomesCall.prompt, /at least one generated course indicator must contain both clauses as well/);
   assert.match(outcomesCall.prompt, /Verify both clauses are present in the submitted course outcomes and course indicators before finishing/);
 });
+
+// M1 bounded repair: clauses already present → no retry; first response
+// omits them → exactly one focused retry supplies them; both omit → the
+// first draft is kept verbatim (no fabrication) with one recorded miss.
+test("M1: outcomes clause repair retries once, records a persistent miss, and stays idle when present", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+    { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+    { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+  ] }], variables: [] };
+  const plainRows = [{ course_outcome: "Analyze data sets.", course_indicator: "Identifies variables." }];
+  const clauseRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
+    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+  }];
+  async function runWith(sequence) {
+    const calls = [];
+    const events = [];
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const key = options.schemaOptions.includeKeys[0];
+        calls.push(key);
+        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]) };
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+
+  const present = await runWith([clauseRows]);
+  assert.equal(present.calls.length, 1, "clauses already present: no retry");
+  assert.deepEqual(present.result.course_outcomes, clauseRows);
+  assert.equal(present.events.filter(e => e.type === "policy_clause_missing").length, 0);
+
+  const repaired = await runWith([plainRows, clauseRows]);
+  assert.equal(repaired.calls.length, 2, "omitted clauses: exactly one repair retry");
+  assert.deepEqual(repaired.result.course_outcomes, clauseRows, "the retry rows ship");
+  assert.equal(repaired.events.filter(e => e.type === "policy_clause_missing").length, 0);
+
+  const missing = await runWith([plainRows, plainRows]);
+  assert.equal(missing.calls.length, 2, "persistent miss: one retry, never a loop");
+  assert.deepEqual(missing.result.course_outcomes, plainRows, "no fabrication: the first draft ships verbatim");
+  assert.equal(missing.events.filter(e => e.type === "policy_clause_missing").length, 1, "one recorded miss event");
+});

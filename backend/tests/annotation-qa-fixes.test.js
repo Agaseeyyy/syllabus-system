@@ -156,6 +156,11 @@ test("the prompt carries the reference-document marking rules", () => {
   assert.match(prompt, /mark each clause separately with its own key/);
   assert.match(prompt, /Never return the same quote twice/);
   assert.doesNotMatch(prompt, /when one clause is GAD and another is AI, mark only the GAD clause/);
+  // Concrete mandated-indicator example: two clauses, two quotes, never one
+  // whole-sentence quote covering both dimensions.
+  assert.match(prompt, /Example — an indicator reading 'Data handling reflects ethical, inclusive and gender-responsive practice/);
+  assert.match(prompt, /returns TWO annotations:/);
+  assert.match(prompt, /never one quote covering both clauses/);
   assert.match(prompt, /GAD\/GEDI, gender-responsive, gender-fair, gender equity, inclusivity/);
   assert.match(prompt, /accept a goal ID/);
   assert.match(prompt, /not a bare concept label/);
@@ -202,6 +207,75 @@ test("two clauses carrying different dimensions in one field both get marks, non
   assert.match(cell, /<span data-annotation="gad">Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)<\/span>/);
   assert.match(cell, /<span data-annotation="ai">responsible AI use in computing practice<\/span>/);
   assert.equal(cell.split("responsible AI use in computing practice").length - 1, 1, "the AI quote is marked once, not duplicated");
+});
+
+test("a whole-sentence two-dimension quote is refused and the field is re-asked once for separate clauses", async () => {
+  const docs = contents();
+  const sentence = "Data handling reflects ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.";
+  docs.learning_plan = [{
+    content: "<p>Weekly topic.</p>",
+    outcomes: `<p>${sentence}</p>`,
+    assessment: "<p>Written examination.</p>",
+    resources: "<p>Handout</p>",
+  }];
+  let calls = 0;
+  const callModel = async (fields, systemPrompt) => {
+    calls += 1;
+    const reasking = String(systemPrompt).includes("covered two dimensions");
+    return {
+      fields: fields.map(entry => {
+        const text = (entry.nodes ?? []).map(node => node.text ?? "").join(" ");
+        if (!text.includes("Data handling reflects")) return { id: entry.id, annotations: [] };
+        if (reasking) {
+          return { id: entry.id, annotations: [
+            { key: "gad", quote: "ethical, inclusive and gender-responsive practice" },
+            { key: "ai", quote: "responsible use of artificial intelligence in this field" },
+          ] };
+        }
+        return { id: entry.id, annotations: [{ key: "gad", quote: sentence }] };
+      }),
+    };
+  };
+  const result = await mapDocumentAnnotations(docs, STRUCTURE, {
+    dimensions: defaultAnnotationDimensions(),
+    programId: "prog_multi_dimension",
+    callModel,
+  });
+  const cell = result.contents.learning_plan[0].outcomes;
+  assert.match(cell, /<span data-annotation="gad">ethical, inclusive and gender-responsive practice<\/span>/);
+  assert.match(cell, /<span data-annotation="ai">responsible use of artificial intelligence in this field<\/span>/);
+  assert.doesNotMatch(cell, new RegExp(`data-annotation="gad">${sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+    "the whole-sentence quote never lands");
+  assert.equal(calls, 2, "exactly one re-ask for the refused field");
+});
+
+test("a single-clause quote is untouched by the multi-dimension guard (no re-ask)", async () => {
+  const docs = contents();
+  docs.learning_plan = [{
+    content: "<p>Weekly topic.</p>",
+    outcomes: "<p>Apply gender-responsive practice in group work.</p>",
+    assessment: "<p>Written examination.</p>",
+    resources: "<p>Handout</p>",
+  }];
+  let calls = 0;
+  const callModel = async (fields) => {
+    calls += 1;
+    return {
+      fields: fields.map(entry => {
+        const text = (entry.nodes ?? []).map(node => node.text ?? "").join(" ");
+        return text.includes("gender-responsive practice")
+          ? { id: entry.id, annotations: [{ key: "gad", quote: "gender-responsive practice" }] }
+          : { id: entry.id, annotations: [] };
+      }),
+    };
+  };
+  const result = await mapDocumentAnnotations(docs, STRUCTURE, {
+    dimensions: defaultAnnotationDimensions(),
+    programId: "prog_single_clause",
+    callModel,
+  });
+  assert.match(result.contents.learning_plan[0].outcomes, /<span data-annotation="gad">gender-responsive practice<\/span>/);
+  assert.equal(calls, 1, "no re-ask when no quote covered two dimensions");
 });
 
 test("carry-forward re-marks a surviving quote on rewrite and drops a removed one", () => {
@@ -504,6 +578,10 @@ test("the generation policy unconditionally carries the CHED orientation opener,
   assert.match(prompt, /at least one course outcome and at least one course indicator/);
   assert.doesNotMatch(prompt, /program indicator/);
   assert.match(prompt, /responsible-AI-use clause \(responsible use of artificial intelligence in this field\)/);
+  // Containment: dimension prose outside orientation + the mandated clauses
+  // only where the cell's own content genuinely contains it.
+  assert.match(prompt, /Institutional dimension prose is seeded in the orientation week row and in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations/);
+  assert.doesNotMatch(prompt, /belongs only in the orientation week row/);
   // Intent + scoped bad/good pair: specificity tied to the week's own topic
   // condition, never a named week carrying a copyable dimension sentence.
   assert.match(prompt, /carry each dimension only where the week's content genuinely supports it/);
