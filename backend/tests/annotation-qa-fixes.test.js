@@ -149,31 +149,44 @@ test("a second run with new unmarked text still calls the model", async () => {
   assert.ok(third.calls.length >= 1, "edited content is re-sent");
 });
 
-test("the prompt carries the reference-document marking rules", () => {
+test("the prompt carries the four-block reference-document marking rules", () => {
   const prompt = buildAnnotationPrompt(defaultAnnotationModules());
-  assert.match(prompt, /precedence GAD > AI > SDG applied per clause/);
-  assert.match(prompt, /Precedence is clause-scoped, not sentence-scoped/);
-  assert.match(prompt, /mark each clause separately with its own key/);
-  assert.match(prompt, /Never return the same quote twice/);
+  // Block 1: one test per dimension, plus what fails each test.
+  assert.match(prompt, /GAD test: does the clause require gender-responsive, equitable or inclusive treatment of people\?/);
+  assert.match(prompt, /Accessibility provision alone fails the gad test\./);
+  assert.match(prompt, /A named tool passes only when the tool itself is AI-driven\./);
+  assert.match(prompt, /fails this test by itself/);
+  assert.match(prompt, /If the tool character is unclear, mark no ai span for that tool\./);
+  assert.match(prompt, /SDG test: does the clause name a goal, a goal number, or a concrete goal area\?/);
+  assert.match(prompt, /A goal ID or a short goal list can pass this test\./);
+  assert.match(prompt, /A general effect on society fails this test\./);
+  assert.doesNotMatch(prompt, /bare tool name|never AI content by itself, in any cell|text itself states the tool's AI purpose/);
+  // Block 2: clause scope, verbatim quotes, no overlaps.
+  assert.match(prompt, /Quote the clause, not the sentence\./);
+  assert.match(prompt, /A clause has one predicate\./);
+  assert.match(prompt, /Split a quote only at a new predicate\./);
+  assert.match(prompt, /A comma list has no new predicate\./);
+  assert.match(prompt, /Do not mark a single concept word\./);
+  assert.match(prompt, /Do not overlap spans\./);
+  assert.match(prompt, /Do not repeat a quote\./);
   assert.doesNotMatch(prompt, /when one clause is GAD and another is AI, mark only the GAD clause/);
   // Concrete mandated-indicator example: two clauses, two quotes, never one
   // whole-sentence quote covering both dimensions.
-  assert.match(prompt, /Example — an indicator reading 'Data handling reflects ethical, inclusive and gender-responsive practice/);
-  assert.match(prompt, /returns TWO annotations:/);
-  assert.match(prompt, /never one quote covering both clauses/);
-  assert.match(prompt, /GAD\/GEDI, gender-responsive, gender-fair, gender equity, inclusivity/);
-  assert.match(prompt, /accept a goal ID/);
-  assert.match(prompt, /not a bare concept label/);
-  // Precision: an environmental/sustainability consequence is SDG, never GAD.
-  assert.match(prompt, /e-waste from campus computing\), SDG wins over GAD\./);
-  // Judgement rule: an AI-driven tool counts even when only listed as a
-  // required resource; general-purpose/statistical/reference software
-  // does not, and a genuinely unclear tool gets no mark.
-  assert.match(prompt, /a named tool counts as AI content when the tool itself is AI-driven/);
-  assert.match(prompt, /even when the syllabus only lists it as a required resource/);
-  assert.match(prompt, /is not AI content by itself/);
-  assert.match(prompt, /genuinely unclear from the/);
-  assert.doesNotMatch(prompt, /bare tool name|never AI content by itself, in any cell|text itself states the tool's AI purpose/);
+  assert.match(prompt, /Example: this indicator states one gad clause and one ai clause\./);
+  assert.match(prompt, /Return the gad quote 'ethical, inclusive and gender-responsive practice'\./);
+  assert.match(prompt, /Do not return one quote for both clauses\./);
+  // Block 3: precedence per clause — one clause, one key, first fit wins.
+  assert.match(prompt, /Precedence: gad, then ai, then sdg\./);
+  assert.match(prompt, /If one clause fits two dimensions, mark only the first fitting key\./);
+  assert.match(prompt, /Items in one list belong to one clause\./);
+  assert.match(prompt, /Apply precedence to the whole clause, not to each list item\./);
+  // Block 4: contrast pairs (mark / do not mark, per dimension).
+  assert.match(prompt, /Mark gad: 'Apply gender-responsive task allocation criteria when assigning roles in the team project'\./);
+  assert.match(prompt, /Do not mark gad: 'Provide accessible documentation for students with disabilities'\./);
+  assert.match(prompt, /Mark ai: 'Students may use Grammarly for language editing before submission'\./);
+  assert.match(prompt, /Do not mark ai: 'Statistical analysis is performed with SPSS and R'\./);
+  assert.match(prompt, /Mark sdg: 'Examine the environmental impact of e-waste from campus computing'\./);
+  assert.match(prompt, /Do not mark sdg: 'Analyze the local and global impact of data-driven decisions on individuals, organizations, and society'\./);
   assert.doesNotMatch(prompt, /in an assessment or resource cell must be marked AI|AI-tool use in an assessment or resource cell is AI content/);
 });
 
