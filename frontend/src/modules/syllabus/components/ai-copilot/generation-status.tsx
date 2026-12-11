@@ -307,6 +307,39 @@ export function GenerationStatus({
     );
   }
 
+  // Policy conformance events (round 13) are advisory like guard flags:
+  // bleed/missing render as warning notes with a readable label, the
+  // first-pass success renders as a plain status note. Unknown event types
+  // never reach these filters, so a new backend event cannot break the panel.
+  const policyFailureEvents = events.filter(
+    event => event.type === "policy_bleed" || event.type === "policy_clause_missing",
+  );
+  const policyFailureBanners = policyFailureEvents.map((event, index) => (
+    <div
+      key={`${event.type}:${index}`}
+      className="mb-2 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-snug"
+      role="note"
+    >
+      <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      <span className="text-foreground">
+        <span className="font-semibold">
+          {event.type === "policy_bleed" ? "Course-requirements clause check:" : "Mandated-clause check:"}
+        </span>{" "}
+        {event.message}
+      </span>
+    </div>
+  ));
+  const policySuccessEvent = eventFind(events, "policy_clauses_present") ?? eventFind(events, "policy_clauses_repaired");
+  const policySuccessBanner = policySuccessEvent ? (
+    <div
+      className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
+      role="status"
+    >
+      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <span className="text-foreground">{policySuccessEvent.message}</span>
+    </div>
+  ) : null;
+
   // Guard flags are advisory. When an instruction is off-course, generation
   // continues for the course subject and the banner explains why. The banner
   // remains visible after generation completes to explain the result.
@@ -370,7 +403,9 @@ export function GenerationStatus({
   if (doneEvent && !isBusy) {
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
-    if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) return guardFlagBanner;
+    if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) {
+      return <>{guardFlagBanner}{policyFailureBanners}{policySuccessBanner}</>;
+    }
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [
@@ -382,6 +417,8 @@ export function GenerationStatus({
     return (
       <>
         {guardFlagBanner}
+        {policyFailureBanners}
+        {policySuccessBanner}
         <div
           className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
           role="status"
@@ -417,6 +454,7 @@ export function GenerationStatus({
     return (
       <>
         {guardFlagBanner}
+        {policyFailureBanners}
         <div
           className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
           role="status"
@@ -432,8 +470,8 @@ export function GenerationStatus({
   }
 
   // Not busy: show advisory banner if one was flagged during prior generation
-  if (guardFlagBanner) {
-    return guardFlagBanner;
+  if (guardFlagBanner || policyFailureBanners.length || policySuccessBanner) {
+    return <>{guardFlagBanner}{policyFailureBanners}{policySuccessBanner}</>;
   }
 
   return null;

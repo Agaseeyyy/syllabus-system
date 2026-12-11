@@ -747,6 +747,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // and record the miss — never fabricate text, never loop, and never
     // target a locked field.
     if (chunk.name === CHUNK_NAMES.OUTCOMES) {
+      let clauseTargetsChecked = 0;
       const clauseNeedsFor = (candidate) => {
         const needs = [];
         for (const key of chunk.keys) {
@@ -759,6 +760,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           ];
           for (const { field, label } of targets) {
             if (!field || field.locked || (Array.isArray(lockedFields?.[loop.name]) && lockedFields[loop.name].includes(field.name))) continue;
+            clauseTargetsChecked += 1;
             if (!rowsCarryClause(rows, field.name, GAD_CLAUSE_PATTERN) || !rowsCarryClause(rows, field.name, AI_CLAUSE_PATTERN)) {
               needs.push(`${label} (${loop.name}.${field.name})`);
             }
@@ -767,7 +769,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         return needs;
       };
       const clauseNeeds = clauseNeedsFor(result);
-      if (clauseNeeds.length) {
+      const firstPassChecked = clauseTargetsChecked;
+      if (!clauseNeeds.length && firstPassChecked > 0) {
+        // Success-side observability (round 13): a clean first pass is
+        // distinguishable from a detector that never ran.
+        emitEvent("policy_clauses_present", "Mandated course-outcome and course-indicator clauses are present.");
+      } else if (clauseNeeds.length) {
         const retryPrompt = buildChunkPrompt(
           `\nOUTCOMES CLAUSE REPAIR (single retry): the previous draft is missing the mandated clause(s) in: ${clauseNeeds.join(", ")}. Return the complete outcomes chunk in the same shape with all other content unchanged, adding the missing clause(s) to at least one of each named field. ${outcomesRequirement}`,
         );

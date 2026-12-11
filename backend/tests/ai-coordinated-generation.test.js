@@ -551,6 +551,8 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   assert.equal(present.calls.length, 1, "clauses already present: no retry");
   assert.deepEqual(present.result.course_outcomes, clauseRows);
   assert.equal(present.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(present.events.filter(e => e.type === "policy_clauses_present").length, 1,
+    "first-pass success is recorded so a clean run is distinguishable from a detector that never fired");
 
   const repaired = await runWith([plainRows, clauseRows]);
   assert.equal(repaired.calls.length, 2, "omitted clauses: exactly one repair retry");
