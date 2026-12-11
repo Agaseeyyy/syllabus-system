@@ -77,16 +77,30 @@ async function createAnnotationSource(programId, actor, prepare, client = prisma
   return prepare();
 }
 
+// Temporary generation-grounding toggle (round 23): the annotations JSON
+// historically stores a bare dimensions array. New writes store an envelope
+// { dimensions, generationGroundingEnabled }; every reader unwraps both
+// shapes, so legacy array rows keep working and reverting the feature only
+// requires setting the flag false (or letting reads fall back to defaults).
+function storedDimensions(stored) {
+  return Array.isArray(stored) ? stored : (stored?.dimensions ?? []);
+}
+
+function groundingEnabledFromStored(stored) {
+  return !Array.isArray(stored) && stored?.generationGroundingEnabled === true;
+}
+
 async function readProgramAnnotationSettings(programId, client = prisma) {
   const settings = await client.programSyllabusSettings.findUnique({ where: { programId } });
   // A row written before the cap can hold more than eight dimensions. Clamp on
   // read (built-ins first) and report it, so the UI can surface the overflow
   // instead of loading an oversized array as if it were valid.
-  const clamped = clampAnnotationDimensions(mergeAnnotationDimensions(settings?.annotations));
+  const clamped = clampAnnotationDimensions(mergeAnnotationDimensions(storedDimensions(settings?.annotations)));
   return {
     programId,
     revision: settings?.revision ?? 0,
     dimensions: clamped.dimensions,
+    generationGroundingEnabled: groundingEnabledFromStored(settings?.annotations),
     overflow: clamped.overflow,
     dropped: clamped.dropped,
   };
@@ -97,9 +111,28 @@ async function readProgramAnnotationDimensions(programId, client = prisma) {
   if (!programId) return defaultAnnotationDimensions();
   try {
     const settings = await client.programSyllabusSettings.findUnique({ where: { programId } });
-    return clampAnnotationDimensions(mergeAnnotationDimensions(settings?.annotations)).dimensions;
+    return clampAnnotationDimensions(mergeAnnotationDimensions(storedDimensions(settings?.annotations))).dimensions;
   } catch {
     return defaultAnnotationDimensions();
+  }
+}
+
+/**
+ * Generation grounding (temporary, default OFF): whether generation prompts
+ * may include the program's ready per-dimension sources, plus the effective
+ * dimensions. Any failure read as OFF with default dimensions, so generation
+ * behaviour is unchanged unless a chair explicitly enables it.
+ */
+async function readProgramGenerationGrounding(programId, client = prisma) {
+  if (!programId) return { enabled: false, dimensions: defaultAnnotationDimensions() };
+  try {
+    const settings = await client.programSyllabusSettings.findUnique({ where: { programId } });
+    return {
+      enabled: groundingEnabledFromStored(settings?.annotations),
+      dimensions: clampAnnotationDimensions(mergeAnnotationDimensions(storedDimensions(settings?.annotations))).dimensions,
+    };
+  } catch {
+    return { enabled: false, dimensions: defaultAnnotationDimensions() };
   }
 }
 
@@ -120,14 +153,20 @@ async function updateProgramAnnotationSettings(programId, input, actor, client =
 
   return client.$transaction(async tx => {
     const existing = await tx.programSyllabusSettings.findUnique({ where: { programId } });
+    // Preserve the generation-grounding flag across dimension saves unless
+    // the caller explicitly sends it (temporary feature, default OFF).
+    const generationGroundingEnabled = typeof input?.generationGroundingEnabled === "boolean"
+      ? input.generationGroundingEnabled
+      : groundingEnabledFromStored(existing?.annotations);
+    const annotations = { dimensions: stored, generationGroundingEnabled };
     if (!existing) {
       return tx.programSyllabusSettings.create({
-        data: { programId, outcomes: [], chair: CHAIR_FALLBACK, annotations: stored, updatedById: actor.id },
+        data: { programId, outcomes: [], chair: CHAIR_FALLBACK, annotations, updatedById: actor.id },
       });
     }
     return tx.programSyllabusSettings.update({
       where: { programId },
-      data: { annotations: stored, revision: { increment: 1 }, updatedById: actor.id },
+      data: { annotations, revision: { increment: 1 }, updatedById: actor.id },
     });
   });
 }
@@ -138,6 +177,7 @@ module.exports = {
   programOfActor,
   programOfSyllabus,
   readProgramAnnotationDimensions,
+  readProgramGenerationGrounding,
   readProgramAnnotationSettings,
   readProgramAnnotationSettingsForActor,
   updateProgramAnnotationSettings,
