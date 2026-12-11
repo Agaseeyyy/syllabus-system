@@ -49,7 +49,6 @@ export const AnnotationDimensionConfigSchema = z.object({
     .optional()
     .transform(value => sanitizeDimensionText(value))
     .pipe(z.string().max(2000, "Keep guidance to 2000 characters.")),
-  required: z.boolean().default(false),
   auto: z.boolean().default(true),
   enabled: z.boolean().default(true),
   builtin: z.boolean().default(false),
@@ -76,7 +75,6 @@ export function defaultAnnotationDimensions(): AnnotationDimensionConfig[] {
     label: dimension.label,
     name: dimension.name,
     guidance: "",
-    required: false,
     auto: true,
     enabled: true,
     builtin: true,

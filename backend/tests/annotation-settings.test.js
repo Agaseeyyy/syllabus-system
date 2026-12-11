@@ -157,7 +157,7 @@ test("reads are scoped: another chair gets 403, admin may read any program", asy
 test("the merged result is validated, never silently truncated at eight", async () => {
   const custom = count => Array.from({ length: count }, (_, index) => ({
     key: `custom_${index}`, label: `Custom ${index}`, name: `Custom ${index}`,
-    guidance: "", required: false, auto: true, enabled: true, builtin: false,
+    guidance: "", auto: true, enabled: true, builtin: false,
   }));
   // 5 custom + the 3 merged built-ins = 8: allowed.
   const client = fakeClient({ stored: { programId: "prog_1", revision: 1 } });

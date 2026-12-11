@@ -147,7 +147,7 @@ export function AnnotationDimensionsEditor({
     const key = slugFromLabel("Custom", dimensions.map(item => item.key));
     setDimensions(current => [...current, {
       key, label: "Custom", name: "Custom highlight", guidance: "",
-      required: false, auto: true, enabled: true, builtin: false,
+      auto: true, enabled: true, builtin: false,
     }]);
     setSelectedKey(key);
     setMobileDetail(true);
@@ -417,7 +417,7 @@ export function AnnotationDimensionsEditor({
                   </Field>
                 </div>
 
-                <div className="grid min-w-0 grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="grid min-w-0 grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                   {[
                     {
                       id: `enabled-${active.key}`,
@@ -432,13 +432,6 @@ export function AnnotationDimensionsEditor({
                       checked: active.auto,
                       hint: "Runs when a draft is annotated automatically.",
                       onChange: (checked: boolean) => patch(activeIndex, { auto: checked }),
-                    },
-                    {
-                      id: `required-${active.key}`,
-                      label: "Required",
-                      checked: active.required,
-                      hint: "Warns when a draft skips it. Never blocks saving or approval.",
-                      onChange: (checked: boolean) => patch(activeIndex, { required: checked }),
                     },
                   ].map((behaviour) => (
                     <div
