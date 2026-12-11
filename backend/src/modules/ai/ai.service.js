@@ -2021,7 +2021,7 @@ async function runSyllabusSuggestion(params) {
     // populated update or an edit-validation run reuses authored text and must
     // stay untouched, and the pass never throws on a model failure.
     if (!isPopulatedUpdateRun) {
-      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId });
+      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId, onEvent });
       chunkedResult = annotationPass.contents;
       annotationMappings = annotationPass.mappings;
     } else {
@@ -2257,7 +2257,7 @@ async function runSyllabusSuggestion(params) {
   // on the same final text the proposal is built from. Generation-only (the same
   // rule as the chunked route) and never blocking.
   if (!isPopulatedUpdateRun) {
-    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId });
+    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId, onEvent });
     result = annotationPass.contents;
     annotationMappings = annotationPass.mappings;
   } else {

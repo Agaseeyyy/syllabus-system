@@ -363,8 +363,45 @@ function quoteCoversMultipleDimensions(quote, enabledKeys) {
  * A quote that spans inline markup is wrapped node by node, so the mark reads as
  * one continuous highlight while no tag is split and no existing mark is nested.
  */
+// Round 22: whitespace/entity-tolerant quote matching. Span quotes parsed
+// back out of annotated HTML have entities decoded and whitespace runs
+// collapsed, while the source text keeps NBSP chars and double spaces — a
+// plain indexOf then refuses a span whose visible text survives, and a
+// merge re-apply silently drops it. Matching runs on a normalized view
+// (whitespace runs collapsed to one space) with an offset map back into
+// the source text, and the matched SOURCE substring is what gets marked.
+function normalizedMatchView(text) {
+  const chars = [];
+  const starts = [];
+  const ends = [];
+  let index = 0;
+  while (index < text.length) {
+    if (/\s/.test(text[index])) {
+      const runStart = index;
+      while (index < text.length && /\s/.test(text[index])) index += 1;
+      chars.push(" ");
+      starts.push(runStart);
+      ends.push(index);
+    } else {
+      chars.push(text[index]);
+      starts.push(index);
+      ends.push(index + 1);
+      index += 1;
+    }
+  }
+  return { text: chars.join(""), starts, ends };
+}
+
+function normalizeQuoteForMatch(quote) {
+  return String(quote)
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ").trim();
+}
+
 function applyFieldAnnotations(entry, annotations, enabledKeys) {
   const { text, segments, breaks } = entry.source;
+  const normalizedSource = normalizedMatchView(text);
   const accepted = [];
   const edits = [];
   const taken = [];
@@ -405,20 +442,26 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
       continue;
     }
 
-    let start = text.indexOf(quote);
+    const normalizedQuote = normalizeQuoteForMatch(quote);
     let chosen = -1;
+    let chosenEnd = -1;
     let reason = null;
-    while (start >= 0) {
-      const end = start + quote.length;
-      if (!crossesBreak(breaks, start, end) && isWholeWord(text, start, end, breaks)) {
-        const found = conflict(key, start, end);
-        if (!found) {
-          chosen = start;
-          break;
+    if (normalizedQuote) {
+      let normStart = normalizedSource.text.indexOf(normalizedQuote);
+      while (normStart >= 0) {
+        const start = normalizedSource.starts[normStart];
+        const end = normalizedSource.ends[normStart + normalizedQuote.length - 1];
+        if (!crossesBreak(breaks, start, end) && isWholeWord(text, start, end, breaks)) {
+          const found = conflict(key, start, end);
+          if (!found) {
+            chosen = start;
+            chosenEnd = end;
+            break;
+          }
+          reason = reason === "overlap" ? "overlap" : found;
         }
-        reason = reason === "overlap" ? "overlap" : found;
+        normStart = normalizedSource.text.indexOf(normalizedQuote, normStart + 1);
       }
-      start = text.indexOf(quote, start + 1);
     }
     if (chosen < 0) {
       if (reason) refused[reason] += 1;
@@ -426,7 +469,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
       continue;
     }
 
-    const end = chosen + quote.length;
+    const end = chosenEnd;
     for (const segment of segments) {
       const from = Math.max(chosen, segment.textStart);
       const to = Math.min(end, segment.textEnd);
@@ -439,7 +482,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
       );
     }
     taken.push([chosen, end]);
-    accepted.push({ key, quote });
+    accepted.push({ key, quote: text.slice(chosen, end) });
   }
 
   return {
@@ -773,6 +816,84 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         }
       } catch (_) {
         // The first-pass result stands; refused quotes stay refused.
+      }
+    }
+    // Mandated-clause coverage cross-check (round 21, once, budget-checked):
+    // for the course_outcome/course_indicator cells only, if a dimension's
+    // mandated-clause vocabulary is present in the cell text but no span of
+    // that dimension covers any part of the cell, re-ask the annotation once
+    // for that field with the clause-scoped instruction. Still unmarked
+    // after that: one informational event naming field + dimension. Spans
+    // are never attached deterministically and quotes are never fabricated —
+    // the re-ask goes through the same guard as every other mark.
+    {
+      const MANDATED_GAD_PATTERN = /gender|inclusiv/i;
+      const MANDATED_AI_PATTERN = /responsible[^\n<>]{0,80}(artificial intelligence|\bAI\b)|(?:artificial intelligence|\bAI\b)[^\n<>]{0,80}responsible/i;
+      const mandatedFieldKeys = new Set();
+      for (const loop of structure?.loops ?? []) {
+        if (loop?.semantic?.role !== "course_outcomes") continue;
+        for (const field of loop.fields ?? []) {
+          const role = field?.semantic?.confirmed ? field.semantic.role : field?.binding;
+          if (role === "course_outcome" || role === "course_indicator") mandatedFieldKeys.add(`${loop.name}.${field.name}`);
+        }
+      }
+      const emitPolicyEvent = (type, message) => { try { options.onEvent?.(type, message); } catch (_) {} };
+      const spansInContent = (html) => [...String(html ?? "").matchAll(/<span[^>]*data-annotation\s*=\s*["']?([\w-]+)["']?[^>]*>([\s\S]*?)<\/span>/gi)]
+        .map(match => ({
+          key: match[1].trim().toLowerCase(),
+          quote: match[2].replace(/<[^>]*>/g, " ")
+            .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+            .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim(),
+        }))
+        .filter(candidate => candidate.quote);
+      const finalContentOf = (entry) => entry.address.rowIndex === undefined
+        ? next[entry.address.section]?.[entry.key]
+        : next[entry.address.section]?.[entry.address.rowIndex]?.[entry.key];
+      const missingCoverageFor = (entry) => {
+        const text = String(entry.value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+        const present = [];
+        if (MANDATED_GAD_PATTERN.test(text)) present.push("gad");
+        if (MANDATED_AI_PATTERN.test(text)) present.push("ai");
+        const covered = new Set(spansInContent(finalContentOf(entry)).map(span => span.key));
+        return present.filter(dim => enabledKeys.includes(dim) && !covered.has(dim));
+      };
+      const mandatedEntries = fields.filter(entry => mandatedFieldKeys.has(`${entry.address.section}.${entry.address.field}`));
+      const missingEntries = mandatedEntries.filter(entry => missingCoverageFor(entry).length);
+      if (missingEntries.length) {
+        if (batchCount < maxBatches && Date.now() - startedAt < budgetMs) {
+          batchCount += 1;
+          try {
+            const coverageResult = resultSchema.parse(await callModel(missingEntries.map(entry => ({
+              id: entry.id,
+              section: entry.address.section,
+              field: entry.address.field,
+              nodes: entry.source.segments
+                .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
+                .filter(node => node.text.trim()),
+            })), `${systemPrompt}\nA mandated course-outcome or course-indicator clause in these fields has no mark for its dimension. Return a separate quote for that clause only, with its own key: gad for gender/inclusive wording, ai for responsible-AI wording. Do not re-mark text that is already marked.`, enabledKeys));
+            for (const returned of coverageResult.fields) {
+              const entry = missingEntries.find(candidate => candidate.id === returned.id);
+              if (!entry) continue;
+              const merged = [...spansInContent(finalContentOf(entry)), ...(returned.annotations ?? [])];
+              const { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
+              reportRefusals(entry, refused);
+              if (!accepted.length || !setFieldContent(entry, content)) continue;
+              for (let index = mappings.length - 1; index >= 0; index -= 1) {
+                const mapping = mappings[index];
+                if (mapping.section === entry.address.section && mapping.field === entry.address.field
+                  && mapping.rowIndex === entry.address.rowIndex) mappings.splice(index, 1);
+              }
+              mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
+            }
+          } catch (_) {
+            // The first-pass result stands; nothing is attached for a miss.
+          }
+        }
+        for (const entry of mandatedEntries) {
+          for (const dim of missingCoverageFor(entry)) {
+            emitPolicyEvent("policy_clause_unmarked", `Mandated clause vocabulary present but unmarked for ${dim} in ${entry.address.section}.${entry.address.field} row ${entry.address.rowIndex + 1}; keeping the draft as generated.`);
+          }
+        }
       }
     }
     // Record the pass only when the model actually ran and the result applied.

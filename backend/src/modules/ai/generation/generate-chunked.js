@@ -786,8 +786,27 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           for (const { field, label } of targets) {
             if (!field || field.locked || (Array.isArray(lockedFields?.[loop.name]) && lockedFields[loop.name].includes(field.name))) continue;
             clauseTargetsChecked += 1;
-            if (!rowsCarryClause(rows, field.name, GAD_CLAUSE_PATTERN) || !rowsCarryClause(rows, field.name, AI_CLAUSE_PATTERN)) {
-              needs.push(`${label} (${loop.name}.${field.name})`);
+            // Round 21: row-scoped presence — at least one ROW must carry
+            // BOTH clauses in the same row. A field-wide hit split across
+            // different rows (one row "inclusive", another row the AI
+            // clause) no longer passes: QA-ADV-183330's CI12 carried
+            // neither clause while a sibling row satisfied the field.
+            const rowTexts = rows.map(row => plainClauseText(row?.[field.name]));
+            const hasBothInRow = rowTexts.some(text => GAD_CLAUSE_PATTERN.test(text) && AI_CLAUSE_PATTERN.test(text));
+            if (!hasBothInRow) {
+              let namedIndex = -1;
+              for (let index = rowTexts.length - 1; index >= 0; index -= 1) {
+                if (GAD_CLAUSE_PATTERN.test(rowTexts[index]) || AI_CLAUSE_PATTERN.test(rowTexts[index])) { namedIndex = index; break; }
+              }
+              if (namedIndex < 0) namedIndex = rowTexts.length - 1;
+              if (namedIndex >= 0) {
+                const missing = [];
+                if (!GAD_CLAUSE_PATTERN.test(rowTexts[namedIndex])) missing.push("gad");
+                if (!AI_CLAUSE_PATTERN.test(rowTexts[namedIndex])) missing.push("ai");
+                needs.push(`${label} row ${namedIndex + 1} (${loop.name}.${field.name}) missing ${missing.join(", ")}`);
+              } else {
+                needs.push(`${label} (${loop.name}.${field.name}) missing gad, ai`);
+              }
             }
           }
         }
@@ -801,7 +820,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         emitEvent("policy_clauses_present", "Mandated course-outcome and course-indicator clauses are present.");
       } else if (clauseNeeds.length) {
         const retryPrompt = buildChunkPrompt(
-          `\nOUTCOMES CLAUSE REPAIR (single retry): the previous draft is missing the mandated clause(s) in: ${clauseNeeds.join(", ")}. Return the complete outcomes chunk in the same shape with all other content unchanged, adding the missing clause(s) to at least one of each named field. ${outcomesRequirement}`,
+          `\nOUTCOMES CLAUSE REPAIR (single retry): the previous draft is missing the mandated clause(s) in: ${clauseNeeds.join(", ")}. Return the complete outcomes chunk in the same shape with all other content unchanged, adding each missing clause to the named row so that row carries both clauses. ${outcomesRequirement}`,
         );
         try {
           const clauseRetryResult = await generateChunkWithRetry({

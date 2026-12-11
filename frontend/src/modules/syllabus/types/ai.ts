@@ -381,6 +381,7 @@ export type GenerationEvent = {
     | "policy_bleed"
     | "policy_bleed_repaired"
     | "policy_bleed_exempt"
+    | "policy_clause_unmarked"
     | "done"
     | "failed";
   message: string;

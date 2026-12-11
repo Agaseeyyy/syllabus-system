@@ -353,7 +353,7 @@ export function GenerationStatus({
   ));
   // An exempted dimension (round 18) is informational too: the check was
   // deliberately suppressed by seeded evidence, which is not a problem.
-  const policyBleedExemptEvents = events.filter(event => event.type === "policy_bleed_exempt");
+  const policyBleedExemptEvents = events.filter(event => event.type === "policy_bleed_exempt" || event.type === "policy_clause_unmarked");
   const policyBleedExemptBanners = policyBleedExemptEvents.map((event, index) => (
     <div
       key={`${event.type}:${index}`}

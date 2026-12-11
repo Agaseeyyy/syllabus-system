@@ -663,3 +663,168 @@ test("a resources cell that merely mentions a rubric stays annotatable", async (
     "the rubric mention itself is not marked",
   );
 });
+
+// Round 21 gap 2: mandated-clause coverage cross-check. A course_outcome
+// cell carrying both mandated clauses gets exactly one annotation re-ask
+// when a dimension has no span; a second miss emits one informational
+// event and attaches nothing.
+test("round 21: mandated clause without a span gets exactly one annotation re-ask; a second miss emits one event and attaches nothing", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: "<p>Demonstrate gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
+      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+    }],
+  });
+  function sequenceStub(perCall) {
+    const calls = [];
+    return {
+      calls,
+      async callModel(fields) {
+        const callIndex = calls.push(fields) - 1;
+        const annotationsFor = perCall[Math.min(callIndex, perCall.length - 1)] ?? {};
+        return {
+          fields: fields.map(entry => ({
+            id: entry.id,
+            annotations: annotationsFor[entry.field] ?? [],
+          })),
+        };
+      },
+    };
+  }
+
+  const repairedStub = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+    { course_outcome: [{ key: "gad", quote: "gender-responsive" }] },
+  ]);
+  const repairedEvents = [];
+  const repaired = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round21-coverage-repaired",
+    callModel: repairedStub.callModel,
+    onEvent: (type, message) => repairedEvents.push({ type, message }),
+  });
+  assert.equal(repairedStub.calls.length, 2, "round 21: exactly one annotation re-ask for the unspanned clause");
+  assert.equal(repairedEvents.filter(e => e.type === "policy_clause_unmarked").length, 0, "round 21: no unmarked event after a successful re-ask");
+  assert.match(repaired.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive<\/span>/);
+  assert.match(repaired.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">responsible use of artificial intelligence<\/span>/);
+
+  const missedStub = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+    { course_outcome: [] },
+  ]);
+  const missedEvents = [];
+  const missed = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round21-coverage-missed",
+    callModel: missedStub.callModel,
+    onEvent: (type, message) => missedEvents.push({ type, message }),
+  });
+  assert.equal(missedStub.calls.length, 2, "round 21: one re-ask, never a loop");
+  const unmarked = missedEvents.filter(e => e.type === "policy_clause_unmarked");
+  assert.equal(unmarked.length, 1, "round 21: exactly one informational event for the still-unmarked dimension");
+  assert.match(unmarked[0].message, /\bgad\b/);
+  assert.match(unmarked[0].message, /course_outcomes\.course_outcome/);
+  assert.match(missed.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">responsible use of artificial intelligence<\/span>/);
+  assert.doesNotMatch(missed.contents.course_outcomes[0].course_outcome, /data-annotation="gad"/, "round 21: nothing is attached deterministically for a second miss");
+
+  const coveredStub = sequenceStub([
+    { course_outcome: [
+      { key: "gad", quote: "gender-responsive" },
+      { key: "ai", quote: "responsible use of artificial intelligence" },
+    ] },
+  ]);
+  const coveredEvents = [];
+  await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round21-coverage-covered",
+    callModel: coveredStub.callModel,
+    onEvent: (type, message) => coveredEvents.push({ type, message }),
+  });
+  assert.equal(coveredStub.calls.length, 1, "round 21: covered clauses need no re-ask");
+  assert.equal(coveredEvents.filter(e => e.type === "policy_clause_unmarked").length, 0);
+});
+
+// Round 22: quote resolution is whitespace/entity tolerant. A cell with
+// &nbsp; and a double space must not lose a span whose visible text
+// survives (the coverage merge re-applies parsed span quotes against the
+// source text), and a genuinely missing span still gets its one re-ask.
+test("round 22: spans over &nbsp; and double spaces survive the coverage merge; a genuinely missing span still re-asks once", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: "<p>Demonstrate gender-responsive&nbsp;practice  and responsible use of artificial intelligence in this field.</p>",
+      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+    }],
+  });
+  function sequenceStub(perCall) {
+    const calls = [];
+    return {
+      calls,
+      async callModel(fields) {
+        const callIndex = calls.push(fields) - 1;
+        const annotationsFor = perCall[Math.min(callIndex, perCall.length - 1)] ?? {};
+        return {
+          fields: fields.map(entry => ({
+            id: entry.id,
+            annotations: annotationsFor[entry.field] ?? [],
+          })),
+        };
+      },
+    };
+  }
+
+  const survivingStub = sequenceStub([
+    { course_outcome: [
+      { key: "gad", quote: "gender-responsive practice" },
+      { key: "ai", quote: "responsible use of artificial intelligence" },
+    ] },
+  ]);
+  const survivingEvents = [];
+  const surviving = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round22-nbsp-survives",
+    callModel: survivingStub.callModel,
+    onEvent: (type, message) => survivingEvents.push({ type, message }),
+  });
+  assert.equal(survivingStub.calls.length, 1, "round 22: existing spans recognised as covering — no re-ask");
+  assert.equal(survivingEvents.filter(e => e.type === "policy_clause_unmarked").length, 0, "round 22: no unmarked event for a surviving span");
+  assert.match(surviving.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive&nbsp;practice<\/span>/, "round 22: gad span preserved over the &nbsp;");
+  assert.match(surviving.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">responsible use of artificial intelligence<\/span>/);
+
+  const missingStub = sequenceStub([
+    { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
+    { course_outcome: [{ key: "gad", quote: "gender-responsive practice" }] },
+  ]);
+  const missingEvents = [];
+  const missing = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "round22-nbsp-missing",
+    callModel: missingStub.callModel,
+    onEvent: (type, message) => missingEvents.push({ type, message }),
+  });
+  assert.equal(missingStub.calls.length, 2, "round 22: genuinely missing span still triggers exactly one re-ask");
+  assert.equal(missingEvents.filter(e => e.type === "policy_clause_unmarked").length, 0, "round 22: re-ask resolved the &nbsp; quote — no unmarked event");
+  assert.match(missing.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive&nbsp;practice<\/span>/);
+  assert.match(missing.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">responsible use of artificial intelligence<\/span>/, "round 22: the merge preserved the existing ai span");
+});

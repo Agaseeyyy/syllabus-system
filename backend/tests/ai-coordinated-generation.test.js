@@ -565,6 +565,92 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   assert.equal(missing.events.filter(e => e.type === "policy_clause_missing").length, 1, "one recorded miss event");
 });
 
+// Round 21 gap 1: mandated-clause presence is ROW-scoped — one row must
+// carry BOTH clauses. A field-wide hit split across rows no longer passes
+// (QA-ADV-183330: CI12 carried neither clause while a sibling row did).
+test("round 21: clause presence is row-scoped — field-wide split hits trigger repair naming row and missing dimension, a both-clauses row passes", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+    { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+    { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+  ] }], variables: [] };
+  const validIndicator = "Applies gender-responsive practice and responsible AI use norms.";
+  const bothRows = [{ course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.", course_indicator: validIndicator }];
+  const fieldWideRows = [
+    { course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice.", course_indicator: validIndicator },
+    { course_outcome: "Apply responsible use of artificial intelligence in reporting.", course_indicator: validIndicator },
+  ];
+  const aiOnlyRows = [{ course_outcome: "Apply responsible use of artificial intelligence in fieldwork and reporting.", course_indicator: validIndicator }];
+  async function runWith(sequence) {
+    const calls = [];
+    const events = [];
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const key = options.schemaOptions.includeKeys[0];
+        calls.push({ key, prompt: options.syllabusPrompt });
+        return { [key]: structuredClone(sequence[Math.min(calls.length - 1, sequence.length - 1)]) };
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+
+  const bothPass = await runWith([bothRows]);
+  assert.equal(bothPass.calls.length, 1, "round 21: a row carrying both clauses passes first pass");
+  assert.equal(bothPass.events.filter(e => e.type === "policy_clauses_present").length, 1);
+  assert.equal(bothPass.events.filter(e => e.type === "policy_clause_missing").length, 0);
+
+  const split = await runWith([fieldWideRows, bothRows]);
+  assert.equal(split.calls.length, 2, "round 21: field-wide hit split across rows no longer passes — repair fires");
+  assert.deepEqual(split.result.course_outcomes, bothRows, "round 21: repaired both-in-row draft ships");
+  assert.equal(split.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+
+  const aiOnly = await runWith([aiOnlyRows, bothRows]);
+  assert.equal(aiOnly.calls.length, 2, "round 21: AI-only row triggers the bounded repair");
+  assert.match(aiOnly.calls.at(-1).prompt, /course outcome row 1 \(course_outcomes\.course_outcome\) missing gad/, "round 21: retry names the row and the missing dimension");
+  assert.deepEqual(aiOnly.result.course_outcomes, bothRows);
+
+  const plainOutcome = { course_outcome: "Analyze data sets and report findings.", course_indicator: validIndicator };
+  const middleBothRows = [plainOutcome, bothRows[0], plainOutcome];
+  const middleBoth = await runWith([middleBothRows]);
+  assert.equal(middleBoth.calls.length, 1, "round 22: only the middle row carries both clauses — row-scoped presence passes");
+  assert.equal(middleBoth.events.filter(e => e.type === "policy_clauses_present").length, 1);
+  assert.equal(middleBoth.events.filter(e => e.type === "policy_clause_missing").length, 0);
+
+  const splitThreeRows = [
+    { course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice.", course_indicator: validIndicator },
+    plainOutcome,
+    { course_outcome: "Apply responsible use of artificial intelligence in reporting.", course_indicator: validIndicator },
+  ];
+  const splitThree = await runWith([splitThreeRows, bothRows]);
+  assert.equal(splitThree.calls.length, 2, "round 22: clauses split across rows 1 and 3 — repair fires");
+  assert.deepEqual(splitThree.result.course_outcomes, bothRows, "round 22: repaired draft ships");
+  assert.equal(splitThree.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+});
+
 // Round 12 (§3.4): F1 scoped CQI line + course_requirements clause-bleed check.
 test("F1: the CQI chunk receives the scoped containment line, not the full policy", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
