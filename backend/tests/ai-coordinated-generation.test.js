@@ -1021,9 +1021,9 @@ test("round 17: sweep exemptions and guards — genuine AI and inclusive-design 
 
   const gadOnlyReq = [{ project_tasks: "Reports include summaries disaggregated by sex- or group-disaggregated categories for every subgroup." }];
   const gadOnly = await runWith({ reqSeq: [gadOnlyReq, cleanReq] });
-  assert.equal(gadOnly.calls.length, 3, "round 17: GAD-only 'sex- or group-disaggregated' phrase matches and fires");
-  assert.deepEqual(gadOnly.result.course_requirements, cleanReq, "round 17: GAD-only bleed cleaned ships");
-  assert.match(gadOnly.events.filter(e => e.type === "policy_bleed_repaired")[0].message, /course_requirements/);
+  assert.equal(gadOnly.calls.length, 2, "round 20: soft-only 'sex- or group-disaggregated' phrase no longer fires without a strong institutional term");
+  assert.deepEqual(gadOnly.result.course_requirements, gadOnlyReq, "round 20: soft-only requirement ships verbatim");
+  assert.equal(gadOnly.events.filter(e => e.type === "policy_bleed_repaired").length, 0);
 
   const responsiblyReq = [{ project_tasks: "Students must use AI responsibly when drafting reports and citing sources." }];
   const responsibly = await runWith({ reqSeq: [responsiblyReq, cleanReq] });
@@ -1052,13 +1052,233 @@ test("round 17: sweep exemptions and guards — genuine AI and inclusive-design 
   assert.doesNotMatch(bothEvents.bleed[0].message, /course_requirements/);
 
   const responsibleForReq = [{ project_tasks: "Students are responsible for the AI module lab exercises each week." }];
-  const responsibleFor = await runWith({ reqSeq: [responsibleForReq] });
-  assert.equal(responsibleFor.calls.length, 2, "round 18: 'responsible for the AI module' does not match — no re-ask");
-  assert.deepEqual(responsibleFor.result.course_requirements, responsibleForReq, "round 18: legitimate responsible-for requirement ships verbatim");
-  assert.equal(responsibleFor.events.filter(e => e.type === "policy_bleed_exempt").length, 0, "round 18: no exempt event when nothing matches");
+  const responsibleFor = await runWith({ reqSeq: [responsibleForReq, cleanReq] });
+  assert.equal(responsibleFor.calls.length, 3, "round 19: bare 'AI' matches in a vocab-clean course — re-ask fires");
+  assert.deepEqual(responsibleFor.result.course_requirements, cleanReq, "round 19: cleaned retry ships");
+  assert.equal(responsibleFor.events.filter(e => e.type === "policy_bleed_repaired").length, 1, "round 19: repaired event emitted");
+  const responsibleForExempt = await runWith({ reqSeq: [responsibleForReq],
+    courseDescription: "An introduction to artificial intelligence and machine learning for computing." });
+  assert.equal(responsibleForExempt.calls.length, 2, "round 19: same sentence exempt when course evidence carries AI vocabulary");
+  assert.deepEqual(responsibleForExempt.result.course_requirements, responsibleForReq, "round 19: legitimate responsible-for requirement ships verbatim under exemption");
+  assert.equal(responsibleForExempt.events.filter(e => e.type === "policy_bleed_exempt").length, 1, "round 19: exemption is evented, not silent");
 
   const cleanPass = await runWith({});
   assert.equal(cleanPass.calls.length, 2, "round 18: clean pass — one call per chunk");
   assert.equal(cleanPass.events.filter(e => e.type === "policy_bleed_exempt").length, 0, "round 18: no exempt event when the check runs clean");
   assert.equal(bleedAndRepaired(cleanPass).bleed.length + bleedAndRepaired(cleanPass).repaired.length, 0);
+});
+
+// Round 19: bare-vocabulary detection. QA-ADV-180423 shipped "any AI tool
+// use" in both target cells with no event because phrasing patterns needed
+// AI immediately followed by a keyword. Detection is now bare vocabulary
+// (AI | artificial intelligence | machine learning; gender | GAD | GEDI |
+// inclusi | equit | divers | accessib | sex) in exactly the two target
+// cells, with the SAME vocabulary as the seeded-evidence exemption.
+test("round 19: bare-vocabulary sweep catches 'any AI tool use' and paraphrase variants, exempts genuine courses by construction, vocab-clean cells untouched, over-deletion guard holds", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const clauseRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
+    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+  }];
+  const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
+  const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
+  const bleedingCqi = "<p>Project reports lacking a data privacy, bias avoidance and responsible AI disclosure are returned for revision before the final grade is computed.</p>";
+  const structure = { loops: [
+    { name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+      { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+      { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+    ] },
+    { name: "course_requirements", valueSource: "user", semantic: { role: "course_requirements", confirmed: true }, fields: [
+      { name: "project_tasks", valueSource: "user" },
+    ] },
+  ], variables: [{ name: "continuous_quality_improvement_measures", valueSource: "user", semantic: { role: "cqi_measures", confirmed: true } }] };
+
+  async function runWith({ reqSeq = [cleanReq], cqiSeq = [cleanCqi], courseDescription = "Probability and statistics for computing." } = {}) {
+    const calls = [];
+    const events = [];
+    const counters = { req: 0, cqi: 0 };
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const keys = options.schemaOptions.includeKeys;
+        calls.push({ keys, prompt: options.syllabusPrompt });
+        const out = {};
+        if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
+        if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        return out;
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing", courseDescription }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+
+  const toolUseReq = [{ project_tasks: "The group report must disclose any AI tool use in preparing the analysis and charts." }];
+  const toolUse = await runWith({ reqSeq: [toolUseReq, cleanReq] });
+  assert.equal(toolUse.calls.length, 3, "round 19: QA-ADV-180423 'any AI tool use' is caught — one re-ask");
+  assert.deepEqual(toolUse.result.course_requirements, cleanReq, "round 19: cleaned retry ships");
+  assert.equal(toolUse.events.filter(e => e.type === "policy_bleed_repaired").length, 1, "round 19: repaired event emitted");
+  assert.match(toolUse.events.filter(e => e.type === "policy_bleed_repaired")[0].message, /course_requirements/);
+
+  for (const [label, text] of [
+    ["AI-assisted drafting", "Students may use AI-assisted drafting tools for the report outline and revisions."],
+    ["machine learning", "Machine learning models must be documented in the report appendix with their data sources."],
+  ]) {
+    const variant = await runWith({ reqSeq: [[{ project_tasks: text }], cleanReq] });
+    assert.equal(variant.calls.length, 3, `round 19: '${label}' matches bare-vocabulary detection`);
+    assert.deepEqual(variant.result.course_requirements, cleanReq, `round 19: '${label}' cleaned retry ships`);
+    assert.equal(variant.events.filter(e => e.type === "policy_bleed_repaired").length, 1);
+  }
+
+  const genuineAiReq = [{ project_tasks: "Students use AI-assisted drafting tools and study machine learning models throughout the course." }];
+  const genuineAi = await runWith({ reqSeq: [genuineAiReq],
+    courseDescription: "An introduction to artificial intelligence and machine learning for computing." });
+  assert.equal(genuineAi.calls.length, 2, "round 19: genuine AI course exempt by construction — no re-ask");
+  assert.deepEqual(genuineAi.result.course_requirements, genuineAiReq, "round 19: genuine AI content retained verbatim");
+  assert.equal(genuineAi.events.filter(e => e.type === "policy_bleed_exempt").length, 1, "round 19: exemption evented");
+  assert.equal(genuineAi.events.filter(e => e.type === "policy_bleed").length + genuineAi.events.filter(e => e.type === "policy_bleed_repaired").length, 0);
+
+  const inclusiveReq = [{ project_tasks: "Inclusive design requirement: interfaces must meet accessibility standards for all users." }];
+  const inclusive = await runWith({ reqSeq: [inclusiveReq],
+    courseDescription: "Inclusive design and accessibility in computing systems." });
+  assert.equal(inclusive.calls.length, 2, "round 19: inclusive-design course exempt by construction — no re-ask");
+  assert.deepEqual(inclusive.result.course_requirements, inclusiveReq, "round 19: inclusive-design content retained verbatim");
+  assert.equal(inclusive.events.filter(e => e.type === "policy_bleed_exempt").length, 1, "round 19: gad exemption evented");
+
+  const vocabClean = await runWith({});
+  assert.equal(vocabClean.calls.length, 2, "round 19: vocab-clean requirement produces no extra call");
+  assert.equal(vocabClean.events.filter(e => ["policy_bleed", "policy_bleed_repaired", "policy_bleed_exempt"].includes(e.type)).length, 0, "round 19: vocab-clean cells produce no event");
+
+  const overDeleting = await runWith({ cqiSeq: [bleedingCqi, "<p>Done.</p>"] });
+  assert.equal(overDeleting.calls.length, 3, "round 19: over-deletion guard still consumes the one re-ask");
+  assert.equal(overDeleting.result.continuous_quality_improvement_measures, bleedingCqi, "round 19: over-deleting retry discarded, first draft kept");
+  assert.equal(overDeleting.events.filter(e => e.type === "policy_bleed").length, 1, "round 19: discard is evented");
+  assert.equal(overDeleting.events.filter(e => e.type === "policy_bleed_repaired").length, 0);
+});
+
+// Round 20 (review-round19): pin the GAD dimension with a strong-term
+// assertion; course title joins the exemption evidence; soft GAD terms
+// (accessib|equit|divers|sex) fire only alongside a strong institutional
+// term (gender|GAD|GEDI|inclusi) in the same cell.
+test("round 20: GAD strong-term bleed caught and repaired (pin), course-title evidence exempts, soft GAD terms alone never fire but fire with a strong term", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const clauseRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
+    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+  }];
+  const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
+  const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
+  const structure = { loops: [
+    { name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+      { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+      { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+    ] },
+    { name: "course_requirements", valueSource: "user", semantic: { role: "course_requirements", confirmed: true }, fields: [
+      { name: "project_tasks", valueSource: "user" },
+    ] },
+  ], variables: [{ name: "continuous_quality_improvement_measures", valueSource: "user", semantic: { role: "cqi_measures", confirmed: true } }] };
+
+  async function runWith({ reqSeq = [cleanReq], cqiSeq = [cleanCqi], courseDescription = "Probability and statistics for computing.", courseTitle = "Computing" } = {}) {
+    const calls = [];
+    const events = [];
+    const counters = { req: 0, cqi: 0 };
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const keys = options.schemaOptions.includeKeys;
+        calls.push({ keys, prompt: options.syllabusPrompt });
+        const out = {};
+        if (keys.includes("course_requirements")) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
+        if (keys.includes("continuous_quality_improvement_measures")) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        return out;
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle, courseDescription }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+  const policyEvents = run => run.events.filter(e => ["policy_bleed", "policy_bleed_repaired", "policy_bleed_exempt"].includes(e.type));
+
+  // (1) GAD pin: strong-term GAD bleed is caught and repaired. Fails if the
+  // GAD pattern is reverted/removed.
+  const gadReq = [{ project_tasks: "All group reports must demonstrate gender-responsive practice in data presentation." }];
+  const gad = await runWith({ reqSeq: [gadReq, cleanReq] });
+  assert.equal(gad.calls.length, 3, "round 20: GAD strong-term bleed fires exactly one re-ask");
+  assert.deepEqual(gad.result.course_requirements, cleanReq, "round 20: GAD bleed cleaned retry ships");
+  assert.equal(gad.events.filter(e => e.type === "policy_bleed_repaired").length, 1, "round 20: GAD repair is evented");
+  assert.match(gad.events.filter(e => e.type === "policy_bleed_repaired")[0].message, /gad/);
+  assert.match(gad.events.filter(e => e.type === "policy_bleed_repaired")[0].message, /course_requirements/);
+
+  // (2) Course title is exemption evidence alongside description and POs.
+  const genuineAiReq = [{ project_tasks: "Students use AI-assisted drafting tools and study machine learning models throughout the course." }];
+  const titled = await runWith({ reqSeq: [genuineAiReq], courseTitle: "Introduction to Artificial Intelligence" });
+  assert.equal(titled.calls.length, 2, "round 20: AI in the course title exempts despite a neutral description");
+  assert.deepEqual(titled.result.course_requirements, genuineAiReq, "round 20: titled-course requirement ships verbatim");
+  assert.equal(titled.events.filter(e => e.type === "policy_bleed_exempt").length, 1, "round 20: title exemption is evented");
+  assert.equal(titled.events.filter(e => e.type === "policy_bleed").length + titled.events.filter(e => e.type === "policy_bleed_repaired").length, 0);
+
+  // (3) Soft GAD terms alone never fire on a vocab-clean course.
+  for (const text of [
+    "Provide accessible documentation and captions for all submitted materials.",
+    "Each member must demonstrate equitable contribution to the group report.",
+    "The dataset uses diverse datasets representing many regions.",
+    "Form same-sex peer review pairs for the oral presentation.",
+  ]) {
+    const softReq = [{ project_tasks: text }];
+    const soft = await runWith({ reqSeq: [softReq, cleanReq] });
+    assert.equal(soft.calls.length, 2, `round 20: soft-only sentence produces no re-ask: ${text.slice(0, 44)}…`);
+    assert.deepEqual(soft.result.course_requirements, softReq, "round 20: soft-only requirement ships verbatim");
+    assert.equal(policyEvents(soft).length, 0, "round 20: soft-only requirement produces no policy event");
+  }
+
+  // (3b) Soft term alongside a strong institutional term still triggers.
+  const strongSoftReq = [{ project_tasks: "Reports must follow gender-responsive accessible practice in all charts and tables." }];
+  const strongSoft = await runWith({ reqSeq: [strongSoftReq, cleanReq] });
+  assert.equal(strongSoft.calls.length, 3, "round 20: 'gender-responsive accessible practice' triggers via the strong term");
+  assert.deepEqual(strongSoft.result.course_requirements, cleanReq, "round 20: strong+soft bleed cleaned ships");
+  assert.equal(strongSoft.events.filter(e => e.type === "policy_bleed_repaired").length, 1);
 });

@@ -92,25 +92,23 @@ const AI_CLAUSE_PATTERN = /responsible[^\n<>]{0,80}(artificial intelligence|\bAI
 function rowsCarryClause(rows, fieldName, pattern) {
   return (rows ?? []).some(row => pattern.test(plainClauseText(row?.[fieldName])));
 }
-// Round 16: bleed detection is wider than mandated-clause presence. The
-// QA-ADV-172839 paraphrase ("a signed disclosure of AI assistance", "any
-// sex- or group-disaggregated summaries") carries institutional vocabulary
-// without the mandated "responsible …" phrasing, so the clause patterns
-// above missed it in its own target cell. These patterns are used ONLY by
-// the bleed sweep; clause-presence detection keeps the mandated patterns.
-const GAD_BLEED_PATTERN = /gender|inclusiv|sex[-\s]*or[-\s]*group|sex[-\s]*disaggregated/i;
-// Round 18: the responsible stem is narrowed — "responsible for the AI
-// module" is a legitimate requirement, not a mandated clause. Only
-// responsible use/disclosure/practice (or responsible + AI directly) and
-// the adverb "responsibly" near AI count.
-const AI_BLEED_PATTERN = /responsible\s+(?:use|disclosure|practice)[^\n<>]{0,80}(artificial intelligence|\bAI\b)|responsible\s+(?:artificial intelligence|\bAI\b)|(?:artificial intelligence|\bAI\b)[^\n<>]{0,80}responsibly\b|\b(?:artificial intelligence|AI)(?:-assisted|[-\s]+(?:assistance|disclosure|use))\b/i;
-// Round 17: bare-vocabulary evidence seed. If the course description or the
-// selected program outcomes carry ANY of these terms, the corresponding
-// dimension is exempt from the sweep — a genuine AI/inclusive course whose
-// requirements legitimately discuss the topic must not be reworded away.
-const GAD_EVIDENCE_PATTERN = /inclusiv|accessibility|gender|sex[-\s]*disaggregated|sex[-\s]*or[-\s]*group|diversity/i;
-const AI_EVIDENCE_PATTERN = /artificial intelligence|\bAI\b|machine learning|generative AI/i;
-const SWEEP_EVIDENCE_PATTERNS = { gad: GAD_EVIDENCE_PATTERN, ai: AI_EVIDENCE_PATTERN };
+// Round 19: stop chasing paraphrases. Bleed detection in the two target
+// cells is bare vocabulary — any surrounding wording counts ("any AI tool
+// use" slipped past every phrasing pattern). The evidence test uses the
+// SAME vocabulary against the course description and selected program
+// outcomes only, so a genuine AI/inclusive course is exempt by
+// construction and a vocab-clean course that received dimension prose in
+// those cells is always caught. Clause-presence detection above keeps the
+// mandated patterns; these are used ONLY by the bleed sweep.
+// Round 20: soft GAD terms (accessib|equit|divers|sex) count as bleed only
+// alongside a strong institutional term in the same cell — "accessible
+// documentation", "equitable contribution", "diverse datasets" and
+// "same-sex peer review pairs" are legitimate requirements on a vocab-clean
+// course. Since a soft term therefore never fires alone, the effective
+// pattern is the strong set; the soft vocabulary is deliberately excluded.
+const GAD_BLEED_PATTERN = /gender|\bGAD\b|\bGEDI\b|inclusi/i;
+const AI_BLEED_PATTERN = /\bAI\b|artificial intelligence|machine learning/i;
+const SWEEP_EVIDENCE_PATTERNS = { gad: GAD_BLEED_PATTERN, ai: AI_BLEED_PATTERN };
 function cellClauseText(value) {
   if (Array.isArray(value)) return value.map(row => plainClauseText(row && typeof row === "object" ? Object.values(row).join(" ") : row)).join(" ");
   if (value && typeof value === "object") return plainClauseText(Object.values(value).join(" "));
@@ -1304,6 +1302,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const selectedPoText = (Array.isArray(basePromptArgs.selectedPO) ? basePromptArgs.selectedPO : [])
         .map(po => typeof po === "string" ? po : (po?.statement ?? po?.description ?? po?.outcome ?? po?.indicator ?? "")).join(" ");
       const evidenceText = [
+        plainClauseText(basePromptArgs.courseTitle),
         plainClauseText(basePromptArgs.courseDescription),
         plainClauseText(selectedPoText),
       ].join(" ");
