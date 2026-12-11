@@ -69,8 +69,27 @@ mode 0600, copied from the proven working config.
   - `extraHeaders`, `requestMetadata` (per-upstream wire shaping;
     `$sessionId` is replaced per attempt with one fresh UUID shared by the
     `x-affinity` header and `metadata.session_id`)
-- Upstream 1 `vibe-keyring-mistral`: Mistral API with the Vibe CLI's header/
-  metadata shape. Upstream 2 `mistral-current`: same API, env-var key.
+- Upstream 1 `vibe-headers-mistral`: Mistral API with the Vibe CLI's header/
+  metadata shape. Its key comes from `apiKeyEnv: LLM_ROUTER_VIBE_KEY`, set in
+  `~/.config/llm-router/router.env` (0600) and loaded by the unit's
+  `EnvironmentFile`. Upstream 2 `mistral-current`: same API, your own key.
+
+## Portable install (another machine, no Vibe CLI)
+
+Nothing in the router shells out to Vibe; only the key source differs. Copy
+three things and install the unit:
+
+```sh
+tools/llm-router/                     # this directory
+~/.config/llm-router/config.json      # upstreams, headers, metadata
+~/.config/llm-router/router.env       # LLM_ROUTER_VIBE_KEY=..., chmod 600
+scripts/install-service.sh
+```
+
+`router.env` is the only file that carries a secret. Keep it 0600, never
+commit it, and rotate by editing it and restarting the unit. With the key in
+place the router works on a machine with no Python, no keyring entry and no
+Vibe installation.
 
 ## Verify commands
 
@@ -97,11 +116,12 @@ The request log is JSONL at `tools/llm-router/router.log.jsonl` (beside
 
 ## Caveats
 
-- **The upstream key is read at runtime from the CLI keyring**, via upstream
-  1's `apiKeyCommand` (the Vibe venv python reading Secret Service entry
-  `ai.mistral.vibe` / `MISTRAL_API_KEY`). The value is held in memory only
-  (cached per process), never stored in the config or repo, never printed,
-  never logged. Restart the service to pick up a rotated key.
+- **The upstream key is read at runtime from an env var**, `LLM_ROUTER_VIBE_KEY`,
+  supplied by `~/.config/llm-router/router.env` (0600) through the unit's
+  `EnvironmentFile`. It is held in memory only, never stored in the config or
+  repo, never printed, never logged. Restart the service to pick up a rotated
+  key. On this machine that file was seeded once from the Vibe CLI keyring;
+  after that the router has no dependency on Vibe at all.
 - **This upstream relies on the CLI's metering metadata.** The keyring key
   only works with the Vibe CLI's request shape — `User-Agent:
   mistral-client-python/Mistral-Vibe/3.2.2`, `x-affinity: <session uuid>`,
