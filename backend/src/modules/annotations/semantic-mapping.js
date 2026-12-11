@@ -812,13 +812,13 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         // The first-pass result stands; refused quotes stay refused.
       }
     }
-    // Mandated-clause coverage cross-check (round 21, record-driven since
-    // round 24): for the course_outcome/course_indicator cells only, locate
-    // the RECORDED clause text (options.mandatedClauses, declared by the
-    // outcomes chunk) by substring in the cell, then require at least one
-    // span of that dimension overlapping it. No record for the run → the
-    // cross-check is skipped entirely (generation-only behaviour, as
-    // before). Miss → one annotation re-ask → one informational
+    // Mandated-clause coverage cross-check (round 21): for the
+    // course_outcome/course_indicator cells only, locate the canonical
+    // clause text (options.mandatedClauses, supplied by the caller — the
+    // fixed MANDATED_CLAUSES constants, not a per-run model declaration)
+    // by substring in the cell, then require at least one span of that
+    // dimension overlapping it. No clauses supplied → the cross-check is
+    // skipped entirely. Miss → one annotation re-ask → one informational
     // policy_clause_unmarked event. Spans are never attached
     // deterministically and quotes are never fabricated — the re-ask goes
     // through the same guard as every other mark.

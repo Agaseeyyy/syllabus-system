@@ -90,23 +90,10 @@ function clauseFieldRole(field) {
 function rowsCarryClause(rows, fieldName, pattern) {
   return (rows ?? []).some(row => pattern.test(plainClauseText(row?.[fieldName])));
 }
-// Round 24 (consultant memo §4.1): the mandated-clause record. The outcomes
-// chunk declares the clause text it used per dimension; the declaration
-// must be the canonical MANDATED_CLAUSES text (delta-prompts.js), presence
-// and same-row geometry are then deterministic substring checks against
-// that declaration (whitespace-tolerant via plainClauseText), never
-// vocabulary regexes. internal only — stripped from every result before
-// it can reach contents or the proposal.
-function declaredClausesFrom(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  // Terminal punctuation is stripped at capture ("…practice." quoted as a
-  // sentence must not mismatch); case is handled at comparison below. Row
-  // geometry still tests the captured text verbatim.
-  const gad = plainClauseText(raw.gad ?? "").replace(/[.;:,]+$/, "").trim();
-  const ai = plainClauseText(raw.ai ?? "").replace(/[.;:,]+$/, "").trim();
-  if (!gad && !ai) return null;
-  return { gad: gad || null, ai: ai || null };
-}
+// Mandated-clause geometry: both fixed MANDATED_CLAUSES texts
+// (delta-prompts.js) must appear in the generated outcome/indicator rows —
+// a direct row check (case-insensitive on plainClauseText-normalised row
+// text), no model declaration involved.
 // Round 19: stop chasing paraphrases. Bleed detection in the two target
 // cells is bare vocabulary — any surrounding wording counts ("any AI tool
 // use" slipped past every phrasing pattern). The evidence test uses the
@@ -146,7 +133,7 @@ function cellClauseText(value) {
  * @param {Function} [options.onPartial] - final-on-delivery sections callback (merged so far) for early user review
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, policyState = null, citationLedger = null, lookupSubject = null, priorityBooks = [], exclusiveBooks = false, contextSections, lockedFields, includeKeys = null, coordinateSchedule = !includeKeys, onProgress, onEvent = null, onPartial = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, signal, assessmentRun, catalogEvidence, citationPlans = new Map() }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, citationLedger = null, lookupSubject = null, priorityBooks = [], exclusiveBooks = false, contextSections, lockedFields, includeKeys = null, coordinateSchedule = !includeKeys, onProgress, onEvent = null, onPartial = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, signal, assessmentRun, catalogEvidence, citationPlans = new Map() }) {
   signal?.throwIfAborted();
   catalogEvidence ??= createCatalogEvidenceStore();
   assessmentRun ??= require("../references/citation-assessment-run").createCitationAssessmentRun({ signal });
@@ -480,7 +467,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // submit-time self-check — repetition at the point of writing is what
     // reduces prompt-obedience variance.
     const outcomesRequirement = chunk.name === CHUNK_NAMES.OUTCOMES
-      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): copy these canonical clauses verbatim into at least one generated course outcome and at least one generated course indicator, so one course outcome and one course indicator each contain BOTH texts exactly as written: gad clause "${MANDATED_CLAUSES.gad}" AND ai clause "${MANDATED_CLAUSES.ai}". Attach both clauses to the course outcome whose own subject is closest to them (prefer data ethics/integrity, professional practice, teamwork, capstone or practicum; not a generic integration/consolidation outcome), in a construction where the dimension is the requirement — never appended as a trailing participle the outcome could lose without losing any dimension requirement. Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing. Return _mandatedClauses as that verbatim canonical text ({"gad":"${MANDATED_CLAUSES.gad}","ai":"${MANDATED_CLAUSES.ai}"}), not a paraphrase.\n`
+      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): copy these canonical clauses verbatim into at least one generated course outcome and at least one generated course indicator, so one course outcome and one course indicator each contain BOTH texts exactly as written: gad clause "${MANDATED_CLAUSES.gad}" AND ai clause "${MANDATED_CLAUSES.ai}". Attach both clauses to the course outcome whose own subject is closest to them (prefer data ethics/integrity, professional practice, teamwork, capstone or practicum; not a generic integration/consolidation outcome), in a construction where the dimension is the requirement — never appended as a trailing participle the outcome could lose without losing any dimension requirement. Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing.\n`
       : "";
     // F1 (round 12): the chunk that writes continuous_quality_improvement_measures
     // never received the containment line — the full policy above is gated to
@@ -545,12 +532,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     if (stageLabel === "scheduled_blocks" && blocksMayLookup) chunkZodSchema = chunkZodSchema.extend({
       scheduledContentAnnotations: z.unknown().optional(),
     });
-    // Round 24: the outcomes chunk declares its mandated clause texts in an
-    // internal field (scheduledContentAnnotations precedent), stripped from
-    // the result before it can reach contents or the proposal.
-    if (chunk.name === CHUNK_NAMES.OUTCOMES && typeof chunkZodSchema?.extend === "function") chunkZodSchema = chunkZodSchema.extend({
-      _mandatedClauses: z.object({ gad: z.string().optional(), ai: z.string().optional() }).optional(),
-    });
     if (stageLabel === "learning_plan_detail") chunkZodSchema = chunkZodSchema.extend(Object.fromEntries(chunk.keys.map(key => {
       const fields = chunkStructure.loops.find(loop => loop.name === key).fields;
       const detailRow = chunkZodSchema.shape[key].element.pick(Object.fromEntries(fields.map(field => [field.name, true])))
@@ -569,8 +550,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         ? `\n- "scheduledContentAnnotations" (internal array; return after catalog searches, omit only when no search ran). This is a permitted top-level key, not a template field or a verified citation.
   Each entry: {"planKey":"<one of ${chunk.keys.join(", ")}>","blockKey":"<the row's exact week range>","items":[{"text":"<one exact content line>","purpose":"<${CONTENT_PURPOSES.join(" | ")}>","sourceIds":["<returned RefId or BookId>"]}]}.
   Return one entry per teaching block and one item per content line. Use only source identifiers returned in this request, or [] when none do. When a record's Evidence line names or clearly relates to a lesson, propose the closest record for that line - the server-side review judges every proposal. Keep book citations out of teaching-block cells.`
-        : "") + (chunk.name === CHUNK_NAMES.OUTCOMES
-        ? `\n- "_mandatedClauses" (internal object, not a template field): {"gad":"${MANDATED_CLAUSES.gad}","ai":"${MANDATED_CLAUSES.ai}"} — the canonical clause texts, copied verbatim into the course outcome and course indicator.`
         : ""),
       structure: chunkStructure,
       useToolLookup: needsTools,
@@ -795,25 +774,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // and record the miss — never fabricate text, never loop, and never
     // target a locked field.
     if (chunk.name === CHUNK_NAMES.OUTCOMES) {
-      // Round 24: capture the declared clause texts and strip the internal
-      // field before anything downstream can see it. The declaration flows
-      // out through options.policyState (lookupBudget-style shared state);
-      // a locked outcome/indicator field still counts as checked below.
-      const declaredClauses = declaredClausesFrom(result?._mandatedClauses);
-      delete result._mandatedClauses;
-      if (policyState) policyState.mandatedClauses = declaredClauses;
       let clauseTargetsChecked = 0;
-      const clauseNeedsFor = (candidate, declared) => {
+      const clauseNeedsFor = (candidate) => {
         const needs = [];
-        if (!declared?.gad) needs.push("mandated gad clause declaration (_mandatedClauses.gad)");
-        if (!declared?.ai) needs.push("mandated ai clause declaration (_mandatedClauses.ai)");
-        // Canonical wording (declared values are already plainClauseText-
-        // normalised with terminal punctuation stripped; comparison is
-        // case-insensitive on both sides): a paraphrase declaration that
-        // matches its own rows proves only self-consistency, so it counts
-        // as a miss and the bounded re-ask names the canonical text.
-        if (declared?.gad && declared.gad.toLowerCase() !== MANDATED_CLAUSES.gad.toLowerCase()) needs.push(`mandated gad clause declaration (_mandatedClauses.gad) is not the canonical clause text "${MANDATED_CLAUSES.gad}"`);
-        if (declared?.ai && declared.ai.toLowerCase() !== MANDATED_CLAUSES.ai.toLowerCase()) needs.push(`mandated ai clause declaration (_mandatedClauses.ai) is not the canonical clause text "${MANDATED_CLAUSES.ai}"`);
+        const gadNeedle = MANDATED_CLAUSES.gad.toLowerCase();
+        const aiNeedle = MANDATED_CLAUSES.ai.toLowerCase();
         for (const key of chunk.keys) {
           const loop = entryByName.get(key);
           if (!loop || loop.semantic?.role !== "course_outcomes") continue;
@@ -825,29 +790,26 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           for (const { field, label } of targets) {
             if (!field || field.locked || (Array.isArray(lockedFields?.[loop.name]) && lockedFields[loop.name].includes(field.name))) continue;
             clauseTargetsChecked += 1;
-            // Deterministic geometry against the DECLARED texts (round 24,
-            // keeping round 21's same-row rule): each declared clause must
-            // occur in this field, and both must co-occur in at least one
-            // row of this kind. Placement is computed, never asserted.
-            const rowTexts = rows.map(row => plainClauseText(row?.[field.name]));
-            const carries = (dim) => declared?.[dim] ? rowTexts.some(text => text.includes(declared[dim])) : false;
-            const hasGad = carries("gad");
-            const hasAi = carries("ai");
-            if (declared?.gad && !hasGad) needs.push(`${label} (${loop.name}.${field.name}) missing declared gad clause text`);
-            if (declared?.ai && !hasAi) needs.push(`${label} (${loop.name}.${field.name}) missing declared ai clause text`);
-            const hasBothInRow = declared?.gad && declared?.ai
-              ? rowTexts.some(text => text.includes(declared.gad) && text.includes(declared.ai))
-              : false;
-            if (declared?.gad && declared?.ai && hasGad && hasAi && !hasBothInRow) {
+            // Direct canonical geometry (keeping round 21's same-row rule):
+            // each fixed clause must occur in this field, and both must
+            // co-occur in at least one row of this kind. Matching is
+            // case-insensitive on plainClauseText-normalised row text.
+            const rowTexts = rows.map(row => plainClauseText(row?.[field.name]).toLowerCase());
+            const hasGad = rowTexts.some(text => text.includes(gadNeedle));
+            const hasAi = rowTexts.some(text => text.includes(aiNeedle));
+            if (!hasGad) needs.push(`${label} (${loop.name}.${field.name}) missing canonical gad clause "${MANDATED_CLAUSES.gad}"`);
+            if (!hasAi) needs.push(`${label} (${loop.name}.${field.name}) missing canonical ai clause "${MANDATED_CLAUSES.ai}"`);
+            const hasBothInRow = rowTexts.some(text => text.includes(gadNeedle) && text.includes(aiNeedle));
+            if (hasGad && hasAi && !hasBothInRow) {
               let namedIndex = -1;
               for (let index = rowTexts.length - 1; index >= 0; index -= 1) {
-                if (rowTexts[index].includes(declared.gad) || rowTexts[index].includes(declared.ai)) { namedIndex = index; break; }
+                if (rowTexts[index].includes(gadNeedle) || rowTexts[index].includes(aiNeedle)) { namedIndex = index; break; }
               }
               if (namedIndex < 0) namedIndex = rowTexts.length - 1;
               if (namedIndex >= 0) {
                 const missing = [];
-                if (!rowTexts[namedIndex].includes(declared.gad)) missing.push("gad");
-                if (!rowTexts[namedIndex].includes(declared.ai)) missing.push("ai");
+                if (!rowTexts[namedIndex].includes(gadNeedle)) missing.push("gad");
+                if (!rowTexts[namedIndex].includes(aiNeedle)) missing.push("ai");
                 needs.push(`${label} row ${namedIndex + 1} (${loop.name}.${field.name}) missing ${missing.join(", ")}`);
               } else {
                 needs.push(`${label} (${loop.name}.${field.name}) missing gad, ai`);
@@ -857,7 +819,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         }
         return needs;
       };
-      const clauseNeeds = clauseNeedsFor(result, declaredClauses);
+      const clauseNeeds = clauseNeedsFor(result);
       const firstPassChecked = clauseTargetsChecked;
       if (!clauseNeeds.length && firstPassChecked > 0) {
         // Success-side observability (round 13): a clean first pass is
@@ -884,11 +846,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             useThinking: chunkUseThinking,
             parallelStrike: parallel ? parallelStrike : null,
           });
-          const retryDeclaredClauses = declaredClausesFrom(clauseRetryResult?._mandatedClauses);
-          delete clauseRetryResult._mandatedClauses;
-          if (!clauseNeedsFor(clauseRetryResult, retryDeclaredClauses).length) {
+          if (!clauseNeedsFor(clauseRetryResult).length) {
             for (const key of chunk.keys) if (clauseRetryResult[key] !== undefined) result[key] = clauseRetryResult[key];
-            if (policyState) policyState.mandatedClauses = retryDeclaredClauses;
             emitEvent("policy_clauses_repaired", `Added the mandated outcome/indicator clause(s) after one repair retry (${clauseNeeds.join(", ")}).`);
           } else {
             emitEvent("policy_clause_missing", `Mandated outcome/indicator clause(s) still missing after one repair retry (${clauseNeeds.join(", ")}); keeping the draft as generated.`);

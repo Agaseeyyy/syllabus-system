@@ -17,6 +17,7 @@ const { getVercelModel, describeModel } = require("../../shared/lib/llm-client")
 const aiQueue = require("./queue");
 const { generateOnce, generateChunkWithRetry } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
+const { MANDATED_CLAUSES } = require("./generation/delta-prompts");
 const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
@@ -1974,9 +1975,6 @@ async function runSyllabusSuggestion(params) {
       requestedConcepts,
     };
     const chunkedModel = getVercelModel({});
-    // Round 24: shared run state for the mandate record — the outcomes chunk
-    // writes the declared clause texts here; the annotation pass reads them.
-    const policyState = { mandatedClauses: null };
     const citationPlans = new Map();
     const sectionsStartedAt = Date.now();
     let chunkedResult = await generateFullChunked({
@@ -1993,7 +1991,6 @@ async function runSyllabusSuggestion(params) {
       coordinateSchedule: wholeFullGeneration || coordinatedGeneration,
       tools,
       lookupBudget,
-      policyState,
       lookupSubject: lookupSubjectForChunked,
       priorityBooks,
       exclusiveBooks: effectiveExclusiveBooks,
@@ -2025,7 +2022,7 @@ async function runSyllabusSuggestion(params) {
     // populated update or an edit-validation run reuses authored text and must
     // stay untouched, and the pass never throws on a model failure.
     if (!isPopulatedUpdateRun) {
-      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId, onEvent, mandatedClauses: policyState.mandatedClauses });
+      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES });
       chunkedResult = annotationPass.contents;
       annotationMappings = annotationPass.mappings;
     } else {
@@ -2261,9 +2258,8 @@ async function runSyllabusSuggestion(params) {
   // on the same final text the proposal is built from. Generation-only (the same
   // rule as the chunked route) and never blocking.
   if (!isPopulatedUpdateRun) {
-    // No mandate record on this path (segment/single generation never runs
-    // the outcomes chunk declaration): coverage cross-check skips.
-    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId, onEvent, mandatedClauses: null });
+    // Coverage needle is the fixed canonical clauses on both paths.
+    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES });
     result = annotationPass.contents;
     annotationMappings = annotationPass.mappings;
   } else {
