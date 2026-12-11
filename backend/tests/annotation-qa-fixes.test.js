@@ -153,7 +153,9 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   const prompt = buildAnnotationPrompt(defaultAnnotationModules());
   // Block 1: one test per dimension, plus what fails each test.
   assert.match(prompt, /GAD test: does the clause require gender-responsive, equitable or inclusive treatment of people\?/);
-  assert.match(prompt, /Accessibility or disability accommodation in materials, formats, services, facilities, captions, screen-reader compatibility, scheduling or delivery mode fails the gad test\./);
+  assert.match(prompt, /The gad test asks whether a group's equitable participation is at stake\./);
+  assert.match(prompt, /Accessibility or accommodation marks gad when it names a group whose participation is at stake\./);
+  assert.match(prompt, /Accessibility or accommodation with no named group fails the gad test\./);
   assert.match(prompt, /A named tool passes only when the tool itself is AI-driven\./);
   assert.match(prompt, /fails this test by itself/);
   assert.match(prompt, /If the tool character is unclear, mark no ai span for that tool\./);
