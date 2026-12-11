@@ -539,9 +539,16 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   // text the rewrite kept. Carry each baseline span forward when its quoted
   // text survives in the candidate (acceptance A1); spans whose text is gone
   // stay dropped. Runs after every integrity/preservation check above, so it
-  // can only re-mark text those checks already accepted.
+  // can only re-mark text those checks already accepted. Best-effort like the
+  // annotation pass itself: a carry failure must never block an apply that
+  // integrity already accepted (round-8 regression: a throw here 500s the
+  // whole segment/clarification flow and rolls the transaction back).
   if (pendingGroups.some(group => group.operation === "REFINE")) {
-    carryForwardSpans(baselineContents, candidateContents, syllabus.template?.structure);
+    try {
+      carryForwardSpans(baselineContents, candidateContents, syllabus.template?.structure);
+    } catch (carryErr) {
+      console.warn("[ai-update-apply] span carry-forward skipped:", String(carryErr?.message ?? carryErr).slice(0, 200));
+    }
   }
 
   // Atomic conditional write: contents + receipt commit together, or neither

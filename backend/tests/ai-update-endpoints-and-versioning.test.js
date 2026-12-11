@@ -203,6 +203,49 @@ test("a clarification subset applies when the learning-plan key is nonstandard",
   } finally { db.restore(); }
 });
 
+// Round-8 regression (live 500 on every segment/clarification apply at
+// 8758b527): the exact live shape — REFINE source group applied alone, a
+// reprojected outline group left behind with the producer's list-form
+// reprojectedFrom, on a nonstandard plan key — must apply 200-equivalent,
+// carry the surviving span, and receipt only the source group.
+test("round-8 regression: REFINE clarification subset with reprojected outline left behind applies and carries spans", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.loops[0].name = "weekly_plan";
+  syllabus.contents.weekly_plan = syllabus.contents.learning_plan.map(row => ({ ...row }));
+  delete syllabus.contents.learning_plan;
+  syllabus.contents.weekly_plan[0].topic =
+    "Keep <span data-annotation=\"gad\">gender-responsive practice</span> in this topic.";
+  const sourceKey = syllabus.template.structure.loops
+    .find(entry => entry.semantic?.role === "learning_plan").name;
+  const db = withDb(syllabus);
+  try {
+    const bundle = [{ sectionKey: sourceKey }, { sectionKey: "notes" }];
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [
+        { id: "group_1", operation: "REFINE", targetSection: sourceKey, targetRowIndex: 0,
+          authorization: { mode: "cells", rowIndex: 0, cells: ["0:topic"] },
+          changes: { patch: { topic: "Keep gender-responsive practice in this revised topic." } },
+          metadata: { scheduleBundle: bundle, contextReadKeys: [sourceKey, "notes"] } },
+        { id: "group_2", operation: "APPEND", targetSection: "notes",
+          metadata: { scheduleBundle: bundle, reprojectedFrom: [sourceKey], contextReadKeys: [sourceKey] },
+          changes: "<p>Projected outline.</p>" },
+      ],
+    }));
+    const baselineNotes = db.state.contents.notes;
+    const result = await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: ["group_1"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.match(result.contents.weekly_plan[0].topic, /<span data-annotation="gad">gender-responsive practice<\/span>/,
+      "the surviving span is carried on the REFINE rewrite");
+    assert.equal(result.contents.notes, baselineNotes, "the reprojected outline group is left untouched");
+    const record = db.aiUpdates.get(proposal.proposalId);
+    assert.equal(record.status, "PARTIALLY_APPLIED");
+    assert.deepEqual(record.receipt?.appliedGroupIds, ["group_1"], "the receipt records only the applied source group");
+  } finally { db.restore(); }
+});
+
 test("a REFINE rewrite carries a surviving span forward at apply and drops a removed one", async () => {
   for (const [patch, shouldMark] of [
     ["Keep gender-responsive practice in this revised outcome.", true],
