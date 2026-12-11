@@ -368,11 +368,13 @@ const DIMENSION_MARKERS = {
   ai: /artificial intelligence|\bAI\b/i,
   sdg: /\bSDG\b|quality education|climate change|reduced inequalities/i,
 };
-function quoteCoversMultipleDimensions(quote, enabledKeys) {
-  const found = Object.entries(DIMENSION_MARKERS)
+function markerDimensionsForQuote(quote, enabledKeys) {
+  return Object.entries(DIMENSION_MARKERS)
     .filter(([key, pattern]) => enabledKeys.includes(key) && pattern.test(quote))
     .map(([key]) => key);
-  return found.length >= 2;
+}
+function quoteCoversMultipleDimensions(quote, enabledKeys) {
+  return markerDimensionsForQuote(quote, enabledKeys).length >= 2;
 }
 
 /**
@@ -423,6 +425,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
   const edits = [];
   const taken = [];
   const refused = { unknownKey: 0, missingQuote: 0, notFound: 0, overlap: 0, duplicate: 0, multiDimension: 0 };
+  const multiDimensionQuotes = [];
 
   const conflict = (key, start, end) => {
     let duplicate = false;
@@ -456,6 +459,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
     }
     if (quoteCoversMultipleDimensions(quote, enabledKeys)) {
       refused.multiDimension += 1;
+      multiDimensionQuotes.push({ key, quote });
       continue;
     }
 
@@ -505,6 +509,7 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
   return {
     accepted,
     refused,
+    multiDimensionQuotes,
     content: edits.length ? spliceEdits(entry.value, edits) : entry.value,
   };
 }
@@ -715,6 +720,7 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     const startedAt = Date.now();
     let batchCount = 0;
     const firstAcceptedById = new Map();
+    const firstRefusedById = new Map();
     const reaskEntries = [];
     const reaskIds = new Set();
     const reportRefusals = (entry, refused) => {
@@ -787,12 +793,13 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
       for (const returned of result.fields) {
         const entry = batch.find(candidate => candidate.id === returned.id);
         if (!entry) continue; // unknown ids are ignored, never fatal
-        const { accepted, refused, content } = applyFieldAnnotations(entry, returned.annotations, enabledKeys);
+        const { accepted, refused, multiDimensionQuotes, content } = applyFieldAnnotations(entry, returned.annotations, enabledKeys);
         reportRefusals(entry, refused);
         firstAcceptedById.set(entry.id, accepted);
         if (refused.multiDimension > 0 && !reaskIds.has(entry.id)) {
           reaskIds.add(entry.id);
           reaskEntries.push(entry);
+          firstRefusedById.set(entry.id, multiDimensionQuotes);
         }
         if (!accepted.length) continue;
         if (!setFieldContent(entry, content)) continue;
@@ -803,10 +810,15 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     // Clause-scope re-ask (once, budget-checked): fields whose whole-sentence
     // quote was refused get one more model call for separate per-clause
     // quotes; their final marks are first-pass accepted merged with the
-    // re-ask's, re-applied through the same guard. A failed re-ask leaves
-    // the first-pass result standing (the refused quote stays refused).
+    // re-ask's, re-applied through the same guard. Lossless fallback: any
+    // dimension the first pass identified in a refused quote that the
+    // re-ask lost is restored deterministically (exact canonical substring
+    // when the refused text carries one, else the refused text at the
+    // highest-precedence missing key), re-applied through the same guard.
+    // A failed re-ask call still runs the fallback on an empty merge.
     if (reaskEntries.length && batchCount < maxBatches && Date.now() - startedAt < budgetMs) {
       batchCount += 1;
+      const reaskReturnedById = new Map();
       try {
         const reaskResult = resultSchema.parse(await callModel(reaskEntries.map(entry => ({
           id: entry.id,
@@ -816,22 +828,76 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
             .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
             .filter(node => node.text.trim()),
         })), `${systemPrompt}\nA previous quote covered two dimensions in one span and was refused. Return separate non-overlapping quotes, one per clause, each with its own key.`, enabledKeys));
-        for (const returned of reaskResult.fields) {
-          const entry = reaskEntries.find(candidate => candidate.id === returned.id);
-          if (!entry) continue;
-          const merged = [...(firstAcceptedById.get(entry.id) ?? []), ...(returned.annotations ?? [])];
-          const { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
-          reportRefusals(entry, refused);
-          if (!accepted.length || !setFieldContent(entry, content)) continue;
-          for (let index = mappings.length - 1; index >= 0; index -= 1) {
-            const mapping = mappings[index];
-            if (mapping.section === entry.address.section && mapping.field === entry.address.field
-              && mapping.rowIndex === entry.address.rowIndex) mappings.splice(index, 1);
-          }
-          mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
-        }
+        for (const returned of reaskResult.fields) reaskReturnedById.set(returned.id, returned.annotations ?? []);
       } catch (_) {
-        // The first-pass result stands; refused quotes stay refused.
+        // Empty map: the fallback below still runs on the refused quotes.
+      }
+      const precedenceRank = (key) => {
+        const rank = ["gad", "ai", "sdg"].indexOf(key);
+        return rank < 0 ? 99 : rank;
+      };
+      const byPrecedence = (a, b) => precedenceRank(a) - precedenceRank(b);
+      for (const entry of reaskEntries) {
+        const merged = [...(firstAcceptedById.get(entry.id) ?? []), ...(reaskReturnedById.get(entry.id) ?? [])];
+        let { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
+        reportRefusals(entry, refused);
+        const refusedQuotes = firstRefusedById.get(entry.id) ?? [];
+        const acceptedKeys = new Set(accepted.map(item => item.key));
+        const identified = new Set();
+        for (const refusedQuote of refusedQuotes) {
+          identified.add(refusedQuote.key);
+          for (const dim of markerDimensionsForQuote(refusedQuote.quote, enabledKeys)) identified.add(dim);
+        }
+        const missing = [...identified]
+          .filter(dim => enabledKeys.includes(dim) && !acceptedKeys.has(dim))
+          .sort(byPrecedence);
+        if (missing.length) {
+          const record = options.mandatedClauses && typeof options.mandatedClauses === "object" ? options.mandatedClauses : null;
+          const candidates = [];
+          const fallbackKeys = new Set();
+          for (const refusedQuote of refusedQuotes) {
+            const quoteDims = [...new Set([refusedQuote.key, ...markerDimensionsForQuote(refusedQuote.quote, enabledKeys)])]
+              .filter(dim => missing.includes(dim) && !fallbackKeys.has(dim))
+              .sort(byPrecedence);
+            let restoredForQuote = false;
+            for (const dim of quoteDims) {
+              const canonical = record ? normalizeQuoteForMatch(record[dim] ?? "") : "";
+              if (canonical && normalizeQuoteForMatch(refusedQuote.quote).includes(canonical)) {
+                candidates.push({ key: dim, quote: canonical });
+                fallbackKeys.add(dim);
+                restoredForQuote = true;
+              }
+            }
+            if (!restoredForQuote && quoteDims.length) {
+              candidates.push({ key: quoteDims[0], quote: refusedQuote.quote });
+              fallbackKeys.add(quoteDims[0]);
+            }
+          }
+          if (candidates.length) {
+            const retry = applyFieldAnnotations(entry, [...accepted, ...candidates], enabledKeys);
+            const retryKeys = new Set(retry.accepted.map(item => item.key));
+            const restored = [...new Set(candidates.map(candidate => candidate.key))].filter(dim => retryKeys.has(dim));
+            const dropped = [...new Set(candidates.map(candidate => candidate.key))].filter(dim => !retryKeys.has(dim));
+            const rowLabel = entry.address.rowIndex === undefined ? "" : ` row ${entry.address.rowIndex + 1}`;
+            if (restored.length) {
+              accepted = retry.accepted;
+              content = retry.content;
+              try {
+                options.onEvent?.("policy_annotation_fallback", `Clause-split re-ask lost ${restored.join(", ")} in ${entry.address.section}.${entry.address.field}${rowLabel}; restored deterministically from the refused quote.`);
+              } catch (_) {}
+            }
+            for (const dim of dropped) {
+              if (issues.length < MAX_ISSUES) issues.push(`Annotation fallback for ${dim} in ${entry.address.section}.${entry.address.field}${rowLabel} was refused by the guard; keeping the re-ask result.`);
+            }
+          }
+        }
+        if (!accepted.length || !setFieldContent(entry, content)) continue;
+        for (let index = mappings.length - 1; index >= 0; index -= 1) {
+          const mapping = mappings[index];
+          if (mapping.section === entry.address.section && mapping.field === entry.address.field
+            && mapping.rowIndex === entry.address.rowIndex) mappings.splice(index, 1);
+        }
+        mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
       }
     }
     // Mandated-clause coverage cross-check (round 21): for the

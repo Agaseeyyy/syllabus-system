@@ -968,3 +968,54 @@ test("round 24: coverage follows the mandate record — located clause without o
   assert.equal(absentRecord.calls.length, 1, "round 24: declared gad text absent from the cell — substring locate fails, no re-ask despite unspanned gender wording");
   assert.equal(absentEvents.filter(e => e.type === "policy_clause_unmarked").length, 0);
 });
+
+// Lossless clause-split re-ask: when the first pass returns one quote
+// covering two dimensions (refused multiDimension) and the re-ask comes
+// back empty, the dimensions the first pass identified must not vanish.
+// The deterministic fallback restores the exact canonical substrings
+// through the same guard — final set is never a strict subset.
+test("clause-split re-ask loss: empty re-ask restores first-pass dimensions deterministically", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const wholeSentence = "Apply ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field when reporting statistics about people";
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: `<p>${wholeSentence}.</p>`,
+      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+    }],
+  });
+  const calls = [];
+  const callModel = async (fields) => {
+    const callIndex = calls.push(fields) - 1;
+    const annotations = callIndex === 0
+      ? { course_outcome: [{ key: "gad", quote: wholeSentence }] }
+      : { course_outcome: [] };
+    return { fields: fields.map(entry => ({ id: entry.id, annotations: annotations[entry.field] ?? [] })) };
+  };
+  const events = [];
+  const result = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "lossless-reask-empty",
+    callModel,
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
+    onEvent: (type, message) => events.push({ type, message }),
+  });
+  assert.equal(calls.length, 2, "lossless re-ask: first pass plus exactly one clause-split re-ask");
+  const cell = result.contents.course_outcomes[0].course_outcome;
+  assert.match(cell, /<span data-annotation="gad">ethical, inclusive and gender-responsive practice<\/span>/, "lossless re-ask: gad dimension restored with the exact canonical quote");
+  assert.match(cell, /<span data-annotation="ai">responsible use of artificial intelligence in this field<\/span>/, "lossless re-ask: ai dimension restored with the exact canonical quote");
+  assert.doesNotMatch(cell, /data-annotation="sdg"/, "lossless re-ask: no invented sdg span");
+  const fallbackEvents = events.filter(e => e.type === "policy_annotation_fallback");
+  assert.equal(fallbackEvents.length, 1, "lossless re-ask: exactly one fallback event");
+  assert.match(fallbackEvents[0].message, /gad, ai/, "lossless re-ask: event names the restored dimensions");
+  assert.match(fallbackEvents[0].message, /course_outcomes\.course_outcome row 1/, "lossless re-ask: event names the field and row");
+});
