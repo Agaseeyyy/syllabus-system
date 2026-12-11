@@ -18,7 +18,7 @@ const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQu
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
-const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
+const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, hasAiEvidence } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -420,12 +420,20 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // from the plan's actual rows, excluding CARE/exam/empty rows. A fresh
     // draft is seeded with one all-blank shell row, which is never eligible,
     // so when no row is eligible the anchors fall back to the term weeks —
-    // best-effort only, with no threshold to reach. Both topic and DLO
-    // carry the concept.
+    // best-effort only, with no threshold to reach. AI anchors are gated on
+    // course evidence: the description plus the generated course outcomes
+    // already accumulated in tierContext must mention AI, else none suggest.
     const anchorHint = (() => {
       if (stageLabel === "learning_plan_detail") return "";
       const termWeeks = basePromptArgs.planningContext?.weeks;
       const { examWeeks } = termMilestoneInfo(termWeeks);
+      const flattenText = (v) => Array.isArray(v) ? v.map(flattenText).join(" ")
+        : (v && typeof v === "object" ? Object.values(v).map(flattenText).join(" ") : String(v ?? ""));
+      const aiGrounded = hasAiEvidence([
+        basePromptArgs.courseDescription,
+        flattenText(tierContext?.course_outcomes),
+        flattenText(basePromptArgs.currentContents?.course_outcomes),
+      ].join(" "));
       const hints = [];
       for (const key of chunk.keys ?? []) {
         const loop = entryByName.get(key);
@@ -438,7 +446,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           const synthetic = describeTermWeeks(termWeeks);
           if (synthetic.length) described = synthetic;
         }
-        const hint = buildAnchorHint(described, computeAnchors(described));
+        const hint = buildAnchorHint(described, computeAnchors(described, { aiGrounded }));
         if (hint) hints.push(hint);
       }
       return hints.join("");

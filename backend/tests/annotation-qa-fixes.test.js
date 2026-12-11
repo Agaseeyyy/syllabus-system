@@ -445,11 +445,12 @@ test("the generation policy carries the Week 1 GAD/GEDI opening and the dimensio
   });
   assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)/);
   assert.match(prompt, /at least one course outcome and at least one program indicator/);
-  // Intent, not a count: dimensions ride where content supports them, and a
-  // week never claims a dimension its topic does not support.
-  assert.match(prompt, /carry both dimensions where the course content supports them/);
+  // Intent, not a count and not a shape template: carry a dimension only
+  // where content supports it, never inject one into a topic.
+  assert.match(prompt, /carry each dimension only where the week's content genuinely supports it/);
+  assert.match(prompt, /never add a dimension to a topic to justify an outcome/);
   assert.match(prompt, /must not claim a dimension in its outcome that its topic does not support/);
-  assert.doesNotMatch(prompt, /at least five spaced|at least four shaped/);
+  assert.doesNotMatch(prompt, /at least five spaced|at least four shaped|Evaluate\/Design \.\.\.|AI-assisted \.\.\. responsible use/);
   assert.match(prompt, /never invent a citation/);
 });
 

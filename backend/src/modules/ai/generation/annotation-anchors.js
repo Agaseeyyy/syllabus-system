@@ -3,20 +3,25 @@
 // Deterministic GAD/AI anchor hints for the learning plan. About five
 // staggered rows per dimension are suggested from the plan's own rows,
 // excluding CARE/exam/empty rows, and the hint goes into the generation
-// prompt so the model can carry the concept in both the topic and the DLO.
+// prompt so the model can carry the concept in a desired learning outcome.
 // Anchors steer only: nothing counts, trims, inserts, or rewrites generated
 // text, and no outcome is enforced. A fresh draft's single all-blank shell
 // row is never eligible, so the caller falls back to describeTermWeeks(19)
-// style term-week rows when no plan row is eligible.
+// style term-week rows when no plan row is eligible. AI anchors are emitted
+// only when the course description or generated course outcomes mention AI.
 
 const { learningPlanColumnRoles } = require("../../templates");
 const { rowDeclaresCare, weekSpanFrom, termWeekFormulas } = require("./delta-validator");
 
 const DIMENSION_KEYS = ["gad", "ai"];
-const DIMENSION_TOPIC_PHRASE = {
-  gad: "the gender-responsive practice (e.g. gender-responsive and inclusive practice in this field)",
-  ai: "the AI practice (e.g. AI-assisted research tools)",
-};
+
+// AI evidence gate: anchors suggest AI only where the course itself speaks
+// of AI (description or generated course outcomes). No evidence, no AI list.
+const AI_EVIDENCE_PATTERN = /\bAI-assisted\b|\bartificial intelligence\b|\bgenerative AI\b|\bAI\b/i;
+
+function hasAiEvidence(text) {
+  return AI_EVIDENCE_PATTERN.test(String(text ?? ""));
+}
 
 const stripText = (value) => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
 
@@ -58,7 +63,6 @@ function describePlanRows({ contents = {}, loops = [], milestones = [] } = {}) {
         planKey: loop.name, rowIndex, week: String(row?.[weekField] ?? ""),
         care, milestone,
         eligible: !care && !milestone && !empty,
-        topic, outcome,
       });
     });
   }
@@ -76,20 +80,20 @@ function describeTermWeeks(termWeeks) {
     const milestone = examWeeks.includes(week);
     return {
       planKey: null, rowIndex: i, week: `Week ${week}`,
-      care, milestone, eligible: !care && !milestone, topic: "", outcome: "",
+      care, milestone, eligible: !care && !milestone,
     };
   });
 }
 
 // ~5 evenly spread eligible rows per dimension, staggered by fraction so the
 // two lists do not all collide (a shared row is fine, mirroring the reference).
-function computeAnchors(describedRows = []) {
+function computeAnchors(describedRows = [], { aiGrounded = true } = {}) {
   const eligible = describedRows.filter(row => row?.eligible);
   const pick = (fractions) => [...new Set(fractions.map(f => eligible[Math.round(f * (eligible.length - 1))]?.rowIndex).filter(v => v !== undefined))];
   if (!eligible.length) return { gad: [], ai: [] };
   return {
     gad: pick([0, 0.25, 0.5, 0.75, 1]),
-    ai: pick([0.15, 0.35, 0.55, 0.75, 0.92]),
+    ai: aiGrounded ? pick([0.15, 0.35, 0.55, 0.75, 0.92]) : [],
   };
 }
 
@@ -100,14 +104,14 @@ function buildAnchorHint(describedRows = [], anchors = { gad: [], ai: [] }) {
     for (const rowIndex of anchors[key] ?? []) {
       const row = byIndex.get(rowIndex);
       const label = stripText(row?.week) || `row ${rowIndex + 1}`;
-      lines.push(`- ${label}: this row should carry a${key === "gad" ? " gender-responsive" : "n AI-assisted"} DLO; its Content Area topic should mention ${DIMENSION_TOPIC_PHRASE[key]} so the DLO follows from the topic.`);
+      lines.push(`- ${label}: this row is a good place for a${key === "gad" ? " gender-responsive" : "n AI-assisted"} desired learning outcome.`);
     }
   }
   if (!lines.length) return "";
-  return `\nDIMENSION ANCHOR ROWS (suggested before generation — these rows are a good place to carry each dimension, in both the topic and the DLO; other rows may also mention a dimension when the lesson genuinely supports it, and a row should mention a dimension only when its topic supports it):\n${lines.join("\n")}\n`;
+  return `\nDIMENSION ANCHOR ROWS (suggested before generation — a row should mention a dimension only when its topic supports it; never add a dimension to a topic to justify an outcome; other rows may also mention a dimension when the lesson genuinely supports it):\n${lines.join("\n")}\n`;
 }
 
 module.exports = {
   termMilestoneInfo, describePlanRows, describeTermWeeks,
-  computeAnchors, buildAnchorHint,
+  computeAnchors, buildAnchorHint, hasAiEvidence,
 };

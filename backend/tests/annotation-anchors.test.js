@@ -4,7 +4,7 @@ const path = require("node:path");
 
 const SRC = path.resolve(__dirname, "../src");
 const {
-  describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo,
+  describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo, hasAiEvidence,
 } = require(path.join(SRC, "modules/ai/generation/annotation-anchors"));
 const { getSyllabusPrompt } = require(path.join(SRC, "modules/ai/llm/prompts"));
 
@@ -133,17 +133,40 @@ test("anchors are five per dimension, staggered, within eligible rows", () => {
 });
 
 
-test("anchor hint names the week, the DLO duty and the topic duty", () => {
+test("anchor hint names the week and suggests a DLO, without instructing topic injection", () => {
   const described = describePlanRows({
     contents: { learning_plan: rowsFixture() },
     loops: [LOOP],
     milestones: termMilestoneInfo(19).examWeeks,
   });
   const hint = buildAnchorHint(described, computeAnchors(described));
-  assert.match(hint, /this row should carry a gender-responsive DLO; its Content Area topic should mention/);
-  assert.match(hint, /this row should carry an AI-assisted DLO; its Content Area topic should mention/);
+  assert.match(hint, /this row is a good place for a gender-responsive desired learning outcome/);
+  assert.match(hint, /this row is a good place for an AI-assisted desired learning outcome/);
   assert.match(hint, /Week 1/);
-  // Suggestion, never a quota or exclusivity rule.
+  // The one promoted rule, and never an instruction to mention a dimension in a topic.
+  assert.match(hint, /a row should mention a dimension only when its topic supports it/);
+  assert.match(hint, /never add a dimension to a topic to justify an outcome/);
   assert.match(hint, /other rows may also mention a dimension when the lesson genuinely supports it/);
-  assert.doesNotMatch(hint, /only on its listed rows|do not mention gender-responsive\/GAD or AI-assisted\/artificial intelligence in the topic/);
+  assert.doesNotMatch(hint, /only on its listed rows|Content Area topic should mention|in both the topic and the DLO|do not mention gender-responsive\/GAD or AI-assisted\/artificial intelligence in the topic/);
+});
+
+
+test("AI anchors are gated on course evidence; GAD anchors are not", () => {
+  assert.equal(hasAiEvidence("Introduction to Computing: history, hardware, and software workflows."), false);
+  assert.equal(hasAiEvidence("Apply AI-assisted tools in requirements gathering."), true);
+  assert.equal(hasAiEvidence("Responsible use of artificial intelligence in deployment."), true);
+
+  const described = describePlanRows({
+    contents: { learning_plan: rowsFixture() },
+    loops: [LOOP],
+    milestones: termMilestoneInfo(19).examWeeks,
+  });
+  const grounded = computeAnchors(described, { aiGrounded: true });
+  const ungrounded = computeAnchors(described, { aiGrounded: false });
+  assert.equal(grounded.ai.length, 5);
+  assert.deepEqual(ungrounded.ai, [], "no AI evidence anywhere -> no AI anchors, not filler");
+  assert.deepEqual(ungrounded.gad, grounded.gad, "GAD anchors are unaffected by the AI gate");
+  const hint = buildAnchorHint(described, ungrounded);
+  assert.doesNotMatch(hint, /AI-assisted desired learning outcome/);
+  assert.match(hint, /gender-responsive desired learning outcome/);
 });
