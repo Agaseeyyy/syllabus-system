@@ -166,11 +166,14 @@ test("the prompt carries the reference-document marking rules", () => {
   assert.match(prompt, /not a bare concept label/);
   // Precision: an environmental/sustainability consequence is SDG, never GAD.
   assert.match(prompt, /e-waste from campus computing\), SDG wins over GAD\./);
-  // Positive: a purpose-stating tool sentence is AI content.
-  assert.match(prompt, /Similarity reports from Turnitin and Grammarly are/);
-  assert.match(prompt, /reviewed for academic integrity/);
-  // Negative: a bare tool name is never AI content, in any cell.
-  assert.match(prompt, /bare tool name \(Turnitin, Grammarly\) is never AI content by itself/);
+  // Judgement rule: an AI-driven tool counts even when only listed as a
+  // required resource; general-purpose/statistical/reference software
+  // does not, and a genuinely unclear tool gets no mark.
+  assert.match(prompt, /a named tool counts as AI content when the tool itself is AI-driven/);
+  assert.match(prompt, /even when the syllabus only lists it as a required resource/);
+  assert.match(prompt, /is not AI content by itself/);
+  assert.match(prompt, /genuinely unclear from the/);
+  assert.doesNotMatch(prompt, /bare tool name|never AI content by itself, in any cell|text itself states the tool's AI purpose/);
   assert.doesNotMatch(prompt, /in an assessment or resource cell must be marked AI|AI-tool use in an assessment or resource cell is AI content/);
 });
 
