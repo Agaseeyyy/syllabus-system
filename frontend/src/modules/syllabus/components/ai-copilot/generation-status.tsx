@@ -351,6 +351,19 @@ export function GenerationStatus({
       <span className="text-foreground">{event.message}</span>
     </div>
   ));
+  // An exempted dimension (round 18) is informational too: the check was
+  // deliberately suppressed by seeded evidence, which is not a problem.
+  const policyBleedExemptEvents = events.filter(event => event.type === "policy_bleed_exempt");
+  const policyBleedExemptBanners = policyBleedExemptEvents.map((event, index) => (
+    <div
+      key={`${event.type}:${index}`}
+      className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
+      role="status"
+    >
+      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <span className="text-foreground">{event.message}</span>
+    </div>
+  ));
   const policySuccessEvent = eventFind(events, "policy_clauses_present") ?? eventFind(events, "policy_clauses_repaired");
   const policySuccessBanner = policySuccessEvent ? (
     <div
@@ -426,7 +439,7 @@ export function GenerationStatus({
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
     if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) {
-      return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policySuccessBanner}</>;
+      return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policyBleedExemptBanners}{policySuccessBanner}</>;
     }
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
@@ -440,7 +453,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
-        {policyBleedRepairedBanners}
+        {policyBleedRepairedBanners}{policyBleedExemptBanners}
         {policySuccessBanner}
         <div
           className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
@@ -478,7 +491,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
-        {policyBleedRepairedBanners}
+        {policyBleedRepairedBanners}{policyBleedExemptBanners}
         <div
           className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
           role="status"
@@ -494,8 +507,8 @@ export function GenerationStatus({
   }
 
   // Not busy: show advisory banner if one was flagged during prior generation
-  if (guardFlagBanner || policyFailureBanners.length || policyBleedRepairedBanners.length || policySuccessBanner) {
-    return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policySuccessBanner}</>;
+  if (guardFlagBanner || policyFailureBanners.length || policyBleedRepairedBanners.length || policyBleedExemptBanners.length || policySuccessBanner) {
+    return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policyBleedExemptBanners}{policySuccessBanner}</>;
   }
 
   return null;
