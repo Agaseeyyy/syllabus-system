@@ -31,6 +31,19 @@ const ANNOTATION_HIGHLIGHTS = Object.fromEntries(
   ANNOTATION_DIMENSIONS.map((dimension) => [dimension.key, dimension.docxHighlight]),
 );
 
+// One-line key for the coloured runs, derived from the same dimension map
+// so the legend can never disagree with the colours actually applied.
+const ANNOTATION_LEGEND = `Highlights: ${ANNOTATION_DIMENSIONS.map((dimension) => `${dimension.label} (${dimension.docxHighlight})`).join(", ")}`;
+
+function fillPlanHasAnnotations(value) {
+  if (Array.isArray(value)) return value.some(fillPlanHasAnnotations);
+  if (value && typeof value === "object") {
+    if (typeof value.annotation === "string" && ANNOTATION_HIGHLIGHTS[value.annotation]) return true;
+    return Object.values(value).some(fillPlanHasAnnotations);
+  }
+  return false;
+}
+
 const FILL_SCRIPT = "fill-document.script.js";
 
 /**
@@ -249,6 +262,10 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     });
   }
 
+  // The legend ships only when the layer is on AND the plan actually
+  // carries a highlighted run — an unmarked document gets no key line.
+  const hasAnnotations = parseOptions.annotations && fillPlanHasAnnotations({ scalars, loops });
+
   return {
     templatePath,
     outputPath,
@@ -258,6 +275,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     // Omitted entirely when the annotation layer is off, so the payload holds
     // no colour a disabled export could apply.
     ...(parseOptions.annotations ? { annotationHighlights: ANNOTATION_HIGHLIGHTS } : {}),
+    ...(hasAnnotations ? { annotationLegend: ANNOTATION_LEGEND } : {}),
   };
 }
 

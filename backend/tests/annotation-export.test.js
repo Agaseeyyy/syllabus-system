@@ -47,6 +47,23 @@ test("internal export keeps annotations and ships the DOCX highlight map", () =>
   assert.deepEqual([...new Set(collectAnnotationKeys(plan.scalars))], ["sdg"], "inline and block scalars keep their mark");
   assert.deepEqual([...new Set(collectAnnotationKeys(plan.loops))], ["sdg"], "loop cell keeps its mark");
   assert.deepEqual(plan.annotationHighlights, { sdg: "cyan", gad: "yellow", ai: "green" });
+  assert.equal(plan.annotationLegend, "Highlights: SDG (cyan), GAD (yellow), AI (green)", "one-line key derived from the same dimension map");
+});
+
+test("an unmarked plan carries no legend line", () => {
+  const plan = buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
+    slots: {
+      scalars: [{ name: "course_description", richText: true }],
+      loops: [{ name: "learning_plan", fields: [{ name: "topics", cellIndex: 1 }] }],
+    },
+    data: {
+      course_description: "<p>Plain statement</p>",
+      learning_plan: [{ week: 1, topics: "<p>Plain topic</p>" }],
+    },
+    lockedFields: {},
+    defaultFontFamily: "Arial",
+  });
+  assert.equal("annotationLegend" in plan, false, "no highlighted run anywhere in the plan = no key line");
 });
 
 test("only a real boolean true enables the layer", () => {
@@ -80,6 +97,7 @@ test("annotations:false removes every mark from the fill plan", () => {
   assert.deepEqual(collectAnnotationKeys(plan.scalars), []);
   assert.deepEqual(collectAnnotationKeys(plan.loops), []);
   assert.equal("annotationHighlights" in plan, false, "a disabled export carries no palette at all");
+  assert.equal("annotationLegend" in plan, false, "a disabled export carries no legend either");
   // Text is untouched — only the mark is gone.
   const allText = JSON.stringify(plan);
   assert.match(allText, /marked/);
@@ -120,6 +138,60 @@ test("the fill script applies the payload highlight and ignores a missing map", 
   // No palette in the payload = no highlight, even if a key survived.
   context.cfg = {};
   assert.deepEqual(apply({ annotation: "sdg" }), []);
+});
+
+test("the fill script inserts the legend once, above the first highlighted table", () => {
+  const script = fs.readFileSync(
+    path.join(SRC, "modules/templates/builder/scripts/fill-document.script.js"),
+    "utf8",
+  );
+  const helpers = script.slice(
+    script.indexOf("var annotationLegendInserted = false;"),
+    script.indexOf("// Filled fields use the same justified default"),
+  );
+  assert.ok(helpers.length > 0, "legend helpers are present in the fill script");
+
+  const context = vm.createContext({
+    cfg: { annotationLegend: "Highlights: SDG (cyan), GAD (yellow), AI (green)" },
+    Api: {
+      RGB: (r, g, b) => [r, g, b],
+      CreateParagraph: () => ({
+        elements: [],
+        AddElement(element) { this.elements.push(element); },
+        SetJc(value) { this.jc = value; },
+      }),
+      CreateRun: () => ({
+        text: "",
+        AddText(value) { this.text = value; },
+        SetFontSize(value) { this.fontSize = value; },
+        SetColor(value) { this.color = value; },
+      }),
+    },
+    doc: {
+      added: [],
+      AddElement(pos, element) { this.added.push({ pos, element }); },
+    },
+  });
+  vm.runInContext(helpers, context);
+
+  assert.equal(context.dataHasAnnotation([{ cells: [{ paragraphs: [{ runs: [{ annotation: "gad" }] }] }] }]), true, "nested loop runs are detected");
+  assert.equal(context.dataHasAnnotation([{ runs: [{ text: "plain" }] }]), false);
+
+  const table = { GetPosInParent: () => 4 };
+  context.insertAnnotationLegendAboveTable(table);
+  assert.equal(context.doc.added.length, 1, "legend inserted exactly once");
+  assert.equal(context.doc.added[0].pos, 4, "inserted at the table position (directly above it)");
+  const legendRun = context.doc.added[0].element.elements[0];
+  assert.equal(legendRun.text, "Highlights: SDG (cyan), GAD (yellow), AI (green)");
+  assert.equal(legendRun.fontSize, 18, "small print (9pt in half-points)");
+
+  context.insertAnnotationLegendAboveTable(table);
+  assert.equal(context.doc.added.length, 1, "a second highlighted table gets no second legend");
+
+  context.annotationLegendInserted = false;
+  context.cfg = {};
+  context.insertAnnotationLegendAboveTable(table);
+  assert.equal(context.doc.added.length, 1, "no legend text in the payload = no insertion");
 });
 
 // ── entrypoints ────────────────────────────────────────────────────────────

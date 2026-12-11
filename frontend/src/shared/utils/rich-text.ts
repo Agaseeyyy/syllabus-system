@@ -1,5 +1,7 @@
 import type { Editor } from "@tiptap/react";
 
+import { getAnnotationDimension, normalizeAnnotationMarkKey } from "@syllabus-system/shared";
+
 export function isHtml(value: unknown) {
   return typeof value === "string" && /<[a-z][\s\S]*>/i.test(value);
 }
@@ -64,13 +66,29 @@ export function plainTextToHtml(text: string): string {
     .replace(/(<p><\/p>)+$/, "");
 }
 
+/** Display-time only: a hover label on annotation spans ("<Dimension name>
+ * highlight"), matching the TipTap mark's render. Title only — an
+ * aria-label would be announced over the marked text itself. The stored
+ * value is never touched: callers render this string, they do not save it. */
+function addAnnotationSpanTitles(html: string): string {
+  return html.replace(/<span\b(?=[^>]*\bdata-annotation\s*=\s*["']([^"']+)["'])[^>]*>/gi, (tag: string, key: string) => {
+    if (/\btitle\s*=/i.test(tag)) return tag;
+    const normalized = normalizeAnnotationMarkKey(key);
+    if (!normalized) return tag;
+    const name = getAnnotationDimension(normalized)?.name
+      ?? normalized.replace(/[_-]+/g, " ").replace(/^./, character => character.toUpperCase());
+    const label = `${name} highlight`.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    return `${tag.slice(0, -1)} title="${label}">`;
+  });
+}
+
 export function cleanHtmlForDisplay(value: string): string {
   if (!value) return "";
   const html = normalizeContentTypography(plainTextToHtml(value));
   const withoutBlankParagraphs = html.replace(/<p\b[^>]*>(?:\s|<br\s*\/?>|&nbsp;|&#160;|\u00a0)*<\/p>/gi, "");
   // Keep intentional blank paragraphs inside populated fields. Treat a field
   // containing only blank paragraphs as empty for preview layout.
-  return withoutBlankParagraphs.trim() ? html.trim() : "";
+  return withoutBlankParagraphs.trim() ? addAnnotationSpanTitles(html.trim()) : "";
 }
 
 /** Older imports contain fixed document colors and sizes. Inherit the editor

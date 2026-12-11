@@ -5,6 +5,7 @@
 // Expected shape:
 //   { templatePath, outputPath, defaultFontFamily,
 //     annotationHighlights?: { sdg: "cyan", gad: "yellow", ai: "green" },
+//     annotationLegend?: string (present only when the plan carries a mark),
 //     scalars: [{ kind: "inline"|"block", tag, runs?|paragraphs? }],
 //     loops:   [{ tag, rows: [{ cells: [{ colIdx, paragraphs }] }], preserveRows?, protectedCols? }] }
 //
@@ -48,6 +49,41 @@ function applyAnnotationHighlight(r, rData) {
   var highlight = cfg.annotationHighlights[rData.annotation];
   if (!highlight) return;
   try { r.SetHighlight(highlight); } catch (_eHighlight) {}
+}
+
+// One-line key printed once, immediately above the first table that
+// carries a highlight. The payload carries the legend text only when the
+// plan has a mark, so an unmarked document never gets the line.
+var annotationLegendInserted = false;
+function dataHasAnnotation(data) {
+  if (Array.isArray(data)) {
+    for (var i = 0; i < data.length; i++) if (dataHasAnnotation(data[i])) return true;
+    return false;
+  }
+  if (data && typeof data === "object") {
+    if (typeof data.annotation === "string" && data.annotation) return true;
+    for (var key in data) if (dataHasAnnotation(data[key])) return true;
+  }
+  return false;
+}
+function makeAnnotationLegendParagraph() {
+  var p = Api.CreateParagraph();
+  var r = Api.CreateRun();
+  r.AddText(cfg.annotationLegend);
+  try { r.SetFontSize(18); } catch (_eSize) {}
+  try { r.SetColor(Api.RGB(0x59, 0x59, 0x59)); } catch (_eColor) {}
+  try { p.SetJc("left"); } catch (_eJc) {}
+  p.AddElement(r);
+  return p;
+}
+function insertAnnotationLegendAboveTable(tbl) {
+  if (!cfg.annotationLegend || annotationLegendInserted) return;
+  try {
+    var pos = tbl && tbl.GetPosInParent ? tbl.GetPosInParent() : null;
+    if (typeof pos !== "number") return;
+    doc.AddElement(pos, makeAnnotationLegendParagraph());
+    annotationLegendInserted = true;
+  } catch (_eLegend) {}
 }
 
 // Filled fields use the same justified default as the editor. Explicit
@@ -324,7 +360,13 @@ function fillBlockScalar(scalar, sdts) {
     }
     if (pData.type === "table") {
       var richTbl = createRichTable(pData.rows, pData.colPercentages, pData.spans);
-      if (richTbl) content.Push(richTbl);
+      if (richTbl) {
+        if (cfg.annotationLegend && !annotationLegendInserted && dataHasAnnotation(pData.rows)) {
+          content.Push(makeAnnotationLegendParagraph());
+          annotationLegendInserted = true;
+        }
+        content.Push(richTbl);
+      }
       continue;
     }
     var p = templateCopy ? templateCopy.Copy() : Api.CreateParagraph();
@@ -447,6 +489,7 @@ function fillLoopTable(loop) {
     protoCell.RemoveRow();
     return;
   }
+  if (dataHasAnnotation(rowsData)) insertAnnotationLegendAboveTable(tbl);
 
   var curAnchor = protoCell;
   // Snapshot one prototype paragraph per mapped column before anything is
