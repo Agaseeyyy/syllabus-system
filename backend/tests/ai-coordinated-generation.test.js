@@ -699,7 +699,8 @@ test("F1: the CQI chunk receives the scoped containment line, not the full polic
   }
   const cqiCall = calls.find(call => call.key === "continuous_quality_improvement_measures");
   assert.ok(cqiCall, "the CQI chunk ran");
-  assert.match(cqiCall.prompt, /QUALITY-MECHANISMS CONTAINMENT: institutional dimension prose belongs to the orientation row and the mandated clauses; this cell writes about the course's own quality mechanisms and carries a dimension only when its own content genuinely does\./);
+  assert.match(cqiCall.prompt, /QUALITY-MECHANISMS CONTAINMENT: this cell describes the course's own quality mechanisms in course terms and does not name the institutional dimensions or the mandated clauses; institutional dimension prose belongs only to the orientation row and the mandated course-outcome\/course-indicator clauses\./);
+  assert.doesNotMatch(cqiCall.prompt, /only when its own content genuinely does/, "the old permission the bleed sweep cannot honour is gone");
   assert.doesNotMatch(cqiCall.prompt, /INSTITUTIONAL CONTENT POLICY:/, "the full six-rule policy is not delivered to the CQI chunk");
   assert.doesNotMatch(cqiCall.prompt, /orientation week \(Week 1\) of the learning plan opens with/);
 });
@@ -723,11 +724,13 @@ test("round 12: clause-bleed check — clean skips, bleed re-asks once, persiste
   const bleedingReq = [{ project_tasks: "The study documents ethical, inclusive and gender-responsive data handling and responsible use of artificial intelligence in this field." }];
   async function runWith(sequence, courseDescription = "Probability and statistics for computing.") {
     const calls = [];
+    const prompts = [];
     const events = [];
     const stubs = {
       "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
       "../llm/llm-call": { generateChunkWithRetry: async options => {
         calls.push(options.schemaOptions.includeKeys[0]);
+        prompts.push(options.syllabusPrompt);
         const entry = sequence[Math.min(calls.length - 1, sequence.length - 1)];
         return { course_outcomes: structuredClone(clauseRows), course_requirements: structuredClone(entry) };
       } },
@@ -755,11 +758,12 @@ test("round 12: clause-bleed check — clean skips, bleed re-asks once, persiste
       if (cached) require.cache[generationPath] = cached;
       else delete require.cache[generationPath];
     }
-    return { calls, events, result };
+    return { calls, events, result, prompts };
   }
 
   const clean = await runWith([cleanReq]);
   assert.equal(clean.calls.length, 1, "clean requirements: zero extra model calls");
+  assert.match(clean.prompts[0], /COURSE-REQUIREMENTS CONTAINMENT: course-requirement rows state the course's own rules/, "outcomes chunk carrying course_requirements receives the scoped containment line at generation time, not only in the sweep retry");
   assert.equal(clean.events.filter(e => e.type === "policy_bleed").length, 0, "clean requirements: no event");
   assert.deepEqual(clean.result.course_requirements, cleanReq);
 
