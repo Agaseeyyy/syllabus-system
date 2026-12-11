@@ -813,9 +813,9 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     // re-ask's, re-applied through the same guard. Lossless fallback: any
     // dimension the first pass identified in a refused quote that the
     // re-ask lost is restored deterministically (exact canonical substring
-    // when the refused text carries one, else the refused text at the
-    // highest-precedence missing key), re-applied through the same guard.
-    // A failed re-ask call still runs the fallback on an empty merge.
+    // when the refused text carries one, else the longest separator-split
+    // substring covering exactly that one dimension), re-applied through
+    // the same guard. A failed re-ask call still runs the fallback.
     if (reaskEntries.length && batchCount < maxBatches && Date.now() - startedAt < budgetMs) {
       batchCount += 1;
       const reaskReturnedById = new Map();
@@ -859,18 +859,68 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
             const quoteDims = [...new Set([refusedQuote.key, ...markerDimensionsForQuote(refusedQuote.quote, enabledKeys)])]
               .filter(dim => missing.includes(dim) && !fallbackKeys.has(dim))
               .sort(byPrecedence);
-            let restoredForQuote = false;
             for (const dim of quoteDims) {
               const canonical = record ? normalizeQuoteForMatch(record[dim] ?? "") : "";
               if (canonical && normalizeQuoteForMatch(refusedQuote.quote).includes(canonical)) {
                 candidates.push({ key: dim, quote: canonical });
                 fallbackKeys.add(dim);
-                restoredForQuote = true;
               }
             }
-            if (!restoredForQuote && quoteDims.length) {
-              candidates.push({ key: quoteDims[0], quote: refusedQuote.quote });
-              fallbackKeys.add(quoteDims[0]);
+            // Deterministic split: cut the refused quote at clause
+            // separators, then restore the longest verbatim substring that
+            // covers exactly one missing dimension. The whole refused
+            // quote can never pass the clause-scope guard, so it is not
+            // a candidate here.
+            const stillMissing = quoteDims.filter(dim => !fallbackKeys.has(dim));
+            if (stillMissing.length) {
+              const normalizedQuote = normalizeQuoteForMatch(refusedQuote.quote);
+              const normalizedField = normalizedMatchView(entry.source.text).text;
+              const separatorIntervals = [];
+              for (const separator of [", and ", "; ", " and ", ", "]) {
+                let at = normalizedQuote.indexOf(separator);
+                while (at >= 0) {
+                  separatorIntervals.push([at, at + separator.length]);
+                  at = normalizedQuote.indexOf(separator, at + 1);
+                }
+              }
+              separatorIntervals.sort((a, b) => a[0] - b[0]);
+              const mergedSeparators = [];
+              for (const interval of separatorIntervals) {
+                const last = mergedSeparators[mergedSeparators.length - 1];
+                if (last && interval[0] <= last[1]) last[1] = Math.max(last[1], interval[1]);
+                else mergedSeparators.push([...interval]);
+              }
+              const atoms = [];
+              let cursor = 0;
+              for (const [start, end] of mergedSeparators) {
+                if (start > cursor) atoms.push([cursor, start]);
+                cursor = Math.max(cursor, end);
+              }
+              if (cursor < normalizedQuote.length) atoms.push([cursor, normalizedQuote.length]);
+              const splitCandidates = [];
+              for (let i = 0; i < atoms.length; i += 1) {
+                for (let j = i; j < atoms.length; j += 1) {
+                  const raw = normalizedQuote.slice(atoms[i][0], atoms[j][1]);
+                  const text = raw.trim();
+                  if (!text || text.split(/\s+/).filter(Boolean).length < 3) continue;
+                  if (!normalizedField.includes(text)) continue;
+                  const dims = markerDimensionsForQuote(text, enabledKeys);
+                  if (dims.length !== 1) continue;
+                  const start = atoms[i][0] + (raw.length - raw.trimStart().length);
+                  splitCandidates.push({ dim: dims[0], text, start, end: start + text.length });
+                }
+              }
+              const chosenRanges = [];
+              for (const dim of stillMissing) {
+                const pick = splitCandidates
+                  .filter(candidate => candidate.dim === dim && !chosenRanges.some(range => candidate.start < range[1] && candidate.end > range[0]))
+                  .sort((a, b) => b.text.length - a.text.length || a.start - b.start)[0];
+                if (pick) {
+                  candidates.push({ key: dim, quote: pick.text });
+                  fallbackKeys.add(dim);
+                  chosenRanges.push([pick.start, pick.end]);
+                }
+              }
             }
           }
           if (candidates.length) {

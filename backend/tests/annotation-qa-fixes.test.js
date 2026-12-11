@@ -1019,3 +1019,51 @@ test("clause-split re-ask loss: empty re-ask restores first-pass dimensions dete
   assert.match(fallbackEvents[0].message, /gad, ai/, "lossless re-ask: event names the restored dimensions");
   assert.match(fallbackEvents[0].message, /course_outcomes\.course_outcome row 1/, "lossless re-ask: event names the field and row");
 });
+
+// Split fallback: with no canonical clause in the refused quote, the
+// fallback cuts the quote at clause separators and restores the longest
+// single-dimension substring per missing dimension — never the whole
+// refused quote (which the clause-scope guard refuses again).
+test("clause-split fallback: separator split restores both dimensions when no canonical text is present", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const wholeSentence = "Apply gender-responsive practice in team projects, and responsible AI use in coursework";
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: `<p>${wholeSentence}.</p>`,
+      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+    }],
+  });
+  const calls = [];
+  const callModel = async (fields) => {
+    const callIndex = calls.push(fields) - 1;
+    const annotations = callIndex === 0
+      ? { course_outcome: [{ key: "gad", quote: wholeSentence }] }
+      : { course_outcome: [] };
+    return { fields: fields.map(entry => ({ id: entry.id, annotations: annotations[entry.field] ?? [] })) };
+  };
+  const events = [];
+  const result = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "split-fallback-no-canonical",
+    callModel,
+    onEvent: (type, message) => events.push({ type, message }),
+  });
+  assert.equal(calls.length, 2, "split fallback: first pass plus exactly one clause-split re-ask");
+  const cell = result.contents.course_outcomes[0].course_outcome;
+  assert.match(cell, /<span data-annotation="gad">Apply gender-responsive practice in team projects<\/span>/, "split fallback: gad restored with the exact separator-split substring");
+  assert.match(cell, /<span data-annotation="ai">responsible AI use in coursework<\/span>/, "split fallback: ai restored with the exact separator-split substring");
+  assert.doesNotMatch(cell, /data-annotation="sdg"/, "split fallback: no third dimension invented");
+  const fallbackEvents = events.filter(e => e.type === "policy_annotation_fallback");
+  assert.equal(fallbackEvents.length, 1, "split fallback: exactly one fallback event");
+  assert.match(fallbackEvents[0].message, /gad, ai/, "split fallback: event names both restored dimensions");
+});
