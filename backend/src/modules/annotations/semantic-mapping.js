@@ -120,13 +120,13 @@ const PROMPT_RULES = [
   "Give each span one key only.",
   "Do not overlap spans.",
   "Do not repeat a quote.",
-  "4. Contrast pairs.",
-  "Mark gad: 'Apply gender-responsive task allocation criteria when assigning roles in the team project'.",
-  "Do not mark gad: 'Provide accessible documentation for students with disabilities'.",
-  "Mark ai: 'Students may use Grammarly for language editing before submission'.",
-  "Do not mark ai: 'Statistical analysis is performed with SPSS and R'.",
-  "Mark sdg: 'Examine the environmental impact of e-waste from campus computing'.",
-  "Do not mark sdg: 'Analyze the local and global impact of data-driven decisions on individuals, organizations, and society'.",
+  "4. Examples.",
+  "GAD example text: 'Critique how scheduling assumptions exclude caregivers from laboratory rotations'.",
+  "Mark the gad quote 'scheduling assumptions exclude caregivers'.",
+  "AI example text: 'Document every prompt used with a code-generation assistant in the appendix'.",
+  "Mark the ai quote 'every prompt used with a code-generation assistant'.",
+  "SDG example text: 'Recommend server consolidation to cut campus electricity use'.",
+  "Mark the sdg quote 'server consolidation to cut campus electricity use'.",
 ];
 
 /**

@@ -180,13 +180,15 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   assert.match(prompt, /If one clause fits two dimensions, mark only the first fitting key\./);
   assert.match(prompt, /Items in one list belong to one clause\./);
   assert.match(prompt, /Apply precedence to the whole clause, not to each list item\./);
-  // Block 4: contrast pairs (mark / do not mark, per dimension).
-  assert.match(prompt, /Mark gad: 'Apply gender-responsive task allocation criteria when assigning roles in the team project'\./);
-  assert.match(prompt, /Do not mark gad: 'Provide accessible documentation for students with disabilities'\./);
-  assert.match(prompt, /Mark ai: 'Students may use Grammarly for language editing before submission'\./);
-  assert.match(prompt, /Do not mark ai: 'Statistical analysis is performed with SPSS and R'\./);
-  assert.match(prompt, /Mark sdg: 'Examine the environmental impact of e-waste from campus computing'\./);
-  assert.match(prompt, /Do not mark sdg: 'Analyze the local and global impact of data-driven decisions on individuals, organizations, and society'\./);
+  // Block 4: one positive example per dimension, quote boundary only.
+  // No fixture sentence may appear (the tester measures independently).
+  assert.match(prompt, /GAD example text: 'Critique how scheduling assumptions exclude caregivers from laboratory rotations'\./);
+  assert.match(prompt, /Mark the gad quote 'scheduling assumptions exclude caregivers'\./);
+  assert.match(prompt, /AI example text: 'Document every prompt used with a code-generation assistant in the appendix'\./);
+  assert.match(prompt, /Mark the ai quote 'every prompt used with a code-generation assistant'\./);
+  assert.match(prompt, /SDG example text: 'Recommend server consolidation to cut campus electricity use'\./);
+  assert.match(prompt, /Mark the sdg quote 'server consolidation to cut campus electricity use'\./);
+  assert.doesNotMatch(prompt, /Provide accessible documentation for students with disabilities|Statistical analysis is performed with SPSS and R|Students may use Grammarly|Analyze the local and global impact of data-driven decisions|Apply gender-responsive task allocation criteria when assigning|Examine the environmental impact of e-waste/);
   assert.doesNotMatch(prompt, /in an assessment or resource cell must be marked AI|AI-tool use in an assessment or resource cell is AI content/);
 });
 
