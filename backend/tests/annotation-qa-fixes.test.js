@@ -682,7 +682,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
   };
   const docs = () => ({
     course_outcomes: [{
-      course_outcome: "<p>Demonstrate gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
+      course_outcome: "<p>Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
       course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
     }],
   });
@@ -712,7 +712,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-repaired",
     callModel: repairedStub.callModel,
-    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     onEvent: (type, message) => repairedEvents.push({ type, message }),
   });
   assert.equal(repairedStub.calls.length, 2, "round 21: exactly one annotation re-ask for the unspanned clause");
@@ -729,7 +729,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-missed",
     callModel: missedStub.callModel,
-    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     onEvent: (type, message) => missedEvents.push({ type, message }),
   });
   assert.equal(missedStub.calls.length, 2, "round 21: one re-ask, never a loop");
@@ -751,7 +751,7 @@ test("round 21: mandated clause without a span gets exactly one annotation re-as
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round21-coverage-covered",
     callModel: coveredStub.callModel,
-    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     onEvent: (type, message) => coveredEvents.push({ type, message }),
   });
   assert.equal(coveredStub.calls.length, 1, "round 21: covered clauses need no re-ask");
@@ -776,7 +776,7 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   };
   const docs = () => ({
     course_outcomes: [{
-      course_outcome: "<p>Demonstrate gender-responsive&nbsp;practice  and responsible use of artificial intelligence in this field.</p>",
+      course_outcome: "<p>Demonstrate ethical, inclusive and gender-responsive&nbsp;practice  and responsible use of artificial intelligence in this field.</p>",
       course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
     }],
   });
@@ -807,7 +807,7 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   const surviving = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round22-nbsp-survives",
-    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     callModel: survivingStub.callModel,
     onEvent: (type, message) => survivingEvents.push({ type, message }),
   });
@@ -824,7 +824,7 @@ test("round 22: spans over &nbsp; and double spaces survive the coverage merge; 
   const missing = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round22-nbsp-missing",
-    mandatedClauses: { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" },
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     callModel: missingStub.callModel,
     onEvent: (type, message) => missingEvents.push({ type, message }),
   });
@@ -852,7 +852,7 @@ test("round 24: coverage follows the mandate record — located clause without o
   };
   const docs = () => ({
     course_outcomes: [{
-      course_outcome: "<p>Demonstrate gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
+      course_outcome: "<p>Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.</p>",
       course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
     }],
   });
@@ -872,7 +872,7 @@ test("round 24: coverage follows the mandate record — located clause without o
       },
     };
   }
-  const record = { gad: "gender-responsive practice", ai: "responsible use of artificial intelligence" };
+  const record = { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" };
 
   const withRecord = sequenceStub([
     { course_outcome: [{ key: "ai", quote: "responsible use of artificial intelligence" }] },
@@ -911,7 +911,7 @@ test("round 24: coverage follows the mandate record — located clause without o
     dimensions: defaultAnnotationDimensions(),
     contentKey: "round24-record-absent",
     callModel: absentRecord.callModel,
-    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: record.ai },
+    mandatedClauses: { gad: "inclusive excellence in every interaction", ai: record.ai },
     onEvent: (type, message) => absentEvents.push({ type, message }),
   });
   assert.equal(absentRecord.calls.length, 1, "round 24: declared gad text absent from the cell — substring locate fails, no re-ask despite unspanned gender wording");

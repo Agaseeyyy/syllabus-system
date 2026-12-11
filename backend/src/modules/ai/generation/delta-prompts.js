@@ -454,9 +454,16 @@ function readOnlyValueOf(value) {
 // possible when the generated prose actually carries the concepts. Generic,
 // never course-specific, and citation-free by design (a reference is only
 // written from catalog results elsewhere).
+// Canonical mandated clause texts: the outcomes chunk must copy these
+// verbatim (generation/generate-chunked.js validates the declaration
+// against them) — model-invented paraphrases do not satisfy the mandate.
+const MANDATED_CLAUSES = {
+  gad: "ethical, inclusive and gender-responsive practice",
+  ai: "responsible use of artificial intelligence in this field",
+};
 const CONTENT_ANNOTATION_POLICY = [
   "The orientation week (Week 1) of the learning plan opens with \"Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI), and responsible AI use in <the course's field>\".",
-  "Give at least one course outcome and at least one course indicator an explicit inclusivity or gender-responsive clause (ethical, inclusive and gender-responsive practice) and a responsible-AI-use clause (responsible use of artificial intelligence in this field).",
+  `Give at least one course outcome and at least one course indicator an explicit inclusivity or gender-responsive clause (${MANDATED_CLAUSES.gad}) and a responsible-AI-use clause (${MANDATED_CLAUSES.ai}).`,
   "Institutional dimension prose is seeded in the orientation week row and in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations.",
   "Across the term, carry each dimension only where the week's content genuinely supports it, and never add a dimension to a topic to justify an outcome; a week must not claim a dimension in its outcome that its topic does not support. Name the week's actual topic and the actual dimension practice — bad: \"Describe how task allocation can accommodate diverse team capacities.\"; good: \"In a week whose topic is teamwork, apply gender-responsive task allocation criteria when assigning roles in the team project.\"",
   "An integration, review or consolidation week (for example \"Integration of Weeks 11-17\") restates and consolidates only; it never introduces a new dimension sentence. Weeks that host an actual activity — teamwork, ethics, capstone, practicum — may carry a dimension when the sentence names that week's real topic.",
@@ -738,6 +745,7 @@ function buildAuthorizationFence(authorizationSummary) {
 
 module.exports = {
   CONTENT_ANNOTATION_POLICY,
+  MANDATED_CLAUSES,
   buildAppendDeltaSchema,
   buildAppendPrompt,
   buildAppendTextPrompt,

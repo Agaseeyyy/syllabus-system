@@ -17,7 +17,7 @@ const { generateChunkWithRetry, generateOnce } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics, collectOutcomeTopicLines } = require("./chunk-planner");
 const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
-const { CONTENT_ANNOTATION_POLICY } = require("./delta-prompts");
+const { CONTENT_ANNOTATION_POLICY, MANDATED_CLAUSES } = require("./delta-prompts");
 const { describePlanRows, describeTermWeeks, computeAnchors, buildAnchorHint, termMilestoneInfo } = require("./annotation-anchors");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
@@ -91,15 +91,19 @@ function rowsCarryClause(rows, fieldName, pattern) {
   return (rows ?? []).some(row => pattern.test(plainClauseText(row?.[fieldName])));
 }
 // Round 24 (consultant memo §4.1): the mandated-clause record. The outcomes
-// chunk declares the exact clause text it used per dimension; presence,
-// same-row geometry, and annotation coverage are then deterministic
-// substring checks against that declaration (whitespace-tolerant via
-// plainClauseText), never vocabulary regexes. internal only — stripped
-// from every result before it can reach contents or the proposal.
+// chunk declares the clause text it used per dimension; the declaration
+// must be the canonical MANDATED_CLAUSES text (delta-prompts.js), presence
+// and same-row geometry are then deterministic substring checks against
+// that declaration (whitespace-tolerant via plainClauseText), never
+// vocabulary regexes. internal only — stripped from every result before
+// it can reach contents or the proposal.
 function declaredClausesFrom(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const gad = plainClauseText(raw.gad ?? "");
-  const ai = plainClauseText(raw.ai ?? "");
+  // Terminal punctuation is stripped at capture ("…practice." quoted as a
+  // sentence must not mismatch); case is handled at comparison below. Row
+  // geometry still tests the captured text verbatim.
+  const gad = plainClauseText(raw.gad ?? "").replace(/[.;:,]+$/, "").trim();
+  const ai = plainClauseText(raw.ai ?? "").replace(/[.;:,]+$/, "").trim();
   if (!gad && !ai) return null;
   return { gad: gad || null, ai: ai || null };
 }
@@ -476,7 +480,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // submit-time self-check — repetition at the point of writing is what
     // reduces prompt-obedience variance.
     const outcomesRequirement = chunk.name === CHUNK_NAMES.OUTCOMES
-      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): at least one generated course outcome must contain an explicit inclusivity/gender-responsive clause (for example "ethical, inclusive and gender-responsive practice") AND a responsible-AI-use clause (for example "responsible use of artificial intelligence in this field"); at least one generated course indicator must contain both clauses as well. Verify both clauses are present in the submitted course outcomes and course indicators before finishing. Return the exact clause text you used for each dimension in _mandatedClauses ({"gad":"<exact text>","ai":"<exact text>"}), copied verbatim from the course outcome and course indicator you wrote.\n`
+      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): copy these canonical clauses verbatim into at least one generated course outcome and at least one generated course indicator, so one course outcome and one course indicator each contain BOTH texts exactly as written: gad clause "${MANDATED_CLAUSES.gad}" AND ai clause "${MANDATED_CLAUSES.ai}". Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing. Return _mandatedClauses as that verbatim canonical text ({"gad":"${MANDATED_CLAUSES.gad}","ai":"${MANDATED_CLAUSES.ai}"}), not a paraphrase.\n`
       : "";
     // F1 (round 12): the chunk that writes continuous_quality_improvement_measures
     // never received the containment line — the full policy above is gated to
@@ -566,7 +570,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   Each entry: {"planKey":"<one of ${chunk.keys.join(", ")}>","blockKey":"<the row's exact week range>","items":[{"text":"<one exact content line>","purpose":"<${CONTENT_PURPOSES.join(" | ")}>","sourceIds":["<returned RefId or BookId>"]}]}.
   Return one entry per teaching block and one item per content line. Use only source identifiers returned in this request, or [] when none do. When a record's Evidence line names or clearly relates to a lesson, propose the closest record for that line - the server-side review judges every proposal. Keep book citations out of teaching-block cells.`
         : "") + (chunk.name === CHUNK_NAMES.OUTCOMES
-        ? `\n- "_mandatedClauses" (internal object, not a template field): {"gad":"<exact clause text used>","ai":"<exact clause text used>"}, copied verbatim from the course outcome and course indicator you wrote.`
+        ? `\n- "_mandatedClauses" (internal object, not a template field): {"gad":"${MANDATED_CLAUSES.gad}","ai":"${MANDATED_CLAUSES.ai}"} — the canonical clause texts, copied verbatim into the course outcome and course indicator.`
         : ""),
       structure: chunkStructure,
       useToolLookup: needsTools,
@@ -803,6 +807,13 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         const needs = [];
         if (!declared?.gad) needs.push("mandated gad clause declaration (_mandatedClauses.gad)");
         if (!declared?.ai) needs.push("mandated ai clause declaration (_mandatedClauses.ai)");
+        // Canonical wording (declared values are already plainClauseText-
+        // normalised with terminal punctuation stripped; comparison is
+        // case-insensitive on both sides): a paraphrase declaration that
+        // matches its own rows proves only self-consistency, so it counts
+        // as a miss and the bounded re-ask names the canonical text.
+        if (declared?.gad && declared.gad.toLowerCase() !== MANDATED_CLAUSES.gad.toLowerCase()) needs.push(`mandated gad clause declaration (_mandatedClauses.gad) is not the canonical clause text "${MANDATED_CLAUSES.gad}"`);
+        if (declared?.ai && declared.ai.toLowerCase() !== MANDATED_CLAUSES.ai.toLowerCase()) needs.push(`mandated ai clause declaration (_mandatedClauses.ai) is not the canonical clause text "${MANDATED_CLAUSES.ai}"`);
         for (const key of chunk.keys) {
           const loop = entryByName.get(key);
           if (!loop || loop.semantic?.role !== "course_outcomes") continue;
