@@ -578,6 +578,12 @@ test("the generation policy unconditionally carries the CHED orientation opener,
   assert.match(prompt, /at least one course outcome and at least one course indicator/);
   assert.doesNotMatch(prompt, /program indicator/);
   assert.match(prompt, /responsible-AI-use clause \(responsible use of artificial intelligence in this field\)/);
+  // Mandated-clause exception: institutional boilerplate, the one allowed
+  // exception to rules 4/5, carried as the requirement — never a trailing
+  // participle on a generic integration outcome (measured CO12 failure).
+  assert.match(prompt, /ONE allowed exception to rules 4 and 5/);
+  assert.match(prompt, /bad: "Integrate statistical results into the user environment effectively, observing ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field\."; good: "Apply ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field when reporting statistics about people\."/);
+  assert.match(prompt, /other than the single mandated course-outcome and course-indicator clause in rule 2/);
   // Containment: dimension prose outside orientation + the mandated clauses
   // only where the cell's own content genuinely contains it.
   assert.match(prompt, /Institutional dimension prose is seeded in the orientation week row and in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations/);

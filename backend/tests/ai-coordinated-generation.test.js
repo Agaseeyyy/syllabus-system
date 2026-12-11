@@ -495,6 +495,8 @@ test("the outcomes chunk prompt carries the dedicated CO/CI clause requirement",
   assert.match(outcomesCall.prompt, /ethical, inclusive and gender-responsive practice/);
   assert.match(outcomesCall.prompt, /responsible use of artificial intelligence in this field/);
   assert.doesNotMatch(outcomesCall.prompt, /for example "ethical, inclusive/, "canonical wording is required verbatim, not an example to paraphrase");
+  assert.match(outcomesCall.prompt, /in a construction where the dimension is the requirement — never appended as a trailing participle/);
+  assert.match(outcomesCall.prompt, /not a generic integration\/consolidation outcome/);
   assert.match(outcomesCall.prompt, /Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing/);
 });
 
