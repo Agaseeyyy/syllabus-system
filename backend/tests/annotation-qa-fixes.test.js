@@ -153,7 +153,7 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   const prompt = buildAnnotationPrompt(defaultAnnotationModules());
   // Block 1: one test per dimension, plus what fails each test.
   assert.match(prompt, /GAD test: does the clause require gender-responsive, equitable or inclusive treatment of people\?/);
-  assert.match(prompt, /Accessibility provision alone fails the gad test\./);
+  assert.match(prompt, /Accessibility or disability accommodation in materials, formats, services, facilities, captions, screen-reader compatibility, scheduling or delivery mode fails the gad test\./);
   assert.match(prompt, /A named tool passes only when the tool itself is AI-driven\./);
   assert.match(prompt, /fails this test by itself/);
   assert.match(prompt, /If the tool character is unclear, mark no ai span for that tool\./);
@@ -166,6 +166,10 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   assert.match(prompt, /A clause has one predicate\./);
   assert.match(prompt, /Split a quote only at a new predicate\./);
   assert.match(prompt, /A comma list has no new predicate\./);
+  assert.match(prompt, /Quote the clause that carries the test\./);
+  assert.match(prompt, /Stop the quote at the end of that clause\./);
+  assert.match(prompt, /Do not include a trailing purpose, reason or consequence phrase\./);
+  assert.match(prompt, /When a cell contains the mandated institutional clause, the quote is exactly that clause text and nothing more\./);
   assert.match(prompt, /Do not mark a single concept word\./);
   assert.match(prompt, /Do not overlap spans\./);
   assert.match(prompt, /Do not repeat a quote\./);
