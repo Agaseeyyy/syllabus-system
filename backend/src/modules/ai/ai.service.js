@@ -1960,8 +1960,6 @@ async function runSyllabusSuggestion(params) {
     // and it reports the count that was actually seeded.
     const basePromptArgs = {
       planningContext,
-      programId: course?.programId ?? null,
-      syllabusId,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
       courseDescription: effectiveCourseDescription,
       courseCode: course?.courseCode ?? planningContext.courseCode,
