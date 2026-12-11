@@ -192,6 +192,17 @@ function applyTextOperation(target, operation, value, selected = [], { preserveF
   if (operation.kind === "insert_text") start = end = operation.position === "before" ? start : end;
   let replacement = operation.kind === "delete_text" ? "" : value;
   if (operation.kind !== "format_text" && typeof replacement !== "string") throw new Error("Return plain replacement text for the selected operation.");
+  // §60 canonical whole-cell references blobs are server-rendered HTML the
+  // executor writes verbatim — for whole-cell replace as for insert (§60's
+  // normalization rewrites bounded references payloads into this blob before
+  // validation, whatever the operation kind).
+  if (operation.kind === "replace_text" && operation.findText === null && isReferenceTarget
+    && typeof replacement === "string" && isFormattedReferencesCell(replacement)) {
+    const owner = target.owner ?? target;
+    const ownerRoot = owner.root ?? node;
+    setChildren(ownerRoot, replacement);
+    return descendants(ownerRoot, "li").at(-1) ?? ownerRoot;
+  }
   if (operation.kind !== "format_text" && parse(String(replacement)).childNodes.some(child => child.tagName)) throw new Error("Text operations cannot introduce markup. Use a formatting or list operation.");
   // A complete block replacement starts from unformatted text; requested marks
   // are applied afterward. Embedded cells and list items retain their inline

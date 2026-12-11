@@ -27,7 +27,7 @@ const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { learningPlanColumnRoles, buildZodSchema, buildJsonShapeGuide } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
-const { mapDocumentAnnotations } = require("../annotations");
+const { mapDocumentAnnotations, carryForwardSpans } = require("../annotations");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection, sectionChoiceLabel, narrowAutoRouteToNamedBinding } = require("./generation/request-strategy");
 const { editableSectionKeys } = require("./generation/template-lock");
@@ -586,7 +586,7 @@ async function runAuthorizedUpdatePath({
 
   // P1 — LP -> outline reprojection. When a bounded learning-plan edit changes a
   // week's teaching content, project only the matching outline week(s) into the
-  // SAME proposal as a separate, labeled, atomically-accepted group. A missing
+  // SAME proposal as a separate, labeled group. A missing
   // or complex outline, an excluded section, or an LP-only edit with no outline
   // impact is a no-op (reprojectOutlineWeeks returns null).
   if (allowOutlineReprojection && !groupsOnly && groups.length > 0) {
@@ -621,7 +621,11 @@ async function runAuthorizedUpdatePath({
           constraints: proposalService.deriveSectionConstraints({ targetSection: reprojection.outlineKey, planningContext, currentContents, structure }),
           changes: reprojection.changes,
           metadata: {
-            reprojectedFrom: "learning_plan",
+            // Derived from the plan section(s) that actually produced this
+            // reprojection (outline-reprojection.js resolves them by role) —
+            // never a literal key, which breaks on templates whose
+            // learning-plan section is named differently.
+            reprojectedFrom: reprojection.planKeys.length === 1 ? reprojection.planKeys[0] : [...reprojection.planKeys],
             sourceWeeks: reprojection.sourceWeeks,
             contextReadKeys: [...reprojection.planKeys],
             scheduleBundle: bundle,
@@ -2020,6 +2024,11 @@ async function runSyllabusSuggestion(params) {
       const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId });
       chunkedResult = annotationPass.contents;
       annotationMappings = annotationPass.mappings;
+    } else {
+      // Populated rewrite: the pass is skipped, but a rewritten cell must not
+      // silently lose a span whose quoted text survives the rewrite (and
+      // must not regain one whose text is gone).
+      chunkedResult = carryForwardSpans(generationContents, chunkedResult, structure);
     }
     await planSectionReferenceCitations(chunkedResult, structure, {
       signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
@@ -2251,6 +2260,8 @@ async function runSyllabusSuggestion(params) {
     const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId });
     result = annotationPass.contents;
     annotationMappings = annotationPass.mappings;
+  } else {
+    result = carryForwardSpans(currentContents, result, structure);
   }
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.

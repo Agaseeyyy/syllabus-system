@@ -449,3 +449,49 @@ test("full generation keeps active-step progress details across transitions", as
     else delete require.cache[generationPath];
   }
 });
+
+// M1: the outcomes chunk repeats the CO/CI clause requirement as its own
+// directive with a submit-time self-check, not only in the shared policy.
+test("the outcomes chunk prompt carries the dedicated CO/CI clause requirement", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const calls = [];
+  const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+    { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+    { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+  ] }], variables: [] };
+  const stubs = {
+    "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+    "../llm/llm-call": { generateChunkWithRetry: async options => {
+      const key = options.schemaOptions.includeKeys[0];
+      calls.push({ key, prompt: options.syllabusPrompt });
+      return { [key]: [{ course_outcome: "Generated outcome", course_indicator: "Generated indicator" }] };
+    } },
+    "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+    "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+    "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+    "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+  };
+  const originalLoad = Module._load;
+  const cached = require.cache[generationPath];
+  try {
+    Module._load = function(request, parent, ...args) {
+      if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+      return originalLoad.call(this, request, parent, ...args);
+    };
+    delete require.cache[generationPath];
+    const { generateFullChunked } = require(generationPath);
+    Module._load = originalLoad;
+    await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing" }, schemaOptions: {},
+      contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {} });
+  } finally {
+    Module._load = originalLoad;
+    if (cached) require.cache[generationPath] = cached;
+    else delete require.cache[generationPath];
+  }
+  const outcomesCall = calls.find(call => call.key === "course_outcomes");
+  assert.ok(outcomesCall, "the outcomes chunk ran");
+  assert.match(outcomesCall.prompt, /OUTCOMES REQUIREMENT \(apply in this chunk before submitting\)/);
+  assert.match(outcomesCall.prompt, /at least one generated course outcome must contain an explicit inclusivity\/gender-responsive clause/);
+  assert.match(outcomesCall.prompt, /at least one generated course indicator must contain both clauses as well/);
+  assert.match(outcomesCall.prompt, /Verify both clauses are present in the submitted course outcomes and course indicators before finishing/);
+});

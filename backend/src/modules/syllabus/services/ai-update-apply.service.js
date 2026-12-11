@@ -7,6 +7,7 @@ const { validateTemplateData } = require("../../templates");
 const { assertSyllabusEditor } = require("../syllabus.service");
 const { resolveSyllabusStandards } = require("./standards.service");
 const aiModule = require("../../ai");
+const { carryForwardSpans } = require("../../annotations");
 const { proposalService, deltaMerger } = aiModule;
 const { hashValue, verifyPreservationInvariants } = aiModule.deltaValidator;
 const { reviewGroupFields } = require("./ai-update-field-review");
@@ -160,10 +161,17 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
     throw new AppError("Rejected proposal groups cannot also be accepted.", 400);
   }
 
-  // A reviewed schedule proposal is one decision: the plan and its projected
-  // outline must not be accepted separately.
+  // A schedule-fit proposal (hashed plan + outline entries, plannerVersion)
+  // is one decision: the plan and its outline must not be accepted separately,
+  // or the week coverage/CARE alignment they were fitted together would split.
+  // A reprojection bundle (bare sectionKey entries, no hashes) is derived sync
+  // metadata only: a clarification-chosen subset (e.g. "Learning Plan only")
+  // applies on its own, leaving the projected outline for a later decision.
+  const isScheduleFitGroup = (group) => group.metadata?.plannerVersion != null
+    || (group.metadata?.scheduleBundle ?? []).some(entry => entry?.baselineValueHash);
   const bundleSections = new Set();
   for (const group of allGroups) {
+    if (!isScheduleFitGroup(group)) continue;
     for (const entry of group.metadata?.scheduleBundle ?? []) bundleSections.add(entry.sectionKey);
   }
   const bundleGroupIds = allGroups.filter(group => bundleSections.has(group.targetSection)).map(group => group.id);
@@ -259,9 +267,21 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   const leftBehind = allGroups.filter(
     (g) => !pendingIds.includes(g.id) && !alreadyApplied.has(g.id) && !rejectedIds.has(g.id),
   );
+  // A reprojection group (metadata.reprojectedFrom = its source section(s),
+  // derived by the producer from the actual plan loop — a key or key list,
+  // never assumed to be the literal "learning_plan") is separable from a
+  // source group alone: applying the chosen Learning Plan group makes the
+  // derived outline group stale, which its own fingerprint check will refuse
+  // later — the user's explicit subset choice wins over derived sync. Every
+  // other dependent pair stays atomic.
+  const reprojectionSources = (group) => {
+    const value = group.metadata?.reprojectedFrom;
+    return Array.isArray(value) ? value : value ? [value] : [];
+  };
   const blocked = leftBehind.filter((g) =>
     pendingGroups.some((pending) =>
-      sharesStateWith(pending, g, syllabus.template?.structure),
+      sharesStateWith(pending, g, syllabus.template?.structure)
+      && !reprojectionSources(g).includes(pending.targetSection),
     ),
   );
   if (blocked.length > 0) {
@@ -514,6 +534,15 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
     knownIds.length > 0 && knownIds.every((id) => cumulativeApplied.includes(id) || rejectedIds.has(id))
       ? "APPLIED"
       : "PARTIALLY_APPLIED";
+
+  // Operations rewrites replay onto the baseline and lose span markup around
+  // text the rewrite kept. Carry each baseline span forward when its quoted
+  // text survives in the candidate (acceptance A1); spans whose text is gone
+  // stay dropped. Runs after every integrity/preservation check above, so it
+  // can only re-mark text those checks already accepted.
+  if (pendingGroups.some(group => group.operation === "REFINE")) {
+    carryForwardSpans(baselineContents, candidateContents, syllabus.template?.structure);
+  }
 
   // Atomic conditional write: contents + receipt commit together, or neither
   // does. Errors here are never swallowed — a rejection aborts the

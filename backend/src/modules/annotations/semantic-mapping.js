@@ -553,6 +553,39 @@ function annotationSignature(contents, dimensions, enabledKeys) {
  *   `contents` keeps every existing mark and only adds new ones. On any failure
  *   (model error, timeout, malformed output) it is the input, unchanged.
  */
+/**
+ * Span carry-forward for populated/segment rewrites: the annotation pass is
+ * skipped there (authored text stays untouched), so a rewritten cell would
+ * silently lose marks whose quoted text survives. Re-applies each baseline
+ * span whose plain quote still occurs in the rewritten cell; spans whose
+ * text is gone are dropped, never resurrected stale. Unchanged cells are
+ * left byte-identical.
+ */
+function carryForwardSpans(baselineContents, nextContents, structure) {
+  if (!baselineContents || !nextContents || !structure) return nextContents;
+  const issues = [];
+  const fields = collectFields(nextContents, structure, issues);
+  for (const entry of fields) {
+    const baseOwner = entry.address.rowIndex !== undefined
+      ? baselineContents?.[entry.address.section]?.[entry.address.rowIndex]
+      : baselineContents?.[entry.address.section];
+    const baseValue = baseOwner?.[entry.key];
+    if (typeof baseValue !== "string" || baseValue === entry.value) continue;
+    const annotations = [...baseValue.matchAll(/<span[^>]*data-annotation\s*=\s*["']?([\w-]+)["']?[^>]*>([\s\S]*?)<\/span>/gi)]
+      .map(match => ({
+        key: match[1].trim().toLowerCase(),
+        quote: match[2].replace(/<[^>]*>/g, " ")
+          .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+          .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim(),
+      }))
+      .filter(candidate => candidate.quote);
+    if (!annotations.length) continue;
+    const { content } = applyFieldAnnotations(entry, annotations, ENABLED_ANNOTATION_KEYS);
+    if (content !== entry.value) entry.owner[entry.key] = content;
+  }
+  return nextContents;
+}
+
 async function mapDocumentAnnotations(contents, structure, options = {}) {
   const issues = [];
   const mappings = [];
@@ -678,4 +711,4 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
   }
 }
 
-module.exports = { mapDocumentAnnotations, buildAnnotationPrompt, callAnnotationModel, ENABLED_ANNOTATION_KEYS, AI_ANNOTATION_ENABLED };
+module.exports = { mapDocumentAnnotations, buildAnnotationPrompt, callAnnotationModel, carryForwardSpans, ENABLED_ANNOTATION_KEYS, AI_ANNOTATION_ENABLED };

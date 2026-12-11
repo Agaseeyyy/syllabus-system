@@ -6,6 +6,7 @@ const SRC = path.resolve(__dirname, "../src");
 const {
   buildAnnotationPrompt,
   mapDocumentAnnotations,
+  carryForwardSpans,
 } = require(path.join(SRC, "modules/annotations/semantic-mapping"));
 const {
   stripUnresolvedPlaceholders,
@@ -201,6 +202,27 @@ test("two clauses carrying different dimensions in one field both get marks, non
   assert.match(cell, /<span data-annotation="gad">Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\)<\/span>/);
   assert.match(cell, /<span data-annotation="ai">responsible AI use in computing practice<\/span>/);
   assert.equal(cell.split("responsible AI use in computing practice").length - 1, 1, "the AI quote is marked once, not duplicated");
+});
+
+test("carry-forward re-marks a surviving quote on rewrite and drops a removed one", () => {
+  const baseline = {
+    learning_plan: [{
+      content: "<p><span data-annotation=\"gad\">Apply gender-responsive criteria when assigning roles</span> in teams. <span data-annotation=\"sdg\">(4) Quality Education</span></p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  const next = {
+    learning_plan: [{
+      content: "<p>Apply gender-responsive criteria when assigning roles in rotating teams.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  carryForwardSpans(baseline, next, STRUCTURE);
+  const cell = next.learning_plan[0].content;
+  assert.match(cell, /<span data-annotation="gad">Apply gender-responsive criteria when assigning roles<\/span>/,
+    "a span whose quoted text survives the rewrite is re-marked");
+  assert.doesNotMatch(cell, /data-annotation="sdg"/, "a span whose quoted text is gone is not resurrected stale");
+  assert.equal(next.learning_plan[0].outcomes, baseline.learning_plan[0].outcomes, "an unchanged cell stays byte-identical");
 });
 
 test("the public render strips unresolved placeholders and keeps real brackets", () => {

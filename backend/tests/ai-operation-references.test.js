@@ -447,9 +447,10 @@ test("the whole-cell fallback is bounded to the anchor error on weekly reference
   });
 });
 
-// The model-path feedback must converge too: when a repair IS needed for the
-// anchor error, the repair prompt tells the model to use findText null.
-test("the repair feedback names the whole-cell replacement for an anchor error", async () => {
+// A bibliography target takes the same deterministic fallback as a weekly
+// references cell: the broken marked value is normalized once, with no
+// model re-call carrying the same broken anchor (acceptance A2).
+test("a non-unique bibliography anchor falls back to whole-cell replacement without a model re-call", async () => {
   const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
   const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
   const book = { id: "kept-book", title: "Graph algorithms", publishYear: 2024,
@@ -461,7 +462,6 @@ test("the repair feedback names the whole-cell replacement for an anchor error",
   // phrase avoids the duplicate-source guard, which is a different gate.
   const original = "<p>Publisher. Publisher.</p>";
   let attempts = 0;
-  let repairFeedback = "";
   const result = await runOperationUpdate({
     instruction: "Add the selected book to the references.", keys: ["references"],
     currentContents: { references: original }, structure, course: { title: "Computing" }, planningContext: {},
@@ -476,22 +476,152 @@ test("the repair feedback names the whole-cell replacement for an anchor error",
       }
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
       attempts += 1;
-      if (Array.isArray(input.feedback) && input.feedback.length) repairFeedback = input.feedback.join(" ");
-      // The bibliography is NOT a learning-plan references cell, so no
-      // deterministic fallback: the anchor error goes to the model repair.
-      return { values: [{ operationId: input.tasks[0].operation.id, value: attempts === 1
-        ? { text: citation, marks: [{ findText: "Publisher", mark: "italic" }] } : citation }] };
+      // The model insists on the broken marked value on EVERY call.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: citation, marks: [{ findText: "Publisher", mark: "italic" }] } }] };
     },
   });
   assert.equal(result.groups.length, 1);
-  assert.equal(attempts, 2, "the model was asked to repair once");
-  assert.match(repairFeedback, /Use findText null \(whole-cell replacement\)/, "the model repair feedback names the fix");
+  assert.equal(attempts, 1, "the fallback is deterministic: no repair re-call with the same broken anchor");
+  assert.equal(typeof result.groups[0].changes.values[0].value, "string", "the marked value is normalized to a plain string");
+});
+
+test("a vague instruction on a references section recovers by whole-cell replacement when its anchor cannot resolve", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const book = { id: "vague-book", title: "Graph algorithms", publishYear: 2024,
+    publisher: "Publisher", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const citation = composeCatalogCitation(book);
+  const structure = { variables: [{ name: "suggested_additional_references", semantic: { id: "sar", role: "references", confirmed: true } }], loops: [] };
+  const original = "<p>Publisher. Publisher.</p>";
+  let valueCalls = 0;
+  const result = await runOperationUpdate({
+    instruction: "improve", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: original }, structure,
+    course: { title: "Computing" }, planningContext: {},
+    priorityBooks: [book], exclusiveBooks: true,
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Improve the references text." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      // The marked phrase is repeated in the cell once inserted — the apply-time
+      // uniqueness failure the vague live run hit.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: citation, marks: [{ findText: "Publisher", mark: "italic" }] } }] };
+    },
+  });
+  assert.equal(result.groups.length, 1, "the vague request recovers to a reviewable proposal");
+  assert.equal(valueCalls, 1, "recovery is deterministic, not a repair re-call");
+  const candidate = applyOperationGroup(original, result.groups[0].authorization, result.groups[0].changes, structure);
+  assert.match(candidate, /Graph algorithms/, "the recovered candidate carries the new text");
+});
+
+test("a markup-bearing replace value on a references section recovers to plain whole-cell text", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const structure = { variables: [{ name: "suggested_additional_references", semantic: { id: "sar", role: "references", confirmed: true } }], loops: [] };
+  const original = "<p>Publisher. Publisher.</p>";
+  let valueCalls = 0;
+  const result = await runOperationUpdate({
+    instruction: "improve", keys: ["suggested_additional_references"],
+    currentContents: { suggested_additional_references: original }, structure,
+    course: { title: "Computing" }, planningContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "replace_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Improve the references text." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: "<p>Improved Publisher paragraph.</p>", marks: [{ findText: "Publisher", mark: "italic" }] } }] };
+    },
+  });
+  assert.equal(result.groups.length, 1, "the markup-bearing value recovers to a reviewable proposal");
+  assert.equal(valueCalls, 1, "recovery is deterministic, not a repair re-call");
+  assert.equal(result.groups[0].changes.values[0].value, "Improved Publisher paragraph.", "the fallback value is plain text");
+  const candidate = applyOperationGroup(original, result.groups[0].authorization, result.groups[0].changes, structure);
+  assert.match(candidate, /Improved Publisher paragraph\./);
+  // §60 normalization later rewrites the payload into the canonical whole-cell
+  // HTML blob; proposal validation re-applies the group and must accept that
+  // blob on a whole-cell replace, exactly as it does for insert.
+  const { canonicalizeWholeReferenceCell } = require("../src/modules/ai/references/reference-html");
+  const blob = canonicalizeWholeReferenceCell("Improved Publisher paragraph.");
+  assert.ok(blob && blob !== "Improved Publisher paragraph.", "the canonical blob is formatted HTML");
+  const blobGroup = structuredClone(result.groups[0]);
+  blobGroup.changes.values[0].value = blob;
+  const blobCandidate = applyOperationGroup(original, blobGroup.authorization, blobGroup.changes, structure);
+  assert.match(blobCandidate, /Improved Publisher paragraph\./);
+});
+
+test("an unrecoverable anchor failure names the next action instead of a dead end", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const structure = { variables: [{ name: "authored", valueSource: "user" }], loops: [] };
+  const original = "<p>Publisher. Publisher.</p>";
+  await assert.rejects(runOperationUpdate({
+    instruction: "improve", keys: ["authored"],
+    currentContents: { authored: original }, structure, course: {}, planningContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Improve the text." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: "Improved paragraph. Publisher.", marks: [{ findText: "Publisher", mark: "italic" }] } }] };
+    },
+  }), error => {
+    assert.match(error.message, /selected text range is missing or repeated/);
+    assert.match(error.message, /Your saved content has not changed\./);
+    assert.match(error.message, /more specific instruction that names the week or section/);
+    assert.match(error.message, /improve the Week 8 objectives in the Learning Plan/);
+    return true;
+  });
 });
 
 // ---------------------------------------------------------------------------
 // F2-BSCS value-gate fixes (§47). The retained-verbatim extension unblocked the
 // exactness gate and exposed three independent upstream defects in operation-run.
 // ---------------------------------------------------------------------------
+
+test("a markup-bearing value on a non-references target ends with the named next action", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const structure = { variables: [{ name: "authored", valueSource: "user" }], loops: [] };
+  const original = "<p>Alpha beta gamma.</p>";
+  await assert.rejects(runOperationUpdate({
+    instruction: "improve", keys: ["authored"],
+    currentContents: { authored: original }, structure, course: {}, planningContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "replace_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Improve the text." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id, value: "<p>Improved paragraph.</p>" }] };
+    },
+  }), error => {
+    assert.match(error.message, /Text operations cannot introduce markup/);
+    assert.match(error.message, /Your saved content has not changed\./);
+    assert.match(error.message, /more specific instruction that names the week or section/);
+    return true;
+  });
+});
 
 test("F2-BSCS test 1: stale marks after citation normalization are dropped, not a formatting failure", async () => {
   const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");

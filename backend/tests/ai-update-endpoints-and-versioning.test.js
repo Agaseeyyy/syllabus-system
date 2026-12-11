@@ -115,11 +115,14 @@ test("groups reading the same context can be accepted separately", async () => {
   } finally { db.restore(); }
 });
 
-test("a schedule bundle is accepted only as one decision", async () => {
+test("a schedule-fit bundle is accepted only as one decision", async () => {
   const db = withDb(createMockSyllabus());
   try {
-    const bundle = [{ sectionKey: "learning_plan" }, { sectionKey: "notes" }];
-    const metadata = { scheduleBundle: bundle, contextReadKeys: ["learning_plan", "notes"] };
+    const bundle = [
+      { sectionKey: "learning_plan", baselineValueHash: "lp-before", approvedValueHash: "lp-after" },
+      { sectionKey: "notes", baselineValueHash: "notes-before", approvedValueHash: "notes-after" },
+    ];
+    const metadata = { scheduleBundle: bundle, plannerVersion: 1, contextReadKeys: ["learning_plan", "notes"] };
     const proposal = appendProposal(db.state, { groups: [
       { id: "plan", operation: "APPEND", targetSection: "learning_plan", metadata,
         changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
@@ -142,6 +145,95 @@ test("a schedule bundle is accepted only as one decision", async () => {
     assert.match(result.contents.notes, /Projected outline\./);
     assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
   } finally { db.restore(); }
+});
+
+test("a clarification-chosen Learning Plan subset applies on its own from a reprojection bundle", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const bundle = [{ sectionKey: "learning_plan" }, { sectionKey: "notes" }];
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "plan", operation: "APPEND", targetSection: "learning_plan",
+        metadata: { scheduleBundle: bundle, contextReadKeys: ["learning_plan", "notes"] },
+        changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "outline", operation: "APPEND", targetSection: "notes",
+        metadata: { scheduleBundle: bundle, reprojectedFrom: "learning_plan", contextReadKeys: ["learning_plan"] },
+        changes: "<p>Projected outline.</p>" },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const baselineNotes = db.state.contents.notes;
+    const result = await db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId,
+      groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(result.contents.learning_plan.length, 4, "the chosen Learning Plan group applied");
+    assert.equal(result.contents.notes, baselineNotes, "the unchosen outline group is untouched");
+  } finally { db.restore(); }
+});
+
+// Round 7: the reprojection source key is derived from the actual plan loop
+// (resolved by role, as outline-reprojection.js does), never the literal
+// "learning_plan" — a template keying its plan loop differently must keep
+// the clarification-subset exemption.
+test("a clarification subset applies when the learning-plan key is nonstandard", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.loops[0].name = "weekly_plan";
+  syllabus.contents.weekly_plan = syllabus.contents.learning_plan;
+  delete syllabus.contents.learning_plan;
+  const sourceKey = syllabus.template.structure.loops
+    .find(entry => entry.semantic?.role === "learning_plan").name;
+  assert.equal(sourceKey, "weekly_plan");
+  const db = withDb(syllabus);
+  try {
+    const bundle = [{ sectionKey: sourceKey }, { sectionKey: "notes" }];
+    const proposal = appendProposal(db.state, {
+      intent: { operation: "APPEND", targetSection: sourceKey, minimumAdditions: 1 },
+      groups: [
+        { id: "plan", operation: "APPEND", targetSection: sourceKey,
+          metadata: { scheduleBundle: bundle, contextReadKeys: [sourceKey, "notes"] },
+          changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+        { id: "outline", operation: "APPEND", targetSection: "notes",
+          metadata: { scheduleBundle: bundle, reprojectedFrom: sourceKey, contextReadKeys: [sourceKey] },
+          changes: "<p>Projected outline.</p>" },
+      ],
+    });
+    await proposalService.persistProposal(proposal);
+    const baselineNotes = db.state.contents.notes;
+    const result = await db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId,
+      groupIds: ["plan"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(result.contents.weekly_plan.length, 4, "the chosen plan group applied under its nonstandard key");
+    assert.equal(result.contents.notes, baselineNotes, "the unchosen outline group is untouched");
+  } finally { db.restore(); }
+});
+
+test("a REFINE rewrite carries a surviving span forward at apply and drops a removed one", async () => {
+  for (const [patch, shouldMark] of [
+    ["Keep gender-responsive practice in this revised outcome.", true],
+    ["Keep inclusive conduct in this revised outcome.", false],
+  ]) {
+    const syllabus = createMockSyllabus();
+    syllabus.contents.course_outcomes[0].description =
+      "Keep <span data-annotation=\"gad\">gender-responsive practice</span> in this outcome.";
+    const db = withDb(syllabus);
+    try {
+      const proposal = await proposalService.persistProposal(proposalService.createProposal({
+        syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+        standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+        baselineContents: syllabus.contents,
+        groups: [
+          { id: "outcome", operation: "REFINE", targetSection: "course_outcomes", targetRowIndex: 0,
+            authorization: { mode: "cells", rowIndex: 0, cells: ["0:description"] },
+            changes: { patch: { description: patch } } },
+        ],
+      }));
+      const result = await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+        groupIds: ["outcome"], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+      const description = result.contents.course_outcomes[0].description;
+      if (shouldMark) {
+        assert.match(description, /<span data-annotation="gad">gender-responsive practice<\/span>/,
+          "the surviving quote keeps its highlight");
+      } else {
+        assert.doesNotMatch(description, /data-annotation=/, "the removed quote does not regain a stale highlight");
+      }
+    } finally { db.restore(); }
+  }
 });
 
 test("full generation refuses an empty required table without storing a destructive proposal", async () => {
