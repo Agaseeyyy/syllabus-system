@@ -540,9 +540,12 @@ function buildAppendPrompt({
     authorizationSummary:
       authorizationSummary ??
       `add new rows to "${targetSection}" only; every existing row stays byte-identical`,
-    contentPolicy: ["learning_plan", "course_outcomes", "program_outcomes"].includes(loop?.semantic?.role)
-      ? CONTENT_ANNOTATION_POLICY
-      : [],
+    contentPolicy: [
+      ...(["learning_plan", "course_outcomes", "program_outcomes"].includes(loop?.semantic?.role) ? CONTENT_ANNOTATION_POLICY : []),
+      ...(loop?.semantic?.role === "course_outcomes"
+        ? [`If a new row states an institutional dimension requirement, copy both canonical clause texts verbatim ("${MANDATED_CLAUSES.gad}" and "${MANDATED_CLAUSES.ai}") — never a shortened, reworded or punctuation-varied variant. The mandated clauses live in exactly one course outcome and one course indicator, so carry them in an appended row only when that row's own subject requires it.`]
+        : []),
+    ],
     instruction,
     existingValue: existingRows,
     course,

@@ -604,6 +604,23 @@ test("the generation policy unconditionally carries the CHED orientation opener,
   assert.match(prompt, /Weeks that host an actual activity — teamwork, ethics, capstone, practicum — may carry a dimension when the sentence names that week's real topic/);
   assert.doesNotMatch(prompt, /at least five spaced|at least four shaped/);
   assert.match(prompt, /never invent a citation/);
+
+  // Append path: a new course-outcomes row stating a dimension requirement
+  // copies both canonical texts verbatim (no shortened/reworded variant);
+  // the scoped line does not ride on non-outcomes appends.
+  const outcomesAppendPrompt = buildAppendPrompt({
+    targetSection: "III. Course Outcomes",
+    loop: {
+      name: "course_outcomes",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [{ name: "course_outcome" }, { name: "course_indicator" }],
+    },
+    constraints: {},
+    course: { description: "Professional practice in computing." },
+  });
+  assert.match(outcomesAppendPrompt, /If a new row states an institutional dimension requirement, copy both canonical clause texts verbatim \("ethical, inclusive and gender-responsive practice" and "responsible use of artificial intelligence in this field"\) — never a shortened, reworded or punctuation-varied variant\./);
+  assert.match(outcomesAppendPrompt, /live in exactly one course outcome and one course indicator, so carry them in an appended row only when that row's own subject requires it/);
+  assert.doesNotMatch(prompt, /carry them in an appended row only when/, "scoped requirement does not ride on learning-plan appends");
 });
 
 
