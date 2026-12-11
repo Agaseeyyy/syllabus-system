@@ -71,12 +71,6 @@ async function readProgramAnnotationSettingsForActor(programId, actor, client = 
   return readProgramAnnotationSettings(programId, client);
 }
 
-/** Write an externally prepared source (PDF/URL) under the same authorization. */
-async function createAnnotationSource(programId, actor, prepare, client = prisma) {
-  await assertCanEditAnnotationSettings(programId, actor, client);
-  return prepare();
-}
-
 async function readProgramAnnotationSettings(programId, client = prisma) {
   const settings = await client.programSyllabusSettings.findUnique({ where: { programId } });
   // A row written before the cap can hold more than eight dimensions. Clamp on
@@ -134,7 +128,6 @@ async function updateProgramAnnotationSettings(programId, input, actor, client =
 
 module.exports = {
   assertCanEditAnnotationSettings,
-  createAnnotationSource,
   programOfActor,
   programOfSyllabus,
   readProgramAnnotationDimensions,

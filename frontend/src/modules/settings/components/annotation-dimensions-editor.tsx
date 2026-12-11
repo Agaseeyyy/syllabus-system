@@ -1,24 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeftIcon,
   ChevronRightIcon,
-  LinkIcon,
   PlusIcon,
   RotateCcwIcon,
   Trash2Icon,
-  UploadIcon,
 } from "lucide-react";
 
 import {
   ANNOTATION_MAX_DIMENSIONS,
-  ANNOTATION_MAX_SOURCES,
-  ANNOTATION_SOURCE_MAX_BYTES,
-  ANNOTATION_SOURCE_MAX_PAGES,
   type AnnotationDimensionConfig,
-  type AnnotationSource,
   defaultAnnotationDimensions,
 } from "@syllabus-system/shared";
 
@@ -34,7 +28,6 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { ButtonGroup } from "@/shared/components/ui/button-group";
 import {
   Field,
   FieldError,
@@ -46,11 +39,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { Switch } from "@/shared/components/ui/switch";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/utils/utils";
-import {
-  addAnnotationUrl,
-  saveAnnotationSettings,
-  uploadAnnotationPdf,
-} from "@/modules/settings/actions/annotation-settings.action";
+import { saveAnnotationSettings } from "@/modules/settings/actions/annotation-settings.action";
 import { SettingsSection } from "@/modules/settings/components/settings-section";
 
 type AnnotationDimensionsEditorProps = {
@@ -59,18 +48,6 @@ type AnnotationDimensionsEditorProps = {
   initialDimensions: AnnotationDimensionConfig[];
   overflow?: boolean;
   droppedCount?: number;
-};
-
-const SOURCE_STATE_LABEL: Record<string, string> = {
-  ready: "Ready",
-  pending: "Pending",
-  failed: "Failed",
-};
-
-const SOURCE_STATE_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
-  ready: "success",
-  pending: "warning",
-  failed: "destructive",
 };
 
 const SAVE_FAILED = "Could not reach the server. Your changes are still here — try saving again.";
@@ -96,18 +73,12 @@ export function AnnotationDimensionsEditor({
   const [dimensions, setDimensions] = useState<AnnotationDimensionConfig[]>(initialDimensions);
   const [saved, setSaved] = useState<AnnotationDimensionConfig[]>(initialDimensions);
   const [isSaving, setIsSaving] = useState(false);
-  const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
-  const [urlFormFor, setUrlFormFor] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [sourceErrors, setSourceErrors] = useState<Record<string, string>>({});
-  const [pendingRemove, setPendingRemove] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [mobileDetail, setMobileDetail] = useState(false);
-  const fileInput = useRef<HTMLInputElement | null>(null);
-
   const dirty = JSON.stringify(dimensions) !== JSON.stringify(saved);
   const savedByKey = new Map(saved.map(dimension => [dimension.key, JSON.stringify(dimension)]));
 
@@ -171,38 +142,16 @@ export function AnnotationDimensionsEditor({
     setSaveError(null);
   };
 
-  const addSource = (index: number, source: AnnotationSource) => {
-    setDimensions(current => current.map((item, position) => {
-      if (position !== index) return item;
-      if (item.sources.length >= ANNOTATION_MAX_SOURCES) return item;
-      return { ...item, sources: [...item.sources, source] };
-    }));
-  };
-
-  const removeSource = (index: number, sourceIndex: number) => {
-    setDimensions(current => current.map((item, position) =>
-      position === index ? { ...item, sources: item.sources.filter((_, i) => i !== sourceIndex) } : item));
-  };
-
   const addDimension = () => {
     if (dimensions.length >= ANNOTATION_MAX_DIMENSIONS) return;
     const key = slugFromLabel("Custom", dimensions.map(item => item.key));
     setDimensions(current => [...current, {
-      key, label: "Custom", name: "Custom highlight", guidance: "", sources: [],
+      key, label: "Custom", name: "Custom highlight", guidance: "",
       required: false, auto: true, enabled: true, builtin: false,
     }]);
     setSelectedKey(key);
     setMobileDetail(true);
     setSaveError(null);
-  };
-
-  const setSourceError = (key: string, message: string | null) => {
-    setSourceErrors(current => {
-      const next = { ...current };
-      if (message) next[key] = message;
-      else delete next[key];
-      return next;
-    });
   };
 
   const save = async () => {
@@ -246,56 +195,6 @@ export function AnnotationDimensionsEditor({
     }
   };
 
-  const addUrl = async (index: number) => {
-    const dimension = dimensions[index];
-    const url = (urlDrafts[dimension.key] ?? "").trim();
-    if (!url) return;
-    setSourceError(dimension.key, null);
-    try {
-      const result = await addAnnotationUrl(programId, url);
-      if (!result.ok) {
-        setSourceError(dimension.key, result.error);
-        toast.error(result.error);
-        return;
-      }
-      addSource(index, result.data);
-      setUrlDrafts(current => ({ ...current, [dimension.key]: "" }));
-      setUrlFormFor(null);
-      toast[result.data.state === "pending" ? "warning" : "success"](
-        result.data.state === "pending" ? result.data.message ?? "Saved as pending." : "Source added.",
-      );
-    } catch {
-      setSourceError(dimension.key, "Could not reach the server to add that URL.");
-      toast.error("Could not add that URL.");
-    }
-  };
-
-  const addPdf = async (index: number, file: File | undefined) => {
-    const dimension = dimensions[index];
-    if (!file) return;
-    if (file.size > ANNOTATION_SOURCE_MAX_BYTES) {
-      setSourceError(dimension.key, "That PDF is larger than 20 MB.");
-      toast.error("That PDF is larger than 20 MB.");
-      return;
-    }
-    setSourceError(dimension.key, null);
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      const result = await uploadAnnotationPdf(programId, form);
-      if (!result.ok) {
-        setSourceError(dimension.key, result.error);
-        toast.error(result.error);
-        return;
-      }
-      addSource(index, result.data);
-      toast.success("PDF source added.");
-    } catch {
-      setSourceError(dimension.key, "Could not reach the server to upload that PDF.");
-      toast.error("Could not upload that PDF.");
-    }
-  };
-
   const customLabels = dimensions.filter(dimension => !dimension.builtin).map(dimension => dimension.label);
   const atDimensionCap = dimensions.length >= ANNOTATION_MAX_DIMENSIONS;
 
@@ -303,13 +202,13 @@ export function AnnotationDimensionsEditor({
     <SettingsSection
       id="content-highlights-heading"
       title="Content highlights"
-      description={`Dimensions the AI may mark in ${programName} syllabi, with the guidance and sources it grounds on.`}
+      description={`Dimensions the AI may mark in ${programName} syllabi, with the guidance the AI follows for each.`}
       footer={
         dirty ? (
           <>
             {/* Phones pin the bar to the viewport (the shell's main is an
                 overflow container, so `sticky` cannot); the spacer keeps the
-                last source row clear of it. */}
+                last row clear of it. */}
             <div aria-hidden className="h-24 lg:hidden" />
             <div
               role="region"
@@ -361,7 +260,6 @@ export function AnnotationDimensionsEditor({
             {dimensions.map(dimension => {
               const isActive = dimension.key === active?.key;
               const isDirty = savedByKey.get(dimension.key) !== JSON.stringify(dimension);
-              const sourceCount = dimension.sources.length;
               return (
                 <li key={dimension.key}>
                   <button
@@ -383,7 +281,7 @@ export function AnnotationDimensionsEditor({
                     />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate font-mono text-xs text-muted-foreground">
-                        {dimension.key} · {sourceCount} {sourceCount === 1 ? "source" : "sources"}
+                        {dimension.key}
                       </span>
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-sm font-medium">
@@ -469,7 +367,7 @@ export function AnnotationDimensionsEditor({
                       type="button"
                       variant="quiet-destructive"
                       size="sm"
-                      onClick={() => (active.sources.length > 0 ? setPendingRemove(activeIndex) : removeDimension(activeIndex))}
+                      onClick={() => removeDimension(activeIndex)}
                     >
                       <Trash2Icon data-icon="inline-start" />
                       Remove
@@ -586,121 +484,6 @@ export function AnnotationDimensionsEditor({
                   </p>
                 </Field>
 
-                <div role="group" aria-labelledby={`sources-${active.key}`} className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 id={`sources-${active.key}`} className="text-sm font-medium">Sources</h4>
-                    <span className="text-xs text-muted-foreground">
-                      {active.sources.length}/{ANNOTATION_MAX_SOURCES} sources
-                    </span>
-                  </div>
-
-                  {active.sources.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No sources yet. Guidance alone still applies.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col divide-y divide-border">
-                      {active.sources.map((source, sourceIndex) => (
-                        <li
-                          key={`${source.url ?? source.filename}-${sourceIndex}`}
-                          className="flex min-w-0 items-center gap-2 py-1.5"
-                        >
-                          <Badge variant={SOURCE_STATE_VARIANT[source.state ?? "ready"] ?? "muted"} size="sm">
-                            {SOURCE_STATE_LABEL[source.state ?? "ready"] ?? "Ready"}
-                          </Badge>
-                          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                            {source.filename ?? source.url ?? "Source"}
-                          </span>
-                          {source.fetchedAt ? (
-                            <span className="shrink-0 text-xs text-muted-foreground">{source.fetchedAt.slice(0, 10)}</span>
-                          ) : null}
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            size="icon-xs"
-                            aria-label={`Remove ${source.filename ?? source.url ?? "source"}`}
-                            onClick={() => removeSource(activeIndex, sourceIndex)}
-                          >
-                            <Trash2Icon aria-hidden />
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <ButtonGroup>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}
-                        aria-expanded={urlFormFor === active.key}
-                        onClick={() => setUrlFormFor(current => (current === active.key ? null : active.key))}
-                      >
-                        <LinkIcon data-icon="inline-start" />
-                        Add URL
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}
-                        onClick={() => fileInput.current?.click()}
-                      >
-                        <UploadIcon data-icon="inline-start" />
-                        Add PDF
-                      </Button>
-                    </ButtonGroup>
-                    <p className="text-xs text-muted-foreground">
-                      Up to {ANNOTATION_MAX_SOURCES} sources · {ANNOTATION_SOURCE_MAX_PAGES} pages or 20 MB per PDF
-                    </p>
-                  </div>
-
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden
-                    onChange={event => {
-                      void addPdf(activeIndex, event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-
-                  {urlFormFor === active.key ? (
-                    <form
-                      className="flex flex-col gap-2 sm:flex-row sm:items-center"
-                      onSubmit={event => {
-                        event.preventDefault();
-                        void addUrl(activeIndex);
-                      }}
-                    >
-                      <Input
-                        type="url"
-                        aria-label="Source URL"
-                        placeholder="https://…"
-                        autoFocus
-                        value={urlDrafts[active.key] ?? ""}
-                        onChange={event => setUrlDrafts(current => ({ ...current, [active.key]: event.target.value }))}
-                      />
-                      <div className="flex items-center gap-2">
-                        <Button type="submit" variant="outline" size="sm" disabled={active.sources.length >= ANNOTATION_MAX_SOURCES}>
-                          Add source
-                        </Button>
-                        <Button type="button" variant="quiet" size="sm" onClick={() => setUrlFormFor(null)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </form>
-                  ) : null}
-
-                  {sourceErrors[active.key] ? (
-                    <p role="alert" className="text-xs text-destructive">{sourceErrors[active.key]}</p>
-                  ) : null}
-                </div>
               </div>
             </>
           ) : (
@@ -710,28 +493,6 @@ export function AnnotationDimensionsEditor({
           )}
         </div>
       </div>
-
-      <AlertDialog open={pendingRemove !== null} onOpenChange={open => { if (!open) setPendingRemove(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this dimension?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingRemove !== null
-                ? `“${dimensions[pendingRemove]?.label}” and its ${dimensions[pendingRemove]?.sources.length ?? 0} source(s) will be removed when you save. Existing highlights in saved syllabi are not changed.`
-                : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => { if (pendingRemove !== null) removeDimension(pendingRemove); setPendingRemove(null); setMobileDetail(false); }}
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
         <AlertDialogContent>

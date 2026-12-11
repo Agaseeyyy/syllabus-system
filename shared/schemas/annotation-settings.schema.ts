@@ -7,10 +7,6 @@ import { ANNOTATION_DIMENSIONS, ANNOTATION_KEY_SLUG_RE, type AnnotationKey } fro
 // built-in keys map to a highlight colour.
 
 export const ANNOTATION_MAX_DIMENSIONS = 8;
-export const ANNOTATION_MAX_SOURCES = 5;
-export const ANNOTATION_SOURCE_MAX_BYTES = 20 * 1024 * 1024;
-export const ANNOTATION_SOURCE_MAX_PAGES = 200;
-export const ANNOTATION_SOURCE_MAX_CHARS = 200_000;
 
 /** A configured dimension key: lowercase slug, 2-32 chars. */
 export function isAnnotationSlug(value: unknown): value is string {
@@ -45,24 +41,6 @@ export const AnnotationKeySlugSchema = z
   .toLowerCase()
   .regex(ANNOTATION_KEY_SLUG_RE, "Use 2-32 lowercase letters, digits or underscores, starting with a letter.");
 
-export const AnnotationSourceSchema = z.object({
-  kind: z.enum(["url", "pdf"]),
-  url: z.string().trim().url("Enter a valid http(s) URL.").max(2000).optional(),
-  filename: sanitized(200, "Keep file names to 200 characters.").optional(),
-  sha256: z.string().trim().length(64).optional(),
-  /** Extracted snapshot used as grounding; never the binary. */
-  text: z.string()
-    // Newlines are meaningful in an extracted page, so only control characters
-    // are stripped. The cap is validated, not applied, so nothing is truncated
-    // behind the chair's back.
-    .transform(value => String(value ?? "").replace(CONTROL_RE, ""))
-    .pipe(z.string().max(ANNOTATION_SOURCE_MAX_CHARS, "A source may store at most 200k characters."))
-    .optional(),
-  fetchedAt: z.string().trim().max(40).optional(),
-  state: z.enum(["pending", "ready", "failed"]).optional(),
-  message: sanitized(300, "Keep the note to 300 characters.").optional(),
-});
-
 export const AnnotationDimensionConfigSchema = z.object({
   key: AnnotationKeySlugSchema,
   label: sanitized(24, "Keep labels to 24 characters."),
@@ -71,7 +49,6 @@ export const AnnotationDimensionConfigSchema = z.object({
     .optional()
     .transform(value => sanitizeDimensionText(value))
     .pipe(z.string().max(2000, "Keep guidance to 2000 characters.")),
-  sources: z.array(AnnotationSourceSchema).max(ANNOTATION_MAX_SOURCES, "At most 5 sources per dimension.").default([]),
   required: z.boolean().default(false),
   auto: z.boolean().default(true),
   enabled: z.boolean().default(true),
@@ -90,7 +67,6 @@ export const AnnotationSettingsSchema = z
     path: ["enabled"],
   });
 
-export type AnnotationSource = z.infer<typeof AnnotationSourceSchema>;
 export type AnnotationDimensionConfig = z.infer<typeof AnnotationDimensionConfigSchema>;
 
 /** Seed config for the three built-in dimensions (an untouched program). */
@@ -100,7 +76,6 @@ export function defaultAnnotationDimensions(): AnnotationDimensionConfig[] {
     label: dimension.label,
     name: dimension.name,
     guidance: "",
-    sources: [],
     required: false,
     auto: true,
     enabled: true,

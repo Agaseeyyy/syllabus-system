@@ -3,7 +3,7 @@
 import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { AnnotationDimensionConfig, AnnotationSource } from "@syllabus-system/shared";
+import type { AnnotationDimensionConfig } from "@syllabus-system/shared";
 
 type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; fieldErrors?: { path: string; message: string }[] };
 
@@ -75,37 +75,3 @@ export async function saveAnnotationSettings(
   }
 }
 
-export async function uploadAnnotationPdf(
-  programId: string,
-  form: FormData,
-): Promise<ApiResult<AnnotationSource>> {
-  await requireUser();
-  try {
-    const response = await fetch(`${API_BASE_URL}/v1/settings/annotations/programs/${programId}/sources/pdf`, {
-      method: "POST",
-      headers: await authHeaders(),
-      body: form,
-    });
-    const data = await readJson(response);
-    if (!response.ok) return { ok: false, error: data.message ?? "Could not read that PDF.", fieldErrors: data.fieldErrors };
-    return { ok: true, data: data.source as AnnotationSource };
-  } catch {
-    return { ok: false, error: "Could not upload the PDF." };
-  }
-}
-
-export async function addAnnotationUrl(programId: string, url: string): Promise<ApiResult<AnnotationSource>> {
-  await requireUser();
-  try {
-    const response = await fetch(`${API_BASE_URL}/v1/settings/annotations/programs/${programId}/sources/url`, {
-      method: "POST",
-      headers: await authHeaders(),
-      body: JSON.stringify({ url }),
-    });
-    const data = await readJson(response);
-    if (!response.ok) return { ok: false, error: data.message ?? "Could not add that URL.", fieldErrors: data.fieldErrors };
-    return { ok: true, data: data.source as AnnotationSource };
-  } catch {
-    return { ok: false, error: "Could not reach the server to fetch that URL." };
-  }
-}

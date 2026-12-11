@@ -10,7 +10,6 @@ const {
 } = require("@syllabus-system/shared");
 const {
   assertCanEditAnnotationSettings,
-  createAnnotationSource,
   readProgramAnnotationDimensions,
   readProgramAnnotationSettings,
   readProgramAnnotationSettingsForActor,
@@ -48,7 +47,7 @@ test("an empty column yields the three built-in dimensions", () => {
 
 test("a partial config keeps the built-ins and their stored overrides", () => {
   const merged = mergeAnnotationDimensions([
-    { key: "gad", label: "GAD", name: "Gender and Development", guidance: "Focus on gender equality.", enabled: false, builtin: true, sources: [] },
+    { key: "gad", label: "GAD", name: "Gender and Development", guidance: "Focus on gender equality.", enabled: false, builtin: true },
   ]);
   assert.deepEqual(merged.map(item => item.key), ["sdg", "gad", "ai"]);
   assert.equal(merged[1].enabled, false);
@@ -74,16 +73,6 @@ test("validation: duplicate key, bad slug, 9th dimension, zero enabled", () => {
   const disabled = base().map(item => ({ ...item, enabled: false }));
   assert.equal(AnnotationSettingsSchema.safeParse(disabled).success, false);
 
-  const oversized = base();
-  oversized[0] = { ...oversized[0], sources: [{ kind: "url", url: "https://example.edu/a", text: "x".repeat(200_001) }] };
-  assert.equal(AnnotationSettingsSchema.safeParse(oversized).success, false);
-
-  const tooManySources = base();
-  tooManySources[0] = {
-    ...tooManySources[0],
-    sources: Array.from({ length: 6 }, () => ({ kind: "url", url: "https://example.edu/a" })),
-  };
-  assert.equal(AnnotationSettingsSchema.safeParse(tooManySources).success, false);
 });
 
 test("the PATCH handler returns field-level messages, never raw zod output", async () => {
@@ -113,7 +102,7 @@ test("a valid save writes the whole array", async () => {
 });
 
 test("reads merge the stored array with the defaults", async () => {
-  const client = fakeClient({ stored: { programId: "prog_1", revision: 2, outcomes: [], chair: {}, annotations: [{ key: "sdg", label: "SDG", name: "Sustainable Development Goal", enabled: false, builtin: true, sources: [] }] } });
+  const client = fakeClient({ stored: { programId: "prog_1", revision: 2, outcomes: [], chair: {}, annotations: [{ key: "sdg", label: "SDG", name: "Sustainable Development Goal", enabled: false, builtin: true }] } });
   const read = await readProgramAnnotationSettings("prog_1", client);
   assert.equal(read.revision, 2);
   assert.deepEqual(read.dimensions.map(item => item.key), ["sdg", "gad", "ai"]);
@@ -151,12 +140,6 @@ test("auth is enforced inside the service: another chair cannot write and no row
   assert.equal(client.calls.create.length, 0, "a refused write never creates a settings row");
   assert.equal(client.calls.update.length, 0);
 
-  let prepared = 0;
-  await assert.rejects(
-    () => createAnnotationSource("prog_1", PC, async () => { prepared += 1; return {}; }, client),
-    error => error.status === 403,
-  );
-  assert.equal(prepared, 0, "an unauthorized source add never runs the upload or fetch");
 });
 
 test("reads are scoped: another chair gets 403, admin may read any program", async () => {
@@ -174,7 +157,7 @@ test("reads are scoped: another chair gets 403, admin may read any program", asy
 test("the merged result is validated, never silently truncated at eight", async () => {
   const custom = count => Array.from({ length: count }, (_, index) => ({
     key: `custom_${index}`, label: `Custom ${index}`, name: `Custom ${index}`,
-    guidance: "", sources: [], required: false, auto: true, enabled: true, builtin: false,
+    guidance: "", required: false, auto: true, enabled: true, builtin: false,
   }));
   // 5 custom + the 3 merged built-ins = 8: allowed.
   const client = fakeClient({ stored: { programId: "prog_1", revision: 1 } });
@@ -214,7 +197,7 @@ test("a 12-dimension legacy row is clamped on read and reported as overflow", as
     label: `L${index}`,
     name: `Name ${index}`,
     guidance: "",
-    sources: [],
+    
     required: false,
     auto: true,
     enabled: true,

@@ -115,22 +115,17 @@ const PROMPT_RULES = [
 
 /**
  * The pass's system prompt, built as a template from the program's configured
- * dimensions (label + guidance + ready source snapshots). Only enabled, auto
- * dimensions reach it; disabled ones are skipped entirely.
+ * dimensions (label + guidance). Only enabled, auto dimensions reach it;
+ * disabled ones are skipped entirely.
  */
 function buildAnnotationPrompt(dimensions = []) {
   const active = autoAnnotationDimensions(mergeAnnotationDimensions(dimensions));
   const keys = active.map(dimension => dimension.key);
   const sections = active.map(dimension => {
     const guidance = String(dimension.guidance ?? "").trim();
-    const grounding = (dimension.sources ?? [])
-      .filter(source => source.state !== "pending" && source.state !== "failed" && source.text)
-      .map(source => `${source.filename ?? source.url ?? "source"}: ${String(source.text).slice(0, 1200)}`)
-      .join(" | ");
     return [
       `- ${dimension.key} (${dimension.label}) — ${dimension.name}.`,
       guidance ? `  Guidance: ${guidance}` : "",
-      grounding ? `  Grounding sources: ${grounding.slice(0, 4000)}` : "",
     ].filter(Boolean).join("\n");
   }).join("\n");
 
@@ -611,7 +606,6 @@ function annotationSignature(contents, dimensions, enabledKeys) {
     keys: enabledKeys,
     config: dimensions.map(dimension => [
       dimension.key, dimension.enabled, dimension.auto, dimension.guidance,
-      (dimension.sources ?? []).map(source => source.sha256 ?? source.url ?? source.filename ?? ""),
     ]),
   });
   return crypto.createHash("sha256").update(material).digest("hex");
