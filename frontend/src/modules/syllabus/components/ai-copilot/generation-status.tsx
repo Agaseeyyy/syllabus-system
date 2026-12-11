@@ -314,6 +314,17 @@ export function GenerationStatus({
   const policyFailureEvents = events.filter(
     event => event.type === "policy_bleed" || event.type === "policy_clause_missing",
   );
+  // The bleed label derives from the field(s) the event names, so a
+  // CQI-only bleed is not mislabeled as a course-requirements problem.
+  const policyFailureLabel = (event: GenerationEvent): string => {
+    if (event.type !== "policy_bleed") return "Mandated-clause check:";
+    const namesRequirements = event.message.includes("course_requirements");
+    const namesCqi = event.message.includes("continuous_quality_improvement_measures");
+    if (namesRequirements && namesCqi) return "Clause check (course requirements, quality mechanisms):";
+    if (namesCqi) return "Quality-mechanisms clause check:";
+    if (namesRequirements) return "Course-requirements clause check:";
+    return "Clause check:";
+  };
   const policyFailureBanners = policyFailureEvents.map((event, index) => (
     <div
       key={`${event.type}:${index}`}
@@ -322,11 +333,22 @@ export function GenerationStatus({
     >
       <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       <span className="text-foreground">
-        <span className="font-semibold">
-          {event.type === "policy_bleed" ? "Course-requirements clause check:" : "Mandated-clause check:"}
-        </span>{" "}
+        <span className="font-semibold">{policyFailureLabel(event)}</span>{" "}
         {event.message}
       </span>
+    </div>
+  ));
+  // A repaired bleed is informational (round 15): the check fired and the
+  // retry cleaned the draft. Rendered as a plain status line, not a warning.
+  const policyBleedRepairedEvents = events.filter(event => event.type === "policy_bleed_repaired");
+  const policyBleedRepairedBanners = policyBleedRepairedEvents.map((event, index) => (
+    <div
+      key={`${event.type}:${index}`}
+      className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
+      role="status"
+    >
+      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <span className="text-foreground">{event.message}</span>
     </div>
   ));
   const policySuccessEvent = eventFind(events, "policy_clauses_present") ?? eventFind(events, "policy_clauses_repaired");
@@ -404,7 +426,7 @@ export function GenerationStatus({
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
     if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) {
-      return <>{guardFlagBanner}{policyFailureBanners}{policySuccessBanner}</>;
+      return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policySuccessBanner}</>;
     }
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
@@ -418,6 +440,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
+        {policyBleedRepairedBanners}
         {policySuccessBanner}
         <div
           className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
@@ -455,6 +478,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
+        {policyBleedRepairedBanners}
         <div
           className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
           role="status"
@@ -470,8 +494,8 @@ export function GenerationStatus({
   }
 
   // Not busy: show advisory banner if one was flagged during prior generation
-  if (guardFlagBanner || policyFailureBanners.length || policySuccessBanner) {
-    return <>{guardFlagBanner}{policyFailureBanners}{policySuccessBanner}</>;
+  if (guardFlagBanner || policyFailureBanners.length || policyBleedRepairedBanners.length || policySuccessBanner) {
+    return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policySuccessBanner}</>;
   }
 
   return null;

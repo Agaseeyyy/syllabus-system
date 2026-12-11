@@ -690,3 +690,140 @@ test("round 12: clause-bleed check — clean skips, bleed re-asks once, persiste
   assert.equal(seeded.events.filter(e => e.type === "policy_bleed").length, 0);
   assert.deepEqual(seeded.result.course_requirements, bleedingReq);
 });
+
+// Round 14: the same scoped bleed check extended to the
+// continuous_quality_improvement_measures cell (acceptance evidence: CQI
+// carried an AI disclosure sentence in 2 of 3 realistic runs despite F1).
+test("round 14/15: CQI clause-bleed check — clean skips, bleed re-asks once and ships cleaned with a repaired event, persistent ships with one event naming the field, seeded evidence skips, both cells in one chunk re-ask once total, saved target cells do not self-seed the skip", async () => {
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const clauseRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.",
+    course_indicator: "Applies gender-responsive practice and responsible AI use norms.",
+  }];
+  const cleanReq = [{ project_tasks: "Each group completes a statistical study and reports findings in a written report." }];
+  const bleedingReq = [{ project_tasks: "The study documents ethical, inclusive and gender-responsive data handling and responsible use of artificial intelligence in this field." }];
+  const cleanCqi = "<p>Student performance is reviewed each term and assessment tasks are recalibrated.</p>";
+  const bleedingCqi = "<p>Project reports lacking a data privacy, bias avoidance and responsible AI disclosure are returned for revision before the final grade is computed.</p>";
+  const outcomesLoop = { name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
+    { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+    { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+  ] };
+  const requirementsLoop = { name: "course_requirements", valueSource: "user", semantic: { role: "course_requirements", confirmed: true }, fields: [
+    { name: "project_tasks", valueSource: "user" },
+  ] };
+  // Production shape: CQI (role cqi_measures) plans into the assessment
+  // chunk, requirements into outcomes — separate chunks, one re-ask each max.
+  const separateStructure = { loops: [structuredClone(outcomesLoop), structuredClone(requirementsLoop)],
+    variables: [{ name: "continuous_quality_improvement_measures", valueSource: "user", semantic: { role: "cqi_measures", confirmed: true } }] };
+  // One-chunk shape: the CQI variable carries a planner role that lands in
+  // the outcomes chunk, so both target cells share one chunk.
+  const combinedStructure = { loops: [structuredClone(outcomesLoop), structuredClone(requirementsLoop)],
+    variables: [{ name: "continuous_quality_improvement_measures", valueSource: "user", semantic: { role: "alignment", confirmed: true } }] };
+
+  async function runWith(structure, { reqSeq = [cleanReq], cqiSeq = [cleanCqi], courseDescription = "Probability and statistics for computing.", currentContents } = {}) {
+    const calls = [];
+    const events = [];
+    const counters = { req: 0, cqi: 0 };
+    const stubs = {
+      "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+      "../llm/llm-call": { generateChunkWithRetry: async options => {
+        const keys = options.schemaOptions.includeKeys;
+        calls.push({ keys, prompt: options.syllabusPrompt });
+        const hasReq = keys.includes("course_requirements");
+        const hasCqi = keys.includes("continuous_quality_improvement_measures");
+        const out = {};
+        if (hasReq) out.course_requirements = structuredClone(reqSeq[Math.min(counters.req++, reqSeq.length - 1)]);
+        if (hasCqi) out.continuous_quality_improvement_measures = cqiSeq[Math.min(counters.cqi++, cqiSeq.length - 1)];
+        if (keys.includes("course_outcomes")) out.course_outcomes = structuredClone(clauseRows);
+        return out;
+      } },
+      "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+      "../../templates": { learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles, allowsIndependentWeeklySources: require("../src/modules/templates").allowsIndependentWeeklySources, buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+      "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+      "./reference-postprocess": { planSectionReferenceCitations: async () => null },
+    };
+    const originalLoad = Module._load;
+    const cached = require.cache[generationPath];
+    let result;
+    try {
+      Module._load = function(request, parent, ...args) {
+        if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+        return originalLoad.call(this, request, parent, ...args);
+      };
+      delete require.cache[generationPath];
+      const { generateFullChunked } = require(generationPath);
+      Module._load = originalLoad;
+      result = await generateFullChunked({ structure, basePromptArgs: { courseTitle: "Computing", courseDescription, ...(currentContents ? { currentContents } : {}) }, schemaOptions: {},
+        contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 }, contextReadKeysByKey: {},
+        onEvent: (type, message) => events.push({ type, message }) });
+    } finally {
+      Module._load = originalLoad;
+      if (cached) require.cache[generationPath] = cached;
+      else delete require.cache[generationPath];
+    }
+    return { calls, events, result };
+  }
+
+  const clean = await runWith(separateStructure);
+  assert.equal(clean.calls.length, 2, "clean CQI and requirements: one call per chunk, no re-ask");
+  assert.equal(clean.events.filter(e => e.type === "policy_bleed").length, 0, "clean CQI: no event");
+  assert.equal(clean.result.continuous_quality_improvement_measures, cleanCqi);
+
+  const cleaned = await runWith(separateStructure, { cqiSeq: [bleedingCqi, cleanCqi] });
+  assert.equal(cleaned.calls.length, 3, "bleeding CQI: exactly one re-ask in its chunk");
+  assert.equal(cleaned.result.continuous_quality_improvement_measures, cleanCqi, "the cleaned retry ships");
+  assert.equal(cleaned.events.filter(e => e.type === "policy_bleed").length, 0);
+  const repairedEvents = cleaned.events.filter(e => e.type === "policy_bleed_repaired");
+  assert.equal(repairedEvents.length, 1, "round 15: a successful repair emits exactly one success-side event");
+  assert.match(repairedEvents[0].message, /continuous_quality_improvement_measures/, "round 15: repaired event names the field");
+  const cqiRetryPrompt = cleaned.calls.filter(call => call.keys.includes("continuous_quality_improvement_measures")).at(-1).prompt;
+  assert.match(cqiRetryPrompt, /continuous_quality_improvement_measures/, "re-ask names the CQI cell");
+
+  const persistent = await runWith(separateStructure, { cqiSeq: [bleedingCqi, bleedingCqi] });
+  assert.equal(persistent.calls.length, 3, "persistent CQI bleed: one re-ask, never a loop");
+  assert.equal(persistent.result.continuous_quality_improvement_measures, bleedingCqi, "fail-open: first draft ships verbatim");
+  const persistentEvents = persistent.events.filter(e => e.type === "policy_bleed");
+  assert.equal(persistentEvents.length, 1, "exactly one policy_bleed event");
+  assert.equal(persistent.events.filter(e => e.type === "policy_bleed_repaired").length, 0, "persistent bleed: no repaired event");
+  assert.match(persistentEvents[0].message, /continuous_quality_improvement_measures/);
+
+  const seeded = await runWith(separateStructure, { cqiSeq: [bleedingCqi],
+    courseDescription: "Inclusive design and responsible artificial intelligence in computing practice, with gender-responsive methods." });
+  assert.equal(seeded.calls.length, 2, "seeded evidence carries the vocabulary: CQI check skipped");
+  assert.equal(seeded.events.filter(e => e.type === "policy_bleed").length, 0);
+  assert.equal(seeded.result.continuous_quality_improvement_measures, bleedingCqi);
+
+  const bothOneChunk = await runWith(combinedStructure, { reqSeq: [bleedingReq, cleanReq], cqiSeq: [bleedingCqi, cleanCqi] });
+  assert.equal(bothOneChunk.calls.length, 2, "both cells bleeding in one chunk: exactly one re-ask total, not two");
+  assert.deepEqual(bothOneChunk.result.course_requirements, cleanReq, "cleaned requirements ship");
+  assert.equal(bothOneChunk.result.continuous_quality_improvement_measures, cleanCqi, "cleaned CQI ships");
+  assert.equal(bothOneChunk.events.filter(e => e.type === "policy_bleed").length, 0);
+  const combinedRetryPrompt = bothOneChunk.calls.at(-1).prompt;
+  assert.match(combinedRetryPrompt, /course_requirements/);
+  assert.match(combinedRetryPrompt, /continuous_quality_improvement_measures/);
+  const combinedRepaired = bothOneChunk.events.filter(e => e.type === "policy_bleed_repaired");
+  assert.equal(combinedRepaired.length, 1, "round 15: one repaired event for the one re-ask");
+  assert.match(combinedRepaired[0].message, /course_requirements/);
+  assert.match(combinedRepaired[0].message, /continuous_quality_improvement_measures/);
+
+  // Round 15: a target cell's own saved value must not seed the skip — on a
+  // populated re-run it would disable its own check. Description/PO
+  // evidence still skips.
+  const savedCqiBleeding = await runWith(separateStructure, { cqiSeq: [bleedingCqi, cleanCqi],
+    currentContents: { continuous_quality_improvement_measures: bleedingCqi } });
+  assert.equal(savedCqiBleeding.calls.length, 3, "round 15: saved bleeding CQI does not disable the check — re-ask fires");
+  assert.equal(savedCqiBleeding.result.continuous_quality_improvement_measures, cleanCqi, "round 15: cleaned retry ships over the saved bleed");
+  assert.equal(savedCqiBleeding.events.filter(e => e.type === "policy_bleed_repaired").length, 1, "round 15: repair of the saved-bleed cell is reported");
+
+  const savedReqBleeding = await runWith(separateStructure, { reqSeq: [bleedingReq, cleanReq],
+    currentContents: { course_requirements: structuredClone(bleedingReq) } });
+  assert.equal(savedReqBleeding.calls.length, 3, "round 15: saved bleeding requirements do not disable the check — re-ask fires");
+  assert.deepEqual(savedReqBleeding.result.course_requirements, cleanReq);
+
+  const savedCellPlusSeededDescription = await runWith(separateStructure, { cqiSeq: [bleedingCqi],
+    currentContents: { continuous_quality_improvement_measures: bleedingCqi },
+    courseDescription: "Inclusive design and responsible artificial intelligence in computing practice, with gender-responsive methods." });
+  assert.equal(savedCellPlusSeededDescription.calls.length, 2, "round 15: description evidence still skips even when the saved cell carries the vocabulary");
+  assert.equal(savedCellPlusSeededDescription.events.filter(e => e.type === "policy_bleed").length, 0);
+  assert.equal(savedCellPlusSeededDescription.events.filter(e => e.type === "policy_bleed_repaired").length, 0);
+});

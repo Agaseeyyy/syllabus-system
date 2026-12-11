@@ -807,35 +807,57 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         }
       }
     }
-    // Clause-bleed check (round 12): mandated vocabulary leaking into
-    // course_requirements rows. Scoped to that cell only, one bounded
-    // re-ask, fail-open to a policy_bleed event; skipped per-dimension when
-    // seeded evidence (course description, selected POs, existing draft
-    // rows) already carries the vocabulary.
-    if (chunk.name === CHUNK_NAMES.OUTCOMES) {
-      const requirementsLoop = chunk.keys.map(key => entryByName.get(key)).find(loop => loop?.semantic?.role === "course_requirements");
-      if (requirementsLoop) {
+    // Clause-bleed check (rounds 12+14): mandated vocabulary leaking into
+    // course_requirements rows or the continuous_quality_improvement_measures
+    // cell. Cell-scoped to those two cells only (whichever chunk owns them —
+    // production splits them across the outcomes and assessment chunks), one
+    // bounded re-ask per chunk covering every bleeding target, fail-open to
+    // one policy_bleed event naming the field(s); skipped per-dimension when
+    // seeded evidence (course description, selected POs) already carries the
+    // vocabulary. A successful repair emits policy_bleed_repaired.
+    {
+      const requirementsLoop = chunk.keys.map(key => entryByName.get(key)).find(loop => loop?.semantic?.role === "course_requirements" && Array.isArray(loop.fields));
+      const cqiKey = chunk.keys.find(key => entryByName.get(key)?.semantic?.role === "cqi_measures" || key === "continuous_quality_improvement_measures");
+      if (requirementsLoop || cqiKey) {
         const bleedPatterns = { gad: GAD_CLAUSE_PATTERN, ai: AI_CLAUSE_PATTERN };
+        const cellText = (value) => {
+          if (Array.isArray(value)) return value.map(row => plainClauseText(row && typeof row === "object" ? Object.values(row).join(" ") : row)).join(" ");
+          if (value && typeof value === "object") return plainClauseText(Object.values(value).join(" "));
+          return plainClauseText(value);
+        };
         const selectedPoText = (Array.isArray(basePromptArgs.selectedPO) ? basePromptArgs.selectedPO : [])
           .map(po => typeof po === "string" ? po : (po?.statement ?? po?.description ?? po?.outcome ?? po?.indicator ?? "")).join(" ");
-        const existingRows = Array.isArray(basePromptArgs.currentContents?.[requirementsLoop.name])
-          ? basePromptArgs.currentContents[requirementsLoop.name] : [];
+        // Round 15: the target cells' own saved values are NOT evidence —
+        // on a populated re-run a cell already carrying the bleed would
+        // otherwise disable its own check. Only the course description and
+        // selected program outcomes count as seeded evidence.
         const evidenceText = [
           plainClauseText(basePromptArgs.courseDescription),
           plainClauseText(selectedPoText),
-          ...existingRows.map(row => plainClauseText(Object.values(row ?? {}).join(" "))),
         ].join(" ");
-        const bleedDimsFor = (candidate) => {
-          const rows = Array.isArray(candidate?.[requirementsLoop.name]) ? candidate[requirementsLoop.name] : [];
-          return Object.entries(bleedPatterns)
-            .filter(([, pattern]) => !pattern.test(evidenceText)
-              && (requirementsLoop.fields ?? []).some(field => rowsCarryClause(rows, field.name, pattern)))
-            .map(([dim]) => dim);
+        const unseededDims = (testFn) => Object.entries(bleedPatterns)
+          .filter(([, pattern]) => !pattern.test(evidenceText) && testFn(pattern))
+          .map(([dim]) => dim);
+        const bleedingFieldsFor = (candidate) => {
+          const bleeding = [];
+          if (requirementsLoop) {
+            const rows = Array.isArray(candidate?.[requirementsLoop.name]) ? candidate[requirementsLoop.name] : [];
+            const dims = unseededDims(pattern => (requirementsLoop.fields ?? []).some(field => rowsCarryClause(rows, field.name, pattern)));
+            if (dims.length) bleeding.push({ field: requirementsLoop.name, dims });
+          }
+          if (cqiKey) {
+            const text = cellText(candidate?.[cqiKey]);
+            const dims = unseededDims(pattern => pattern.test(text));
+            if (dims.length) bleeding.push({ field: cqiKey, dims });
+          }
+          return bleeding;
         };
-        const bleedDims = bleedDimsFor(result);
-        if (bleedDims.length) {
+        const bleedingFields = bleedingFieldsFor(result);
+        if (bleedingFields.length) {
+          const bleedDims = [...new Set(bleedingFields.flatMap(bleeding => bleeding.dims))];
+          const bleedFieldNames = bleedingFields.map(bleeding => bleeding.field).join(", ");
           const bleedRetryPrompt = buildChunkPrompt(
-            `\nCOURSE-REQUIREMENTS CLAUSE BLEED (single retry): the mandated institutional clauses live in exactly one course outcome and one course indicator; course-requirement rows describe actual requirements. Remove the institutional dimension clause(s) (${bleedDims.join(", ")}) from the course_requirements rows and keep everything else unchanged. Return the complete outcomes chunk in the same shape.`,
+            `\nCLAUSE BLEED (single retry): the mandated institutional clauses live in exactly one course outcome and one course indicator; course-requirement rows and the quality-mechanisms cell describe the course's own requirements and mechanisms. Remove the institutional dimension clause(s) (${bleedDims.join(", ")}) from ${bleedFieldNames} and keep everything else unchanged. Return the complete chunk in the same shape.`,
           );
           try {
             const bleedRetryResult = await generateChunkWithRetry({
@@ -854,14 +876,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
               useThinking: chunkUseThinking,
               parallelStrike: parallel ? parallelStrike : null,
             });
-            if (!bleedDimsFor(bleedRetryResult).length) {
+            if (!bleedingFieldsFor(bleedRetryResult).length) {
               for (const key of chunk.keys) if (bleedRetryResult[key] !== undefined) result[key] = bleedRetryResult[key];
+              // Success-side observability (round 15): a repaired bleed is
+              // visible live, distinguishable from a check that never fired.
+              emitEvent("policy_bleed_repaired", `Institutional dimension vocabulary removed from ${bleedFieldNames} after one repair retry (${bleedDims.join(", ")}); keeping the cleaned draft.`);
             } else {
-              emitEvent("policy_bleed", `Institutional dimension vocabulary still present in course_requirements after one repair retry (${bleedDims.join(", ")}); keeping the draft as generated.`);
+              emitEvent("policy_bleed", `Institutional dimension vocabulary still present in ${bleedFieldNames} after one repair retry (${bleedDims.join(", ")}); keeping the draft as generated.`);
             }
           } catch (bleedErr) {
             signal?.throwIfAborted();
-            emitEvent("policy_bleed", `Institutional dimension vocabulary present in course_requirements and the repair retry failed (${bleedDims.join(", ")}): ${String(bleedErr?.message ?? bleedErr).slice(0, 160)}; keeping the draft as generated.`);
+            emitEvent("policy_bleed", `Institutional dimension vocabulary present in ${bleedFieldNames} and the repair retry failed (${bleedDims.join(", ")}): ${String(bleedErr?.message ?? bleedErr).slice(0, 160)}; keeping the draft as generated.`);
           }
         }
       }
