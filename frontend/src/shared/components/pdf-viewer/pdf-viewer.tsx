@@ -35,6 +35,7 @@ export interface PdfViewerProps {
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
   onPageChange?: (page: number, totalPages: number, scale: number) => void;
+  onLoadError?: (error: Error) => void;
   scale?: number;
   onScaleChange?: (scale: number) => void;
   ref?: React.Ref<PdfViewerHandle>;
@@ -51,6 +52,7 @@ export function PdfViewer({
   commentEnabled = false,
   onCommentSubmit,
   onPageChange,
+  onLoadError,
   scale: controlledScale,
   onScaleChange,
   ref,
@@ -199,6 +201,7 @@ export function PdfViewer({
             commentEnabled={commentEnabled}
             onCommentSubmit={onCommentSubmit}
             onLoadSuccess={setNumPages}
+            onLoadError={onLoadError}
             onPageWidthChange={handlePageWidth}
             onScrollApi={handleScrollApi}
             scale={scale}
