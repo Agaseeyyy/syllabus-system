@@ -11,6 +11,7 @@ import { printPdfBuffer, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 import { toast } from "sonner";
 import type { DownloadFormat } from "@/shared/types/download";
 import { downloadDocument, filenameFromHeader } from "@/shared/utils/download-document";
+import { API_ORIGIN } from "@/shared/constants/api";
 import { usePdfPreview } from "@/modules/review/hooks/use-pdf-preview";
 import { WorkspaceHeader } from "./workspace-header";
 import { WorkspaceLeftPanel } from "./workspace-left-panel";
@@ -152,10 +153,11 @@ export function WorkspaceLayout({
           // binary DOCX transfer feeding an immediate download, not a mutation
           // that any cacheTag'd view reads back.
           const res = await fetch(
-            `/api/v1/templates/${syllabi.template.id}/export`,
+            `${API_ORIGIN}/api/v1/templates/${syllabi.template.id}/export`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
+              credentials: "include",
               body: JSON.stringify({ syllabus: syllabi.contents, annotations: includeAnnotations }),
             },
           );

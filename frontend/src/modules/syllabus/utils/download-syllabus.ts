@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { API_ORIGIN } from "@/shared/constants/api";
 import { DOCX_MIME } from "@/shared/constants/mime";
 import type { DownloadFormat } from "@/shared/types/download";
 import {
@@ -31,14 +32,16 @@ export async function downloadSyllabus({
 }: DownloadSyllabusArgs) {
   const response =
     format === "pdf"
-      ? await fetch(`/api/v1/syllabus/${syllabusId}/preview-pdf`, {
+      ? await fetch(`${API_ORIGIN}/api/v1/syllabus/${syllabusId}/preview-pdf`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify({ contents, annotations }),
         })
-      : await fetch(`/api/v1/templates/${templateId}/export`, {
+      : await fetch(`${API_ORIGIN}/api/v1/templates/${templateId}/export`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify({ syllabus: contents, annotations }),
         });
 
