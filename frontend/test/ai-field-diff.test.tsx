@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AiFieldDiff } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
-import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
+import { comparableAiFieldContent, hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
+import { filterSuggestionToAiCopilotEligibleSections } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 
 afterEach(cleanup);
 
@@ -123,6 +124,32 @@ describe("AI field content review", () => {
       expect(document.querySelector("[data-sdg-focus]")).toBeNull();
       expect(screen.getByText(/Analyze scheduling algorithms/)).toBeTruthy();
       expect(screen.getByText(/Rejected/)).toBeTruthy();
+    });
+
+    it("counts an annotation-span-only difference as a change (pending set = applied set)", () => {
+      const plain = "<p>Introduction to Gender and Development (GAD).</p>";
+      const spanned = '<p><span data-annotation="gad">Introduction to Gender and Development (GAD).</span></p>';
+      // Text is identical; only the mark differs. The pending predicate must
+      // still surface the section, or Accept all silently skips its spans
+      // while claiming everything was applied.
+      expect(hasAiContentChanges(plain, spanned)).toBe(true);
+      expect(hasAiContentChanges(spanned, spanned)).toBe(false);
+      expect(hasAiContentChanges(
+        [{ learning_content: plain }],
+        [{ learning_content: spanned }],
+        ["learning_content"],
+      )).toBe(true);
+
+      const sections = [{
+        id: "course_outline", label: "Course Outline", kind: "loop",
+        fields: [{ name: "learning_content", label: "Learning Content" }],
+      }] as never;
+      const current = { course_outline: [{ learning_content: plain }] };
+      const suggestion = { course_outline: [{ learning_content: spanned }] };
+      const pending = filterSuggestionToAiCopilotEligibleSections(suggestion, sections, current);
+      // Banner count (pending keys) must equal the applied set for this
+      // subset case: the single differing group is pending and applied.
+      expect(Object.keys(pending)).toEqual(["course_outline"]);
     });
 
     it("falls back to the two-block diff for non-SDG table changes", () => {

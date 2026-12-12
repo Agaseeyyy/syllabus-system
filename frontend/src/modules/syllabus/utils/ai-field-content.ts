@@ -26,16 +26,28 @@ export function comparableAiFieldContent(value: string, includeFormatting = fals
   return read(parseFragment(cleanHtmlForDisplay(value))).normalize("NFC").replace(/\s+/gu, " ").trim();
 }
 
+/** Annotation marks are content: a span-only difference is a real change. */
+function annotationSignature(value: string): string {
+  return [...String(value).matchAll(/<span\b[^>]*\bdata-annotation\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/span\s*>/gi)]
+    .map(match => `${(match[1] ?? match[2] ?? match[3] ?? "").toLowerCase()}:${match[4].replace(/<[^>]*>/g, "")}`)
+    .join("\n");
+}
+
+function fieldChanged(before: string, after: string, includeFormatting: boolean): boolean {
+  return comparableAiFieldContent(before, includeFormatting) !== comparableAiFieldContent(after, includeFormatting)
+    || annotationSignature(before) !== annotationSignature(after);
+}
+
 /** Compare only the fields shown in review, using the same rules as cell diffs. */
 export function hasAiContentChanges(current: unknown, suggested: unknown, fields?: readonly string[], includeFormatting = true): boolean {
   if (suggested === undefined) return false;
-  if (typeof suggested === "string") return comparableAiFieldContent(typeof current === "string" ? current : "", includeFormatting) !== comparableAiFieldContent(suggested, includeFormatting);
+  if (typeof suggested === "string") return fieldChanged(typeof current === "string" ? current : "", suggested, includeFormatting);
   if (!Array.isArray(suggested)) return true;
   const before = Array.isArray(current) ? current : [];
   if (before.length !== suggested.length) return true;
   return suggested.some((row, index) => {
     const names = fields ?? Object.keys(row).filter(name => !name.startsWith("_"));
     return names.some(name => Object.hasOwn(row, name) &&
-      comparableAiFieldContent(String(before[index]?.[name] ?? ""), includeFormatting) !== comparableAiFieldContent(String(row[name] ?? ""), includeFormatting));
+      fieldChanged(String(before[index]?.[name] ?? ""), String(row[name] ?? ""), includeFormatting));
   });
 }
