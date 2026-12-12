@@ -1180,6 +1180,73 @@ test("section_rows proposal: the shipped citation cell is synced to its binding"
   assert.equal(citationCellHash(groups[0].changes[0].refs), mapping.citationCellHash);
 });
 
+test("fresh section_rows mapping hash is computed from the shipped cell", async () => {
+  const { planSectionReferenceCitations } = require(path.join(SRC, "modules/ai/generation/reference-postprocess"));
+  const { composeCatalogCitation } = require(path.join(SRC, "modules/ai/references/catalog-format"));
+  const { citationCellHash, catalogSourceFingerprint, validateRowMapping } = require(path.join(SRC, "modules/ai/references/topic-citation-bindings"));
+  const { defaultCitationRequest } = require(path.join(SRC, "modules/ai/references/citation-policy"));
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+  const bookLookup = require(path.join(SRC, "modules/book-lookup"));
+  const plannerPath = require.resolve(path.join(SRC, "modules/ai/references/topic-citation-planner"));
+
+  const base = { publisher: "Campus Press", publishYear: 2025, authors: [{ name: "Smith, Alice" }], sourceTags: ["CSPC_LIBRARY"] };
+  const kept = { ...base, id: "kept1", title: "Kept Book", sourceUrls: ["https://library.example.org/?biblionumber=111"] };
+  const dropped = { ...base, id: "drop1", title: "Dropped Book", sourceUrls: ["https://library.example.org/?biblionumber=222"] };
+  const keptLine = composeCatalogCitation(kept);
+  const droppedLine = composeCatalogCitation(dropped);
+  const shippedCell = `${keptLine}\n${droppedLine}`;
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  // Fresh row: no prior cell, no prior binding — retainDowngradedPriorSources
+  // restores nothing, which is exactly the live fresh-generation shape.
+  const currentContents = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: "" }] };
+  const result = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: shippedCell }] };
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    [kept, dropped].filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
+      bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
+  // Real planner shape: mapping carries renderedCitations + hash over their
+  // join, and NO renderedCell.
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows) => {
+      const mapping = { contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+        topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+        topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+        sources: [{ kind: "catalog", sourceId: kept.id, bookId: kept.id, citationId: `b:${kept.id}`,
+          title: kept.title, identityFingerprint: catalogSourceFingerprint(kept), role: "credited",
+          campus: true, inBibliography: false }],
+        evidence: [{ evidenceId: `e:${kept.id}`, sourceId: kept.id, basis: "catalog_title",
+          contentHash: "c".repeat(64), text: kept.title, locator: null }],
+        assignments: [{ componentId: "t1:c1", sourceId: kept.id, evidenceId: `e:${kept.id}`,
+          basis: "catalog_title", method: "direct_phrase", quote: kept.title }],
+        gaps: [], status: "complete", citationCellHash: citationCellHash(keptLine), renderedCitations: [keptLine],
+        policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+        retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } };
+      return { mappings: [mapping], summary: {}, sourceRegistryText: rows[0].refs };
+    },
+  } };
+  try {
+    await planSectionReferenceCitations(result, structure, {
+      course: { title: "IT 1211" }, instruction: "Create a syllabus for ITEC 312",
+      citationRequest: defaultCitationRequest(), currentContents,
+    });
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+  const shipped = result.learning_plan[0].refs;
+  const mapping = result.learning_plan[0].referenceMapping;
+  assert.ok(mapping, "fresh row carries a mapping");
+  assert.equal(mapping.renderedCell, shipped, "binding renderedCell is the shipped cell");
+  assert.equal(mapping.citationCellHash, citationCellHash(shipped), "hash is computed from the shipped cell");
+  assert.equal(validateRowMapping(mapping).ok, true, "mapping validates against its own hash guard");
+});
+
 test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
   const structure = {
     variables: [],

@@ -1313,6 +1313,15 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         mapping.citationCellHash = restored.citationCellHash;
         mapping.gaps = restored.gaps;
         mapping.status = restored.status;
+      } else {
+        // Fresh rows restore nothing, but the invariant is unconditional: the
+        // binding's renderedCell and hash describe the cell the proposal
+        // actually ships (the model's text in `working`), never the planner's
+        // rendered subset alone — otherwise accept hash-guards a cell the
+        // binding never claimed.
+        const shippedCell = String(working[loop.name][mapping.rowIndex]?.[columns.referencesField] ?? "");
+        mapping.renderedCell = shippedCell;
+        mapping.citationCellHash = citationCellHash(shippedCell);
       }
       working[loop.name][mapping.rowIndex].referenceMapping = mapping;
       // §79 — a round that finds no support for an ALREADY-CITED week must not
