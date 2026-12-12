@@ -1247,6 +1247,66 @@ test("fresh section_rows mapping hash is computed from the shipped cell", async 
   assert.equal(validateRowMapping(mapping).ok, true, "mapping validates against its own hash guard");
 });
 
+test("fresh persist: baseline-retained citation lines rebind the lifted mapping hash", async () => {
+  const { persistFreshGenerationProposal } = require(path.join(SRC, "modules/ai/generation/fresh-generation-proposal"));
+  const { composeCatalogCitation } = require(path.join(SRC, "modules/ai/references/catalog-format"));
+  const { citationCellHash, catalogSourceFingerprint } = require(path.join(SRC, "modules/ai/references/topic-citation-bindings"));
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+  const proposalService = require(path.join(SRC, "modules/ai/generation/proposal-service"));
+
+  const base = { publisher: "Campus Press", publishYear: 2025, authors: [{ name: "Smith, Alice" }], sourceTags: ["CSPC_LIBRARY"] };
+  const kept = { ...base, id: "kept1", title: "Kept Book", sourceUrls: ["https://library.example.org/?biblionumber=111"] };
+  const savedLine = composeCatalogCitation({ ...base, id: "saved1", title: "Saved Book", publishYear: 2024, authors: [{ name: "Jones, Bob" }], sourceUrls: ["https://library.example.org/?biblionumber=333"] });
+  const keptLine = composeCatalogCitation(kept);
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true },
+    binding: "table_instruction", minRows: 1, fields: [
+      { name: "week", binding: "week_range" },
+      { name: "topic", binding: "learning_content" },
+      { name: "row_type", binding: "care_week_flag" },
+      { name: "references", binding: "references" },
+    ] }] };
+  // Baseline (saved draft) cites kept+saved; the generated candidate cites
+  // only kept, and its planner-finalised mapping describes that cell. The
+  // fresh-persist merge (§79) retains the saved line in the shipped cell —
+  // the lifted binding must describe the merged cell, not the candidate.
+  const baselineCell = `${keptLine}\n${savedLine}`;
+  const currentContents = { learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", row_type: "normal", references: baselineCell }] };
+  const mapping = { contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+    topicField: "topic", topicHash: "a".repeat(24), topicText: "Network security", classification: "instructional",
+    topics: [{ id: "t1", text: "Network security", hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: "Network security" }] }],
+    sources: [{ kind: "catalog", sourceId: kept.id, bookId: kept.id, citationId: `b:${kept.id}`,
+      title: kept.title, identityFingerprint: catalogSourceFingerprint(kept), role: "credited",
+      campus: true, inBibliography: false }],
+    evidence: [{ evidenceId: `e:${kept.id}`, sourceId: kept.id, basis: "catalog_title",
+      contentHash: "c".repeat(64), text: kept.title, locator: null }],
+    assignments: [{ componentId: "t1:c1", sourceId: kept.id, evidenceId: `e:${kept.id}`,
+      basis: "catalog_title", method: "direct_phrase", quote: kept.title }],
+    gaps: [], status: "complete", citationCellHash: citationCellHash(keptLine), renderedCitations: [keptLine],
+    renderedCell: keptLine,
+    policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+    retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } };
+  const suggestion = { learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", row_type: "normal", references: keptLine, referenceMapping: mapping }] };
+  const originals = { createProposal: proposalService.createProposal, validateProposal: proposalService.validateProposal, persistProposal: proposalService.persistProposal };
+  proposalService.createProposal = (args) => ({ proposalId: "proposal_test", groups: args.groups, ...args });
+  proposalService.validateProposal = () => ({ valid: true, errors: [] });
+  proposalService.persistProposal = async (proposal) => proposal;
+  try {
+    const proposal = await persistFreshGenerationProposal({
+      suggestion, structure, currentContents,
+      instruction: "Create a syllabus for ITEC 312",
+      syllabusId: "syl_test", actorId: "user_instructor",
+    });
+    const group = proposal.groups.find(entry => entry.targetSection === "learning_plan");
+    assert.ok(group, "learning_plan group persisted");
+    const lifted = group.metadata.referenceMapping[0];
+    assert.equal(lifted.renderedCell, group.changes[0].references, "lifted binding renderedCell is the merged shipped cell");
+    assert.equal(lifted.citationCellHash, citationCellHash(group.changes[0].references), "lifted hash is computed from the shipped cell");
+    assert.ok(group.changes[0].references.includes(savedLine), "baseline line retained (§79) in the shipped cell");
+  } finally {
+    Object.assign(proposalService, originals);
+  }
+});
+
 test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
   const structure = {
     variables: [],

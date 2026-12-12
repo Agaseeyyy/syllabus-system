@@ -3,7 +3,7 @@
 const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
-const { reviewFromMapping } = require("../references/topic-citation-bindings");
+const { reviewFromMapping, citationCellHash } = require("../references/topic-citation-bindings");
 const { citationLinesFromReferenceText, joinReferenceLines } = require("../references/citation-matching");
 const { learningPlanColumnRoles } = require("../../templates");
 const { normalizeGeneratedValue } = require("./learning-outcome-list");
@@ -338,7 +338,20 @@ async function persistFreshGenerationProposal({ annotationMappings = [], suggest
     // `_referenceMapping`), and the legacy per-row review shape the UI reads
     // is DERIVED from the mapping, never written separately (plan §G–H).
     const referenceMapping = isLoop && Array.isArray(generated)
-      ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...remapRowId(row.referenceMapping) }] : [])
+      ? generated.flatMap((row, rowIndex) => {
+        if (!row.referenceMapping) return [];
+        const mapping = { rowIndex, ...remapRowId(row.referenceMapping) };
+        // The merge above may have retained saved citation lines in the
+        // shipped cell (mergeRegeneratedRow §79) after the binding was
+        // finalised against the candidate cell. The lifted binding must
+        // describe the cell this proposal actually ships.
+        if (referencesField && Object.hasOwn(changes[rowIndex] ?? {}, referencesField)) {
+          const shippedCell = String(changes[rowIndex][referencesField] ?? "");
+          mapping.renderedCell = shippedCell;
+          mapping.citationCellHash = citationCellHash(shippedCell);
+        }
+        return [mapping];
+      })
       : [];
     const mappingReview = referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }));
     // A repaired row whose scoped re-plan failed carries only a fallback
