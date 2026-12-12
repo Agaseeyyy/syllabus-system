@@ -1039,3 +1039,120 @@ test("REFINE splice: replacing all span text prunes the empty annotation span; k
   assert.equal(refineHtmlText(html, "text", ""), "<p></p>", "refineHtmlText prunes the emptied span too");
   assert.equal(refineHtmlText(html, "text", "text"), html, "refineHtmlText leaves kept text unchanged");
 });
+
+test("batch reply fences: a fenced JSON reply parses and its annotations land", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: "<p>Apply gender-responsive practice in group work.</p>",
+      course_indicator: "<p>Summaries are presented clearly.</p>",
+    }],
+  });
+  let calls = 0;
+  const callModel = async (fields) => {
+    calls += 1;
+    const body = {
+      fields: fields.map(entry => ({
+        id: entry.id,
+        annotations: entry.field === "course_outcome" ? [{ key: "gad", quote: "gender-responsive practice" }] : [],
+      })),
+    };
+    return "```json\n" + JSON.stringify(body) + "\n```";
+  };
+  const result = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "fenced-batch-reply",
+    callModel,
+  });
+  assert.equal(calls, 1, "fenced reply parses first try, no retry needed");
+  assert.match(result.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive practice<\/span>/);
+});
+
+test("batch failure: a batch failing twice contributes nothing while a later batch still lands", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+      ],
+    }],
+  };
+  const filler = " Additional course material covers weekly laboratory sessions and readings.".repeat(90);
+  const docs = () => ({
+    course_outcomes: [
+      { course_outcome: `<p>FAILME gender-responsive practice in this course.${filler}</p>` },
+      { course_outcome: `<p>gender-responsive practice in this course.${filler}</p>` },
+    ],
+  });
+  const calls = [];
+  const callModel = async (fields) => {
+    calls.push(fields);
+    if (JSON.stringify(fields).includes("FAILME")) throw new Error("model blew up");
+    return {
+      fields: fields.map(entry => ({
+        id: entry.id,
+        annotations: [{ key: "gad", quote: "gender-responsive practice" }],
+      })),
+    };
+  };
+  const result = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "batch-fail-twice",
+    callModel,
+  });
+  assert.equal(calls.length, 3, "failed batch attempted twice, later batch once");
+  assert.doesNotMatch(result.contents.course_outcomes[0].course_outcome, /data-annotation/, "failed batch contributes no spans");
+  assert.match(result.contents.course_outcomes[1].course_outcome, /<span data-annotation="gad">gender-responsive practice<\/span>/, "later batch still lands");
+  assert.ok(result.issues.some(issue => /model blew up/.test(issue)), "failure recorded in issues");
+  assert.equal(result.mappings.length, 1, "only the later batch produced mappings");
+});
+
+test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "course_outcomes", valueSource: "user",
+      semantic: { role: "course_outcomes", confirmed: true },
+      fields: [
+        { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
+        { name: "course_indicator", valueSource: "user", semantic: { role: "course_indicator", confirmed: true } },
+      ],
+    }],
+  };
+  const docs = () => ({
+    course_outcomes: [{
+      course_outcome: "<p>Apply gender-responsive practice in group work.</p>",
+      course_indicator: "<p>Summaries are presented clearly.</p>",
+    }],
+  });
+  let calls = 0;
+  const callModel = async (fields) => {
+    calls += 1;
+    return {
+      fields: fields.map(entry => ({
+        id: entry.id,
+        annotations: entry.field === "course_outcome" ? [{ key: "gad", quote: "gender-responsive practice" }] : [],
+      })),
+    };
+  };
+  const result = await mapDocumentAnnotations(docs(), structure, {
+    dimensions: defaultAnnotationDimensions(),
+    contentKey: "unfenced-batch-reply",
+    callModel,
+  });
+  assert.equal(calls, 1, "unfenced reply accepted first try");
+  assert.match(result.contents.course_outcomes[0].course_outcome, /<span data-annotation="gad">gender-responsive practice<\/span>/);
+  assert.deepEqual(result.issues, []);
+});

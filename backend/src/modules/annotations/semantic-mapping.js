@@ -584,6 +584,13 @@ function describeError(error) {
   return `Annotation mapping was skipped: ${message}`;
 }
 
+/** The model sometimes fences its JSON reply; formatting is not data loss. */
+function stripCodeFences(text) {
+  const trimmed = String(text ?? "").trim();
+  const match = /^```(?:json)?[ \t]*\r?\n?([\s\S]*?)\r?\n?```$/.exec(trimmed);
+  return match ? match[1].trim() : trimmed;
+}
+
 /**
  * One model call for a batch. `keys` is the caller's configured enabled list —
  * the payload must not advertise built-ins the program disabled, nor hide a
@@ -605,7 +612,7 @@ async function callAnnotationModel(fields, systemPrompt = SYSTEM_PROMPT, keys = 
     output: usage.outputTokens ?? 0,
     fields: fields.length,
   });
-  return JSON.parse(response.text);
+  return JSON.parse(stripCodeFences(response.text));
 }
 
 // Bounded per-process memo of the last applied pass, so a repeat run with the
@@ -763,20 +770,29 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         break;
       }
       batchCount += 1;
-      let result;
-      try {
-        result = resultSchema.parse(await callModel(batch.map(entry => ({
-          id: entry.id,
-          section: entry.address.section,
-          field: entry.address.field,
-          nodes: entry.source.segments
-            .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
-            .filter(node => node.text.trim()),
-        })), systemPrompt, enabledKeys));
-      } catch (error) {
-        // Contract: a model error or malformed answer returns the input
-        // untouched, so a partial pass can never ship half-annotated content.
-        return { contents, mappings: [], issues: [describeError(error)] };
+      const payload = batch.map(entry => ({
+        id: entry.id,
+        section: entry.address.section,
+        field: entry.address.field,
+        nodes: entry.source.segments
+          .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
+          .filter(node => node.text.trim()),
+      }));
+      let result = null;
+      let batchError = null;
+      for (let attempt = 0; attempt < 2 && !result; attempt += 1) {
+        try {
+          const reply = await callModel(payload, systemPrompt, enabledKeys);
+          result = resultSchema.parse(typeof reply === "string" ? JSON.parse(stripCodeFences(reply)) : reply);
+        } catch (error) {
+          batchError = error;
+        }
+      }
+      if (!result) {
+        // One malformed batch must not abandon the pass: skip its fields,
+        // keep everything already accepted, and record the failure.
+        if (issues.length < MAX_ISSUES) issues.push(describeError(batchError));
+        continue;
       }
       for (const returned of result.fields) {
         const entry = batch.find(candidate => candidate.id === returned.id);
