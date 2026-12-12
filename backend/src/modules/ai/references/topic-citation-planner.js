@@ -2322,9 +2322,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
              continue;
            }
           if (!sources.has(book.id)) {
-            const citationId = catalogCitationId(book);
             const canonical = composeCatalogCitation(book);
             const citation = (!independentWeeklySources && bibliographyLines.find(line => matchesFormattedCitation(line, { title: book.title, year: book.publishYear, citation: canonical }))) || humanizeReferenceEntries(canonical).trim();
+            // One derivation everywhere: the id the rendered line carries
+            // wins; duplicate-biblio books diverge from the first catalog id.
+            const citationId = extractCatalogLinkId(citation) ?? catalogCitationId(book);
             sources.set(book.id, {
               sourceId: book.id,
               bookId: book.id,
@@ -2495,7 +2497,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     for (const book of generalBooks) {
       const general = generalReadings.get(book.id);
       if (!general || !selection.selected.has(book.id)) continue;
-      mapping.sources.push({ sourceId: book.id, bookId: book.id, citationId: catalogCitationId(book), title: book.title,
+      mapping.sources.push({ sourceId: book.id, bookId: book.id, citationId: extractCatalogLinkId(sourceRegistry.get(book.id) ?? "") ?? catalogCitationId(book), title: book.title,
         identityFingerprint: catalogSourceFingerprint(book), role: "general_reading", campus: isCampusBook(book),
         inBibliography: !independentWeeklySources || renderedBibliographyIds.has(catalogCitationId(book)) || renderedBibliographyLines.includes(sourceRegistry.get(book.id)),
         generalReadingAssessment: general.assessment });

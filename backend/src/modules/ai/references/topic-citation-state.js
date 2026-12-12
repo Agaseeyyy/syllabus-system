@@ -114,7 +114,7 @@ function materializeCitationState(contents, groups, structure, baselineContents 
         const inBibliography = (source.kind !== "web" && Boolean(source.citationId && ids.has(source.citationId))) || bibliography.includes(citation);
         if (planned.sourceMembership !== "weekly" && !inBibliography) conflict(`source ${source.sourceId} is absent from the selected bibliography`);
         const renderedId = extractCatalogLinkId(citation);
-        if (source.kind !== "web" && planned.sourceMembership === "weekly" && renderedId && renderedId !== source.citationId) conflict(`source ${source.bookId} differs from its selected citation`);
+        if (source.kind !== "web" && planned.sourceMembership === "weekly" && renderedId && renderedId !== source.citationId) conflict(source.title ? `source ${source.bookId} ("${source.title}") differs from its selected citation` : `source ${source.bookId} differs from its selected citation`);
         if (planned.sourceMembership === "weekly") source.inBibliography = inBibliography;
       }
       row._referenceMapping = planned;
@@ -139,7 +139,7 @@ async function validateCitationCatalog(mappings, client) {
   const sources = new Map(mappings.flatMap(mapping => mapping.sources.flatMap(source => source.kind === "web" ? [] : [[source.bookId, source]])));
   const books = sources.size ? await client.book.findMany({ where: { id: { in: [...sources.keys()] } }, include: { authors: true } }) : [];
   const byId = new Map(books.map(book => [book.id, book]));
-  const { catalogCitationId, canonicalCitation } = require("./citation-registry");
+  const { catalogCitationIds, canonicalCitation } = require("./citation-registry");
   for (const mapping of mappings) for (const source of mapping.sources) {
     if (source.kind === "web") {
       const checked = validateRowMapping(mapping);
@@ -148,7 +148,7 @@ async function validateCitationCatalog(mappings, client) {
     }
     const book = byId.get(source.bookId);
     if (book && !bookMeetsCitationPolicy(book, mapping.citationPolicy)) throw new AppError("A selected citation violates the saved source, exclusion or year policy. Regenerate the suggestion.", 409);
-    if (!book || catalogSourceFingerprint(book) !== source.identityFingerprint || source.citationId && catalogCitationId(book) !== source.citationId) {
+    if (!book || catalogSourceFingerprint(book) !== source.identityFingerprint || source.citationId && !catalogCitationIds(book).includes(source.citationId) && source.citationId !== `book:${book.id}`) {
       throw new AppError(`Catalog evidence for ${source.title} changed. Regenerate the citation suggestion before applying it. Your saved content has not changed.`, 409);
     }
     if (mapping.sourceMembership === "weekly") {

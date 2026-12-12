@@ -803,10 +803,16 @@ export function useDraftSyllabusAi({
       // later run rewrote, a template or standards change, a reused request
       // id. Naming one "you modified the draft" sends the instructor to look
       // for an edit they never made.
-      toast.error(
-        "The draft moved under this suggestion. Generate a new suggestion to review.",
-        { description: result.error },
-      );
+      if (/differs from its selected citation/.test(result.error)) {
+        toast.error("Citation selection no longer matches the catalog.", {
+          description: result.error,
+        });
+      } else {
+        toast.error(
+          "The draft moved under this suggestion. Generate a new suggestion to review.",
+          { description: result.error },
+        );
+      }
     } else if (result.isExpired) {
       toast.error(
         "This suggestion expired before it was reviewed. Generate a new suggestion.",

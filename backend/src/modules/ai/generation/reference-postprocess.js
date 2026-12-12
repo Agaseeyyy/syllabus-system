@@ -880,7 +880,7 @@ function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, 
 function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, columns, registry, registryBooks = [] }) {
   const { citationLinesFromReferenceText, matchesFormattedCitation, extractCatalogLinkId } = require("../references/citation-matching");
   const { composeCatalogCitation } = require("../references/catalog-format");
-  const { catalogCitationIds } = require("../references/citation-registry");
+  const { catalogCitationId, catalogCitationIds } = require("../references/citation-registry");
   const { validateRowMapping, citationCellHash, aggregateCoverage, catalogSourceFingerprint, isUnitGap } = require("../references/topic-citation-bindings");
 
   // Prior content is the cell's pre-edit citation lines — always present in
@@ -944,8 +944,9 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   })?.componentId ?? components[0]?.id;
   if (!anchorComponentId) return null;
   for (const { book } of restore) {
+    const restoredLine = [...lineBook.entries()].find(([, record]) => record.id === book.id)?.[0] ?? "";
     sources.push({ kind: "catalog", sourceId: book.id, bookId: book.id,
-      citationId: catalogCitationIds(book)[0] ?? `book:${book.id}`, title: book.title,
+      citationId: extractCatalogLinkId(restoredLine) ?? catalogCitationId(book), title: book.title,
       identityFingerprint: catalogSourceFingerprint(book), role: "credited",
       campus: Boolean(book.sourceTags?.includes("CSPC_LIBRARY")), inBibliography: false });
     const evidenceId = `retained:${book.id}`;
