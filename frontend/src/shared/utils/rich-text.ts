@@ -34,11 +34,12 @@ export function getImportedListDisplayOrigin(html: string): number {
 // A "rich" field may still be stored as newline-delimited plain text with a
 // few inline marks (`<em>`, `<strong>`, …). Treating any tag as block HTML
 // collapses those newlines in the browser, so the blank lines the reference
-// pipeline writes with joinReferenceLines() disappear. Only block-level
-// markup owns its own layout; every other value keeps one <p> per line.
-const BLOCK_HTML_TAG = /<\/?(?:p|div|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|blockquote|pre|br)\b/i;
-const INLINE_HTML_TAG = /<\/?[a-z][^>]*>/i;
-const HTML_ENTITY = /&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)/g;
+// pipeline writes with joinReferenceLines() disappear. Only a value that
+// starts with block-level markup owns its own layout; every other value
+// keeps one <p> per line, so a block-looking tag inside plain text (a
+// literal `<p>` in a course description) stays literal.
+const BLOCK_HTML_TAG = /^\s*<\/?(?:p|div|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|blockquote|pre|br)\b/i;
+const INLINE_MARK_TAG = /<\/?(?:em|strong|b|i|u|s|a|span|sup|sub|code)\b[^>]*>/i;
 
 function isBlockHtml(value: unknown): boolean {
   return typeof value === "string" && BLOCK_HTML_TAG.test(value);
@@ -48,6 +49,18 @@ function escapePlainLine(line: string): string {
   return line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+// A line carrying recognised inline marks (the reference pipeline writes
+// these without block wrappers) keeps its marks and its existing entities,
+// but any other `<`/`>` is literal text and must be escaped: keeping a
+// plain `<notes>` raw lets the browser/TipTap parse it as an element and
+// the characters vanish on display and on the next save.
+function escapeInlineMarkLine(line: string): string {
+  return line.replace(
+    /<\/?(?:em|strong|b|i|u|s|a|span|sup|sub|code)\b[^>]*>|&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)|<|>/gi,
+    (match) => match === "&" ? "&amp;" : match === "<" ? "&lt;" : match === ">" ? "&gt;" : match,
+  );
+}
+
 export function plainTextToHtml(text: string): string {
   if (!text) return text;
   if (isBlockHtml(text)) return text;
@@ -55,9 +68,10 @@ export function plainTextToHtml(text: string): string {
     .split(/\r?\n/)
     // Empty lines must survive round-trip: the backend's parser treats each
     // <p></p> as a blank paragraph, which preserves the user's Enter breaks.
-    // Inline-mark lines keep their tags; only bare ampersands are escaped so
-    // entities written by the reference pipeline are not double-encoded.
-    .map((line) => `<p>${INLINE_HTML_TAG.test(line) ? line.replace(HTML_ENTITY, "&amp;") : escapePlainLine(line)}</p>`)
+    // Inline-mark lines keep recognised marks and existing entities so
+    // reference-pipeline lines are not double-encoded; every other angle
+    // bracket is literal text.
+    .map((line) => `<p>${INLINE_MARK_TAG.test(line) ? escapeInlineMarkLine(line) : escapePlainLine(line)}</p>`)
     .join("")
     // Tiptap quirk: it strips leading/trailing empty paragraphs on load, so a
     // text that genuinely starts/ends with an Enter would lose one blank line

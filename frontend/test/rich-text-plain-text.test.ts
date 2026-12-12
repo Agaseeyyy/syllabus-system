@@ -28,6 +28,25 @@ describe("plainTextToHtml", () => {
       "<p><em>Larsen &amp; Keller</em></p><p></p><p>Next line</p>",
     );
   });
+
+  it("escapes tag-like angle brackets in plain text instead of treating them as markup", () => {
+    const typed = "Instructor's <notes> typographic \u2019 note: A & B, x < y and y > x at 9:30, counted 3: 12 items.\nSecond line: students' <draft> work stays intact.";
+    expect(plainTextToHtml(typed)).toBe(
+      "<p>Instructor's &lt;notes&gt; typographic \u2019 note: A &amp; B, x &lt; y and y &gt; x at 9:30, counted 3: 12 items.</p><p>Second line: students' &lt;draft&gt; work stays intact.</p>",
+    );
+  });
+
+  it("escapes a block-looking tag inside plain text rather than treating the value as block HTML", () => {
+    expect(plainTextToHtml("Use <p> tags & <div> blocks")).toBe(
+      "<p>Use &lt;p&gt; tags &amp; &lt;div&gt; blocks</p>",
+    );
+  });
+
+  it("keeps recognised inline marks while escaping stray brackets and bare ampersands on the same line", () => {
+    expect(plainTextToHtml("<em>Larsen &amp; Keller</em> & <notes>")).toBe(
+      "<p><em>Larsen &amp; Keller</em> &amp; &lt;notes&gt;</p>",
+    );
+  });
 });
 
 describe("cleanHtmlForDisplay", () => {
@@ -35,6 +54,13 @@ describe("cleanHtmlForDisplay", () => {
     const html = cleanHtmlForDisplay(`${BOOK}\n\n${WEB_ONE}\n\n${WEB_TWO}`);
     expect(html).toContain("<p></p>");
     expect(html).toBe(`<p>${BOOK}</p><p></p><p>${WEB_ONE}</p><p></p><p>${WEB_TWO}</p>`);
+  });
+
+  it("shows tag-like brackets from a plain description as literal text", () => {
+    const html = cleanHtmlForDisplay("Instructor's <notes> & x < y at 9:30.\nSecond line.");
+    expect(html).toContain("&lt;notes&gt;");
+    expect(html).not.toContain("<notes>");
+    expect(html).toContain("x &lt; y");
   });
 
   it("adds a hover title to annotation spans at display time only", () => {
