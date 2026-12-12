@@ -1373,7 +1373,12 @@ async function runSyllabusSuggestion(params) {
       const narrowed = narrowAutoRouteToNamedBinding({ requestStrategy, instruction, structure, lockedFields: templateLockedFields });
       if (narrowed) requestStrategy = narrowed;
       const autoRoutedKeys = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
-      if (autoRoutedKeys.length > 1) {
+      // Same judgement as the explicit-Full guard below: a request routed to
+      // every AI-editable section is a whole-syllabus request the classifier
+      // could only express as targets, not a narrower multi-section change.
+      const allKeys = editableSectionKeys(structure, templateLockedFields);
+      const coversAllEditable = allKeys.length > 0 && !allKeys.some(key => !autoRoutedKeys.includes(key));
+      if (autoRoutedKeys.length > 1 && !coversAllEditable) {
         const options = autoRoutedKeys.map(key => {
           const entry = findStructureEntry(structure, key);
           // A "generic" semantic role is not a human-readable section name;

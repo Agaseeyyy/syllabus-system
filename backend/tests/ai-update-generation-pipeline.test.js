@@ -2079,6 +2079,62 @@ test("AUTO-10: Auto + two instructor-named sections still asks the neutral secti
   } finally { db.restore(); resetClarificationFlags(); }
 });
 
+test("Auto + routed keys covering every editable section falls through instead of asking section_choice", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const { editableSectionKeys } = require("../src/modules/ai/generation/template-lock");
+  const allKeys = editableSectionKeys(draft.template.structure, {});
+  assert.ok(allKeys.length > 1, "fixture template has several editable sections");
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: allKeys, effectiveBinding: classifierBinding(allKeys),
+  });
+  try {
+    let caught = null;
+    try {
+      await ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: true, instruction: "Create a syllabus for ITEC 312",
+      }));
+    } catch (err) { caught = err; }
+    assert.notEqual(caught?.reasonCode, "SECTION_CHOICE",
+      "covering every editable section must not raise section_choice");
+    assert.notEqual(caught?.clarificationKind, "section_choice");
+    assert.ok(provider.calls.length > 0, "generation was attempted past the Auto gate");
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("Auto + two routed sections of the full catalogue still asks section_choice", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const routed = ["table_instruction", "course_outcomes"];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    scopeKeys: routed, effectiveBinding: classifierBinding(routed),
+  });
+  const instruction = "Update the grading system and the assessment measures.";
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full", auto: true, instruction,
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.reasonCode, "SECTION_CHOICE");
+        assert.equal(err.clarificationKind, "section_choice");
+        assert.deepEqual(err.clarificationAction.options.map(option => option.key), routed);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 0, "the ask still happens before any generation call");
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
 
 // §138 Phase 2 — A/B-guarded fill split. Off by default; this test opts in
 // with inline env only and verifies authorization, additivity and group shape.
