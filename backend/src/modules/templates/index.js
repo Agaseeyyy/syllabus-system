@@ -42,6 +42,8 @@ const templateCrudService = require("./template.service");
 const templateAnalysisService = require("./template-analysis.service");
 const templateCompileService = require("./template-compile.service");
 const { generateTemplateDocument } = require("./template-export.service");
+const renderCache = require("./render-cache");
+const { structureFingerprint } = require("./structure/fingerprint");
 
 // Public template-management facade: CRUD + previews (template.service),
 // analysis (template-analysis.service), compile (template-compile.service),
@@ -112,6 +114,9 @@ module.exports = {
   DOC_LOOP_ROWS_PREFIX,
   // ONLYOFFICE native document extraction, adapted for template analysis/import
   extractSemanticStructure,
+  // Rendered-document disk cache (syllabus PDF preview layer) + fingerprint
+  renderCache,
+  structureFingerprint,
 };
 
 // Assemble the template-management facade at the public boundary. Each

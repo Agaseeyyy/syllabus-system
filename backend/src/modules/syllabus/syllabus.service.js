@@ -16,6 +16,8 @@ const {
   normalizeValueSources,
   learningPlanColumnRoles,
   allowsIndependentWeeklySources,
+  renderCache,
+  structureFingerprint,
 } = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-term");
@@ -728,6 +730,8 @@ async function generateSyllabusPdfPreview(id, contents, user, { annotations } = 
         select: {
           structure: true,
           lockedFields: true,
+          version: true,
+          updatedAt: true,
         },
       },
       courses: {
@@ -767,8 +771,23 @@ async function generateSyllabusPdfPreview(id, contents, user, { annotations } = 
     { annotations },
   );
 
+  // PDF conversion (~13 s) is cached by everything that affects the bytes:
+  // syllabus id, rendered-content hash, template id + version/updatedAt +
+  // structure fingerprint, standards revision, and render mode. The DOCX layer caches upstream in
+  // generateTemplateDocument; this layer skips conversion on a hit.
+  const pdfCacheKey = renderCache.renderCacheKey([
+    "pdf-preview", id, syllabus.templateId,
+    syllabus.template.version,
+    syllabus.template.updatedAt?.toISOString?.() ?? syllabus.template.updatedAt ?? "",
+    structureFingerprint(syllabus.template.structure),
+    standards.snapshot?.revision ?? syllabus.standardsSnapshot?.revision ?? "",
+    renderCache.contentHash(buffer),
+    annotations ? "annotations" : "clean",
+  ]);
+  const pdfBuffer = await renderCache.getOrBuild(pdfCacheKey, () => convertDocxBufferToPdf(buffer));
+
   return {
-    buffer: await convertDocxBufferToPdf(buffer),
+    buffer: pdfBuffer,
     filename: `${syllabus.courses.courseCode || "syllabus"}-preview.pdf`,
   };
 }

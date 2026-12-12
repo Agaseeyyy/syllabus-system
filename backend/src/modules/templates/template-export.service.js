@@ -20,6 +20,7 @@ const { neutralizeTableConditionalBold } = require("../../shared/utils/docx-tabl
 const { normalizeDocxTableBorders } = require("../../shared/utils/docx-table-borders");
 const { normalizeDocxSectionSpacing } = require("../../shared/utils/docx-section-spacing");
 const { validateSdgContents } = require("../sdg");
+const { getOrBuild, renderCacheKey, contentHash } = require("./render-cache");
 
 // Configure-UI previews compile a mapping that was never saved to disk. It is
 // compiled to a temp file and filled there — nothing is persisted, and a
@@ -105,19 +106,29 @@ async function generateTemplateDocument(id, data, options = {}) {
     // Only a real boolean true keeps them: callers that must never render them
     // (public share) pass false, and the parser then drops the layer instead of
     // stripping spans afterwards.
-    const { buffer } = await buildDocumentWithDocbuilder(
-      filePath,
-      effectiveStructure,
-      normalizedData,
-      { annotations: annotationsEnabled(options.annotations) },
-    );
+    const annotationsFlag = annotationsEnabled(options.annotations);
+    // Disk-cached by everything that affects the bytes (template + version/
+    // updatedAt + structure fingerprint + rendered content + render mode):
+    // unchanged content is served without a docbuilder run (~11–15 s per hit).
+    const cacheKey = renderCacheKey([
+      "docx", id, structureFingerprint(effectiveStructure),
+      template.version, template.updatedAt?.toISOString?.() ?? template.updatedAt ?? "",
+      contentHash(normalizedData), annotationsFlag ? "annotations" : "clean",
+      options.usePlaceholders ? "placeholders" : "data",
+    ]);
+    const buffer = await getOrBuild(cacheKey, async () => {
+      const built = await buildDocumentWithDocbuilder(
+        filePath,
+        effectiveStructure,
+        normalizedData,
+        { annotations: annotationsFlag },
+      );
+      return normalizeDocxSectionSpacing(
+        normalizeDocxTableBorders(neutralizeTableConditionalBold(built.buffer)),
+      );
+    });
 
-    return {
-      buffer: normalizeDocxSectionSpacing(
-        normalizeDocxTableBorders(neutralizeTableConditionalBold(buffer)),
-      ),
-      template,
-    };
+    return { buffer, template };
   } finally {
     if (cleanup) await cleanup();
   }
