@@ -287,6 +287,42 @@ test("carry-forward re-marks a surviving quote on rewrite and drops a removed on
   assert.equal(next.learning_plan[0].outcomes, baseline.learning_plan[0].outcomes, "an unchanged cell stays byte-identical");
 });
 
+test("carry-forward decodes nested markup and numeric entities via the parser reader", () => {
+  const baseline = {
+    learning_plan: [{
+      content: "<p><span data-annotation=\"gad\">Apply <strong>gender-responsive</strong> criteria&#x2019;s roles</span> in teams.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  const next = {
+    learning_plan: [{
+      content: "<p>Apply gender-responsive criteria’s roles in rotating teams.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  carryForwardSpans(baseline, next, STRUCTURE);
+  assert.match(next.learning_plan[0].content,
+    /<span data-annotation="gad">Apply gender-responsive criteria’s roles<\/span>/,
+    "nested <strong> flattened and &#x2019; decoded, quote matches the rewritten text");
+});
+
+test("carry-forward ignores an unclosed baseline span instead of swallowing the cell", () => {
+  const baseline = {
+    learning_plan: [{
+      content: "<p>Before <span data-annotation=\"gad\">never closed text here",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  const next = {
+    learning_plan: [{
+      content: "<p>Before never closed text here in teams.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  carryForwardSpans(baseline, next, STRUCTURE);
+  assert.equal(next.learning_plan[0].content, "<p>Before never closed text here in teams.</p>");
+});
+
 test("the public render strips unresolved placeholders and keeps real brackets", () => {
   const stored = {
     course_description: "<p>Gender-responsive design [WEEK] and [DETAILS]</p>",

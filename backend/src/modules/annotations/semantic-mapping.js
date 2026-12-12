@@ -195,27 +195,49 @@ const ANNOTATION_ATTRIBUTE_PATTERN = new RegExp(
  * annotation pass owns markings, so generated cells enter the pass as plain
  * text. Text content is byte-identical; only the span tags are removed.
  */
+/**
+ * The one reader that knows what an annotation span is: parse5 with source
+ * locations, returning per span its dimension key, its decoded
+ * whitespace-collapsed text content, and the exact start/end tag ranges.
+ * Spans with no end tag are not returned (never swallow the rest of the
+ * cell); non-HTML input parses as plain text and yields no spans.
+ */
+function readAnnotationSpans(html) {
+  let root;
+  try {
+    root = parse5.parseFragment(String(html ?? ""), { sourceCodeLocationInfo: true });
+  } catch {
+    return [];
+  }
+  const spans = [];
+  const textOf = (node) => node.nodeName === "#text"
+    ? node.value
+    : (node.childNodes ?? []).map(textOf).join("");
+  (function visit(node) {
+    if (node.nodeName === "span") {
+      const attr = node.attrs?.find(entry => entry.name === ANNOTATION_ATTRIBUTE);
+      const location = node.sourceCodeLocation;
+      if (attr && location?.startTag && location?.endTag) {
+        spans.push({
+          key: attr.value.trim().toLowerCase(),
+          quote: textOf(node).replace(/\s+/g, " ").trim(),
+          startTagRange: [location.startTag.startOffset, location.startTag.endOffset],
+          endTagRange: [location.endTag.startOffset, location.endTag.endOffset],
+        });
+      }
+    }
+    for (const child of node.childNodes ?? []) visit(child);
+  })(root);
+  return spans;
+}
+
 function stripGeneratedAnnotationMarkup(value) {
   if (typeof value === "string") {
-    // Parse-don't-reserialise: collect the exact tag ranges of annotation
-    // spans (with source locations) and splice only those ranges out of the
-    // original string, descending so offsets stay valid. A span with no end
-    // tag is skipped; non-HTML input parses as text and returns unchanged.
-    let root;
-    try {
-      root = parse5.parseFragment(value, { sourceCodeLocationInfo: true });
-    } catch {
-      return value;
-    }
-    const ranges = [];
-    (function visit(node) {
-      if (node.nodeName === "span" && node.attrs?.some(attr => attr.name === ANNOTATION_ATTRIBUTE) &&
-        node.sourceCodeLocation?.startTag && node.sourceCodeLocation?.endTag) {
-        ranges.push([node.sourceCodeLocation.startTag.startOffset, node.sourceCodeLocation.startTag.endOffset]);
-        ranges.push([node.sourceCodeLocation.endTag.startOffset, node.sourceCodeLocation.endTag.endOffset]);
-      }
-      for (const child of node.childNodes ?? []) visit(child);
-    })(root);
+    // Parse-don't-reserialise: splice only the reader's exact tag ranges out
+    // of the original string, descending so offsets stay valid. Every other
+    // byte (inner content, entities, unrelated markup) stays identical.
+    const ranges = readAnnotationSpans(value)
+      .flatMap(span => [span.startTagRange, span.endTagRange]);
     if (!ranges.length) return value;
     ranges.sort((a, b) => b[0] - a[0]);
     let result = value;
@@ -698,13 +720,8 @@ function carryForwardSpans(baselineContents, nextContents, structure, mandatedCl
       : baselineContents?.[entry.address.section];
     const baseValue = baseOwner?.[entry.key];
     if (typeof baseValue !== "string" || baseValue === entry.value) continue;
-    const annotations = [...baseValue.matchAll(/<span[^>]*data-annotation\s*=\s*["']?([\w-]+)["']?[^>]*>([\s\S]*?)<\/span>/gi)]
-      .map(match => ({
-        key: match[1].trim().toLowerCase(),
-        quote: match[2].replace(/<[^>]*>/g, " ")
-          .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-          .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim(),
-      }))
+    const annotations = readAnnotationSpans(baseValue)
+      .map(({ key, quote }) => ({ key, quote }))
       .filter(candidate => candidate.quote);
     if (!annotations.length) continue;
     const { content } = applyFieldAnnotations(entry, annotations, ENABLED_ANNOTATION_KEYS, mandatedClauses);
@@ -879,13 +896,8 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
         }
       }
       const emitPolicyEvent = (type, message) => { try { options.onEvent?.(type, message); } catch (_) {} };
-      const spansInContent = (html) => [...String(html ?? "").matchAll(/<span[^>]*data-annotation\s*=\s*["']?([\w-]+)["']?[^>]*>([\s\S]*?)<\/span>/gi)]
-        .map(match => ({
-          key: match[1].trim().toLowerCase(),
-          quote: match[2].replace(/<[^>]*>/g, " ")
-            .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-            .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim(),
-        }))
+      const spansInContent = (html) => readAnnotationSpans(html)
+        .map(({ key, quote }) => ({ key, quote }))
         .filter(candidate => candidate.quote);
       const finalContentOf = (entry) => entry.address.rowIndex === undefined
         ? next[entry.address.section]?.[entry.key]
