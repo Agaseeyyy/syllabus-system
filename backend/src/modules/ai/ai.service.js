@@ -2029,7 +2029,7 @@ async function runSyllabusSuggestion(params) {
       // Populated rewrite: the pass is skipped, but a rewritten cell must not
       // silently lose a span whose quoted text survives the rewrite (and
       // must not regain one whose text is gone).
-      chunkedResult = carryForwardSpans(generationContents, chunkedResult, structure);
+      chunkedResult = carryForwardSpans(generationContents, chunkedResult, structure, MANDATED_CLAUSES);
     }
     await planSectionReferenceCitations(chunkedResult, structure, {
       signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
@@ -2263,7 +2263,7 @@ async function runSyllabusSuggestion(params) {
     result = annotationPass.contents;
     annotationMappings = annotationPass.mappings;
   } else {
-    result = carryForwardSpans(currentContents, result, structure);
+    result = carryForwardSpans(currentContents, result, structure, MANDATED_CLAUSES);
   }
   // Segment/cell fills can contain only a few weeks. Validate a complete
   // cross-section schedule only when both whole sections were generated.

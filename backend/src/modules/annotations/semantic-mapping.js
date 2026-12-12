@@ -636,9 +636,10 @@ function annotationSignature(contents, dimensions, enabledKeys) {
  * silently lose marks whose quoted text survives. Re-applies each baseline
  * span whose plain quote still occurs in the rewritten cell; spans whose
  * text is gone are dropped, never resurrected stale. Unchanged cells are
- * left byte-identical.
+ * left byte-identical. The fourth argument (`mandatedClauses`) applies the
+ * same canonical split the main pass applies.
  */
-function carryForwardSpans(baselineContents, nextContents, structure) {
+function carryForwardSpans(baselineContents, nextContents, structure, mandatedClauses = null) {
   if (!baselineContents || !nextContents || !structure) return nextContents;
   const issues = [];
   const fields = collectFields(nextContents, structure, issues);
@@ -657,7 +658,7 @@ function carryForwardSpans(baselineContents, nextContents, structure) {
       }))
       .filter(candidate => candidate.quote);
     if (!annotations.length) continue;
-    const { content } = applyFieldAnnotations(entry, annotations, ENABLED_ANNOTATION_KEYS);
+    const { content } = applyFieldAnnotations(entry, annotations, ENABLED_ANNOTATION_KEYS, mandatedClauses);
     if (content !== entry.value) entry.owner[entry.key] = content;
   }
   return nextContents;
