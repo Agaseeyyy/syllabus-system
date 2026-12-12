@@ -43,6 +43,7 @@ export function CommentLayer({
 
     function handleMouseUp(e: MouseEvent) {
       if (!container) return;
+      if (!(e.target instanceof Element)) return;
       const target = e.target as HTMLElement;
       // Interacting with the popover (e.g. clicking the textarea) must not
       // dismiss it — clicking the input clears the selection, which would

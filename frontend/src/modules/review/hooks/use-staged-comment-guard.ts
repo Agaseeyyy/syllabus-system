@@ -24,6 +24,7 @@ export function useStagedCommentGuard(hasStagedComments: boolean) {
   useEffect(() => {
     if (!hasStagedComments) return;
     const handler = (e: MouseEvent) => {
+      if (!(e.target instanceof Element)) return;
       const target = (e.target as HTMLElement).closest("a[href]");
       if (target && !navigatingRef.current) {
         if (
