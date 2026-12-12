@@ -166,10 +166,11 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   // Block 2: clause scope, verbatim quotes, no overlaps.
   assert.match(prompt, /Quote the clause, not the sentence\./);
   assert.match(prompt, /A clause has one predicate\./);
-  assert.match(prompt, /Split a quote only at a new predicate, except a list that names dimensions\./);
-  assert.match(prompt, /A comma list has no new predicate, except a list that names dimensions\./);
-  assert.match(prompt, /A sentence may enumerate dimensions in a list\./);
-  assert.match(prompt, /In that list, mark each named dimension with its own quote and its own key\./);
+  assert.match(prompt, /Split a quote only at a new predicate, except a list where every item names a dimension\./);
+  assert.match(prompt, /A comma list has no new predicate, except a list where every item names a dimension\./);
+  assert.match(prompt, /A sentence may list dimensions as its items\./);
+  assert.match(prompt, /When every item names a dimension, mark each item with its own quote and its own key\./);
+  assert.match(prompt, /A list that mixes a dimension with other items stays one clause\./);
   assert.doesNotMatch(prompt, /overrides the one-clause-one-key rule/);
   assert.match(prompt, /Quote the clause that carries the test\./);
   assert.match(prompt, /Stop the quote at the end of that clause\./);
@@ -187,8 +188,8 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   // Block 3: precedence per clause — one clause, one key, first fit wins.
   assert.match(prompt, /Precedence: gad, then ai, then sdg\./);
   assert.match(prompt, /If one clause fits two dimensions, mark only the first fitting key\./);
-  assert.match(prompt, /Items in one list belong to one clause, except a list that names dimensions\./);
-  assert.match(prompt, /Apply precedence to the whole clause, except across a list that names dimensions\./);
+  assert.match(prompt, /Items in one list belong to one clause, except a list where every item names a dimension\./);
+  assert.match(prompt, /Apply precedence to the whole clause, except across a list where every item names a dimension\./);
   // Block 4: one positive example per dimension, quote boundary only.
   // No fixture sentence may appear (the tester measures independently).
   assert.match(prompt, /GAD example text: 'Critique how scheduling assumptions exclude caregivers from laboratory rotations'\./);
