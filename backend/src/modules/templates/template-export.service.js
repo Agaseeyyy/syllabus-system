@@ -126,7 +126,7 @@ async function generateTemplateDocument(id, data, options = {}) {
       return normalizeDocxSectionSpacing(
         normalizeDocxTableBorders(neutralizeTableConditionalBold(built.buffer)),
       );
-    });
+    }, { background: Boolean(options.background) });
 
     return { buffer, template };
   } finally {

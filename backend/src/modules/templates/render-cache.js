@@ -11,6 +11,12 @@
 // flags). Identical content hits regardless of updatedAt. Concurrent
 // requests for one key share a single build via an in-process promise map.
 // Bounded by RENDER_CACHE_MAX_BYTES (default 512 MB), evicting oldest-first.
+//
+// All builds run through one in-process queue with concurrency 1: measured
+// builds are CPU-bound and x2t has no thread control, so parallel builds
+// only contend (29 s/request became 73 s under concurrent previews, §72/§73).
+// Jobs marked { background: true } (approval warm-ups) queue behind
+// user-facing builds but still run when the slot is free.
 
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
@@ -49,7 +55,21 @@ function renderCacheKey(parts) {
   return contentHash(parts.map(part => String(part ?? "")));
 }
 
-const inflight = new Map();
+const inflight = new Map(); // key -> job (queued or running)
+const userQueue = [];
+const backgroundQueue = [];
+let buildRunning = false;
+
+function pumpBuildQueue() {
+  if (buildRunning) return;
+  const job = userQueue.shift() ?? backgroundQueue.shift();
+  if (!job) return;
+  buildRunning = true;
+  job.run().finally(() => {
+    buildRunning = false;
+    pumpBuildQueue();
+  });
+}
 
 async function evictOverflow(dir) {
   let entries;
@@ -82,9 +102,11 @@ async function evictOverflow(dir) {
 /**
  * Return the cached artifact for `key`, building it once on a miss.
  * `buildFn` must resolve to a Buffer. Concurrent callers for one key await
- * the same build promise instead of starting duplicates.
+ * the same build promise instead of starting duplicates. Builds serialize
+ * through the one-slot queue; pass { background: true } for warm-ups so a
+ * user-facing build never waits behind them.
  */
-async function getOrBuild(key, buildFn) {
+async function getOrBuild(key, buildFn, options = {}) {
   const dir = cacheDir();
   const file = path.join(dir, `${crypto.createHash("sha256").update(String(key)).digest("hex")}.bin`);
   try {
@@ -94,24 +116,41 @@ async function getOrBuild(key, buildFn) {
   } catch { /* miss: build below */ }
 
   const pending = inflight.get(key);
-  if (pending) return pending;
+  if (pending) return pending.promise;
 
-  const promise = (async () => {
-    const built = await buildFn();
-    const buffer = Buffer.from(built);
-    await fs.mkdir(dir, { recursive: true });
-    const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
-    await fs.writeFile(tmp, buffer);
-    await fs.rename(tmp, file);
-    await evictOverflow(dir);
-    return buffer;
-  })();
-  inflight.set(key, promise);
-  try {
-    return await promise;
-  } finally {
-    if (inflight.get(key) === promise) inflight.delete(key);
-  }
+  let resolveJob;
+  let rejectJob;
+  const promise = new Promise((resolve, reject) => {
+    resolveJob = resolve;
+    rejectJob = reject;
+  });
+  // Fire-and-forget background callers must not crash the process on a
+  // failed build; awaiting callers still observe the rejection.
+  promise.catch(() => {});
+
+  const job = {
+    promise,
+    run: async () => {
+      try {
+        const built = await buildFn();
+        const buffer = Buffer.from(built);
+        await fs.mkdir(dir, { recursive: true });
+        const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
+        await fs.writeFile(tmp, buffer);
+        await fs.rename(tmp, file);
+        await evictOverflow(dir);
+        resolveJob(buffer);
+      } catch (err) {
+        rejectJob(err);
+      } finally {
+        if (inflight.get(key) === job) inflight.delete(key);
+      }
+    },
+  };
+  inflight.set(key, job);
+  (options.background ? backgroundQueue : userQueue).push(job);
+  pumpBuildQueue();
+  return promise;
 }
 
 async function clearRenderCacheDir() {

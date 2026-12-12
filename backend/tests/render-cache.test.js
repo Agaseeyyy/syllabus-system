@@ -74,6 +74,54 @@ test("two keys differing only by template version build twice", async () => {
   assert.equal(bumped.toString(), "artifact-2");
 });
 
+test("a background build queued while a user build waits does not delay it", async () => {
+  const { getOrBuild, renderCacheKey } = require("../src/modules/templates/render-cache");
+  const order = [];
+  let releaseA;
+  let markAStarted;
+  const gateA = new Promise((resolve) => { releaseA = resolve; });
+  const aStarted = new Promise((resolve) => { markAStarted = resolve; });
+  const buildFor = (name) => async () => {
+    order.push(name);
+    if (name === "A") { markAStarted(); await gateA; }
+    return Buffer.from(name);
+  };
+  const keyFor = (name) => renderCacheKey(["queue-test", name]);
+
+  const pA = getOrBuild(keyFor("A"), buildFor("A"));
+  await aStarted;
+  const pB = getOrBuild(keyFor("B"), buildFor("B"), { background: true });
+  // Let B land in the background queue before the user build arrives.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const pC = getOrBuild(keyFor("C"), buildFor("C"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  releaseA();
+  await Promise.all([pA, pB, pC]);
+
+  assert.deepEqual(order, ["A", "C", "B"], "user build must jump the background queue");
+});
+
+test("warming twice for the same content calls the builder once", async () => {
+  const { getOrBuild, renderCacheKey } = require("../src/modules/templates/render-cache");
+  let calls = 0;
+  const key = renderCacheKey(["pdf-preview", "syl-warm"]);
+  const build = async () => {
+    calls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    return Buffer.from("warmed");
+  };
+
+  const [a, b] = await Promise.all([
+    getOrBuild(key, build, { background: true }),
+    getOrBuild(key, build, { background: true }),
+  ]);
+  assert.equal(calls, 1, "concurrent warm-ups share one build");
+
+  const c = await getOrBuild(key, build, { background: true });
+  assert.equal(calls, 1, "second warm-up must hit the cached artifact");
+  assert.ok(a.equals(b) && a.equals(c));
+});
+
 test("two concurrent calls with the same key call the builder once", async () => {
   const { getOrBuild, renderCacheKey } = require("../src/modules/templates/render-cache");
   let calls = 0;

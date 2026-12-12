@@ -3,7 +3,18 @@ const { computeAnnotationCoverage } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { ROLES } = require("../../../shared/constants/roles");
 const settingsService = require("../../settings");
-const { assertSyllabusEditor, canViewSyllabus } = require("../syllabus.service");
+const { assertSyllabusEditor, canViewSyllabus, warmSyllabusPreviewCache } = require("../syllabus.service");
+
+// Render warm-up runs after the transition commits, off the request path:
+// it queues at background priority in the render cache and must never
+// throw into (or delay) submit/approve.
+function warmPreviewInBackground(syllabusId) {
+  setImmediate(() => {
+    warmSyllabusPreviewCache(syllabusId).catch((err) => {
+      console.error(`Render warm-up failed for syllabus ${syllabusId}:`, err?.message ?? err);
+    });
+  });
+}
 const { freezeCourseMetadata } = require("./course-metadata-freeze");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
@@ -35,6 +46,7 @@ async function submitForReview({ syllabusId, actorId } = {}) {
     return submitted;
   }, { isolationLevel: "Serializable" });
 
+  warmPreviewInBackground(syllabusId);
   return syllabus;
 }
 
@@ -71,6 +83,7 @@ async function approveSyllabus({ syllabusId, actorId, note } = {}) {
     return approved;
   });
 
+  warmPreviewInBackground(syllabusId);
   return syllabus;
 }
 

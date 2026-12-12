@@ -704,7 +704,7 @@ async function findSyllabusById(id, user) {
   };
 }
 
-async function generateSyllabusPdfPreview(id, contents, user, { annotations } = {}) {
+async function generateSyllabusPdfPreview(id, contents, user, { annotations, background } = {}) {
   if (!contents || typeof contents !== "object") {
     throw new AppError("Invalid syllabus contents.", 400);
   }
@@ -768,7 +768,7 @@ async function generateSyllabusPdfPreview(id, contents, user, { annotations } = 
     syllabus.templateId,
     normalizeProgramPoCoContents(effectiveContents, syllabus.template.structure),
     // Staff-facing preview: annotations stay on unless the caller says no.
-    { annotations },
+    { annotations, background: Boolean(background) },
   );
 
   // PDF conversion (~13 s) is cached by everything that affects the bytes:
@@ -784,12 +784,38 @@ async function generateSyllabusPdfPreview(id, contents, user, { annotations } = 
     renderCache.contentHash(buffer),
     annotations ? "annotations" : "clean",
   ]);
-  const pdfBuffer = await renderCache.getOrBuild(pdfCacheKey, () => convertDocxBufferToPdf(buffer));
+  const pdfBuffer = await renderCache.getOrBuild(pdfCacheKey, () => convertDocxBufferToPdf(buffer), { background: Boolean(background) });
 
   return {
     buffer: pdfBuffer,
     filename: `${syllabus.courses.courseCode || "syllabus"}-preview.pdf`,
   };
+}
+
+/**
+ * Background warm-up: render the staff PDF preview into the render cache
+ * under the exact key generateSyllabusPdfPreview computes, so a reviewer
+ * opening the syllabus later hits disk instead of waiting ~25 s of builds.
+ * No-op (returns false) when already cached is handled by the cache itself
+ * (disk hit returns immediately); RENDER_WARMUP_DISABLED=true skips all
+ * work. Callers fire-and-forget: this must never throw into a transition.
+ */
+async function warmSyllabusPreviewCache(syllabusId) {
+  if (process.env.RENDER_WARMUP_DISABLED === "true") return false;
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id: syllabusId },
+    select: { contents: true, creatorId: true },
+  });
+  if (!syllabus) return false;
+  const creator = syllabus.creatorId
+    ? await prisma.user.findUnique({ where: { id: syllabus.creatorId } })
+    : null;
+  if (!creator) return false;
+  await generateSyllabusPdfPreview(syllabusId, syllabus.contents, creator, {
+    annotations: true,
+    background: true,
+  });
+  return true;
 }
 
 async function deleteSyllabus({ ids, userId, actor, allowArchived = false }) {
@@ -1062,6 +1088,7 @@ module.exports = {
   updateDraftField,
   findSyllabusById,
   generateSyllabusPdfPreview,
+  warmSyllabusPreviewCache,
   deleteSyllabus,
   canViewSyllabus,
   isSyllabusEditor,
