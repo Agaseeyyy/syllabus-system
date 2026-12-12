@@ -16,6 +16,7 @@ interface PdfDocumentProps {
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
   onLoadSuccess?: (numPages: number) => void;
+  onLoadError?: (error: Error) => void;
   onPageWidthChange?: (width: number) => void;
   onScrollApi?: (api: { scrollPageIntoView: (args: { pageNumber: number }) => void }) => void;
   scale?: number;
@@ -33,6 +34,7 @@ export function PdfDocument({
   commentEnabled = false,
   onCommentSubmit,
   onLoadSuccess,
+  onLoadError,
   onPageWidthChange,
   onScrollApi,
   scale = 1,
@@ -60,6 +62,7 @@ export function PdfDocument({
       ref={documentRef as React.Ref<never>}
       file={fileUrl}
       onLoadSuccess={onDocumentLoadSuccess}
+      onLoadError={onLoadError}
       loading={null}
       className="w-fit min-w-full flex flex-col items-center gap-4"
     >

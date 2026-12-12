@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileText, Minus, Plus, X } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -35,16 +35,19 @@ export function DocPreviewModal({
 }) {
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [scale, setScale] = useState(1);
-  const derivedUrl = useMemo(() => (buffer ? createPdfUrl(buffer) : undefined), [buffer]);
-  const fileUrl = fileUrlProp ?? derivedUrl;
-
+  // One owner per object URL: created in the effect that publishes it and
+  // revoked in that same effect's cleanup (no timer against a live URL).
+  const [derivedUrl, setDerivedUrl] = useState<string | undefined>(undefined);
   useEffect(() => {
-    if (!derivedUrl) return;
-    return () => {
-      // Delay revocation so pdf.js can finish fetching the URL.
-      setTimeout(() => URL.revokeObjectURL(derivedUrl), 2000);
-    };
-  }, [derivedUrl]);
+    if (!buffer) {
+      setDerivedUrl(undefined);
+      return;
+    }
+    const url = createPdfUrl(buffer);
+    setDerivedUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [buffer]);
+  const fileUrl = fileUrlProp ?? derivedUrl;
 
   function handlePageChange(_page: number, _total: number, nextScale: number) {
     setScale(nextScale);

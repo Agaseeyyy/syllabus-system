@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/shared/utils/utils";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
-import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
@@ -21,6 +21,7 @@ export function RepositoryDocumentViewer({
   commentEnabled = false,
   onCommentSubmit,
   onPageChange,
+  onLoadError,
 }: {
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
@@ -34,15 +35,32 @@ export function RepositoryDocumentViewer({
   commentEnabled?: boolean;
   onCommentSubmit?: (anchor: CommentAnchor, message: string) => void;
   onPageChange?: (page: number, totalPages: number, scale: number) => void;
+  onLoadError?: (error: Error) => void;
 }) {
-  const fileUrl = useMemo(
-    () => (bufferData ? createPdfUrl(bufferData) : undefined),
-    [bufferData],
-  );
-  const compareFileUrl = useMemo(
-    () => (compareBufferData ? createPdfUrl(compareBufferData) : undefined),
-    [compareBufferData],
-  );
+  // One owner per object URL: created in the effect that publishes it and
+  // revoked in that same effect's cleanup. No timer against a live URL, so
+  // StrictMode's simulated unmount revokes only the discarded first URL.
+  const [fileUrl, setFileUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!bufferData) {
+      setFileUrl(undefined);
+      return;
+    }
+    const url = createPdfUrl(bufferData);
+    setFileUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [bufferData]);
+
+  const [compareFileUrl, setCompareFileUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!compareBufferData) {
+      setCompareFileUrl(undefined);
+      return;
+    }
+    const url = createPdfUrl(compareBufferData);
+    setCompareFileUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [compareBufferData]);
 
   const isCompareMode = Boolean(compare ?? compareFileUrl);
 
@@ -50,21 +68,6 @@ export function RepositoryDocumentViewer({
   const compareViewerRef = useRef<PdfViewerHandle>(null);
 
   const [sharedScale, setSharedScale] = useState<number | undefined>(undefined);
-
-  useEffect(() => {
-    return () => {
-      // Delay revocation so pdf.js can finish fetching the URL (and React
-      // StrictMode's simulated unmount in dev does not kill an in-flight
-      // load). Revoking immediately races the pdf.js worker fetch and
-      // produces "Unexpected server response (0)" / "Failed to load PDF".
-      if (fileUrl) {
-        setTimeout(() => URL.revokeObjectURL(fileUrl), 2000);
-      }
-      if (compareFileUrl) {
-        setTimeout(() => URL.revokeObjectURL(compareFileUrl), 2000);
-      }
-    };
-  }, [fileUrl, compareFileUrl]);
 
   // Expose unified imperative handle to the header controls for navigation and zooming
   useImperativeHandle(viewerRef, () => ({
@@ -98,7 +101,7 @@ export function RepositoryDocumentViewer({
   return (
     <div className="flex flex-col min-h-0 h-full w-full overflow-hidden">
       <div className="flex-1 min-h-0 overflow-hidden">
-        {isLoading ? (
+        {isLoading || (Boolean(bufferData) && !fileUrl) ? (
           <RepositoryDocumentViewerSkeletonContent compare={isCompareMode} />
         ) : error ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
@@ -119,6 +122,7 @@ export function RepositoryDocumentViewer({
               commentEnabled={commentEnabled}
               onCommentSubmit={onCommentSubmit}
               onPageChange={onPageChange}
+              onLoadError={onLoadError}
               scale={isCompareMode ? sharedScale : undefined}
               onScaleChange={isCompareMode ? setSharedScale : undefined}
             />
@@ -131,7 +135,7 @@ export function RepositoryDocumentViewer({
               />
             ) : isCompareMode ? (
               <div className="flex h-full items-center justify-center rounded-md border border-border bg-background p-6 text-center text-sm text-muted-foreground">
-                {compareLoading ? "Loading comparison syllabus…" : compareError ?? "Comparison preview unavailable."}
+                {compareLoading || compareBufferData ? "Loading comparison syllabus…" : compareError ?? "Comparison preview unavailable."}
               </div>
             ) : null}
           </div>

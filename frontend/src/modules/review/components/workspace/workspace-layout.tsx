@@ -110,6 +110,13 @@ export function WorkspaceLayout({
   const previewError = previewUrl ? fetched.error : pdfError;
   const loading = previewUrl ? fetched.loading : pdfLoading;
   const retry = previewUrl ? fetched.retry : onPdfRetry;
+  // A pdf.js render failure (bytes fetched, document unloadable) lands here
+  // so the pane degrades to the same Preview-unavailable fallback below.
+  const [viewerLoadError, setViewerLoadError] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setViewerLoadError(undefined);
+  }, [buffer]);
+  const displayError = viewerLoadError ?? previewError;
   const [rejectReason, setRejectReason] = useState("");
   const [downloadingFormat, setDownloadingFormat] =
     useState<DownloadFormat | null>(null);
@@ -243,7 +250,7 @@ export function WorkspaceLayout({
           id="print-preview"
           className="relative flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
         >
-          {buffer && !loading && !compareMode ? (
+          {buffer && !loading && !compareMode && !viewerLoadError ? (
             <Button
               type="button"
               variant="outline"
@@ -258,7 +265,7 @@ export function WorkspaceLayout({
           ) : null}
           {loading && !buffer ? (
             <PdfPaneSkeleton />
-          ) : buffer ? (
+          ) : buffer && !viewerLoadError ? (
             <RepositoryDocumentViewer
               bufferData={buffer}
               compareBufferData={compareBufferData}
@@ -271,8 +278,9 @@ export function WorkspaceLayout({
               commentEnabled={commentEnabled}
               onCommentSubmit={onCommentSubmit}
               onPageChange={handlePageChange}
+              onLoadError={(err) => setViewerLoadError(err.message)}
             />
-          ) : previewError ? (
+          ) : displayError ? (
             <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
               <div className="flex flex-col items-center justify-center gap-3 border-b border-border bg-muted/40 p-6 text-center">
                 <FileWarning className="size-8 text-muted-foreground" />
@@ -289,7 +297,10 @@ export function WorkspaceLayout({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={retry}
+                    onClick={() => {
+                      setViewerLoadError(undefined);
+                      retry();
+                    }}
                     className="mt-1"
                   >
                     Retry

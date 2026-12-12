@@ -8,6 +8,7 @@ import { Card } from "@/shared/components/ui/card";
 
 import { getEditableSections } from "@/modules/syllabus/utils/syllabus-sections";
 import { isCourseMetadataLikeVariable } from "@/modules/syllabus/utils/course-metadata";
+import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type {
   SyllabusContents,
@@ -61,12 +62,16 @@ function VariableSection({
   open: boolean;
   onComment: (sectionPath: string) => void;
 }) {
+  const html = cleanHtmlForDisplay(value);
   return (
     <Card id={`section-${sectionId}`}>
       <div className="flex flex-col gap-2 px-4">
         <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
-        {value.trim() ? (
-          <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
+        {html ? (
+          <div
+            className="text-sm text-foreground"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
         ) : (
           <p className="text-sm italic text-muted-foreground">No content provided.</p>
         )}
@@ -105,16 +110,23 @@ function LoopSection({
                 <li key={index} className="rounded-md border border-border bg-card/60 p-3">
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
                   <dl className="flex flex-col gap-1">
-                    {fields.map(([key, raw]) => (
+                    {fields.map(([key, raw]) => {
+                      const html = typeof raw === "string" ? cleanHtmlForDisplay(raw) : "";
+                      return (
                       <div key={key} className="flex gap-2 text-sm">
                         <dt className="w-40 shrink-0 text-muted-foreground">
                           {toSafeHeaderCase(key)}
                         </dt>
                         <dd className="min-w-0 flex-1 text-foreground">
-                          {typeof raw === "string" && raw.trim() ? raw : "N/A"}
+                          {html ? (
+                            <span dangerouslySetInnerHTML={{ __html: html }} />
+                          ) : (
+                            "N/A"
+                          )}
                         </dd>
                       </div>
-                    ))}
+                      );
+                    })}
                   </dl>
                 </li>
               );
