@@ -2245,6 +2245,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       mapping.rowIndex = rowIndex;
       mapping.renderedCell = cell;
       mapping.citationCellHash = citationCellHash(cell);
+      if (group.authorization?.mode === "section_rows" && Array.isArray(group.changes) &&
+        group.changes[rowIndex] && typeof group.changes[rowIndex] === "object") {
+        group.changes[rowIndex][columns.referencesField] = cell;
+      }
       const validated = validateRowMapping(mapping);
       if (!validated.ok) throw new AppError(validated.error, 422);
       plan.mappings.set(assignmentKey, validated.mapping);

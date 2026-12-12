@@ -1119,6 +1119,67 @@ test("batch failure: a batch failing twice contributes nothing while a later bat
   assert.equal(result.mappings.length, 1, "only the later batch produced mappings");
 });
 
+test("section_rows proposal: the shipped citation cell is synced to its binding", async () => {
+  const { finalizeScopedCitationGroups } = require(path.join(SRC, "modules/ai/generation/reference-postprocess"));
+  const { composeCatalogCitation } = require(path.join(SRC, "modules/ai/references/catalog-format"));
+  const { citationCellHash, catalogSourceFingerprint } = require(path.join(SRC, "modules/ai/references/topic-citation-bindings"));
+  const { defaultCitationRequest } = require(path.join(SRC, "modules/ai/references/citation-policy"));
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+  const bookLookup = require(path.join(SRC, "modules/book-lookup"));
+  const plannerPath = require.resolve(path.join(SRC, "modules/ai/references/topic-citation-planner"));
+
+  const base = { publisher: "Campus Press", publishYear: 2025, authors: [{ name: "Smith, Alice" }], sourceTags: ["CSPC_LIBRARY"] };
+  const kept = { ...base, id: "kept1", title: "Kept Book", sourceUrls: ["https://library.example.org/?biblionumber=111"] };
+  const dropped = { ...base, id: "drop1", title: "Dropped Book", sourceUrls: ["https://library.example.org/?biblionumber=222"] };
+  const keptLine = composeCatalogCitation(kept);
+  const droppedLine = composeCatalogCitation(dropped);
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: "" }] };
+  const groups = [{ operation: "REGENERATE", targetSection: "learning_plan", authorization: { mode: "section_rows" },
+    changes: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: `${keptLine}\n${droppedLine}` }] }];
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    [kept, dropped].filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
+      bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows) => {
+      const keptMapping = { contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+        topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+        topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+        sources: [{ kind: "catalog", sourceId: kept.id, bookId: kept.id, citationId: `b:${kept.id}`,
+          title: kept.title, identityFingerprint: catalogSourceFingerprint(kept), role: "credited",
+          campus: true, inBibliography: false }],
+        evidence: [{ evidenceId: `e:${kept.id}`, sourceId: kept.id, basis: "catalog_title",
+          contentHash: "c".repeat(64), text: kept.title, locator: null }],
+        assignments: [{ componentId: "t1:c1", sourceId: kept.id, evidenceId: `e:${kept.id}`,
+          basis: "catalog_title", method: "direct_phrase", quote: kept.title }],
+        gaps: [], status: "complete", citationCellHash: citationCellHash(keptLine), renderedCitations: [keptLine],
+        renderedCell: keptLine,
+        policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+        retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } };
+      rows[0].refs = keptLine;
+      return { mappings: [keptMapping], summary: {}, sourceRegistryText: rows[0].refs };
+    },
+  } };
+  try {
+    await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, {
+      course: { title: "IT 1211" }, instruction: "Create a syllabus for ITEC 312", citationRequest: defaultCitationRequest(),
+    });
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+  const mapping = groups[0].metadata.referenceMapping[0];
+  assert.equal(groups[0].changes[0].refs, mapping.renderedCell, "shipped cell matches the binding it carries");
+  assert.equal(citationCellHash(groups[0].changes[0].refs), mapping.citationCellHash);
+});
+
 test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
   const structure = {
     variables: [],
