@@ -28,9 +28,21 @@ export function comparableAiFieldContent(value: string, includeFormatting = fals
 
 /** Annotation marks are content: a span-only difference is a real change. */
 function annotationSignature(value: string): string {
-  return [...String(value).matchAll(/<span\b[^>]*\bdata-annotation\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/span\s*>/gi)]
-    .map(match => `${(match[1] ?? match[2] ?? match[3] ?? "").toLowerCase()}:${match[4].replace(/<[^>]*>/g, "")}`)
-    .join("\n");
+  const signatures: string[] = [];
+  function textOf(node: DefaultTreeAdapterMap["node"]): string {
+    if (node.nodeName === "#text") return (node as DefaultTreeAdapterMap["textNode"]).value;
+    if (!("childNodes" in node)) return "";
+    return node.childNodes.map(textOf).join("");
+  }
+  function visit(node: DefaultTreeAdapterMap["node"]): void {
+    if (node.nodeName === "span" && "attrs" in node) {
+      const attr = node.attrs.find(entry => entry.name === "data-annotation");
+      if (attr) signatures.push(`${attr.value.toLowerCase()}:${textOf(node)}`);
+    }
+    if ("childNodes" in node) node.childNodes.forEach(visit);
+  }
+  visit(parseFragment(String(value)));
+  return signatures.join("\n");
 }
 
 function fieldChanged(before: string, after: string, includeFormatting: boolean): boolean {

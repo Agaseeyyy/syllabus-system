@@ -152,6 +152,22 @@ describe("AI field content review", () => {
       expect(Object.keys(pending)).toEqual(["course_outline"]);
     });
 
+    it("signatures annotation spans across quoting styles and nesting", () => {
+      const plain = "<p>outer inner tail</p>";
+      const nested = `<p><span class="keep" data-annotation="gad">outer <span data-annotation='ai'>inner</span> tail</span></p>`;
+      const nestedSingle = `<p><span data-annotation=gad>outer <span data-annotation="ai">inner</span> tail</span></p>`;
+      const flat = `<p><span data-annotation="gad">outer inner tail</span></p>`;
+      // Nested ai mark inside the gad span is a real signature difference,
+      // whichever quoting style the attributes use. The flat span carrying
+      // only the pre-nesting text must not compare equal to the nested form.
+      expect(hasAiContentChanges(plain, nested)).toBe(true);
+      expect(hasAiContentChanges(flat, nested)).toBe(true);
+      expect(hasAiContentChanges(`<p><span data-annotation="gad">outer inner</span> tail</p>`, nested)).toBe(true);
+      expect(hasAiContentChanges(nestedSingle, nested)).toBe(false);
+      // Non-annotation markup alone is not a signature change.
+      expect(hasAiContentChanges(plain, `<p>outer <span class="keep">inner</span> tail</p>`)).toBe(false);
+    });
+
     it("falls back to the two-block diff for non-SDG table changes", () => {
       render(<AiFieldDiff current="<p>Old criterion</p>" suggested="<table><tr><td>New criterion</td></tr></table>"
         onAccept={() => {}} onReject={() => {}} />);

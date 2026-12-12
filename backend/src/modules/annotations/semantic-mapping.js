@@ -18,6 +18,7 @@
 // it, so entities and untouched markup stay byte-identical.
 
 const crypto = require("node:crypto");
+const parse5 = require("parse5");
 const { z } = require("zod");
 const { generateText } = require("ai");
 const { getDatabaseConfiguredModel } = require("../../shared/lib/llm-client");
@@ -196,7 +197,30 @@ const ANNOTATION_ATTRIBUTE_PATTERN = new RegExp(
  */
 function stripGeneratedAnnotationMarkup(value) {
   if (typeof value === "string") {
-    return value.replace(/<span\b[^>]*\bdata-annotation\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)[^>]*>([\s\S]*?)<\/span\s*>/gi, "$1");
+    // Parse-don't-reserialise: collect the exact tag ranges of annotation
+    // spans (with source locations) and splice only those ranges out of the
+    // original string, descending so offsets stay valid. A span with no end
+    // tag is skipped; non-HTML input parses as text and returns unchanged.
+    let root;
+    try {
+      root = parse5.parseFragment(value, { sourceCodeLocationInfo: true });
+    } catch {
+      return value;
+    }
+    const ranges = [];
+    (function visit(node) {
+      if (node.nodeName === "span" && node.attrs?.some(attr => attr.name === ANNOTATION_ATTRIBUTE) &&
+        node.sourceCodeLocation?.startTag && node.sourceCodeLocation?.endTag) {
+        ranges.push([node.sourceCodeLocation.startTag.startOffset, node.sourceCodeLocation.startTag.endOffset]);
+        ranges.push([node.sourceCodeLocation.endTag.startOffset, node.sourceCodeLocation.endTag.endOffset]);
+      }
+      for (const child of node.childNodes ?? []) visit(child);
+    })(root);
+    if (!ranges.length) return value;
+    ranges.sort((a, b) => b[0] - a[0]);
+    let result = value;
+    for (const [start, end] of ranges) result = result.slice(0, start) + result.slice(end);
+    return result;
   }
   if (Array.isArray(value)) return value.map(stripGeneratedAnnotationMarkup);
   if (value && typeof value === "object") {

@@ -1332,6 +1332,37 @@ test("generation pass strips echoed annotation markup, sentence text byte-identi
     "without the generation option, existing marks are preserved (annotate-draft path unchanged)");
 });
 
+test("stripGeneratedAnnotationMarkup: quoting variants, nested spans, non-annotation markup untouched", async () => {
+  const docs = contents();
+  docs.learning_plan[0].content =
+    `<p><span data-annotation="gad">A</span> <span data-annotation='ai'>B</span> <span data-annotation=sdg>C</span> ` +
+    `<span class="keep" data-annotation="gad">outer <span data-annotation="ai">inner</span> tail</span> ` +
+    `<span class="keep">unchanged</span> <strong>bold</strong></p>`;
+  const emptyModel = { async callModel(fields) { return { fields: fields.map(entry => ({ id: entry.id, annotations: [] })) }; } };
+  const result = await mapDocumentAnnotations(docs, STRUCTURE, {
+    dimensions: defaultAnnotationDimensions(), programId: "prog_strip_variants",
+    callModel: emptyModel.callModel, stripGeneratedAnnotationMarkup: true,
+  });
+  assert.equal(
+    result.contents.learning_plan[0].content,
+    `<p>A B C outer inner tail <span class="keep">unchanged</span> <strong>bold</strong></p>`,
+    "every annotation span unwrapped (all quoting styles, nested included); other markup byte-identical",
+  );
+  assert.equal(JSON.stringify(result.contents).includes("data-annotation"), false);
+
+  const edge = contents();
+  edge.learning_plan[0].content = `<p>plain 1 < 2 and data-annotation=gad is just text</p>`;
+  edge.learning_plan[0].outcomes = `<p><span data-annotation="gad">never closed`;
+  const edgeResult = await mapDocumentAnnotations(edge, STRUCTURE, {
+    dimensions: defaultAnnotationDimensions(), programId: "prog_strip_edge",
+    callModel: emptyModel.callModel, stripGeneratedAnnotationMarkup: true,
+  });
+  assert.equal(edgeResult.contents.learning_plan[0].content, `<p>plain 1 < 2 and data-annotation=gad is just text</p>`,
+    "non-HTML input returns unchanged, no throw");
+  assert.equal(edgeResult.contents.learning_plan[0].outcomes, `<p><span data-annotation="gad">never closed`,
+    "a span with no end tag is skipped, not spliced");
+});
+
 test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
   const structure = {
     variables: [],
