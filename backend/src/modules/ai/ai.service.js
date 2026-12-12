@@ -2027,7 +2027,7 @@ async function runSyllabusSuggestion(params) {
     // populated update or an edit-validation run reuses authored text and must
     // stay untouched, and the pass never throws on a model failure.
     if (!isPopulatedUpdateRun) {
-      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES });
+      const annotationPass = await mapDocumentAnnotations(chunkedResult, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES, stripGeneratedAnnotationMarkup: true });
       chunkedResult = annotationPass.contents;
       annotationMappings = annotationPass.mappings;
     } else {
@@ -2264,7 +2264,7 @@ async function runSyllabusSuggestion(params) {
   // rule as the chunked route) and never blocking.
   if (!isPopulatedUpdateRun) {
     // Coverage needle is the fixed canonical clauses on both paths.
-    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES });
+    const annotationPass = await mapDocumentAnnotations(result, structure, { syllabusId, onEvent, mandatedClauses: MANDATED_CLAUSES, stripGeneratedAnnotationMarkup: true });
     result = annotationPass.contents;
     annotationMappings = annotationPass.mappings;
   } else {

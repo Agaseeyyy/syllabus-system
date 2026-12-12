@@ -1307,6 +1307,31 @@ test("fresh persist: baseline-retained citation lines rebind the lifted mapping 
   }
 });
 
+test("generation pass strips echoed annotation markup, sentence text byte-identical", async () => {
+  const sentence = "Introduction to Gender and Development (GAD), Gender Equality, Diversity, and Inclusion (GEDI), and responsible AI use in information technology";
+  const echoed = () => {
+    const docs = contents();
+    docs.learning_plan[0].content = `<p>Week 1: <span data-annotation="gad">${sentence}</span></p>`;
+    return docs;
+  };
+  const emptyModel = { async callModel(fields) { return { fields: fields.map(entry => ({ id: entry.id, annotations: [] })) }; } };
+  const dims = defaultAnnotationDimensions();
+
+  const stripped = await mapDocumentAnnotations(echoed(), STRUCTURE, {
+    dimensions: dims, programId: "prog_strip_generated", callModel: emptyModel.callModel,
+    stripGeneratedAnnotationMarkup: true,
+  });
+  const cell = stripped.contents.learning_plan[0].content;
+  assert.equal(cell, `<p>Week 1: ${sentence}</p>`, "echoed span unwrapped, sentence byte-identical");
+  assert.equal(JSON.stringify(stripped.contents).includes("data-annotation"), false, "no annotation markup survives the generation pass input");
+
+  const preserved = await mapDocumentAnnotations(echoed(), STRUCTURE, {
+    dimensions: dims, programId: "prog_preserve_existing", callModel: emptyModel.callModel,
+  });
+  assert.ok(preserved.contents.learning_plan[0].content.includes('data-annotation="gad"'),
+    "without the generation option, existing marks are preserved (annotate-draft path unchanged)");
+});
+
 test("batch reply unfenced: a plain object reply behaves exactly as before", async () => {
   const structure = {
     variables: [],

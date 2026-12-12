@@ -188,6 +188,23 @@ const ANNOTATION_ATTRIBUTE_PATTERN = new RegExp(
   "i",
 );
 
+/**
+ * Unwrap annotation spans echoed into freshly generated content (the model
+ * copies baseline markup verbatim). Generation must not pre-annotate: the
+ * annotation pass owns markings, so generated cells enter the pass as plain
+ * text. Text content is byte-identical; only the span tags are removed.
+ */
+function stripGeneratedAnnotationMarkup(value) {
+  if (typeof value === "string") {
+    return value.replace(/<span\b[^>]*\bdata-annotation\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)[^>]*>([\s\S]*?)<\/span\s*>/gi, "$1");
+  }
+  if (Array.isArray(value)) return value.map(stripGeneratedAnnotationMarkup);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, stripGeneratedAnnotationMarkup(entry)]));
+  }
+  return value;
+}
+
 /** The model may not supply markup, attributes or entities: only plain text. */
 function stripModelMarkup(quote) {
   return String(quote ?? "")
@@ -676,6 +693,13 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
   const issues = [];
   const mappings = [];
   if (!AI_ANNOTATION_ENABLED) return { contents, mappings, issues };
+  // Generation path only (options.stripGeneratedAnnotationMarkup): unwrap any
+  // annotation markup the content generator echoed from baseline text before
+  // the pass sees it, so markings are owned solely by this pass. The explicit
+  // annotate-draft action does not set this and keeps existing marks.
+  let effectiveContents = options.stripGeneratedAnnotationMarkup
+    ? stripGeneratedAnnotationMarkup(structuredClone(contents ?? {}))
+    : contents;
   try {
     // Program configuration drives the pass; anything missing falls back to the
     // three built-ins, so an untouched program behaves exactly as before.
@@ -689,8 +713,8 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     const enabledKeys = Array.isArray(options.enabledKeys) && options.enabledKeys.length
       ? options.enabledKeys.map(key => String(key).trim().toLowerCase()).filter(key => active.some(dim => dim.key === key))
       : active.map(dimension => dimension.key);
-    if (!enabledKeys.length || !contents || typeof contents !== "object") {
-      return { contents, mappings, issues };
+    if (!enabledKeys.length || !effectiveContents || typeof effectiveContents !== "object") {
+      return { contents: effectiveContents, mappings, issues };
     }
     const systemPrompt = buildAnnotationPrompt(dimensions);
     const mandatedClauses = options.mandatedClauses && typeof options.mandatedClauses === "object"
@@ -703,18 +727,18 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     // Re-run guard: skip only when this exact content and configuration were
     // already passed. Having some marks is NOT a reason to skip — a draft can
     // hold three manual marks and still have unmarked prose.
-    const signature = annotationSignature(contents, dimensions, enabledKeys);
+    const signature = annotationSignature(effectiveContents, dimensions, enabledKeys);
     // Keyed by the document, not the program: two syllabi can share a signature.
     const passKey = String(options.contentKey ?? options.syllabusId ?? options.programId ?? "default");
     if (lastPassSignatures.get(passKey) === signature) {
-      return { contents, mappings, issues };
+      return { contents: effectiveContents, mappings, issues };
     }
 
-    const fields = collectFields(contents, structure, issues);
-    if (!fields.length) return { contents, mappings, issues };
+    const fields = collectFields(effectiveContents, structure, issues);
+    if (!fields.length) return { contents: effectiveContents, mappings, issues };
 
     const callModel = typeof options.callModel === "function" ? options.callModel : callAnnotationModel;
-    const next = structuredClone(contents);
+    const next = structuredClone(effectiveContents);
     const maxBatches = Number.isFinite(options.maxBatches) ? options.maxBatches : MAX_MODEL_BATCHES;
     const budgetMs = Number.isFinite(options.totalBudgetMs) ? options.totalBudgetMs : MAX_TOTAL_MS;
     const startedAt = Date.now();
@@ -920,7 +944,7 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
   } catch (error) {
     // Never throw: the generation continues without annotations.
     console.warn("[annotations] mapping skipped:", error?.message ?? error);
-    return { contents, mappings: [], issues: [describeError(error)] };
+    return { contents: effectiveContents, mappings: [], issues: [describeError(error)] };
   }
 }
 
