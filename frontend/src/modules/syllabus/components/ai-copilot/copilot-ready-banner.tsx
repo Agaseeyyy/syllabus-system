@@ -25,6 +25,15 @@ export function CopilotReadyBanner({
   onAcceptAllPending,
 }: CopilotReadyBannerProps) {
   const [dismissed, setDismissed] = useState(false);
+  // Dismissal is scoped to one generation cycle: sections stream in while
+  // generating, so the banner mounts (and can be dismissed) before the run
+  // finishes. Without this reset that early dismissal outlives the run —
+  // the header keeps counting pending sections while Accept never returns.
+  const [wasGenerating, setWasGenerating] = useState(generating);
+  if (generating !== wasGenerating) {
+    setWasGenerating(generating);
+    if (wasGenerating && !generating) setDismissed(false);
+  }
 
   if (dismissed) return null;
 
