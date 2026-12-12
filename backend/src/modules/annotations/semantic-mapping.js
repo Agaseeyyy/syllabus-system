@@ -97,6 +97,9 @@ const PROMPT_RULES = [
   "A clause has one predicate.",
   "Split a quote only at a new predicate.",
   "A comma list has no new predicate.",
+  "A sentence may enumerate dimensions in a list.",
+  "In that list, mark each named dimension with its own quote and its own key.",
+  "This rule overrides the one-clause-one-key rule for that list.",
   "Quote the clause that carries the test.",
   "Stop the quote at the end of that clause.",
   "Do not include a trailing purpose, reason or consequence phrase.",
@@ -356,28 +359,6 @@ function crossesBreak(breaks, start, end) {
 }
 
 /**
- * Clause-scope guard (round 10): a single returned quote must not cover text
- * carrying two different dimensions' markers (the whole-sentence mandated
- * indicator marked GAD with its AI tail unmarked). Such a quote is refused
- * fail-closed — never split by string surgery — and the caller re-asks the
- * field once for separate per-clause quotes. Built-in markers only; custom
- * dimensions have no marker lexicon and are not guarded.
- */
-const DIMENSION_MARKERS = {
-  gad: /\b(gad|gedi)\b|gender|inclusiv|equit/i,
-  ai: /artificial intelligence|\bAI\b/i,
-  sdg: /\bSDG\b|quality education|climate change|reduced inequalities/i,
-};
-function markerDimensionsForQuote(quote, enabledKeys) {
-  return Object.entries(DIMENSION_MARKERS)
-    .filter(([key, pattern]) => enabledKeys.includes(key) && pattern.test(quote))
-    .map(([key]) => key);
-}
-function quoteCoversMultipleDimensions(quote, enabledKeys) {
-  return markerDimensionsForQuote(quote, enabledKeys).length >= 2;
-}
-
-/**
  * Applies one field's annotations, refusing anything the model got wrong.
  * A quote that spans inline markup is wrapped node by node, so the mark reads as
  * one continuous highlight while no tag is split and no existing mark is nested.
@@ -418,14 +399,13 @@ function normalizeQuoteForMatch(quote) {
     .replace(/\s+/g, " ").trim();
 }
 
-function applyFieldAnnotations(entry, annotations, enabledKeys) {
+function applyFieldAnnotations(entry, annotations, enabledKeys, mandatedClauses = null) {
   const { text, segments, breaks } = entry.source;
   const normalizedSource = normalizedMatchView(text);
   const accepted = [];
   const edits = [];
   const taken = [];
-  const refused = { unknownKey: 0, missingQuote: 0, notFound: 0, overlap: 0, duplicate: 0, multiDimension: 0 };
-  const multiDimensionQuotes = [];
+  const refused = { unknownKey: 0, missingQuote: 0, notFound: 0, overlap: 0, duplicate: 0 };
 
   const conflict = (key, start, end) => {
     let duplicate = false;
@@ -457,59 +437,65 @@ function applyFieldAnnotations(entry, annotations, enabledKeys) {
       refused.missingQuote += 1;
       continue;
     }
-    if (quoteCoversMultipleDimensions(quote, enabledKeys)) {
-      refused.multiDimension += 1;
-      multiDimensionQuotes.push({ key, quote });
-      continue;
-    }
-
     const normalizedQuote = normalizeQuoteForMatch(quote);
-    let chosen = -1;
-    let chosenEnd = -1;
-    let reason = null;
-    if (normalizedQuote) {
-      let normStart = normalizedSource.text.indexOf(normalizedQuote);
-      while (normStart >= 0) {
-        const start = normalizedSource.starts[normStart];
-        const end = normalizedSource.ends[normStart + normalizedQuote.length - 1];
-        if (!crossesBreak(breaks, start, end) && isWholeWord(text, start, end, breaks)) {
-          const found = conflict(key, start, end);
-          if (!found) {
-            chosen = start;
-            chosenEnd = end;
-            break;
+    // Exact canonical split — the only deterministic split: when the
+    // quote text contains a canonical clause substring, emit that exact
+    // substring as its own annotation per clause found instead of the
+    // wide quote. No canonical text inside = accept the quote as-is.
+    const canonicalDims = mandatedClauses
+      ? ["gad", "ai"].filter(dim => mandatedClauses[dim] && enabledKeys.includes(dim) && normalizedQuote.includes(mandatedClauses[dim]))
+      : [];
+    const expanded = canonicalDims.length
+      ? canonicalDims.map(dim => ({ key: dim, quote: mandatedClauses[dim] }))
+      : [{ key, quote }];
+    for (const sub of expanded) {
+      const subNormalized = normalizeQuoteForMatch(sub.quote);
+      let chosen = -1;
+      let chosenEnd = -1;
+      let reason = null;
+      if (subNormalized) {
+        let normStart = normalizedSource.text.indexOf(subNormalized);
+        while (normStart >= 0) {
+          const start = normalizedSource.starts[normStart];
+          const end = normalizedSource.ends[normStart + subNormalized.length - 1];
+          if (!crossesBreak(breaks, start, end) && isWholeWord(text, start, end, breaks)) {
+            const found = conflict(sub.key, start, end);
+            if (!found) {
+              chosen = start;
+              chosenEnd = end;
+              break;
+            }
+            reason = reason === "overlap" ? "overlap" : found;
           }
-          reason = reason === "overlap" ? "overlap" : found;
+          normStart = normalizedSource.text.indexOf(subNormalized, normStart + 1);
         }
-        normStart = normalizedSource.text.indexOf(normalizedQuote, normStart + 1);
       }
-    }
-    if (chosen < 0) {
-      if (reason) refused[reason] += 1;
-      else refused.notFound += 1;
-      continue;
-    }
+      if (chosen < 0) {
+        if (reason) refused[reason] += 1;
+        else refused.notFound += 1;
+        continue;
+      }
 
-    const end = chosenEnd;
-    for (const segment of segments) {
-      const from = Math.max(chosen, segment.textStart);
-      const to = Math.min(end, segment.textEnd);
-      if (from >= to) continue;
-      const rawStart = segment.offsets[from - segment.textStart];
-      const rawEnd = to < segment.textEnd ? segment.offsets[to - segment.textStart] : segment.rawEnd;
-      edits.push(
-        { at: rawStart, text: `<span ${ANNOTATION_ATTRIBUTE}="${key}">`, order: 0 },
-        { at: rawEnd, text: "</span>", order: 1 },
-      );
+      const end = chosenEnd;
+      for (const segment of segments) {
+        const from = Math.max(chosen, segment.textStart);
+        const to = Math.min(end, segment.textEnd);
+        if (from >= to) continue;
+        const rawStart = segment.offsets[from - segment.textStart];
+        const rawEnd = to < segment.textEnd ? segment.offsets[to - segment.textStart] : segment.rawEnd;
+        edits.push(
+          { at: rawStart, text: `<span ${ANNOTATION_ATTRIBUTE}="${sub.key}">`, order: 0 },
+          { at: rawEnd, text: "</span>", order: 1 },
+        );
+      }
+      taken.push([chosen, end]);
+      accepted.push({ key: sub.key, quote: text.slice(chosen, end) });
     }
-    taken.push([chosen, end]);
-    accepted.push({ key, quote: text.slice(chosen, end) });
   }
 
   return {
     accepted,
     refused,
-    multiDimensionQuotes,
     content: edits.length ? spliceEdits(entry.value, edits) : entry.value,
   };
 }
@@ -699,6 +685,12 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
       return { contents, mappings, issues };
     }
     const systemPrompt = buildAnnotationPrompt(dimensions);
+    const mandatedClauses = options.mandatedClauses && typeof options.mandatedClauses === "object"
+      ? {
+        gad: normalizeQuoteForMatch(options.mandatedClauses.gad ?? ""),
+        ai: normalizeQuoteForMatch(options.mandatedClauses.ai ?? ""),
+      }
+      : null;
 
     // Re-run guard: skip only when this exact content and configuration were
     // already passed. Having some marks is NOT a reason to skip — a draft can
@@ -719,10 +711,6 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
     const budgetMs = Number.isFinite(options.totalBudgetMs) ? options.totalBudgetMs : MAX_TOTAL_MS;
     const startedAt = Date.now();
     let batchCount = 0;
-    const firstAcceptedById = new Map();
-    const firstRefusedById = new Map();
-    const reaskEntries = [];
-    const reaskIds = new Set();
     const reportRefusals = (entry, refused) => {
       for (const [kind, count] of Object.entries(refused)) {
         if (count > 0 && issues.length < MAX_ISSUES) {
@@ -730,8 +718,7 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
             : kind === "overlap" ? "span(s) overlapped existing marks"
               : kind === "duplicate" ? "key(s) were already marked"
                 : kind === "missingQuote" ? "item(s) had no usable quote"
-                  : kind === "multiDimension" ? "quote(s) covered two dimensions"
-                    : "key(s) were not valid"} in ${entry.address.section}.`);
+                  : "key(s) were not valid"} in ${entry.address.section}.`);
         }
       }
     };
@@ -793,163 +780,14 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
       for (const returned of result.fields) {
         const entry = batch.find(candidate => candidate.id === returned.id);
         if (!entry) continue; // unknown ids are ignored, never fatal
-        const { accepted, refused, multiDimensionQuotes, content } = applyFieldAnnotations(entry, returned.annotations, enabledKeys);
+        const { accepted, refused, content } = applyFieldAnnotations(entry, returned.annotations, enabledKeys, mandatedClauses);
         reportRefusals(entry, refused);
-        firstAcceptedById.set(entry.id, accepted);
-        if (refused.multiDimension > 0 && !reaskIds.has(entry.id)) {
-          reaskIds.add(entry.id);
-          reaskEntries.push(entry);
-          firstRefusedById.set(entry.id, multiDimensionQuotes);
-        }
         if (!accepted.length) continue;
         if (!setFieldContent(entry, content)) continue;
         mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
       }
     }
 
-    // Clause-scope re-ask (once, budget-checked): fields whose whole-sentence
-    // quote was refused get one more model call for separate per-clause
-    // quotes; their final marks are first-pass accepted merged with the
-    // re-ask's, re-applied through the same guard. Lossless fallback: any
-    // dimension the first pass identified in a refused quote that the
-    // re-ask lost is restored deterministically (exact canonical substring
-    // when the refused text carries one, else the longest separator-split
-    // substring covering exactly that one dimension), re-applied through
-    // the same guard. A failed re-ask call still runs the fallback.
-    if (reaskEntries.length && batchCount < maxBatches && Date.now() - startedAt < budgetMs) {
-      batchCount += 1;
-      const reaskReturnedById = new Map();
-      try {
-        const reaskResult = resultSchema.parse(await callModel(reaskEntries.map(entry => ({
-          id: entry.id,
-          section: entry.address.section,
-          field: entry.address.field,
-          nodes: entry.source.segments
-            .map((segment, index) => ({ id: `node_${index}`, text: segment.text }))
-            .filter(node => node.text.trim()),
-        })), `${systemPrompt}\nA previous quote covered two dimensions in one span and was refused. Return separate non-overlapping quotes, one per clause, each with its own key.`, enabledKeys));
-        for (const returned of reaskResult.fields) reaskReturnedById.set(returned.id, returned.annotations ?? []);
-      } catch (_) {
-        // Empty map: the fallback below still runs on the refused quotes.
-      }
-      const precedenceRank = (key) => {
-        const rank = ["gad", "ai", "sdg"].indexOf(key);
-        return rank < 0 ? 99 : rank;
-      };
-      const byPrecedence = (a, b) => precedenceRank(a) - precedenceRank(b);
-      for (const entry of reaskEntries) {
-        const merged = [...(firstAcceptedById.get(entry.id) ?? []), ...(reaskReturnedById.get(entry.id) ?? [])];
-        let { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
-        reportRefusals(entry, refused);
-        const refusedQuotes = firstRefusedById.get(entry.id) ?? [];
-        const acceptedKeys = new Set(accepted.map(item => item.key));
-        const identified = new Set();
-        for (const refusedQuote of refusedQuotes) {
-          identified.add(refusedQuote.key);
-          for (const dim of markerDimensionsForQuote(refusedQuote.quote, enabledKeys)) identified.add(dim);
-        }
-        const missing = [...identified]
-          .filter(dim => enabledKeys.includes(dim) && !acceptedKeys.has(dim))
-          .sort(byPrecedence);
-        if (missing.length) {
-          const record = options.mandatedClauses && typeof options.mandatedClauses === "object" ? options.mandatedClauses : null;
-          const candidates = [];
-          const fallbackKeys = new Set();
-          for (const refusedQuote of refusedQuotes) {
-            const quoteDims = [...new Set([refusedQuote.key, ...markerDimensionsForQuote(refusedQuote.quote, enabledKeys)])]
-              .filter(dim => missing.includes(dim) && !fallbackKeys.has(dim))
-              .sort(byPrecedence);
-            for (const dim of quoteDims) {
-              const canonical = record ? normalizeQuoteForMatch(record[dim] ?? "") : "";
-              if (canonical && normalizeQuoteForMatch(refusedQuote.quote).includes(canonical)) {
-                candidates.push({ key: dim, quote: canonical });
-                fallbackKeys.add(dim);
-              }
-            }
-            // Deterministic split: cut the refused quote at clause
-            // separators, then restore the longest verbatim substring that
-            // covers exactly one missing dimension. The whole refused
-            // quote can never pass the clause-scope guard, so it is not
-            // a candidate here.
-            const stillMissing = quoteDims.filter(dim => !fallbackKeys.has(dim));
-            if (stillMissing.length) {
-              const normalizedQuote = normalizeQuoteForMatch(refusedQuote.quote);
-              const normalizedField = normalizedMatchView(entry.source.text).text;
-              const separatorIntervals = [];
-              for (const separator of [", and ", "; ", " and ", ", "]) {
-                let at = normalizedQuote.indexOf(separator);
-                while (at >= 0) {
-                  separatorIntervals.push([at, at + separator.length]);
-                  at = normalizedQuote.indexOf(separator, at + 1);
-                }
-              }
-              separatorIntervals.sort((a, b) => a[0] - b[0]);
-              const mergedSeparators = [];
-              for (const interval of separatorIntervals) {
-                const last = mergedSeparators[mergedSeparators.length - 1];
-                if (last && interval[0] <= last[1]) last[1] = Math.max(last[1], interval[1]);
-                else mergedSeparators.push([...interval]);
-              }
-              const atoms = [];
-              let cursor = 0;
-              for (const [start, end] of mergedSeparators) {
-                if (start > cursor) atoms.push([cursor, start]);
-                cursor = Math.max(cursor, end);
-              }
-              if (cursor < normalizedQuote.length) atoms.push([cursor, normalizedQuote.length]);
-              const splitCandidates = [];
-              for (let i = 0; i < atoms.length; i += 1) {
-                for (let j = i; j < atoms.length; j += 1) {
-                  const raw = normalizedQuote.slice(atoms[i][0], atoms[j][1]);
-                  const text = raw.trim();
-                  if (!text || text.split(/\s+/).filter(Boolean).length < 3) continue;
-                  if (!normalizedField.includes(text)) continue;
-                  const dims = markerDimensionsForQuote(text, enabledKeys);
-                  if (dims.length !== 1) continue;
-                  const start = atoms[i][0] + (raw.length - raw.trimStart().length);
-                  splitCandidates.push({ dim: dims[0], text, start, end: start + text.length });
-                }
-              }
-              const chosenRanges = [];
-              for (const dim of stillMissing) {
-                const pick = splitCandidates
-                  .filter(candidate => candidate.dim === dim && !chosenRanges.some(range => candidate.start < range[1] && candidate.end > range[0]))
-                  .sort((a, b) => b.text.length - a.text.length || a.start - b.start)[0];
-                if (pick) {
-                  candidates.push({ key: dim, quote: pick.text });
-                  fallbackKeys.add(dim);
-                  chosenRanges.push([pick.start, pick.end]);
-                }
-              }
-            }
-          }
-          if (candidates.length) {
-            const retry = applyFieldAnnotations(entry, [...accepted, ...candidates], enabledKeys);
-            const retryKeys = new Set(retry.accepted.map(item => item.key));
-            const restored = [...new Set(candidates.map(candidate => candidate.key))].filter(dim => retryKeys.has(dim));
-            const dropped = [...new Set(candidates.map(candidate => candidate.key))].filter(dim => !retryKeys.has(dim));
-            const rowLabel = entry.address.rowIndex === undefined ? "" : ` row ${entry.address.rowIndex + 1}`;
-            if (restored.length) {
-              accepted = retry.accepted;
-              content = retry.content;
-              try {
-                options.onEvent?.("policy_annotation_fallback", `Clause-split re-ask lost ${restored.join(", ")} in ${entry.address.section}.${entry.address.field}${rowLabel}; restored deterministically from the refused quote.`);
-              } catch (_) {}
-            }
-            for (const dim of dropped) {
-              if (issues.length < MAX_ISSUES) issues.push(`Annotation fallback for ${dim} in ${entry.address.section}.${entry.address.field}${rowLabel} was refused by the guard; keeping the re-ask result.`);
-            }
-          }
-        }
-        if (!accepted.length || !setFieldContent(entry, content)) continue;
-        for (let index = mappings.length - 1; index >= 0; index -= 1) {
-          const mapping = mappings[index];
-          if (mapping.section === entry.address.section && mapping.field === entry.address.field
-            && mapping.rowIndex === entry.address.rowIndex) mappings.splice(index, 1);
-        }
-        mappings.push({ ...entry.address, sourceText: entry.value, content, annotations: accepted });
-      }
-    }
     // Mandated-clause coverage cross-check (round 21): for the
     // course_outcome/course_indicator cells only, locate the canonical
     // clause text (options.mandatedClauses, supplied by the caller — the
@@ -1033,7 +871,7 @@ async function mapDocumentAnnotations(contents, structure, options = {}) {
               const entry = missingEntries.find(candidate => candidate.id === returned.id);
               if (!entry) continue;
               const merged = [...spansInContent(finalContentOf(entry)), ...(returned.annotations ?? [])];
-              const { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys);
+              const { accepted, refused, content } = applyFieldAnnotations(entry, merged, enabledKeys, mandatedClauses);
               reportRefusals(entry, refused);
               if (!accepted.length || !setFieldContent(entry, content)) continue;
               for (let index = mappings.length - 1; index >= 0; index -= 1) {
