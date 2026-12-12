@@ -1216,6 +1216,93 @@ test("section_rows proposal: the shipped citation cell is synced to its binding"
   assert.equal(citationCellHash(groups[0].changes[0].refs), mapping.citationCellHash);
 });
 
+test("intent-path guard rebinds lifted mappings after occupancy retention (§74)", () => {
+  const { guardRegeneratedLearningPlanCells } = require(path.join(SRC, "modules/ai/ai.service"));
+  const { citationCellHash } = require(path.join(SRC, "modules/ai/references/topic-citation-bindings"));
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", semantic: { role: "week_range", confirmed: true } },
+    { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+    { name: "refs", semantic: { role: "references", confirmed: true } },
+  ] }] };
+  const savedRefs = "Kept, Karen. 2024. A kept citation entry for networks. Campus Press.\nDropped, Dan. 2023. A dropped citation entry for systems. Campus Press.";
+  const candidateRefs = "Dropped, Dan. 2023. A dropped citation entry for systems. Campus Press.\nDoe, Jane. 2024. A brand new supporting text entry. Academic Press.";
+  const currentContents = { learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: savedRefs }] };
+  const mapping = { rowIndex: 0, rowId: "row_001", renderedCell: candidateRefs, citationCellHash: citationCellHash(candidateRefs) };
+  const groups = [{ operation: "REGENERATE", targetSection: "learning_plan",
+    changes: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: candidateRefs }],
+    metadata: { referenceMapping: [mapping] } }];
+  guardRegeneratedLearningPlanCells({ groups, structure, currentContents,
+    instruction: "Reword the Week 5-6 topic and refresh its references" });
+  const shipped = groups[0].changes[0].refs;
+  assert.match(shipped, /Kept, Karen\. 2024\./, "§79 retention restores the dropped saved line");
+  assert.equal(mapping.renderedCell, shipped, "binding must describe the shipped cell, not the pre-guard candidate");
+  assert.equal(mapping.citationCellHash, citationCellHash(shipped));
+});
+
+test("intent-path proposal applies after the guard rebind; a tampered cell still refuses (§74)", () => {
+  const { guardRegeneratedLearningPlanCells } = require(path.join(SRC, "modules/ai/ai.service"));
+  const { composeCatalogCitation } = require(path.join(SRC, "modules/ai/references/catalog-format"));
+  const { citationCellHash, catalogSourceFingerprint } = require(path.join(SRC, "modules/ai/references/topic-citation-bindings"));
+  const { topicSnapshotHash } = require(path.join(SRC, "modules/ai/references/plan-topics"));
+  const { materializeCitationState } = require(path.join(SRC, "modules/ai/references/topic-citation-state"));
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+
+  const base = { publisher: "Campus Press", publishYear: 2025, authors: [{ name: "Smith, Alice" }], sourceTags: ["CSPC_LIBRARY"] };
+  const kept = { ...base, id: "kept1", title: "Kept Book", sourceUrls: ["https://library.example.org/?biblionumber=111"] };
+  // Distinct author+year: citation-line identity is first-two-tokens+year,
+  // so same-author/same-year fixtures would collide and mask retention.
+  const dropped = { ...base, id: "drop1", title: "Dropped Book", authors: [{ name: "Doe, Jane" }], publishYear: 2024, sourceUrls: ["https://library.example.org/?biblionumber=222"] };
+  const keptLine = composeCatalogCitation(kept);
+  const droppedLine = composeCatalogCitation(dropped);
+  const savedRefs = `${keptLine}\n${droppedLine}`;
+  const candidateRefs = keptLine;
+  const topic = "Network security";
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: savedRefs, learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic, refs: savedRefs }] };
+  const makeGroup = () => {
+    const mapping = { contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "bibliography", rowId: "row_001", rowIndex: 0,
+      topicField: "topic", topicHash: topicSnapshotHash(topic), topicText: topic, classification: "instructional",
+      topics: [{ id: "t1", text: topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: topic }] }],
+      sources: [{ kind: "catalog", sourceId: kept.id, bookId: kept.id, citationId: `b:${kept.id}`,
+        title: kept.title, identityFingerprint: catalogSourceFingerprint(kept), role: "credited",
+        campus: true, inBibliography: true }],
+      evidence: [{ evidenceId: `e:${kept.id}`, sourceId: kept.id, basis: "catalog_title",
+        contentHash: "c".repeat(64), text: kept.title, locator: null }],
+      assignments: [{ componentId: "t1:c1", sourceId: kept.id, evidenceId: `e:${kept.id}`,
+        basis: "catalog_title", method: "direct_phrase", quote: kept.title }],
+      gaps: [], status: "complete", citationCellHash: citationCellHash(candidateRefs), renderedCitations: [keptLine],
+      renderedCell: candidateRefs,
+      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } };
+    return [{ operation: "REGENERATE", targetSection: "learning_plan",
+      changes: [{ _rowId: "row_001", week: "Weeks 5-6", topic, refs: candidateRefs }],
+      metadata: { referenceMapping: [mapping] } }];
+  };
+  const accept = (groups) => {
+    const contents = structuredClone(baseline);
+    contents.learning_plan = structuredClone(groups[0].changes);
+    return materializeCitationState(contents, groups, structure, structuredClone(baseline), null, {});
+  };
+
+  const applied = makeGroup();
+  guardRegeneratedLearningPlanCells({ groups: applied, structure, currentContents: baseline,
+    instruction: "Reword the Week 5-6 topic and refresh its references" });
+  assert.match(applied[0].changes[0].refs, /Dropped Book/, "retention restored the dropped saved line");
+  assert.equal(accept(applied).length, 1, "rebound binding applies");
+
+  const tampered = makeGroup();
+  guardRegeneratedLearningPlanCells({ groups: tampered, structure, currentContents: baseline,
+    instruction: "Reword the Week 5-6 topic and refresh its references" });
+  tampered[0].changes[0].refs += "\nTampered citation line.";
+  assert.throws(() => accept(tampered), /selected citation cell differs from its binding/,
+    "a genuinely stale binding still refuses");
+});
+
 test("fresh section_rows mapping hash is computed from the shipped cell", async () => {
   const { planSectionReferenceCitations } = require(path.join(SRC, "modules/ai/generation/reference-postprocess"));
   const { composeCatalogCitation } = require(path.join(SRC, "modules/ai/references/catalog-format"));

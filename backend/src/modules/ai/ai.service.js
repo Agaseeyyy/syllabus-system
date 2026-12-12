@@ -64,6 +64,7 @@ const {
   getCachedFinalSuggestion,
   setCachedFinalSuggestion,
 } = require("./generation/suggestion-cache");
+const { citationCellHash } = require("./references/topic-citation-bindings");
 const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
@@ -339,6 +340,23 @@ function guardRegeneratedLearningPlanCells({ groups, structure, currentContents,
       explicitRemoval,
       section: entry.label || entry.name,
     });
+    // §74 — the occupancy guard mutates shipped reference cells in place
+    // (§79 retention re-adds saved lines; blank repair restores the saved
+    // cell). Mappings were lifted into group metadata before this guard ran
+    // (intent path), so retention left their renderedCell/citationCellHash
+    // describing the pre-guard candidate cell and accept refused its own
+    // proposal. Rebind every mapping to the cell actually shipped, as the
+    // fresh-generation lift does (62a7e4ab). This is the last point that
+    // can change the cell before the proposal is built.
+    if (columns.referencesField && Array.isArray(group.metadata?.referenceMapping)) {
+      for (const mapping of group.metadata.referenceMapping) {
+        const shippedRow = group.changes[mapping.rowIndex];
+        if (!shippedRow || typeof shippedRow !== "object" ||
+          !Object.hasOwn(shippedRow, columns.referencesField)) continue;
+        mapping.renderedCell = String(shippedRow[columns.referencesField] ?? "");
+        mapping.citationCellHash = citationCellHash(mapping.renderedCell);
+      }
+    }
   }
   return groups;
 }
