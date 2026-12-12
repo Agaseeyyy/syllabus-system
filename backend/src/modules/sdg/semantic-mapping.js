@@ -48,12 +48,16 @@ function applyMapping(source, mapping) {
     const start = range.start ?? node?.value.indexOf(range.text);
     if (!node || start < 0 || node.value.slice(start, start + range.text.length) !== range.text ||
       range.start === undefined && node.value.lastIndexOf(range.text) !== start) {
-      throw new AppError("SAM returned an invalid SDG source range. The original content was preserved. Retry mapping.", 502);
+      const error = new AppError("SAM returned an invalid SDG source range. The original content was preserved. Retry mapping.", 502);
+      error.expose = true;
+      throw error;
     }
     const previous = ranges.get(node) ?? [];
     const end = start + range.text.length;
     if (previous.some(other => start < other.end && end > other.start)) {
-      throw new AppError("SAM returned overlapping SDG ranges. The original content was preserved. Retry mapping.", 502);
+      const error = new AppError("SAM returned overlapping SDG ranges. The original content was preserved. Retry mapping.", 502);
+      error.expose = true;
+      throw error;
     }
     previous.push({ start, end });
     ranges.set(node, previous);
@@ -137,7 +141,9 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
       nodes: entry.source.nodes.map(({ id, node }) => ({ id, text: node.value })), }))));
     if (result.fields.length !== batch.length || new Set(result.fields.map(field => field.id)).size !== batch.length ||
       result.fields.some(field => !batch.some(entry => entry.id === field.id))) {
-      throw new AppError("SAM returned incomplete SDG mappings. The original content was preserved. Retry mapping.", 502);
+      const error = new AppError("SAM returned incomplete SDG mappings. The original content was preserved. Retry mapping.", 502);
+      error.expose = true;
+      throw error;
     }
     for (const mapped of result.fields) {
       const entry = batch.find(entry => entry.id === mapped.id);
@@ -152,7 +158,9 @@ async function mapDocumentSdgs(contents, structure, { structured = false, callMo
       }
       if (mapped.status === "none" && (mapped.ids.length || mapped.ranges.length) ||
         mapped.status === "mapped" && (!mapped.ids.length || !mapped.ranges.length)) {
-        throw new AppError("SAM returned inconsistent SDG evidence. The original content was preserved. Retry mapping.", 502);
+        const error = new AppError("SAM returned inconsistent SDG evidence. The original content was preserved. Retry mapping.", 502);
+        error.expose = true;
+        throw error;
       }
       const ids = [...new Set(mapped.ids)];
       const body = mapped.status === "mapped" ? applyMapping(entry.source, mapped) : entry.value;

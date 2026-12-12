@@ -34,7 +34,7 @@ export function useSemanticSdgMapping(id: string, structure: TemplateStructure |
       const snapshot = structuredClone(form.getValues("contents"));
       const result = await mapSdgContent(id, snapshot);
       if (cancelled) return;
-      if (!result.ok) { toast.error(result.error); return; }
+      if (!result.ok) { toast.message("SDG suggestions could not refresh; your saved draft is unaffected."); return; }
       for (const mapping of result.mappings) {
         const current = form.getValues("contents");
         if (mapping.rowIndex === undefined) {

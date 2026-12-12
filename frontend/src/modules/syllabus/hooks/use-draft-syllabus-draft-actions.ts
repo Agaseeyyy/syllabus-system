@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
+import {
+  getPersistedSyllabusContents,
+  updateSyllabus,
+} from "@/modules/syllabus/actions/update-syllabus.action";
 import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
 import { downloadSyllabus } from "@/modules/syllabus/utils/download-syllabus";
 import type { DownloadFormat } from "@/shared/types/download";
@@ -72,6 +75,30 @@ export function useDraftSyllabusDraftActions({
         const savedVersion = await drainInflightSaves();
         if (savedVersion) currentUpdatedAtRef.current = savedVersion;
       }
+      // A 422 validation refusal happens before the write while autosave has
+      // already persisted the draft: say so, then re-sync the form from the
+      // persisted row so unsaved local edits stop presenting as lost work.
+      const reportRefusal = async (result: { error?: string; isConflict?: boolean; status?: number }) => {
+        if (result.isConflict) {
+          toast.error("The draft was modified by another session. Refresh before saving.");
+          return;
+        }
+        if (result.status === 422) {
+          toast.error("Draft saved up to the last autosave; the SDG selection still blocks this save.", {
+            description: result.error,
+          });
+          const persisted = await getPersistedSyllabusContents(syllabi.id).catch(() => null);
+          if (persisted?.ok && persisted.contents) {
+            form.reset({ contents: persisted.contents });
+            if (persisted.updatedAt) {
+              currentUpdatedAtRef.current = persisted.updatedAt;
+              onUpdatedAtChange?.(persisted.updatedAt);
+            }
+          }
+          return;
+        }
+        toast.error(result.error ?? "Could not save syllabus. Try again.");
+      };
       if (flushSave) {
         const result = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
         if (result === null) {
@@ -80,11 +107,7 @@ export function useDraftSyllabusDraftActions({
           return;
         }
         if (!result.ok) {
-          if (result.isConflict) {
-            toast.error("The draft was modified by another session. Refresh before saving.");
-          } else {
-            toast.error(result.error ?? "Could not save syllabus. Try again.");
-          }
+          await reportRefusal(result);
           return;
         }
         if (result.updatedAt) {
@@ -102,11 +125,7 @@ export function useDraftSyllabusDraftActions({
         expectedUpdatedAt: currentUpdatedAtRef.current || undefined,
       });
       if (!result.ok) {
-        if (result.isConflict) {
-          toast.error("The draft was modified by another session. Refresh before saving.");
-        } else {
-          toast.error(result.error ?? "Could not save syllabus. Try again.");
-        }
+        await reportRefusal(result);
         return;
       }
       if (result.updatedAt) {

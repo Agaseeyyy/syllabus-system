@@ -7,6 +7,7 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { getSyllabus } from "../data/get-syllabus";
 import { ChoiceSelectionsSchema, COURSE_SDG_SELECTION } from "@syllabus-system/shared";
 import { z } from "zod";
 
@@ -42,6 +43,17 @@ export async function updateSyllabusSelections(id: string, contents: SyllabusCon
   }
 }
 
+/** Persisted contents for re-syncing the form after a refused explicit save. */
+export async function getPersistedSyllabusContents(id: string) {
+  await requireUser();
+  try {
+    const syllabus = await getSyllabus({ id });
+    return { ok: true as const, contents: syllabus.contents, updatedAt: syllabus.updatedAt };
+  } catch {
+    return { ok: false as const };
+  }
+}
+
 export async function refreshSyllabusStandards() {
   await requireUser();
   updateTag("syllabus");
@@ -58,6 +70,7 @@ export type UpdateSyllabusResult = {
   ok: boolean;
   error?: string;
   isConflict?: boolean;
+  status?: number;
   contents?: SyllabusContents;
   updatedAt?: string;
   standardsRevision?: string;
@@ -91,6 +104,7 @@ export async function updateSyllabus(
       return {
         ok: false,
         isConflict,
+        status: res.status,
         error:
           data.message ??
           data.error ??
@@ -130,6 +144,7 @@ export type UpdateSyllabusFieldResult = {
   ok: boolean;
   error?: string;
   isConflict?: boolean;
+  status?: number;
   fieldKey?: string;
   // Canonical, server-normalized value for the saved field (from resources.value).
   value?: unknown;
@@ -163,6 +178,7 @@ export async function updateSyllabusField(
       return {
         ok: false,
         isConflict,
+        status: res.status,
         error:
           data.message ??
           data.error ??
