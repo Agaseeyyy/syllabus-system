@@ -30,16 +30,33 @@ type DownloadMenuProps = {
    * renders this menu, so an absent control means "server decides" (clean).
    */
   annotations?: { checked: boolean; onCheckedChange: (checked: boolean) => void };
+  /**
+   * Workspace only: why the PDF entry is unavailable (preview not ready).
+   * Disables the PDF item with this reason on hover; DOCX stays available
+   * because it does not depend on the PDF buffer. Absent = PDF armed.
+   */
+  pdfUnavailableReason?: string;
 };
 
 /** The format list shared by both trigger variants. */
 function FormatMenuContent({
   onDownload,
   annotations,
+  pdfUnavailableReason,
 }: {
   onDownload: (format: DownloadFormat) => void;
   annotations?: DownloadMenuProps["annotations"];
+  pdfUnavailableReason?: string;
 }) {
+  const pdfItem = (
+    <DropdownMenuItem
+      disabled={Boolean(pdfUnavailableReason)}
+      onClick={() => onDownload("pdf")}
+    >
+      <FileTextIcon />
+      As PDF
+    </DropdownMenuItem>
+  );
   return (
     <DropdownMenuContent align="end" className="w-52">
       {annotations ? (
@@ -57,10 +74,14 @@ function FormatMenuContent({
         </>
       ) : null}
       <DropdownMenuGroup>
-        <DropdownMenuItem onClick={() => onDownload("pdf")}>
-          <FileTextIcon />
-          As PDF
-        </DropdownMenuItem>
+        {pdfUnavailableReason ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>{pdfItem}</span>
+            </TooltipTrigger>
+            <TooltipContent sideOffset={8}>{pdfUnavailableReason}</TooltipContent>
+          </Tooltip>
+        ) : pdfItem}
         <DropdownMenuItem onClick={() => onDownload("docx")}>
           <FileType2Icon />
           As DOCX
@@ -75,6 +96,7 @@ export function DownloadMenu({
   downloadingFormat,
   variant = "default",
   annotations,
+  pdfUnavailableReason,
 }: DownloadMenuProps) {
   const isDownloading =
     downloadingFormat !== null && downloadingFormat !== undefined;
@@ -96,7 +118,7 @@ export function DownloadMenu({
             </TooltipTrigger>
           </DropdownMenuTrigger>
 
-          <FormatMenuContent onDownload={onDownload} annotations={annotations} />
+          <FormatMenuContent onDownload={onDownload} annotations={annotations} pdfUnavailableReason={pdfUnavailableReason} />
         </DropdownMenu>
         <TooltipContent sideOffset={8}>Download</TooltipContent>
       </Tooltip>
@@ -116,7 +138,7 @@ export function DownloadMenu({
         </Button>
       </DropdownMenuTrigger>
 
-      <FormatMenuContent onDownload={onDownload} annotations={annotations} />
+      <FormatMenuContent onDownload={onDownload} annotations={annotations} pdfUnavailableReason={pdfUnavailableReason} />
     </DropdownMenu>
   );
 }

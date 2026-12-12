@@ -290,6 +290,7 @@ export function WorkspaceHeader({
                 onDownload={onDownload}
                 downloadingFormat={downloadingFormat}
                 annotations={annotations}
+                pdfUnavailableReason={pdfReady ? undefined : "PDF preview still generating"}
                 variant="icon"
               />
             ) : null}
