@@ -1158,10 +1158,23 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       if (working[loop.name].some((row, rowIndex) => row.referenceMapping && !cached.mappings.some(mapping => mapping.rowIndex === rowIndex))) {
         throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
       }
+      // topicText is a derived copy of the topic cell HTML. The annotation
+      // pass legitimately rewrites span markup in topic cells (and, via its
+      // deep strip, in this copy) between planning and this validation, so
+      // it must not participate in the mapping-identity fingerprint. Topic
+      // identity itself is already enforced span-insensitively just above
+      // by assertTopicRequirementsCurrent; every other mapping field
+      // (sources, evidence, assignments, rendered citations, cell hash)
+      // still compares byte-exact.
+      const mappingFingerprint = (candidate) => {
+        const rest = { ...(candidate ?? {}) };
+        delete rest.topicText;
+        return fingerprint(rest);
+      };
       for (const mapping of cached.mappings) {
         const row = working[loop.name][mapping.rowIndex];
         const checked = validateRowMapping(row?.referenceMapping);
-        if (!checked.ok || fingerprint(checked.mapping) !== fingerprint(mapping) || citationCellHash(row[columns.referencesField]) !== mapping.citationCellHash) {
+        if (!checked.ok || mappingFingerprint(checked.mapping) !== mappingFingerprint(mapping) || citationCellHash(row[columns.referencesField]) !== mapping.citationCellHash) {
           throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
         }
       }
