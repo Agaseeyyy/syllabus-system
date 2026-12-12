@@ -1261,7 +1261,7 @@ async function resolveRequestStrategy({
         managed,
         fixed,
         rules: [
-          "Coverage is the breadth the instructor explicitly requests. Use whole only when the instruction explicitly covers the complete, entire, or whole syllabus, or all sections; quote that phrase in wholeDocumentEvidence. Use targets when the instruction names specific sections, outcomes, schedules, references, or other bounded content. Use selection only when the request is understood through requestMode rather than a named target.",
+          "Coverage is the breadth the instructor asks for, judged by what the instruction asks to produce or change, not by its wording. Use whole when the instructor asks to create, produce, or rebuild the syllabus itself, when the instruction lists several kinds of section content to include in the result, or when it is a create request and every catalogue section is unpopulated; quote the exact instruction wording that shows this in wholeDocumentEvidence. Use targets when the instruction names specific sections, outcomes, schedules, references, or other bounded content to change, even when several are named. Use selection only when the request is understood through requestMode rather than a named target.",
           "Set targets[].fieldKeys to the columns that the instruction limits work to inside a named section: 'fill only the empty assessment task cells' names the assessment column of every section carrying it. Copy the column name or label from the catalogue. Leave fieldKeys empty when the instructor named only the section, or spoke of its content generally — an empty list means the whole section, so never narrow a section on a guess and never widen one with a column name that is not in the catalogue.",
           "The verbs refine, improve, update, adjust, fix, or complete do not by themselves make a request whole-scope. A request to refine existing COs is coverage=targets for the course outcomes section, not whole.",
           "List every content entity the instructor names in namedEntities, including program-managed and read-only ones. Classify by what the entity IS, not by where it could be written. Return namedEntities: [] when the instruction names no content entity.",
@@ -1271,7 +1271,7 @@ async function resolveRequestStrategy({
           "Use the managed manifest to recognise these entities: program lists program-managed outcomes/indicators, readOnlyMetadata lists course metadata, and courseCollections lists the writable course outcome and indicator fields with their labels.",
           "fixed lists content the DB fixed mapping owns and the AI must never edit. If the instruction names a fixed scalar, the fixed table itself, or a fixed table's column, put its exact key in fixedTargets and do not put it in targets. A fixed field is not a syllabus section; never map it onto a different editable section.",
           "Map every requested target phrase to exact section keys from sections. Use semanticRole, editableFieldRoles, label, and resourceContent. Put phrases that cannot be mapped in unresolvedTargets; do not guess.",
-          "Action: edit for bounded wording, content, or formatting changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row/column/table shape, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
+          "Action: edit for bounded wording, content, or formatting changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row/column/table shape, reference collection, or other structural changes; regenerate_full only when coverage is whole.",
           "When action is structural, set structuralScope: rows or columns for changes to a table or list's shape (insert, delete, move, merge, renumber), table when the whole table must be rebuilt, schedule for a term-length or week-schedule rebuild, references for rebuilding a bibliography collection, and other otherwise.",
           "When coverage is whole and the instructor also names focus targets or exclusions, record the focus in targets and the exclusions in excludedKeys. Do not silently drop either.",
           "Extract requestedTermWeeks only when the instruction explicitly changes the instructional schedule length. Academic years and reference publication years are not term lengths.",
@@ -1320,7 +1320,7 @@ async function resolveRequestStrategy({
           proposed: proposedScope(policy, raw, structure, sections),
           rules: [
             "Approve only if the proposed coverage, targets, exclusions, and action match the instruction.",
-            "Use whole only when the instruction explicitly covers the complete, entire, or whole syllabus, or all sections; quote the supporting phrase in wholeDocumentEvidence.",
+            "Use whole when the instruction asks to create, produce, or rebuild the syllabus itself, lists several kinds of section content to include in the result, or is a create request on an empty draft; quote the exact supporting wording in wholeDocumentEvidence.",
             "Refine, improve, update, and complete verbs alone do not make a request whole-scope.",
             "Use targets for named sections, outcomes, schedules, references, or bounded content.",
             "If the proposal is wrong, return the corrected coverage, targetKeys, excludedKeys, action, and evidence.",
@@ -1376,6 +1376,7 @@ async function resolveRequestStrategy({
     }
   }
 
+  console.log("[ai.service] request strategy resolved rawCoverage=%s coverage=%s strategy=%s keys=%j", raw?.coverage ?? null, policy?.coverage ?? null, policy?.strategy ?? null, [...new Set([...(policy?.sectionKeys ?? []), ...(policy?.scopeKeys ?? [])])]);
   return policy;
 }
 

@@ -153,16 +153,20 @@ function interpretRequestSemantics(instruction) {
 }
 
 /**
- * Hallucination guard, first-class in either direction: it can only *narrow* a
- * claimed whole-document scope back to the request's real targets, so it stays
- * active even when the model classification is trusted.
+ * Evidence integrity check, first-class in either direction: it can only
+ * *narrow* a claimed whole-document scope back to the request's real targets,
+ * so it stays active even when the model classification is trusted. Integrity
+ * only: the quoted evidence must be a verbatim substring of the instruction,
+ * so the model cannot invent a reason. Whether that wording amounts to a
+ * whole-syllabus request is the classifier's judgement — the lexical pattern
+ * no longer vetoes it (it remains only as the regex-fallback signal in
+ * `interpretRequestSemantics`).
  */
 function hasWholeDocumentEvidence(instruction, evidence) {
-  if (interpretRequestSemantics(instruction).wholeDocument) return true;
   const quote = String(evidence ?? "").replace(/\s+/g, " ").trim().toLowerCase();
   if (!quote) return false;
   const text = String(instruction ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-  return text.includes(quote) && WHOLE_DOCUMENT_PATTERN.test(quote);
+  return text.includes(quote);
 }
 
 /**

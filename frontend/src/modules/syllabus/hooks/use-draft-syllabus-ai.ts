@@ -574,9 +574,18 @@ export function useDraftSyllabusAi({
           toast.message("Clarification requested. Please review SAM's question.");
           return true;
         }
-        toast.message(
-          "No AI suggestions available for selected sections. The system skipped metadata fields.",
-        );
+        const generatedSections = data.proposal?.groups?.length
+          ? [...new Set(data.proposal.groups.map((group) => sections.find((section) => section.id === group.targetSection)?.label ?? group.targetSection))]
+          : [];
+        if (generatedSections.length > 0) {
+          toast.error(
+            `SAM generated text for ${generatedSections.join(", ")} that matched what is already there, so there is nothing new to review.`,
+          );
+        } else {
+          toast.message(
+            "No AI suggestions available for selected sections. The system skipped metadata fields.",
+          );
+        }
         return false;
       }
 
