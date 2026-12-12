@@ -45,6 +45,21 @@ function escapeText(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+// A raw-offset splice can replace the whole text of an annotation span and
+// leave its tags behind with nothing inside. Drop only spans that are
+// provably empty (whitespace-only inner content, no nested markup); repeat
+// so nested empties collapse in the same pass.
+const EMPTY_ANNOTATION_SPAN = /<span\b[^>]*\bdata-annotation\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)[^>]*>\s*<\/span\s*>/gi;
+function pruneEmptyAnnotationSpans(html) {
+  let result = String(html ?? "");
+  let previous;
+  do {
+    previous = result;
+    result = result.replace(EMPTY_ANNOTATION_SPAN, "");
+  } while (result !== previous);
+  return result;
+}
+
 // Translate decoded text positions to original HTML positions. Entity spelling
 // outside the edited range stays unchanged, including numeric entities.
 function rawTextOffset(raw, decodedOffset) {
@@ -101,7 +116,7 @@ function applyRichtextEdits(html, authorization, changes) {
   for (const range of resolveRanges(html, ranges, authorization.plainText).reverse()) {
     result = result.slice(0, range.start) + (authorization.plainText ? range.replaceText : escapeText(range.replaceText)) + result.slice(range.end);
   }
-  return result;
+  return pruneEmptyAnnotationSpans(result);
 }
 
 function appendListItemsAtNode(html, textNodeId, items) {
@@ -122,4 +137,4 @@ function appendListItemsAtNode(html, textNodeId, items) {
   return html.slice(0, offset) + inserted + html.slice(offset);
 }
 
-module.exports = { richtextNodes, applyRichtextEdits, appendListItemsAtNode, rawTextOffset };
+module.exports = { richtextNodes, applyRichtextEdits, appendListItemsAtNode, rawTextOffset, pruneEmptyAnnotationSpans };

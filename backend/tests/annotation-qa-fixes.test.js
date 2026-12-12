@@ -168,8 +168,9 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   assert.match(prompt, /A clause has one predicate\./);
   assert.match(prompt, /Split a quote only at a new predicate, except a list that names dimensions\./);
   assert.match(prompt, /A comma list has no new predicate, except a list that names dimensions\./);
-  assert.match(prompt, /A sentence may enumerate dimensions in a list\./);
+  assert.match(prompt, /A sentence that names two or more dimensions enumerates them in a list\./);
   assert.match(prompt, /In that list, mark each named dimension with its own quote and its own key\./);
+  assert.match(prompt, /Never put two dimensions in one quote\./);
   assert.doesNotMatch(prompt, /overrides the one-clause-one-key rule/);
   assert.match(prompt, /Quote the clause that carries the test\./);
   assert.match(prompt, /Stop the quote at the end of that clause\./);
@@ -1024,4 +1025,17 @@ test("wide quote without canonical text is accepted as-is; equipment does not af
   assert.match(result.contents.course_outcomes[0].course_indicator, /<span data-annotation="ai">Approve the equipment budget for responsible AI use in purchases<\/span>/);
   assert.doesNotMatch(JSON.stringify(result.contents), /data-annotation="gad"/, "equipment: no gad span invented from equipment text");
   assert.equal(events.filter(e => e.type === "policy_annotation_fallback").length, 0);
+});
+
+test("REFINE splice: replacing all span text prunes the empty annotation span; kept text is unchanged", () => {
+  const { applyRichtextEdits } = require(path.join(SRC, "modules/ai/generation/richtext-edit"));
+  const { refineHtmlText } = require(path.join(SRC, "modules/ai/generation/html-adapters"));
+  const html = '<p><span data-annotation="gad">text</span></p>';
+  const authorization = { ranges: [{ nodeId: "text_0", findText: "text" }] };
+  const emptied = applyRichtextEdits(html, authorization, { edits: [{ nodeId: "text_0", findText: "text", replaceText: "" }] });
+  assert.equal(emptied, "<p></p>", "emptying the span text removes the span");
+  const kept = applyRichtextEdits(html, authorization, { edits: [{ nodeId: "text_0", findText: "text", replaceText: "text" }] });
+  assert.equal(kept, html, "a span that keeps its text is unchanged");
+  assert.equal(refineHtmlText(html, "text", ""), "<p></p>", "refineHtmlText prunes the emptied span too");
+  assert.equal(refineHtmlText(html, "text", "text"), html, "refineHtmlText leaves kept text unchanged");
 });

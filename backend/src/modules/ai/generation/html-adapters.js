@@ -5,6 +5,7 @@ const {
   appendBooksToReferences,
   isFormattedReferencesCell,
 } = require("../references/reference-html");
+const { pruneEmptyAnnotationSpans } = require("./richtext-edit");
 
 /**
  * Richtext adapters edit HTML by exact parse5 source offsets spliced into the
@@ -161,7 +162,7 @@ function refineHtmlText(originalHtml, findText, replaceText, options = {}) {
   const escapedReplacement = options.rawReplacement === true
     ? String(replaceText)
     : escapeText(replaceText);
-  return originalHtml.slice(0, pos) + escapedReplacement + originalHtml.slice(pos + needle.length);
+  return pruneEmptyAnnotationSpans(originalHtml.slice(0, pos) + escapedReplacement + originalHtml.slice(pos + needle.length));
 }
 
 function getTableOrThrow(fragment) {
