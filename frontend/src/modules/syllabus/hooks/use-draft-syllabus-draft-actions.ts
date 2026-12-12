@@ -78,7 +78,10 @@ export function useDraftSyllabusDraftActions({
       // A 422 validation refusal happens before the write while autosave has
       // already persisted the draft: say so, then re-sync the form from the
       // persisted row so unsaved local edits stop presenting as lost work.
-      const reportRefusal = async (result: { error?: string; isConflict?: boolean; status?: number }) => {
+      const reportRefusal = async (
+        result: { error?: string; isConflict?: boolean; status?: number },
+        attempt: { version: string; contents: SyllabusContents },
+      ) => {
         if (result.isConflict) {
           toast.error("The draft was modified by another session. Refresh before saving.");
           return;
@@ -88,7 +91,14 @@ export function useDraftSyllabusDraftActions({
             description: result.error,
           });
           const persisted = await getPersistedSyllabusContents(syllabi.id).catch(() => null);
-          if (persisted?.ok && persisted.contents) {
+          // Re-sync only if nothing moved during the round trip: a newer
+          // save may have advanced the version, and the user may be typing
+          // in a cell the attempt snapshot no longer matches.
+          const onScreenContents = normalizeContentsForTemplate(form.getValues("contents") ?? {});
+          const unchanged =
+            currentUpdatedAtRef.current === attempt.version &&
+            JSON.stringify(onScreenContents) === JSON.stringify(attempt.contents);
+          if (persisted?.ok && persisted.contents && unchanged) {
             form.reset({ contents: persisted.contents });
             if (persisted.updatedAt) {
               currentUpdatedAtRef.current = persisted.updatedAt;
@@ -100,14 +110,18 @@ export function useDraftSyllabusDraftActions({
         toast.error(result.error ?? "Could not save syllabus. Try again.");
       };
       if (flushSave) {
-        const result = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
+        const attempt = {
+          version: currentUpdatedAtRef.current,
+          contents: structuredClone(normalizeContentsForTemplate(form.getValues("contents") ?? {})),
+        };
+        const result = await flushSave(null, attempt.version || undefined, true);
         if (result === null) {
           // Nothing dirty or no trusted baseline: treat an already-clean save as success.
           toast.success("Saved the syllabus.");
           return;
         }
         if (!result.ok) {
-          await reportRefusal(result);
+          await reportRefusal(result, attempt);
           return;
         }
         if (result.updatedAt) {
@@ -120,12 +134,13 @@ export function useDraftSyllabusDraftActions({
 
       // Fallback when no shared flush is wired (keeps the action usable standalone).
       const contents = normalizeContentsForTemplate(_data.contents);
+      const fallbackAttempt = { version: currentUpdatedAtRef.current, contents };
       const result = await updateSyllabus(syllabi.id, contents, {
         standardsRevision: syllabi.standardsRevision ?? undefined,
-        expectedUpdatedAt: currentUpdatedAtRef.current || undefined,
+        expectedUpdatedAt: fallbackAttempt.version || undefined,
       });
       if (!result.ok) {
-        await reportRefusal(result);
+        await reportRefusal(result, fallbackAttempt);
         return;
       }
       if (result.updatedAt) {

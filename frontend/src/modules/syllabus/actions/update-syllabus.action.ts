@@ -48,6 +48,9 @@ export async function getPersistedSyllabusContents(id: string) {
   await requireUser();
   try {
     const syllabus = await getSyllabus({ id });
+    // A fallback draft (transient load failure) has no updatedAt; never
+    // present it as the persisted row.
+    if (!syllabus.updatedAt) return { ok: false as const };
     return { ok: true as const, contents: syllabus.contents, updatedAt: syllabus.updatedAt };
   } catch {
     return { ok: false as const };
