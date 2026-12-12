@@ -168,6 +168,9 @@ test("the prompt carries the four-block reference-document marking rules", () =>
   assert.match(prompt, /A clause has one predicate\./);
   assert.match(prompt, /Split a quote only at a new predicate\./);
   assert.match(prompt, /A comma list has no new predicate\./);
+  assert.match(prompt, /A sentence may enumerate dimensions in a list\./);
+  assert.match(prompt, /In that list, mark each named dimension with its own quote and its own key\./);
+  assert.match(prompt, /This rule overrides the one-clause-one-key rule for that list\./);
   assert.match(prompt, /Quote the clause that carries the test\./);
   assert.match(prompt, /Stop the quote at the end of that clause\./);
   assert.match(prompt, /Do not include a trailing purpose, reason or consequence phrase\./);
@@ -233,47 +236,7 @@ test("two clauses carrying different dimensions in one field both get marks, non
   assert.equal(cell.split("responsible AI use in computing practice").length - 1, 1, "the AI quote is marked once, not duplicated");
 });
 
-test("a whole-sentence two-dimension quote is refused and the field is re-asked once for separate clauses", async () => {
-  const docs = contents();
-  const sentence = "Data handling reflects ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field.";
-  docs.learning_plan = [{
-    content: "<p>Weekly topic.</p>",
-    outcomes: `<p>${sentence}</p>`,
-    assessment: "<p>Written examination.</p>",
-    resources: "<p>Handout</p>",
-  }];
-  let calls = 0;
-  const callModel = async (fields, systemPrompt) => {
-    calls += 1;
-    const reasking = String(systemPrompt).includes("covered two dimensions");
-    return {
-      fields: fields.map(entry => {
-        const text = (entry.nodes ?? []).map(node => node.text ?? "").join(" ");
-        if (!text.includes("Data handling reflects")) return { id: entry.id, annotations: [] };
-        if (reasking) {
-          return { id: entry.id, annotations: [
-            { key: "gad", quote: "ethical, inclusive and gender-responsive practice" },
-            { key: "ai", quote: "responsible use of artificial intelligence in this field" },
-          ] };
-        }
-        return { id: entry.id, annotations: [{ key: "gad", quote: sentence }] };
-      }),
-    };
-  };
-  const result = await mapDocumentAnnotations(docs, STRUCTURE, {
-    dimensions: defaultAnnotationDimensions(),
-    programId: "prog_multi_dimension",
-    callModel,
-  });
-  const cell = result.contents.learning_plan[0].outcomes;
-  assert.match(cell, /<span data-annotation="gad">ethical, inclusive and gender-responsive practice<\/span>/);
-  assert.match(cell, /<span data-annotation="ai">responsible use of artificial intelligence in this field<\/span>/);
-  assert.doesNotMatch(cell, new RegExp(`data-annotation="gad">${sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
-    "the whole-sentence quote never lands");
-  assert.equal(calls, 2, "exactly one re-ask for the refused field");
-});
-
-test("a single-clause quote is untouched by the multi-dimension guard (no re-ask)", async () => {
+test("a single-clause quote is accepted as-is in one pass", async () => {
   const docs = contents();
   docs.learning_plan = [{
     content: "<p>Weekly topic.</p>",
@@ -299,7 +262,7 @@ test("a single-clause quote is untouched by the multi-dimension guard (no re-ask
     callModel,
   });
   assert.match(result.contents.learning_plan[0].outcomes, /<span data-annotation="gad">gender-responsive practice<\/span>/);
-  assert.equal(calls, 1, "no re-ask when no quote covered two dimensions");
+  assert.equal(calls, 1, "exactly one model call for a single-clause quote");
 });
 
 test("carry-forward re-marks a surviving quote on rewrite and drops a removed one", () => {
@@ -969,12 +932,10 @@ test("round 24: coverage follows the mandate record — located clause without o
   assert.equal(absentEvents.filter(e => e.type === "policy_clause_unmarked").length, 0);
 });
 
-// Lossless clause-split re-ask: when the first pass returns one quote
-// covering two dimensions (refused multiDimension) and the re-ask comes
-// back empty, the dimensions the first pass identified must not vanish.
-// The deterministic fallback restores the exact canonical substrings
-// through the same guard — final set is never a strict subset.
-test("clause-split re-ask loss: empty re-ask restores first-pass dimensions deterministically", async () => {
+// Exact canonical split (only deterministic split): a wide quote whose
+// text contains both canonical clauses yields exactly the two canonical
+// substrings as separate annotations — no refusal, no second model call.
+test("canonical split: wide quote containing both canonical clauses yields two exact annotations", async () => {
   const structure = {
     variables: [],
     loops: [{
@@ -1004,27 +965,23 @@ test("clause-split re-ask loss: empty re-ask restores first-pass dimensions dete
   const events = [];
   const result = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
-    contentKey: "lossless-reask-empty",
+    contentKey: "canonical-split-wide-quote",
     callModel,
     mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     onEvent: (type, message) => events.push({ type, message }),
   });
-  assert.equal(calls.length, 2, "lossless re-ask: first pass plus exactly one clause-split re-ask");
+  assert.equal(calls.length, 1, "canonical split: no second model call for a wide quote");
   const cell = result.contents.course_outcomes[0].course_outcome;
-  assert.match(cell, /<span data-annotation="gad">ethical, inclusive and gender-responsive practice<\/span>/, "lossless re-ask: gad dimension restored with the exact canonical quote");
-  assert.match(cell, /<span data-annotation="ai">responsible use of artificial intelligence in this field<\/span>/, "lossless re-ask: ai dimension restored with the exact canonical quote");
-  assert.doesNotMatch(cell, /data-annotation="sdg"/, "lossless re-ask: no invented sdg span");
-  const fallbackEvents = events.filter(e => e.type === "policy_annotation_fallback");
-  assert.equal(fallbackEvents.length, 1, "lossless re-ask: exactly one fallback event");
-  assert.match(fallbackEvents[0].message, /gad, ai/, "lossless re-ask: event names the restored dimensions");
-  assert.match(fallbackEvents[0].message, /course_outcomes\.course_outcome row 1/, "lossless re-ask: event names the field and row");
+  assert.match(cell, /<span data-annotation="gad">ethical, inclusive and gender-responsive practice<\/span>/, "canonical split: gad span is exactly the canonical gad substring");
+  assert.match(cell, /<span data-annotation="ai">responsible use of artificial intelligence in this field<\/span>/, "canonical split: ai span is exactly the canonical ai substring");
+  assert.doesNotMatch(cell, /data-annotation="sdg"/, "canonical split: no third dimension invented");
+  assert.equal(events.filter(e => e.type === "policy_annotation_fallback").length, 0, "canonical split: no fallback event (no re-ask chain remains)");
 });
 
-// Split fallback: with no canonical clause in the refused quote, the
-// fallback cuts the quote at clause separators and restores the longest
-// single-dimension substring per missing dimension — never the whole
-// refused quote (which the clause-scope guard refuses again).
-test("clause-split fallback: separator split restores both dimensions when no canonical text is present", async () => {
+// Wide quote with no canonical text inside is accepted as-is: ordinary
+// words such as "equipment" no longer affect annotations at all (there
+// is no keyword guard left to misfire on them).
+test("wide quote without canonical text is accepted as-is; equipment does not affect annotations", async () => {
   const structure = {
     variables: [],
     loops: [{
@@ -1036,34 +993,35 @@ test("clause-split fallback: separator split restores both dimensions when no ca
       ],
     }],
   };
-  const wholeSentence = "Apply gender-responsive practice in team projects, and responsible AI use in coursework";
   const docs = () => ({
     course_outcomes: [{
-      course_outcome: `<p>${wholeSentence}.</p>`,
-      course_indicator: "<p>Summaries are presented clearly and sourced honestly.</p>",
+      course_outcome: "<p>Check laboratory equipment and responsible AI use in the lab.</p>",
+      course_indicator: "<p>Approve the equipment budget for responsible AI use in purchases.</p>",
     }],
   });
   const calls = [];
   const callModel = async (fields) => {
-    const callIndex = calls.push(fields) - 1;
-    const annotations = callIndex === 0
-      ? { course_outcome: [{ key: "gad", quote: wholeSentence }] }
-      : { course_outcome: [] };
-    return { fields: fields.map(entry => ({ id: entry.id, annotations: annotations[entry.field] ?? [] })) };
+    calls.push(fields);
+    return {
+      fields: fields.map(entry => ({
+        id: entry.id,
+        annotations: entry.field === "course_outcome"
+          ? [{ key: "ai", quote: "Check laboratory equipment and responsible AI use in the lab" }]
+          : [{ key: "ai", quote: "Approve the equipment budget for responsible AI use in purchases" }],
+      })),
+    };
   };
   const events = [];
   const result = await mapDocumentAnnotations(docs(), structure, {
     dimensions: defaultAnnotationDimensions(),
-    contentKey: "split-fallback-no-canonical",
+    contentKey: "wide-quote-equipment",
     callModel,
+    mandatedClauses: { gad: "ethical, inclusive and gender-responsive practice", ai: "responsible use of artificial intelligence in this field" },
     onEvent: (type, message) => events.push({ type, message }),
   });
-  assert.equal(calls.length, 2, "split fallback: first pass plus exactly one clause-split re-ask");
-  const cell = result.contents.course_outcomes[0].course_outcome;
-  assert.match(cell, /<span data-annotation="gad">Apply gender-responsive practice in team projects<\/span>/, "split fallback: gad restored with the exact separator-split substring");
-  assert.match(cell, /<span data-annotation="ai">responsible AI use in coursework<\/span>/, "split fallback: ai restored with the exact separator-split substring");
-  assert.doesNotMatch(cell, /data-annotation="sdg"/, "split fallback: no third dimension invented");
-  const fallbackEvents = events.filter(e => e.type === "policy_annotation_fallback");
-  assert.equal(fallbackEvents.length, 1, "split fallback: exactly one fallback event");
-  assert.match(fallbackEvents[0].message, /gad, ai/, "split fallback: event names both restored dimensions");
+  assert.equal(calls.length, 1, "equipment: wide ai quotes accepted first pass, no second model call");
+  assert.match(result.contents.course_outcomes[0].course_outcome, /<span data-annotation="ai">Check laboratory equipment and responsible AI use in the lab<\/span>/);
+  assert.match(result.contents.course_outcomes[0].course_indicator, /<span data-annotation="ai">Approve the equipment budget for responsible AI use in purchases<\/span>/);
+  assert.doesNotMatch(JSON.stringify(result.contents), /data-annotation="gad"/, "equipment: no gad span invented from equipment text");
+  assert.equal(events.filter(e => e.type === "policy_annotation_fallback").length, 0);
 });
