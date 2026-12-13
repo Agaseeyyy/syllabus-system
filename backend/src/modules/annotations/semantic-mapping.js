@@ -82,6 +82,7 @@ const PROMPT_RULES = [
   "AI test: does the clause state AI use or name a tool that uses AI techniques?",
   "A named tool passes only when the tool itself is AI-driven.",
   "Generative assistants, machine-learning and NLP tools, and similarity detection are AI-driven.",
+  "A grammar, rewriting or paraphrasing assistant is an NLP tool.",
   "A required-resource list can pass this test.",
   "The list states dependence on AI capability.",
   "General-purpose, statistical and reference software fails this test by itself.",
