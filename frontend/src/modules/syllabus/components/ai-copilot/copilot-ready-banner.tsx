@@ -72,7 +72,7 @@ export function CopilotReadyBanner({
           disabled={pendingSectionCount === 0 || generating}
           onClick={() => onAcceptAllPending()}
         >
-          {generating ? `Accept all (${pendingSectionCount}) — generation running` : `Accept all (${pendingSectionCount})`}
+          {`Accept all (${pendingSectionCount})`}
         </Button>
       </div>
     </div>

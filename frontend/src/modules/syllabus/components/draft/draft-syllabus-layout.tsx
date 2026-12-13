@@ -307,16 +307,16 @@ export function DraftSyllabusLayout({
       if (!result.persisted) {
         // The guarded write lost the row to a concurrent autosave: nothing was
         // stored, so never adopt a version and never claim success.
-        toast.error(`Annotations were not saved — ${summary}. Save the draft and run it again.`);
+        toast.error(`Annotations were not saved: ${summary}. Save the draft and run it again.`);
         return;
       }
       // The pass persists server-side under a version guard, so locked cells
       // (never form fields) keep their marks.
       if (result.updatedAt) setCurrentUpdatedAt(result.updatedAt);
       if (result.issues.length) {
-        toast.warning(`Annotated the draft — ${summary}. ${result.issues.length} item(s) skipped.`);
+        toast.warning(`Annotated the draft: ${summary}. ${result.issues.length} item(s) skipped.`);
       } else {
-        toast.success(`Annotated the draft — ${summary}.`);
+        toast.success(`Annotated the draft: ${summary}.`);
       }
     } finally {
       setIsAnnotating(false);

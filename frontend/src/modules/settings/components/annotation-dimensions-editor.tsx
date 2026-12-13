@@ -50,7 +50,7 @@ type AnnotationDimensionsEditorProps = {
   droppedCount?: number;
 };
 
-const SAVE_FAILED = "Could not reach the server. Your changes are still here — try saving again.";
+const SAVE_FAILED = "Could not reach the server. Your changes are still here. Try saving again.";
 
 function slugFromLabel(label: string, taken: string[]): string {
   const base = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "custom";
@@ -493,7 +493,7 @@ export function AnnotationDimensionsEditor({
             <AlertDialogTitle>Reset to the default dimensions?</AlertDialogTitle>
             <AlertDialogDescription>
               {customLabels.length > 0
-                ? `This removes ${customLabels.length} custom dimension(s) — ${customLabels.join(", ")} — and restores SDG, GAD and AI with their default labels and no guidance. Nothing is saved until you press Save highlights.`
+                ? `This removes ${customLabels.length} custom dimension(s): ${customLabels.join(", ")}. This restores SDG, GAD and AI with their default labels and no guidance. Nothing is saved until you press Save highlights.`
                 : "This restores SDG, GAD and AI to their default labels and clears their guidance. Nothing is saved until you press Save highlights."}
             </AlertDialogDescription>
           </AlertDialogHeader>

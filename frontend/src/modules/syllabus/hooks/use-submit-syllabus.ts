@@ -52,7 +52,7 @@ export function useSubmitSyllabus(
       const unmarked = result.annotationCoverage?.unmarked ?? [];
       if (result.annotationCoverage?.hasContent && unmarked.length > 0) {
         toast.warning("Syllabus submitted without annotation highlights", {
-          description: `Unmarked dimensions: ${annotationLabels(unmarked)}. This does not block review — use the SDG, GAD, and AI buttons in the ribbon to highlight related statements.`,
+          description: `Unmarked dimensions: ${annotationLabels(unmarked)}. This does not block review. Use the SDG, GAD, and AI buttons in the ribbon to highlight related statements.`,
           duration: 12000,
         });
       }

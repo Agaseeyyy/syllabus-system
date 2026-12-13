@@ -60,7 +60,7 @@ function AnnotationButtons({
             type="button"
             tabIndex={0}
             aria-pressed={active}
-            aria-label={`${dimension.label} highlight — ${dimension.name}`}
+            aria-label={`${dimension.label} highlight: ${dimension.name}`}
             aria-keyshortcuts={annotationShortcutLabel(dimension.key)}
             title={`${dimension.name} highlight (${annotationShortcutLabel(dimension.key)})`}
             disabled={disabled}
