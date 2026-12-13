@@ -145,7 +145,10 @@ export function WorkspaceLayout({
   }
 
   async function handleDownload(format: DownloadFormat) {
-    if (!id || !syllabi) return;
+    if (!id || !syllabi) {
+      toast.error("Syllabus not ready yet. Try again in a moment.");
+      return;
+    }
     setDownloadingFormat(format);
 
     const courseCode = syllabi.course.courseCode;

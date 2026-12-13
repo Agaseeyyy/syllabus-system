@@ -9,6 +9,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
+      // Toasts sit below the app header instead of over it: at top-right an
+      // open toast physically covers the header's Download trigger (and
+      // sibling icon buttons), swallowing clicks for its whole lifetime.
+      offset="64px"
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
