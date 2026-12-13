@@ -378,9 +378,6 @@ export type GenerationEvent = {
     | "policy_clauses_present"
     | "policy_clauses_repaired"
     | "policy_clause_missing"
-    | "policy_bleed"
-    | "policy_bleed_repaired"
-    | "policy_bleed_exempt"
     | "policy_clause_unmarked"
     | "done"
     | "failed";

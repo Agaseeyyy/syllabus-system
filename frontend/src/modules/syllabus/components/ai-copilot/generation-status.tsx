@@ -307,24 +307,13 @@ export function GenerationStatus({
     );
   }
 
-  // Policy conformance events (round 13) are advisory like guard flags:
-  // bleed/missing render as warning notes with a readable label, the
-  // first-pass success renders as a plain status note. Unknown event types
-  // never reach these filters, so a new backend event cannot break the panel.
+  // Mandated-clause events are advisory like guard flags: a missing clause
+  // renders as a warning note with a readable label, the first-pass success
+  // renders as a plain status note. Unknown event types never reach these
+  // filters, so a new backend event cannot break the panel.
   const policyFailureEvents = events.filter(
-    event => event.type === "policy_bleed" || event.type === "policy_clause_missing",
+    event => event.type === "policy_clause_missing",
   );
-  // The bleed label derives from the field(s) the event names, so a
-  // CQI-only bleed is not mislabeled as a course-requirements problem.
-  const policyFailureLabel = (event: GenerationEvent): string => {
-    if (event.type !== "policy_bleed") return "Mandated-clause check:";
-    const namesRequirements = event.message.includes("course_requirements");
-    const namesCqi = event.message.includes("continuous_quality_improvement_measures");
-    if (namesRequirements && namesCqi) return "Clause check (course requirements, quality mechanisms):";
-    if (namesCqi) return "Quality-mechanisms clause check:";
-    if (namesRequirements) return "Course-requirements clause check:";
-    return "Clause check:";
-  };
   const policyFailureBanners = policyFailureEvents.map((event, index) => (
     <div
       key={`${event.type}:${index}`}
@@ -333,28 +322,15 @@ export function GenerationStatus({
     >
       <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       <span className="text-foreground">
-        <span className="font-semibold">{policyFailureLabel(event)}</span>{" "}
+        <span className="font-semibold">Mandated-clause check:</span>{" "}
         {event.message}
       </span>
     </div>
   ));
-  // A repaired bleed is informational (round 15): the check fired and the
-  // retry cleaned the draft. Rendered as a plain status line, not a warning.
-  const policyBleedRepairedEvents = events.filter(event => event.type === "policy_bleed_repaired");
-  const policyBleedRepairedBanners = policyBleedRepairedEvents.map((event, index) => (
-    <div
-      key={`${event.type}:${index}`}
-      className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
-      role="status"
-    >
-      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-      <span className="text-foreground">{event.message}</span>
-    </div>
-  ));
-  // An exempted dimension (round 18) is informational too: the check was
-  // deliberately suppressed by seeded evidence, which is not a problem.
-  const policyBleedExemptEvents = events.filter(event => event.type === "policy_bleed_exempt" || event.type === "policy_clause_unmarked");
-  const policyBleedExemptBanners = policyBleedExemptEvents.map((event, index) => (
+  // A mandated clause present but unmarked is informational: the vocabulary
+  // is there and the draft ships as generated, which is not a problem.
+  const policyUnmarkedEvents = events.filter(event => event.type === "policy_clause_unmarked");
+  const policyUnmarkedBanners = policyUnmarkedEvents.map((event, index) => (
     <div
       key={`${event.type}:${index}`}
       className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
@@ -439,7 +415,7 @@ export function GenerationStatus({
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
     if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) {
-      return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policyBleedExemptBanners}{policySuccessBanner}</>;
+      return <>{guardFlagBanner}{policyFailureBanners}{policyUnmarkedBanners}{policySuccessBanner}</>;
     }
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
@@ -453,7 +429,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
-        {policyBleedRepairedBanners}{policyBleedExemptBanners}
+        {policyUnmarkedBanners}
         {policySuccessBanner}
         <div
           className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
@@ -491,7 +467,7 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         {policyFailureBanners}
-        {policyBleedRepairedBanners}{policyBleedExemptBanners}
+        {policyUnmarkedBanners}
         <div
           className="flex items-center gap-2 rounded-lg px-1 py-1 text-xs text-muted-foreground"
           role="status"
@@ -507,8 +483,8 @@ export function GenerationStatus({
   }
 
   // Not busy: show advisory banner if one was flagged during prior generation
-  if (guardFlagBanner || policyFailureBanners.length || policyBleedRepairedBanners.length || policyBleedExemptBanners.length || policySuccessBanner) {
-    return <>{guardFlagBanner}{policyFailureBanners}{policyBleedRepairedBanners}{policyBleedExemptBanners}{policySuccessBanner}</>;
+  if (guardFlagBanner || policyFailureBanners.length || policyUnmarkedBanners.length || policySuccessBanner) {
+    return <>{guardFlagBanner}{policyFailureBanners}{policyUnmarkedBanners}{policySuccessBanner}</>;
   }
 
   return null;
