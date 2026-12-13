@@ -308,9 +308,9 @@ export function GenerationStatus({
   }
 
   // Mandated-clause events are advisory like guard flags: an incomplete
-  // clause pair renders as a note with a readable label, the complete pair
-  // renders as a plain status note. Unknown event types never reach these
-  // filters, so a new backend event cannot break the panel.
+  // clause pair renders as a note with a readable label; a complete pair
+  // emits no event. Unknown event types never reach these filters, so a
+  // new backend event cannot break the panel.
   const policyIncompleteEvents = events.filter(
     event => event.type === "policy_clauses_incomplete",
   );
@@ -340,17 +340,6 @@ export function GenerationStatus({
       <span className="text-foreground">{event.message}</span>
     </div>
   ));
-  const policySuccessEvent = eventFind(events, "policy_clauses_present");
-  const policySuccessBanner = policySuccessEvent ? (
-    <div
-      className="mb-2 flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
-      role="status"
-    >
-      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-      <span className="text-foreground">{policySuccessEvent.message}</span>
-    </div>
-  ) : null;
-
   // Guard flags are advisory. When an instruction is off-course, generation
   // continues for the course subject and the banner explains why. The banner
   // remains visible after generation completes to explain the result.
@@ -415,7 +404,7 @@ export function GenerationStatus({
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
     if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) {
-      return <>{guardFlagBanner}{policyIncompleteBanners}{policyUnmarkedBanners}{policySuccessBanner}</>;
+      return <>{guardFlagBanner}{policyIncompleteBanners}{policyUnmarkedBanners}</>;
     }
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
@@ -430,7 +419,7 @@ export function GenerationStatus({
         {guardFlagBanner}
         {policyIncompleteBanners}
         {policyUnmarkedBanners}
-        {policySuccessBanner}
+        
         <div
           className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
           role="status"
@@ -483,8 +472,8 @@ export function GenerationStatus({
   }
 
   // Not busy: show advisory banner if one was flagged during prior generation
-  if (guardFlagBanner || policyIncompleteBanners.length || policyUnmarkedBanners.length || policySuccessBanner) {
-    return <>{guardFlagBanner}{policyIncompleteBanners}{policyUnmarkedBanners}{policySuccessBanner}</>;
+  if (guardFlagBanner || policyIncompleteBanners.length || policyUnmarkedBanners.length) {
+    return <>{guardFlagBanner}{policyIncompleteBanners}{policyUnmarkedBanners}</>;
   }
 
   return null;

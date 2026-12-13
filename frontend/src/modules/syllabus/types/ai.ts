@@ -375,7 +375,6 @@ export type GenerationEvent = {
     | "deduped"
     | "degraded"
     | "no_changes"
-    | "policy_clauses_present"
     | "policy_clauses_incomplete"
     | "policy_clause_unmarked"
     | "done"

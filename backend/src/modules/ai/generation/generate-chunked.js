@@ -747,14 +747,13 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       }
     }
     // M1 clause scan (no model call): check the mandated clauses on the
-    // final outcomes rows. A complete pair earns a present note; a partial
-    // pair earns one incomplete note naming what is missing. Either way the
-    // draft ships unchanged — never fabricated, never re-asked. If neither
+    // final outcomes rows. A partial pair earns one incomplete note naming
+    // what is missing; a complete pair is silent. Either way the draft
+    // ships unchanged — never fabricated, never re-asked. If neither
     // clause appears anywhere in the chunk, the model judged it not
     // applicable (no selected program outcome covers those topics): no
-    // present note, no incomplete note.
+    // incomplete note either.
     if (chunk.name === CHUNK_NAMES.OUTCOMES) {
-      let clauseTargetsChecked = 0;
       let clauseApplicable = false;
       const clauseNeedsFor = (candidate) => {
         const needs = [];
@@ -771,7 +770,6 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           ];
           for (const { field, label } of targets) {
             if (!field || field.locked || (Array.isArray(lockedFields?.[loop.name]) && lockedFields[loop.name].includes(field.name))) continue;
-            clauseTargetsChecked += 1;
             // Direct canonical geometry (keeping round 21's same-row rule):
             // each fixed clause must occur in this field, and both must
             // co-occur in at least one row of this kind. Matching is
@@ -803,13 +801,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         return clauseApplicable ? needs : [];
       };
       const clauseNeeds = clauseNeedsFor(result);
-      const firstPassChecked = clauseTargetsChecked;
-      const firstPassApplicable = clauseApplicable;
-      if (!clauseNeeds.length && firstPassChecked > 0 && firstPassApplicable) {
-        // Success-side observability (round 13): a clean first pass is
-        // distinguishable from a detector that never ran.
-        emitEvent("policy_clauses_present", "Mandated course-outcome and course-indicator clauses are present.");
-      } else if (clauseNeeds.length) {
+      if (clauseNeeds.length) {
         emitEvent("policy_clauses_incomplete", `Institutional clause incomplete: ${clauseNeeds.join(", ")}. The draft is unchanged.`);
       }
     }

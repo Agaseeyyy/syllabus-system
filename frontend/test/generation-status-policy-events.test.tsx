@@ -26,18 +26,17 @@ it("renders a policy_clauses_incomplete event with a readable label", () => {
   expect(screen.getByText(/The draft is unchanged/)).toBeTruthy();
 });
 
-it("renders the first-pass success event as a plain status, not a problem", () => {
+it("renders no policy note at all for a complete clause pair", () => {
+  // The backend emits no event for a complete pair, so the panel receives
+  // only the done event and shows no mandated-clause note.
   render(
     <GenerationStatus
-      events={[
-        doneEvent,
-        { at, type: "policy_clauses_present", message: "Mandated course-outcome and course-indicator clauses are present." },
-      ]}
+      events={[doneEvent]}
       finalSectionCount={3}
     />,
   );
-  expect(screen.getByText("Mandated course-outcome and course-indicator clauses are present.")).toBeTruthy();
   expect(screen.queryByText("Mandated-clause check:")).toBeNull();
+  expect(screen.queryByText(/clauses are present/)).toBeNull();
   expect(screen.queryByText("Course-requirements clause check:")).toBeNull();
 });
 
