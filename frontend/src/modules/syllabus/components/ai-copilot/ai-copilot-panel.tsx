@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, ChevronLeft, ChevronRight, Plus, Send, Sparkles, TriangleAlert, X } from "lucide-react";
+import { BotIcon, ChevronLeft, ChevronRight, Plus, Send, TriangleAlert, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -127,13 +127,8 @@ export function AICopilotPanel({
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
-  // The highlight explainer is guidance, not a failure: it must not sit behind
-  // the amber warning carousel's pager, so it renders as its own neutral card.
-  const highlightWarnings = draftWarnings.filter(
-    (warning) => warning.id === "annotations" && !dismissedWarnings.includes(warning.id),
-  );
   const visibleWarnings = draftWarnings.filter(
-    (warning) => warning.id !== "annotations" && !dismissedWarnings.includes(warning.id),
+    (warning) => !dismissedWarnings.includes(warning.id),
   );
   const activeWarningIndex = visibleWarnings.length > 0 ? warningIndex % visibleWarnings.length : 0;
   const activeWarning = visibleWarnings[activeWarningIndex];
@@ -239,11 +234,6 @@ export function AICopilotPanel({
     );
   }
 
-  // Shared by the amber carousel and the neutral highlight card.
-  function dismissWarning(id: string) {
-    setDismissedWarnings((current) => (current.includes(id) ? current : [...current, id]));
-  }
-
   function dismissActiveWarning() {
     if (!activeWarning) return;
     const remaining = visibleWarnings.length - 1;
@@ -290,32 +280,6 @@ export function AICopilotPanel({
             <ScrollArea ref={assistScrollRef} className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 {courseSdgSuggestions}
-
-                {highlightWarnings.map((warning) => (
-                  <section
-                    key={warning.id}
-                    aria-label={warning.title}
-                    className="rounded-xl border border-border bg-muted/40 px-3 py-3"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground">{warning.title}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{warning.detail}</p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="quiet"
-                        size="icon-xs"
-                        className="-mr-1 -mt-0.5 shrink-0"
-                        aria-label={`Dismiss ${warning.title} hint`}
-                        onClick={() => dismissWarning(warning.id)}
-                      >
-                        <X className="size-3" aria-hidden />
-                      </Button>
-                    </div>
-                  </section>
-                ))}
 
                 {activeWarning ? (
                   <section

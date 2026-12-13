@@ -169,7 +169,7 @@ export type AiClarification = Clarification & {
 };
 
 export type CopilotWarning = {
-  id: "schedule" | "empty_fields" | "topic_sdgs" | "references" | "annotations";
+  id: "schedule" | "empty_fields" | "topic_sdgs" | "references";
   title: string;
   detail: string;
   /**

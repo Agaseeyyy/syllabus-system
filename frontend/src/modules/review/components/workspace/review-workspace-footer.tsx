@@ -56,7 +56,7 @@ export function ReviewWorkspaceFooter({
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Review Status</p>
           <p className="truncate text-xs text-muted-foreground">{note}</p>
-          {highlights ? <div className="mt-1">{highlights}</div> : null}
+          {highlights ? <div className="mt-1 empty:hidden">{highlights}</div> : null}
         </div>
       </div>
 

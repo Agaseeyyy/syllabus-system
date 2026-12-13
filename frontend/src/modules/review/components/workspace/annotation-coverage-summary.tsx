@@ -24,6 +24,7 @@ export function AnnotationCoverageSummary({
 
   const { counts } = coverage;
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  if (total === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -38,23 +39,19 @@ export function AnnotationCoverageSummary({
           instructor or the assistant placed; they never block approval.
         </TooltipContent>
       </Tooltip>
-      {total === 0 ? (
-        <span>none yet</span>
-      ) : (
-        ANNOTATION_DIMENSIONS.map((dimension, index) => (
-          <span key={dimension.key} className="inline-flex items-center gap-1">
-            {index > 0 ? <span aria-hidden>·</span> : null}
-            <span
-              aria-hidden
-              title={`${dimension.label}: ${dimension.name}`}
-              className={`size-2 shrink-0 rounded-full ${dimension.cssClass}`}
-            />
-            <span>
-              {dimension.label} <span className="tabular-nums">{counts[dimension.key]}</span>
-            </span>
+      {ANNOTATION_DIMENSIONS.map((dimension, index) => (
+        <span key={dimension.key} className="inline-flex items-center gap-1">
+          {index > 0 ? <span aria-hidden>·</span> : null}
+          <span
+            aria-hidden
+            title={`${dimension.label}: ${dimension.name}`}
+            className={`size-2 shrink-0 rounded-full ${dimension.cssClass}`}
+          />
+          <span>
+            {dimension.label} <span className="tabular-nums">{counts[dimension.key]}</span>
           </span>
-        ))
-      )}
+        </span>
+      ))}
     </div>
   );
 }
