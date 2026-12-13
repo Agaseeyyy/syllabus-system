@@ -501,12 +501,11 @@ test("the outcomes chunk prompt carries the dedicated CO/CI clause requirement",
   assert.doesNotMatch(outcomesCall.prompt, /copy these canonical clauses verbatim into at least one generated course outcome/, "the old unconditional placement is gone");
 });
 
-// M1 bounded repair: clauses already present → no retry; neither clause
-// anywhere → judged not applicable (no retry, no event); only one clause
-// present → exactly one focused retry supplies the other in the same row;
-// a persistent one-clause miss keeps the first draft verbatim (no
-// fabrication) with one recorded miss.
-test("M1: outcomes clause repair retries once, records a persistent miss, and stays idle when present", async () => {
+// M1 clause scan (no model call): both clauses present → present note;
+// neither clause anywhere → judged not applicable (no event); only one
+// clause present → one incomplete note naming what is missing. The draft
+// ships unchanged in every case and the stub model is called exactly once.
+test("M1: outcomes clause scan emits present/incomplete notes with no extra model call, and stays silent when neither clause appears", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
     { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
@@ -557,7 +556,7 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   const present = await runWith([clauseRows]);
   assert.equal(present.calls.length, 1, "clauses already present: no retry");
   assert.deepEqual(present.result.course_outcomes, clauseRows);
-  assert.equal(present.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(present.events.filter(e => e.type === "policy_clauses_incomplete").length, 0);
   assert.equal(present.events.filter(e => e.type === "policy_clauses_present").length, 1,
     "first-pass success is recorded so a clean run is distinguishable from a detector that never fired");
 
@@ -572,21 +571,21 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
     course_indicator: "Applies ethical, inclusive and gender-responsive practice in all reporting.",
   }];
   const gadOnly = await runWith([gadOnlyRows, clauseRows]);
-  assert.equal(gadOnly.calls.length, 2, "only the gad clause present: exactly one repair retry");
-  assert.deepEqual(gadOnly.result.course_outcomes, clauseRows, "repair lands both clauses in one outcome and one indicator");
-  assert.equal(gadOnly.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
-  assert.equal(gadOnly.events.filter(e => e.type === "policy_clause_missing").length, 0);
-
-  const missing = await runWith([gadOnlyRows, gadOnlyRows]);
-  assert.equal(missing.calls.length, 2, "persistent one-clause miss: one retry, never a loop");
-  assert.deepEqual(missing.result.course_outcomes, gadOnlyRows, "no fabrication: the first draft ships verbatim");
-  assert.equal(missing.events.filter(e => e.type === "policy_clause_missing").length, 1, "one recorded miss event");
+  assert.equal(gadOnly.calls.length, 1, "only the gad clause present: no repair call");
+  assert.deepEqual(gadOnly.result.course_outcomes, gadOnlyRows, "incomplete pair: draft ships unchanged");
+  assert.equal(gadOnly.events.filter(e => e.type === "policy_clauses_incomplete").length, 1, "one incomplete note");
+  assert.equal(gadOnly.events.filter(e => e.type === "policy_clauses_present").length, 0);
+  const gadOnlyNote = gadOnly.events.find(e => e.type === "policy_clauses_incomplete");
+  assert.match(gadOnlyNote.message, /^Institutional clause incomplete: /);
+  assert.match(gadOnlyNote.message, /course outcome \(course_outcomes\.course_outcome\) missing canonical ai clause "responsible use of artificial intelligence in this field"/);
+  assert.match(gadOnlyNote.message, /course indicator \(course_outcomes\.course_indicator\) missing canonical ai clause "responsible use of artificial intelligence in this field"/);
+  assert.match(gadOnlyNote.message, /\. The draft is unchanged\.$/);
 });
 
 // Round 21 gap 1: mandated-clause presence is ROW-scoped — one row must
 // carry BOTH clauses. A field-wide hit split across rows no longer passes
 // (QA-ADV-183330: CI12 carried neither clause while a sibling row did).
-test("round 21: clause presence is row-scoped — field-wide split hits trigger repair naming row and missing dimension, a both-clauses row passes", async () => {
+test("round 21: clause presence is row-scoped — field-wide split hits emit an incomplete note naming row and missing dimension, a both-clauses row passes", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
     { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
@@ -639,24 +638,26 @@ test("round 21: clause presence is row-scoped — field-wide split hits trigger 
   const bothPass = await runWith([bothRows]);
   assert.equal(bothPass.calls.length, 1, "round 21: a row carrying both clauses passes first pass");
   assert.equal(bothPass.events.filter(e => e.type === "policy_clauses_present").length, 1);
-  assert.equal(bothPass.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(bothPass.events.filter(e => e.type === "policy_clauses_incomplete").length, 0);
 
   const split = await runWith([fieldWideRows, bothRows]);
-  assert.equal(split.calls.length, 2, "round 21: field-wide hit split across rows no longer passes — repair fires");
-  assert.deepEqual(split.result.course_outcomes, bothRows, "round 21: repaired both-in-row draft ships");
-  assert.equal(split.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+  assert.equal(split.calls.length, 1, "round 21: field-wide hit split across rows no longer passes — incomplete note, no repair call");
+  assert.deepEqual(split.result.course_outcomes, fieldWideRows, "round 21: incomplete draft ships unchanged");
+  assert.equal(split.events.filter(e => e.type === "policy_clauses_incomplete").length, 1);
+  assert.equal(split.events.filter(e => e.type === "policy_clauses_present").length, 0);
+  assert.match(split.events.find(e => e.type === "policy_clauses_incomplete").message, /course outcome \(course_outcomes\.course_outcome\) missing canonical ai clause "responsible use of artificial intelligence in this field"/, "round 21: incomplete note names the field and missing canonical dimension text");
 
   const aiOnly = await runWith([aiOnlyRows, bothRows]);
-  assert.equal(aiOnly.calls.length, 2, "round 21: AI-only row triggers the bounded repair");
-  assert.match(aiOnly.calls.at(-1).prompt, /course outcome \(course_outcomes\.course_outcome\) missing canonical gad clause "ethical, inclusive and gender-responsive practice"/, "round 21/24: retry names the field and the missing canonical dimension text");
-  assert.deepEqual(aiOnly.result.course_outcomes, bothRows);
+  assert.equal(aiOnly.calls.length, 1, "round 21: AI-only row emits an incomplete note, no repair call");
+  assert.match(aiOnly.events.find(e => e.type === "policy_clauses_incomplete").message, /course outcome \(course_outcomes\.course_outcome\) missing canonical gad clause "ethical, inclusive and gender-responsive practice"/, "round 21/24: note names the field and the missing canonical dimension text");
+  assert.deepEqual(aiOnly.result.course_outcomes, aiOnlyRows);
 
   const plainOutcome = { course_outcome: "Analyze data sets and report findings.", course_indicator: validIndicator };
   const middleBothRows = [plainOutcome, bothRows[0], plainOutcome];
   const middleBoth = await runWith([middleBothRows]);
   assert.equal(middleBoth.calls.length, 1, "round 22: only the middle row carries both clauses — row-scoped presence passes");
   assert.equal(middleBoth.events.filter(e => e.type === "policy_clauses_present").length, 1);
-  assert.equal(middleBoth.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(middleBoth.events.filter(e => e.type === "policy_clauses_incomplete").length, 0);
 
   const splitThreeRows = [
     { course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice.", course_indicator: validIndicator },
@@ -664,9 +665,9 @@ test("round 21: clause presence is row-scoped — field-wide split hits trigger 
     { course_outcome: "Apply responsible use of artificial intelligence in reporting.", course_indicator: validIndicator },
   ];
   const splitThree = await runWith([splitThreeRows, bothRows]);
-  assert.equal(splitThree.calls.length, 2, "round 22: clauses split across rows 1 and 3 — repair fires");
-  assert.deepEqual(splitThree.result.course_outcomes, bothRows, "round 22: repaired draft ships");
-  assert.equal(splitThree.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+  assert.equal(splitThree.calls.length, 1, "round 22: clauses split across rows 1 and 3 — incomplete note, no repair call");
+  assert.deepEqual(splitThree.result.course_outcomes, splitThreeRows, "round 22: incomplete draft ships unchanged");
+  assert.equal(splitThree.events.filter(e => e.type === "policy_clauses_incomplete").length, 1);
 });
 
 // Round 12 (§3.4): F1 scoped CQI line + course_requirements clause-bleed check.
@@ -723,7 +724,7 @@ test("F1: the CQI chunk receives the scoped containment line, not the full polic
 // appears, both must appear in the outcome/indicator rows
 // (case-insensitive, round-21 same-row rule). No model declaration is
 // involved any more.
-test("direct canonical check geometry — canonical rows pass first pass, rows missing a canonical text repair naming it, same-row split names row+dimension, failed retry is discarded and first draft ships", async () => {
+test("direct canonical check geometry — canonical rows emit present, rows missing a canonical text emit incomplete naming it, same-row split names row+dimension, draft always ships unchanged with one model call", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
     { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
@@ -774,30 +775,25 @@ test("direct canonical check geometry — canonical rows pass first pass, rows m
   const vacuousRows = [row("Demonstrate safe computing practice and responsible use of artificial intelligence in this field.",
     "Applies safe computing practice and responsible use of artificial intelligence in this field.")];
   const paraphrase = await runWith([{ rows: vacuousRows }, { rows: bothRows }]);
-  assert.equal(paraphrase.calls.length, 2, "direct check: rows missing the canonical gad text trigger exactly one bounded repair");
-  assert.match(paraphrase.calls.at(-1).prompt, /missing canonical gad clause "ethical, inclusive and gender-responsive practice"/, "direct check: repair names the missing canonical gad text");
-  assert.equal(paraphrase.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
-  assert.deepEqual(paraphrase.result.course_outcomes, bothRows, "direct check: canonical retry ships");
+  assert.equal(paraphrase.calls.length, 1, "direct check: rows missing the canonical gad text emit an incomplete note, no repair call");
+  assert.equal(paraphrase.events.filter(e => e.type === "policy_clauses_incomplete").length, 1);
+  assert.equal(paraphrase.events.filter(e => e.type === "policy_clauses_present").length, 0);
+  assert.match(paraphrase.events.find(e => e.type === "policy_clauses_incomplete").message, /missing canonical gad clause "ethical, inclusive and gender-responsive practice"/, "direct check: note names the missing canonical gad text");
+  assert.deepEqual(paraphrase.result.course_outcomes, vacuousRows, "direct check: incomplete draft ships unchanged");
 
   const present = await runWith([{ rows: bothRows }]);
-  assert.equal(present.calls.length, 1, "direct check: canonical rows pass on the first pass, no repair");
+  assert.equal(present.calls.length, 1, "direct check: canonical rows pass on the first pass, one model call");
   assert.equal(present.events.filter(e => e.type === "policy_clauses_present").length, 1);
-  assert.equal(present.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(present.events.filter(e => e.type === "policy_clauses_incomplete").length, 0);
 
   const splitRows = [
     row("Demonstrate ethical, inclusive and gender-responsive practice in all reporting.", bothIndicator),
     row("Apply responsible use of artificial intelligence in this field throughout.", bothIndicator),
   ];
   const split = await runWith([{ rows: splitRows }, { rows: bothRows }]);
-  assert.equal(split.calls.length, 2, "direct check: same-row split triggers the bounded repair");
-  assert.match(split.calls.at(-1).prompt, /course outcome row 2 \(course_outcomes\.course_outcome\) missing gad/, "direct check: split repair names the partial row and missing dimension");
-  assert.deepEqual(split.result.course_outcomes, bothRows);
-
-  const discard = await runWith([{ rows: vacuousRows }, { rows: splitRows }]);
-  assert.equal(discard.calls.length, 2, "direct check: failed retry consumes exactly one re-ask");
-  assert.deepEqual(discard.result.course_outcomes, vacuousRows, "direct check: retry failing the canonical check is discarded, first draft ships verbatim");
-  assert.equal(discard.events.filter(e => e.type === "policy_clause_missing").length, 1);
-  assert.equal(discard.events.filter(e => e.type === "policy_clauses_repaired").length, 0);
+  assert.equal(split.calls.length, 1, "direct check: same-row split emits an incomplete note, no repair call");
+  assert.match(split.events.find(e => e.type === "policy_clauses_incomplete").message, /course outcome row 2 \(course_outcomes\.course_outcome\) missing gad/, "direct check: split note names the partial row and missing dimension");
+  assert.deepEqual(split.result.course_outcomes, splitRows, "direct check: split draft ships unchanged");
 });
 
 // Direct canonical check pins: paraphrase rows with neither canonical
@@ -863,5 +859,5 @@ test("direct canonical check: paraphrase rows with neither canonical text skip, 
   const capitalised = await runWith([{ rows: capitalisedRows }]);
   assert.equal(capitalised.calls.length, 1, "direct canonical check: capitalised canonical rows pass on the first pass (case-insensitive row match)");
   assert.equal(capitalised.events.filter(e => e.type === "policy_clauses_present").length, 1);
-  assert.equal(capitalised.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  assert.equal(capitalised.events.filter(e => e.type === "policy_clauses_incomplete").length, 0);
 });

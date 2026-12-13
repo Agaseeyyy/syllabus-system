@@ -11,18 +11,19 @@ afterEach(cleanup);
 const at = "2026-12-11T00:00:00.000Z";
 const doneEvent: GenerationEvent = { at, type: "done", message: "Done" };
 
-it("renders a policy_clause_missing event with a readable label", () => {
+it("renders a policy_clauses_incomplete event with a readable label", () => {
   render(
     <GenerationStatus
       events={[
         doneEvent,
-        { at, type: "policy_clause_missing", message: "Mandated outcome/indicator clause(s) still missing after one repair retry (course outcome (course_outcomes.course_outcome))" },
+        { at, type: "policy_clauses_incomplete", message: "Institutional clause incomplete: course outcome (course_outcomes.course_outcome) missing canonical ai clause \"responsible use of artificial intelligence in this field\". The draft is unchanged." },
       ]}
       finalSectionCount={3}
     />,
   );
   expect(screen.getByText("Mandated-clause check:")).toBeTruthy();
-  expect(screen.getByText(/still missing after one repair retry/)).toBeTruthy();
+  expect(screen.getByText(/Institutional clause incomplete:/)).toBeTruthy();
+  expect(screen.getByText(/The draft is unchanged/)).toBeTruthy();
 });
 
 it("renders the first-pass success event as a plain status, not a problem", () => {

@@ -746,13 +746,13 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         console.warn("[ai/generate-chunked] partial-row retry failed; keeping first output:", retryErr?.message);
       }
     }
-    // M1 bounded repair: check the mandated clauses on the final outcomes
-    // rows; a miss re-asks once for only the missing field(s) with the same
-    // policy line. Still missing after that single retry: accept the output
-    // and record the miss — never fabricate text, never loop, and never
-    // target a locked field. If neither clause appears anywhere in the
-    // chunk, the model judged it not applicable (no selected program
-    // outcome covers those topics): no miss, no retry, no event.
+    // M1 clause scan (no model call): check the mandated clauses on the
+    // final outcomes rows. A complete pair earns a present note; a partial
+    // pair earns one incomplete note naming what is missing. Either way the
+    // draft ships unchanged — never fabricated, never re-asked. If neither
+    // clause appears anywhere in the chunk, the model judged it not
+    // applicable (no selected program outcome covers those topics): no
+    // present note, no incomplete note.
     if (chunk.name === CHUNK_NAMES.OUTCOMES) {
       let clauseTargetsChecked = 0;
       let clauseApplicable = false;
@@ -810,36 +810,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         // distinguishable from a detector that never ran.
         emitEvent("policy_clauses_present", "Mandated course-outcome and course-indicator clauses are present.");
       } else if (clauseNeeds.length) {
-        const retryPrompt = buildChunkPrompt(
-          `\nOUTCOMES CLAUSE REPAIR (single retry): the previous draft is missing the mandated clause(s) in: ${clauseNeeds.join(", ")}. Return the complete outcomes chunk in the same shape with all other content unchanged, adding each missing clause to the named row so that row carries both clauses. ${outcomesRequirement}`,
-        );
-        try {
-          const clauseRetryResult = await generateChunkWithRetry({
-            signal,
-            llmModel,
-            systemPrompt: chunkSystemPrompt,
-            syllabusPrompt: retryPrompt,
-            zodSchema: chunkZodSchema,
-            structure: chunkStructure,
-            schemaOptions: chunkSchemaOptions,
-            tools: chunkTools,
-            maxTokens: chunkMaxTokens,
-            toolCollector: chunkToolTexts,
-            usageCollector: chunkUsage,
-            temperature: chunkTemperature,
-            useThinking: chunkUseThinking,
-            parallelStrike: parallel ? parallelStrike : null,
-          });
-          if (!clauseNeedsFor(clauseRetryResult).length && clauseApplicable) {
-            for (const key of chunk.keys) if (clauseRetryResult[key] !== undefined) result[key] = clauseRetryResult[key];
-            emitEvent("policy_clauses_repaired", `Added the mandated outcome/indicator clause(s) after one repair retry (${clauseNeeds.join(", ")}).`);
-          } else {
-            emitEvent("policy_clause_missing", `Mandated outcome/indicator clause(s) still missing after one repair retry (${clauseNeeds.join(", ")}); keeping the draft as generated.`);
-          }
-        } catch (clauseRetryErr) {
-          signal?.throwIfAborted();
-          emitEvent("policy_clause_missing", `Mandated outcome/indicator clause(s) missing and the repair retry failed (${clauseNeeds.join(", ")}): ${String(clauseRetryErr?.message ?? clauseRetryErr).slice(0, 160)}; keeping the draft as generated.`);
-        }
+        emitEvent("policy_clauses_incomplete", `Institutional clause incomplete: ${clauseNeeds.join(", ")}. The draft is unchanged.`);
       }
     }
     // Seam-down honesty backstop: a REFERENCES chunk whose lookupBook calls
