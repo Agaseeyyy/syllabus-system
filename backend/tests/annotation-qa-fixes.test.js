@@ -583,7 +583,7 @@ test("a gender reference is marked and a rubric sentence is not", async () => {
   assert.equal(calls.flat().some(entry => entry.section === "rubric"), false, "the rubric never reaches the model");
 });
 
-test("the generation policy unconditionally carries the CHED orientation opener, outcome clauses and bad/good pair", () => {
+test("the generation policy carries the CHED orientation opener, conditional outcome clauses and bad/good pair", () => {
   const { buildAppendPrompt } = require(path.join(SRC, "modules/ai/generation/delta-prompts"));
   const loop = {
     name: "learning_plan",
@@ -599,7 +599,10 @@ test("the generation policy unconditionally carries the CHED orientation opener,
     course: { description: "Professional practice in computing: workflows, teamwork and communication." },
   });
   assert.match(prompt, /Introduction to Gender and Development \(GAD\), Gender Equality, Diversity, and Inclusion \(GEDI\), and responsible AI use/);
-  assert.match(prompt, /at least one course outcome and at least one course indicator/);
+  assert.match(prompt, /single course outcome and single course indicator serving that program outcome/);
+  assert.match(prompt, /When no selected program outcome covers those topics, add neither clause/);
+  assert.match(prompt, /Only when a selected program outcome covers/);
+  assert.doesNotMatch(prompt, /Give at least one course outcome/);
   assert.doesNotMatch(prompt, /program indicator/);
   assert.match(prompt, /responsible-AI-use clause \(responsible use of artificial intelligence in this field\)/);
   // Mandated-clause exception: institutional boilerplate, the one allowed
@@ -610,7 +613,7 @@ test("the generation policy unconditionally carries the CHED orientation opener,
   assert.match(prompt, /other than the single mandated course-outcome and course-indicator clause in rule 2/);
   // Containment: dimension prose outside orientation + the mandated clauses
   // only where the cell's own content genuinely contains it.
-  assert.match(prompt, /Institutional dimension prose is seeded in the orientation week row and in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations/);
+  assert.match(prompt, /Institutional dimension prose is seeded in the orientation week row and, when a selected program outcome covers those topics, in the one mandated course-outcome and course-indicator clause, and may also appear where a cell's own content genuinely carries it — activity weeks, derived alignment rows quoting the mandated clause, and institutional citations/);
   // A cell restating the mandated clause copies both canonical texts
   // verbatim — shortened/reworded variants (measured paraphrase dropping
   // "in this field") produce over-broad annotation spans downstream.

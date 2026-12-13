@@ -491,18 +491,21 @@ test("the outcomes chunk prompt carries the dedicated CO/CI clause requirement",
   const outcomesCall = calls.find(call => call.key === "course_outcomes");
   assert.ok(outcomesCall, "the outcomes chunk ran");
   assert.match(outcomesCall.prompt, /OUTCOMES REQUIREMENT \(apply in this chunk before submitting\)/);
-  assert.match(outcomesCall.prompt, /copy these canonical clauses verbatim into at least one generated course outcome and at least one generated course indicator/);
+  assert.match(outcomesCall.prompt, /when one or more selected program outcomes cover ethics, professional responsibility, societal impact or inclusivity, copy both canonical clauses verbatim into the single course outcome and the single course indicator that serve that program outcome/);
+  assert.match(outcomesCall.prompt, /When no selected program outcome covers those topics, add neither clause and keep every course outcome aligned to the selected program outcomes/);
   assert.match(outcomesCall.prompt, /ethical, inclusive and gender-responsive practice/);
   assert.match(outcomesCall.prompt, /responsible use of artificial intelligence in this field/);
   assert.doesNotMatch(outcomesCall.prompt, /for example "ethical, inclusive/, "canonical wording is required verbatim, not an example to paraphrase");
   assert.match(outcomesCall.prompt, /in a construction where the dimension is the requirement — never appended as a trailing participle/);
   assert.match(outcomesCall.prompt, /not a generic integration\/consolidation outcome/);
-  assert.match(outcomesCall.prompt, /Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing/);
+  assert.doesNotMatch(outcomesCall.prompt, /copy these canonical clauses verbatim into at least one generated course outcome/, "the old unconditional placement is gone");
 });
 
-// M1 bounded repair: clauses already present → no retry; first response
-// omits them → exactly one focused retry supplies them; both omit → the
-// first draft is kept verbatim (no fabrication) with one recorded miss.
+// M1 bounded repair: clauses already present → no retry; neither clause
+// anywhere → judged not applicable (no retry, no event); only one clause
+// present → exactly one focused retry supplies the other in the same row;
+// a persistent one-clause miss keeps the first draft verbatim (no
+// fabrication) with one recorded miss.
 test("M1: outcomes clause repair retries once, records a persistent miss, and stays idle when present", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
@@ -558,14 +561,25 @@ test("M1: outcomes clause repair retries once, records a persistent miss, and st
   assert.equal(present.events.filter(e => e.type === "policy_clauses_present").length, 1,
     "first-pass success is recorded so a clean run is distinguishable from a detector that never fired");
 
-  const repaired = await runWith([plainRows, clauseRows]);
-  assert.equal(repaired.calls.length, 2, "omitted clauses: exactly one repair retry");
-  assert.deepEqual(repaired.result.course_outcomes, clauseRows, "the retry rows ship");
-  assert.equal(repaired.events.filter(e => e.type === "policy_clause_missing").length, 0);
+  const inapplicable = await runWith([plainRows, clauseRows]);
+  assert.equal(inapplicable.calls.length, 1, "neither clause present: no repair retry");
+  assert.deepEqual(inapplicable.result.course_outcomes, plainRows, "neither clause present: draft ships as generated");
+  assert.equal(inapplicable.events.filter(e => e.type.startsWith("policy_clause")).length, 0,
+    "neither clause present: no policy_clauses_* event");
 
-  const missing = await runWith([plainRows, plainRows]);
-  assert.equal(missing.calls.length, 2, "persistent miss: one retry, never a loop");
-  assert.deepEqual(missing.result.course_outcomes, plainRows, "no fabrication: the first draft ships verbatim");
+  const gadOnlyRows = [{
+    course_outcome: "Demonstrate ethical, inclusive and gender-responsive practice in all reporting.",
+    course_indicator: "Applies ethical, inclusive and gender-responsive practice in all reporting.",
+  }];
+  const gadOnly = await runWith([gadOnlyRows, clauseRows]);
+  assert.equal(gadOnly.calls.length, 2, "only the gad clause present: exactly one repair retry");
+  assert.deepEqual(gadOnly.result.course_outcomes, clauseRows, "repair lands both clauses in one outcome and one indicator");
+  assert.equal(gadOnly.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+  assert.equal(gadOnly.events.filter(e => e.type === "policy_clause_missing").length, 0);
+
+  const missing = await runWith([gadOnlyRows, gadOnlyRows]);
+  assert.equal(missing.calls.length, 2, "persistent one-clause miss: one retry, never a loop");
+  assert.deepEqual(missing.result.course_outcomes, gadOnlyRows, "no fabrication: the first draft ships verbatim");
   assert.equal(missing.events.filter(e => e.type === "policy_clause_missing").length, 1, "one recorded miss event");
 });
 
@@ -705,9 +719,10 @@ test("F1: the CQI chunk receives the scoped containment line, not the full polic
   assert.doesNotMatch(cqiCall.prompt, /orientation week \(Week 1\) of the learning plan opens with/);
 });
 
-// Direct canonical check: both fixed MANDATED_CLAUSES texts must appear
-// in the outcome/indicator rows (case-insensitive, round-21 same-row
-// rule). No model declaration is involved any more.
+// Direct canonical check: when at least one fixed MANDATED_CLAUSES text
+// appears, both must appear in the outcome/indicator rows
+// (case-insensitive, round-21 same-row rule). No model declaration is
+// involved any more.
 test("direct canonical check geometry — canonical rows pass first pass, rows missing a canonical text repair naming it, same-row split names row+dimension, failed retry is discarded and first draft ships", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
@@ -785,10 +800,11 @@ test("direct canonical check geometry — canonical rows pass first pass, rows m
   assert.equal(discard.events.filter(e => e.type === "policy_clauses_repaired").length, 0);
 });
 
-// Direct canonical check pins: paraphrase rows (no canonical text) fail
-// and repair naming both canonical texts; capitalised canonical rows pass
-// (matching is case-insensitive on normalised row text).
-test("direct canonical check: paraphrase rows fail and repair, capitalised canonical rows pass", async () => {
+// Direct canonical check pins: paraphrase rows with neither canonical
+// text are judged not applicable and ship verbatim (no repair, no event);
+// capitalised canonical rows pass (matching is case-insensitive on
+// normalised row text).
+test("direct canonical check: paraphrase rows with neither canonical text skip, capitalised canonical rows pass", async () => {
   const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
   const structure = { loops: [{ name: "course_outcomes", valueSource: "user", semantic: { role: "course_outcomes", confirmed: true }, fields: [
     { name: "course_outcome", valueSource: "user", semantic: { role: "course_outcome", confirmed: true } },
@@ -838,11 +854,9 @@ test("direct canonical check: paraphrase rows fail and repair, capitalised canon
   const paraphraseRows = [row("Demonstrate gender-responsive practice and responsible use of artificial intelligence in every report.",
     "Applies gender-responsive practice and responsible use of artificial intelligence during coursework.")];
   const paraphrase = await runWith([{ rows: paraphraseRows }, { rows: bothRows }]);
-  assert.equal(paraphrase.calls.length, 2, "direct canonical check: paraphrase rows missing both canonical texts trigger exactly one repair");
-  assert.match(paraphrase.calls.at(-1).prompt, /missing canonical gad clause "ethical, inclusive and gender-responsive practice"/, "direct canonical check: retry prompt names the canonical gad text");
-  assert.match(paraphrase.calls.at(-1).prompt, /missing canonical ai clause "responsible use of artificial intelligence in this field"/, "direct canonical check: retry prompt names the canonical ai text");
-  assert.deepEqual(paraphrase.result.course_outcomes, bothRows, "direct canonical check: canonical retry rows ship");
-  assert.equal(paraphrase.events.filter(e => e.type === "policy_clauses_repaired").length, 1);
+  assert.equal(paraphrase.calls.length, 1, "direct canonical check: paraphrase rows with neither canonical text are judged not applicable — no repair");
+  assert.deepEqual(paraphrase.result.course_outcomes, paraphraseRows, "direct canonical check: not-applicable draft ships verbatim");
+  assert.equal(paraphrase.events.filter(e => e.type.startsWith("policy_clause")).length, 0, "direct canonical check: no policy_clauses_* event when neither clause appears");
 
   const capitalisedRows = [row("Ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field are demonstrated in every project.",
     "Ethical, inclusive and gender-responsive practice and responsible use of artificial intelligence in this field guide each team activity.")];

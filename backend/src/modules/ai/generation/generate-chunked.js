@@ -438,7 +438,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // submit-time self-check — repetition at the point of writing is what
     // reduces prompt-obedience variance.
     const outcomesRequirement = chunk.name === CHUNK_NAMES.OUTCOMES
-      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): copy these canonical clauses verbatim into at least one generated course outcome and at least one generated course indicator, so one course outcome and one course indicator each contain BOTH texts exactly as written: gad clause "${MANDATED_CLAUSES.gad}" AND ai clause "${MANDATED_CLAUSES.ai}". Attach both clauses to the course outcome whose own subject is closest to them (prefer data ethics/integrity, professional practice, teamwork, capstone or practicum; not a generic integration/consolidation outcome), in a construction where the dimension is the requirement — never appended as a trailing participle the outcome could lose without losing any dimension requirement. Verify both canonical clause texts are present in the submitted course outcomes and course indicators before finishing.\n`
+      ? `\nOUTCOMES REQUIREMENT (apply in this chunk before submitting): when one or more selected program outcomes cover ethics, professional responsibility, societal impact or inclusivity, copy both canonical clauses verbatim into the single course outcome and the single course indicator that serve that program outcome, so each contains BOTH texts exactly as written: gad clause "${MANDATED_CLAUSES.gad}" AND ai clause "${MANDATED_CLAUSES.ai}". Attach both clauses to the course outcome whose own subject is closest to them (prefer data ethics/integrity, professional practice, teamwork, capstone or practicum; not a generic integration/consolidation outcome), in a construction where the dimension is the requirement — never appended as a trailing participle the outcome could lose without losing any dimension requirement. When no selected program outcome covers those topics, add neither clause and keep every course outcome aligned to the selected program outcomes.\n`
       : "";
     // F1 (round 12): the chunk that writes continuous_quality_improvement_measures
     // never received the containment line — the full policy above is gated to
@@ -750,11 +750,15 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // rows; a miss re-asks once for only the missing field(s) with the same
     // policy line. Still missing after that single retry: accept the output
     // and record the miss — never fabricate text, never loop, and never
-    // target a locked field.
+    // target a locked field. If neither clause appears anywhere in the
+    // chunk, the model judged it not applicable (no selected program
+    // outcome covers those topics): no miss, no retry, no event.
     if (chunk.name === CHUNK_NAMES.OUTCOMES) {
       let clauseTargetsChecked = 0;
+      let clauseApplicable = false;
       const clauseNeedsFor = (candidate) => {
         const needs = [];
+        clauseApplicable = false;
         const gadNeedle = MANDATED_CLAUSES.gad.toLowerCase();
         const aiNeedle = MANDATED_CLAUSES.ai.toLowerCase();
         for (const key of chunk.keys) {
@@ -775,6 +779,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             const rowTexts = rows.map(row => plainClauseText(row?.[field.name]).toLowerCase());
             const hasGad = rowTexts.some(text => text.includes(gadNeedle));
             const hasAi = rowTexts.some(text => text.includes(aiNeedle));
+            if (hasGad || hasAi) clauseApplicable = true;
             if (!hasGad) needs.push(`${label} (${loop.name}.${field.name}) missing canonical gad clause "${MANDATED_CLAUSES.gad}"`);
             if (!hasAi) needs.push(`${label} (${loop.name}.${field.name}) missing canonical ai clause "${MANDATED_CLAUSES.ai}"`);
             const hasBothInRow = rowTexts.some(text => text.includes(gadNeedle) && text.includes(aiNeedle));
@@ -795,11 +800,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             }
           }
         }
-        return needs;
+        return clauseApplicable ? needs : [];
       };
       const clauseNeeds = clauseNeedsFor(result);
       const firstPassChecked = clauseTargetsChecked;
-      if (!clauseNeeds.length && firstPassChecked > 0) {
+      const firstPassApplicable = clauseApplicable;
+      if (!clauseNeeds.length && firstPassChecked > 0 && firstPassApplicable) {
         // Success-side observability (round 13): a clean first pass is
         // distinguishable from a detector that never ran.
         emitEvent("policy_clauses_present", "Mandated course-outcome and course-indicator clauses are present.");
@@ -824,7 +830,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             useThinking: chunkUseThinking,
             parallelStrike: parallel ? parallelStrike : null,
           });
-          if (!clauseNeedsFor(clauseRetryResult).length) {
+          if (!clauseNeedsFor(clauseRetryResult).length && clauseApplicable) {
             for (const key of chunk.keys) if (clauseRetryResult[key] !== undefined) result[key] = clauseRetryResult[key];
             emitEvent("policy_clauses_repaired", `Added the mandated outcome/indicator clause(s) after one repair retry (${clauseNeeds.join(", ")}).`);
           } else {

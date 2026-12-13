@@ -561,7 +561,8 @@ test("replay: plan prompt carries the unconditional orientation policy and orien
   const planPrompt = counts.prompts.find(prompt => prompt.includes("INSTITUTIONAL CONTENT POLICY"));
   assert.ok(planPrompt, "the plan chunk prompt was captured");
   assert.match(planPrompt, /Introduction to Gender and Development \(GAD\).*responsible AI use/);
-  assert.match(planPrompt, /at least one course outcome and at least one course indicator/);
+  assert.match(planPrompt, /single course outcome and single course indicator serving that program outcome/);
+  assert.match(planPrompt, /When no selected program outcome covers those topics, add neither clause/);
   assert.match(planPrompt, /never introduces a new dimension sentence/);
   assert.match(planPrompt, /never add a dimension to a topic to justify an outcome/);
   const suggestionLines = planPrompt.split("\n").filter(line => line.includes("good place for a"));
