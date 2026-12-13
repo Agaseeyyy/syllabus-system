@@ -379,12 +379,14 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
         </CardContent>
       </Card>
 
-      <AiBalanceCard
-        balance={balance}
-        loading={balanceLoading}
-        provider={config.provider}
-        onRefresh={loadBalance}
-      />
+      <div className="h-full lg:col-span-2">
+        <AiBalanceCard
+          balance={balance}
+          loading={balanceLoading}
+          provider={config.provider}
+          onRefresh={loadBalance}
+        />
+      </div>
     </div>
   );
 }
