@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
-"""Keep the shared auth env values aligned across local and Docker env files.
+"""Verify (and optionally sync) the shared auth values between local env files.
 
-The same BETTER_AUTH_SECRET and AUTH_COOKIE_SECURE must agree in:
-  - backend/.env   (local backend, source of truth for cookie creation)
-  - frontend/.env  (local frontend, mirrors the secret to decrypt cookies)
-  - .env           (Docker Compose, passed to both containers)
+Docker reads backend/.env and frontend/.env directly (via
+`docker compose --env-file backend/.env` + per-service env_file), so there is
+no root .env to generate. The values that must agree in both files are
+BETTER_AUTH_SECRET and AUTH_COOKIE_SECURE:
 
 Usage:
-  python3 docker/env-align.py --check   # report MATCH/MISMATCH, write nothing
-  python3 docker/env-align.py           # regenerate root .env from backend/frontend
+  python3 docker/env-align.py            # check only (default)
+  python3 docker/env-align.py --check    # same
+  python3 docker/env-align.py --sync-secret
+      # copy BETTER_AUTH_SECRET + AUTH_COOKIE_SECURE from backend/.env
+      # into frontend/.env, then re-check
 
-Secret values are never printed. The generated root .env is gitignored.
+Secret values are never printed.
 """
 import argparse
 import sys
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
+BACKEND_ENV = ROOT / "backend" / ".env"
+FRONTEND_ENV = ROOT / "frontend" / ".env"
+SHARED_KEYS = ("BETTER_AUTH_SECRET", "AUTH_COOKIE_SECURE")
 
 
 def parse_env(path: Path) -> dict:
@@ -34,7 +39,6 @@ def parse_env(path: Path) -> dict:
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
             val = val[1:-1]
         else:
-            # Unquoted dotenv values may carry an inline " # comment".
             idx = val.find(" #")
             if idx != -1:
                 val = val[:idx].rstrip()
@@ -42,163 +46,75 @@ def parse_env(path: Path) -> dict:
     return out
 
 
-def needs_quote(v: str) -> bool:
-    return v == "" or any(c in v for c in " \t#\"'\\$`")
-
-
 def fmt(v: str) -> str:
     if v == "":
         return ""
-    if needs_quote(v):
+    if any(c in v for c in " \t#\"'\\$`"):
         esc = v.replace("\\", "\\\\").replace('"', '\\"').replace("$", "$$")
         return f'"{esc}"'
     return v
 
 
-def load_all():
-    return {
-        "backend/.env": parse_env(ROOT / "backend" / ".env"),
-        "frontend/.env": parse_env(ROOT / "frontend" / ".env"),
-        ".env": parse_env(ROOT / ".env"),
-    }
-
-
 def check() -> int:
-    files = load_all()
+    backend = parse_env(BACKEND_ENV)
+    frontend = parse_env(FRONTEND_ENV)
     ok = True
 
-    secret_vals = {name: d.get("BETTER_AUTH_SECRET", "") for name, d in files.items()}
-    present = {n: v for n, v in secret_vals.items() if v}
-    if len(present) < 2:
-        print("BETTER_AUTH_SECRET: MISSING in at least one of backend/.env, frontend/.env, .env")
+    bsec, fsec = backend.get("BETTER_AUTH_SECRET", ""), frontend.get("BETTER_AUTH_SECRET", "")
+    if bsec and fsec and bsec == fsec:
+        print("BETTER_AUTH_SECRET: MATCH (backend/.env == frontend/.env)")
+    elif not bsec or not fsec:
+        print("BETTER_AUTH_SECRET: MISSING in backend/.env and/or frontend/.env")
         ok = False
-    elif len(set(present.values())) == 1:
-        print(f"BETTER_AUTH_SECRET: MATCH ({', '.join(sorted(present))})")
     else:
-        print("BETTER_AUTH_SECRET: MISMATCH between files — update all three to the same value")
+        print("BETTER_AUTH_SECRET: MISMATCH — run with --sync-secret or copy the value to both files")
         ok = False
 
     # Unset AUTH_COOKIE_SECURE behaves as "false" (see backend/.env.example).
-    cookie_vals = {name: d.get("AUTH_COOKIE_SECURE", "false") or "false" for name, d in files.items()}
-    if len(set(cookie_vals.values())) == 1:
-        print(f"AUTH_COOKIE_SECURE: MATCH ({cookie_vals['backend/.env']})")
+    bcook = backend.get("AUTH_COOKIE_SECURE", "") or "false"
+    fcook = frontend.get("AUTH_COOKIE_SECURE", "") or "false"
+    if bcook == fcook:
+        print(f"AUTH_COOKIE_SECURE: MATCH ({bcook})")
     else:
-        print("AUTH_COOKIE_SECURE: MISMATCH between files — set the same value everywhere")
+        print("AUTH_COOKIE_SECURE: MISMATCH — run with --sync-secret or set the same value in both files")
         ok = False
 
     return 0 if ok else 1
 
 
-def sync() -> int:
-    backend = parse_env(ROOT / "backend" / ".env")
-    frontend = parse_env(ROOT / "frontend" / ".env")
+def sync_secret() -> int:
+    backend = parse_env(BACKEND_ENV)
+    if not backend.get("BETTER_AUTH_SECRET"):
+        print("BETTER_AUTH_SECRET missing in backend/.env — nothing to sync")
+        return 1
 
-    pg_user, pg_pass, pg_db = "syllabus", "", "syllabus"
-    db_url = backend.get("DATABASE_URL", "")
-    if db_url:
-        u = urlparse(db_url)
-        if u.username:
-            pg_user = unquote(u.username)
-        if u.password:
-            pg_pass = unquote(u.password)
-        if u.path and len(u.path) > 1:
-            pg_db = unquote(u.path.lstrip("/"))
+    lines = FRONTEND_ENV.read_text(errors="replace").splitlines() if FRONTEND_ENV.exists() else []
+    written = set()
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key = stripped.partition("=")[0].strip()
+        if key in SHARED_KEYS and key in backend:
+            lines[i] = f"{key}={fmt(backend[key])}"
+            written.add(key)
+    for key in SHARED_KEYS:
+        if key not in written and key in backend:
+            lines.append(f"{key}={fmt(backend[key])}")
+            written.add(key)
 
-    lines = []
-    keys_written = []
-
-    def put(section, key, value):
-        if section:
-            lines.append(section)
-        lines.append(f"{key}={fmt(value)}")
-        keys_written.append(key)
-
-    lines.append("# Docker Compose environment — aligned with docker-compose.yml.")
-    lines.append("# Generated by docker/env-align.py from backend/.env + frontend/.env.")
-    lines.append("# Gitignored: never commit.")
-    lines.append("")
-
-    put("# --- PostgreSQL (compose derives DATABASE_URL from these) ---",
-        "POSTGRES_USER", pg_user)
-    put(None, "POSTGRES_PASSWORD", pg_pass)
-    put(None, "POSTGRES_DB", pg_db)
-    lines.append("")
-
-    put("# --- Auth / public origin (shared by backend + frontend) ---",
-        "FRONTEND_URL", backend.get("FRONTEND_URL", "http://localhost:3000"))
-    put(None, "BETTER_AUTH_URL",
-        backend.get("BETTER_AUTH_URL", backend.get("FRONTEND_URL", "http://localhost:3000")))
-    put(None, "BETTER_AUTH_SECRET", backend.get("BETTER_AUTH_SECRET", ""))
-    put(None, "AUTH_COOKIE_SECURE",
-        frontend.get("AUTH_COOKIE_SECURE", backend.get("AUTH_COOKIE_SECURE", "false")))
-    lines.append("")
-
-    for k in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
-        if k in backend:
-            put(None, k, backend[k])
-    lines.append("")
-
-    put("# --- LLM provider (startup syncs from admin DB row when present) ---",
-        "LLM_PROVIDER", backend.get("LLM_PROVIDER", "deepseek"))
-    put(None, "LLM_MODEL", backend.get("LLM_MODEL", "deepseek-chat"))
-    if "LLM_BASE_URL" in backend:
-        put(None, "LLM_BASE_URL", backend["LLM_BASE_URL"])
-    put(None, "CUSTOM_BASE_URL",
-        backend.get("CUSTOM_BASE_URL", backend.get("LLM_BASE_URL", "https://api.deepseek.com/v1")))
-    put(None, "LLM_API_KEY", backend.get("LLM_API_KEY", ""))
-    if "DEEPSEEK_SEARCH_API_KEY" in backend:
-        put(None, "DEEPSEEK_SEARCH_API_KEY", backend["DEEPSEEK_SEARCH_API_KEY"])
-    lines.append("")
-
-    for k in sorted(k for k in backend if k.startswith("AI_") or k.startswith("CITATION_")):
-        put(None, k, backend[k])
-    lines.append("")
-
-    put("# --- Annotations / SIAS / books / embedding ---",
-        "ANNOTATION_AI_ENABLED", backend.get("ANNOTATION_AI_ENABLED", "true"))
-    put(None, "SIAS_API_BASE_URL",
-        backend.get("SIAS_API_BASE_URL", "https://sias.erza-scarlet.com"))
-    for k in ("SIAS_API_USERNAME", "SIAS_API_PASSWORD"):
-        if k in backend:
-            put(None, k, backend[k])
-    put(None, "SIAS_API_TYPE", backend.get("SIAS_API_TYPE", "admin"))
-    put(None, "SIAS_DEPARTMENT", backend.get("SIAS_DEPARTMENT", "CCS"))
-    put(None, "SIAS_LEVEL", backend.get("SIAS_LEVEL", "college"))
-    put(None, "SIAS_API_TIMEOUT_MS", backend.get("SIAS_API_TIMEOUT_MS", "20000"))
-    put(None, "ENABLE_BOOK_SYNC", backend.get("ENABLE_BOOK_SYNC", "false"))
-    for k in ("OFFICIAL_LIBRARY_URL", "OPENALEX_CONTACT_EMAIL", "OPENALEX_API_KEY",
-              "GOOGLE_BOOKS_API_KEY", "EVIDENCE_ORACLE_ENABLED"):
-        if k in backend:
-            put(None, k, backend[k])
-    put(None, "EMBEDDING_MODEL", backend.get("EMBEDDING_MODEL", "Xenova/all-MiniLM-L6-v2"))
-    if "SYLLABUS_ONSITE_PCT" in backend:
-        put(None, "SYLLABUS_ONSITE_PCT", backend["SYLLABUS_ONSITE_PCT"])
-    if "TERM_WEEKS" in backend:
-        put(None, "TERM_WEEKS", backend["TERM_WEEKS"])
-    lines.append("")
-
-    for k in ("ALLOW_CROSS_ROLE_TESTING", "NEXT_PUBLIC_ENABLE_DEV_LOGIN"):
-        if k in frontend:
-            put(None, k, frontend[k])
-
-    put("# --- Docker build/runtime (internal service name, not localhost) ---",
-        "NEXT_PUBLIC_API_URL", "http://backend:5000")
-    put(None, "RUN_MIGRATIONS", "true")
-    put(None, "APP_PORT", "3000")
-
-    out_path = ROOT / ".env"
-    out_path.write_text("\n".join(lines) + "\n")
-    print(f"Wrote {out_path} ({len(keys_written)} keys)")
-    print(f"POSTGRES_USER={pg_user} POSTGRES_DB={pg_db} POSTGRES_PASSWORD={'set' if pg_pass else 'MISSING'}")
+    FRONTEND_ENV.write_text("\n".join(lines) + "\n")
+    print(f"synced {sorted(written)} from backend/.env into frontend/.env")
     return check()
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--check", action="store_true",
-                    help="only verify shared auth values agree; do not write .env")
+    ap.add_argument("--check", action="store_true", help="verify only (default)")
+    ap.add_argument("--sync-secret", action="store_true",
+                    help="copy shared auth values from backend/.env to frontend/.env, then check")
     args = ap.parse_args()
-    return check() if args.check else sync()
+    return sync_secret() if args.sync_secret else check()
 
 
 if __name__ == "__main__":
