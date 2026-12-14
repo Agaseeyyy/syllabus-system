@@ -17,14 +17,15 @@ const DEV_TEST_ACCOUNTS = [
   { role: "ADMIN", label: "Admin", email: "qa-admin@cspc.edu.ph" },
 ];
 
-export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+export function LoginForm({
+  devLoginEnabled = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { devLoginEnabled?: boolean }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const redirectTarget = searchParams.get("redirect") || "/";
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
-
-  const isDevLoginEnabled =
-    process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === "true" || process.env.NODE_ENV === "development";
 
   async function handleGoogleLogin() {
     setLoadingRole("google");
@@ -132,7 +133,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
             Sign in with Google Workspace
           </Button>
 
-          {isDevLoginEnabled && (
+          {devLoginEnabled && (
             <div className="mt-2 flex flex-col gap-2">
               <div className="text-center text-xs font-medium uppercase tracking-wider text-white/40">
                 Test Accounts (Development)
