@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeftIcon,
+  CheckIcon,
   ChevronRightIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -12,6 +13,10 @@ import {
 
 import {
   ANNOTATION_MAX_DIMENSIONS,
+  ANNOTATION_PALETTE,
+  annotationColorClass,
+  annotationDimensionColor,
+  firstUnusedAnnotationColor,
   type AnnotationDimensionConfig,
   defaultAnnotationDimensions,
 } from "@syllabus-system/shared";
@@ -124,12 +129,20 @@ export function AnnotationDimensionsEditor({
    * badge shows exactly what the server holds.
    */
   const patchLabel = (index: number, label: string) => {
-    setDimensions(current => current.map((item, position) => {
-      if (position !== index) return item;
-      const persisted = saved.some(entry => entry.key === item.key);
-      if (item.builtin || persisted) return { ...item, label };
-      const taken = current.filter((_, other) => other !== index).map(entry => entry.key);
-      return { ...item, label, key: slugFromLabel(label || "Custom", taken) };
+    const item = dimensions[index];
+    // An unsaved custom key follows the label; keep the selection on the row
+    // being edited or the detail pane would fall back to the first dimension.
+    const persisted = item ? saved.some(entry => entry.key === item.key) : false;
+    const nextKey = item && !item.builtin && !persisted
+      ? slugFromLabel(label || "Custom", dimensions.filter((_, other) => other !== index).map(entry => entry.key))
+      : item?.key;
+    if (nextKey && nextKey !== item?.key) setSelectedKey(nextKey);
+    setDimensions(current => current.map((entry, position) => {
+      if (position !== index) return entry;
+      const entryPersisted = saved.some(savedEntry => savedEntry.key === entry.key);
+      if (entry.builtin || entryPersisted) return { ...entry, label };
+      const taken = current.filter((_, other) => other !== index).map(other => other.key);
+      return { ...entry, label, key: slugFromLabel(label || "Custom", taken) };
     }));
     setSaveError(null);
   };
@@ -147,6 +160,7 @@ export function AnnotationDimensionsEditor({
     const key = slugFromLabel("Custom", dimensions.map(item => item.key));
     setDimensions(current => [...current, {
       key, label: "Custom", name: "Custom highlight", guidance: "",
+      color: firstUnusedAnnotationColor(current.map(item => item.color)) ?? "lightGray",
       auto: true, enabled: true, builtin: false,
     }]);
     setSelectedKey(key);
@@ -274,9 +288,11 @@ export function AnnotationDimensionsEditor({
                   >
                     <span
                       aria-hidden
+                      title={`${ANNOTATION_PALETTE.find(entry => entry.name === annotationDimensionColor(dimension))?.label ?? "Light Gray"} highlight`}
                       className={cn(
-                        "size-1.5 shrink-0 rounded-full",
-                        dimension.enabled ? "bg-chart-2" : "bg-muted-foreground/40",
+                        "size-3.5 shrink-0 rounded-xs ring-1 ring-black/20",
+                        annotationColorClass(annotationDimensionColor(dimension)),
+                        !dimension.enabled && "opacity-40",
                       )}
                     />
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -321,8 +337,9 @@ export function AnnotationDimensionsEditor({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {dimensions.length} of {ANNOTATION_MAX_DIMENSIONS} dimensions. Only SDG, GAD and AI
-            export as Word highlights.
+            {dimensions.length} of {ANNOTATION_MAX_DIMENSIONS} dimensions, one per highlight
+            colour ({ANNOTATION_PALETTE.length} available). Every dimension exports in its
+            chosen Word highlight colour.
           </p>
         </div>
 
@@ -416,6 +433,55 @@ export function AnnotationDimensionsEditor({
                     </p>
                   </Field>
                 </div>
+
+                <Field className="min-w-0">
+                  <FieldLabel id={`color-label-${active.key}`}>Highlight colour</FieldLabel>
+                  <div
+                    role="group"
+                    aria-labelledby={`color-label-${active.key}`}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {ANNOTATION_PALETTE.map(entry => {
+                      const holder = dimensions.find(
+                        item => item.key !== active.key && annotationDimensionColor(item) === entry.name,
+                      );
+                      const selected = annotationDimensionColor(active) === entry.name;
+                      return (
+                        <button
+                          key={entry.name}
+                          type="button"
+                          aria-pressed={selected}
+                          aria-label={holder
+                            ? `${entry.label}: used by ${holder.label.trim() || holder.key}`
+                            : `${entry.label} highlight colour`}
+                          title={holder
+                            ? `Used by ${holder.label.trim() || holder.key}`
+                            : entry.label}
+                          disabled={Boolean(holder)}
+                          onClick={() => patch(activeIndex, { color: entry.name })}
+                          className={cn(
+                            "flex size-8 items-center justify-center rounded-md ring-1 ring-black/20 transition-shadow",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                            annotationColorClass(entry.name),
+                            selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                            holder && "cursor-not-allowed opacity-40",
+                          )}
+                        >
+                          {selected ? <CheckIcon aria-hidden className="size-4 text-black/70" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p id={`color-hint-${active.key}`} className="text-xs text-muted-foreground">
+                    {ANNOTATION_PALETTE.find(entry => entry.name === annotationDimensionColor(active))?.label} selected.
+                    {" "}Each colour belongs to one dimension: a colour another dimension already uses cannot be picked here.
+                    {dimensions.length >= ANNOTATION_PALETTE.length
+                      && ANNOTATION_PALETTE.every(entry =>
+                        dimensions.some(item => item.key !== active.key && annotationDimensionColor(item) === entry.name))
+                      ? " No colour is free for this dimension."
+                      : ""}
+                  </p>
+                </Field>
 
                 <div className="grid min-w-0 grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                   {[

@@ -145,7 +145,10 @@ async function exportSyllabus(req, res, next) {
     const { buffer, template } = await templateService.generateTemplateDocument(
       id,
       syllabus,
-      { annotations: req.body.annotations },
+      {
+        annotations: req.body.annotations,
+        programId: typeof req.body.programId === "string" ? req.body.programId : undefined,
+      },
     );
 
     // Same convention as the PDF download: course code + title, not the

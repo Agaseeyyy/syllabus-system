@@ -32,6 +32,7 @@ import type {
   RevisionNote,
 } from "@/shared/types/approval";
 import type { SyllabusDraft } from "@/shared/types/syllabus";
+import type { AnnotationDimensionConfig } from "@syllabus-system/shared";
 
 type DraftComment = {
   id: string;
@@ -45,6 +46,7 @@ export function ProgramChairReviewWorkspace({
   nextId,
   initialComments,
   activity,
+  annotationDimensions,
 }: {
   syllabi: SyllabusDraft;
   previewUrl?: string;
@@ -53,6 +55,7 @@ export function ProgramChairReviewWorkspace({
   /** Server-started promise; unwrapped with `use()` inside the panel's
    * Suspense boundary so the activity log streams after the shell. */
   activity: Promise<ActivityLog[]>;
+  annotationDimensions?: AnnotationDimensionConfig[];
 }) {
   const router = useRouter();
   const { setOpen: setSidebarOpen } = useSidebar();
@@ -157,7 +160,7 @@ export function ProgramChairReviewWorkspace({
         onRemoveDraft={removeDraft}
         footer={
           <ReviewWorkspaceFooter
-            highlights={<AnnotationCoverageSummary contents={syllabi.contents} />}
+            highlights={<AnnotationCoverageSummary contents={syllabi.contents} dimensions={annotationDimensions} />}
             status={status}
             isPending={isPending}
             draftCommentCount={draftComments.length}

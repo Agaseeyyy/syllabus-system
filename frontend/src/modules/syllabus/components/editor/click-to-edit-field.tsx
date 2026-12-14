@@ -6,7 +6,9 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { useTemplateFont } from "@/shared/components/forms/template-font-context";
+import { useAnnotationDimensions } from "@/shared/components/forms/annotation-dimensions-context";
 import { cleanHtmlForDisplay, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
+import { withAnnotationPaletteClasses } from "@syllabus-system/shared";
 import { cn } from "@/shared/utils/utils";
 
 export interface ClickToEditFieldProps {
@@ -61,12 +63,13 @@ export function ClickToEditField({
   const isNonEditable = isFixed || isLockedByOther || readOnly;
 
   const fontFamily = useTemplateFont();
+  const annotationDimensions = useAnnotationDimensions();
   const showFieldHeader = !hideFieldLabel || Boolean(extraHeaderActions) || isAutoFilled
     || isFixed || isLockedByOther || (hasAiDiff && !isNonEditable);
   const displayHtml = useMemo(() => {
     if (!strVal || strVal === "<p></p>") return "";
-    return cleanHtmlForDisplay(strVal);
-  }, [strVal]);
+    return withAnnotationPaletteClasses(cleanHtmlForDisplay(strVal), annotationDimensions);
+  }, [strVal, annotationDimensions]);
 
   return (
     <div

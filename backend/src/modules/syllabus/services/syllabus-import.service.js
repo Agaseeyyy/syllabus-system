@@ -117,7 +117,10 @@ async function analyzeImportedFile({ file, body, user, onProgress = null }) {
       "Extracting sections and tables",
       "Parsing the DOCX sections and tables.",
     ));
-    const sections = await extractImportedSections(tmpPath);
+    const annotationDimensions = programId
+      ? await require("../../annotations/settings").readProgramAnnotationDimensions(programId).catch(() => undefined)
+      : undefined;
+    const sections = await extractImportedSections(tmpPath, { annotationDimensions });
     const extracted = serializeSectionsForLlm(sections);
     if (!extracted) throw new AppError("Failed to extract text from file.", 400);
     const mappingText = serializeSectionsForLlm(sections, { includeBlockIds: true });
@@ -596,6 +599,7 @@ async function previewImportedContentsPdf({ templateId, contents, courseId, prog
   const { buffer } = await templateService.generateTemplateDocument(
     templateId,
     normalizeProgramPoCoContents(effectiveContents, template.structure),
+    { programId },
   );
   return {
     buffer: await convertDocxBufferToPdf(buffer),

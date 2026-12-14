@@ -202,6 +202,7 @@ export function useDraftSyllabusDraftActions({
           contents: normalizeContentsForTemplate(watchedContents),
           format,
           annotations: includeAnnotations,
+          programId: syllabi.programId,
         });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not export syllabus. Try again.");
@@ -209,7 +210,7 @@ export function useDraftSyllabusDraftActions({
         setDownloadingFormat(null);
       }
     },
-    [includeAnnotations, normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents],
+    [includeAnnotations, normalizeContentsForTemplate, syllabi.id, syllabi.programId, syllabi.template.id, watchedContents],
   );
 
   return {

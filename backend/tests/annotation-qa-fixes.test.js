@@ -306,6 +306,25 @@ test("carry-forward decodes nested markup and numeric entities via the parser re
     "nested <strong> flattened and &#x2019; decoded, quote matches the rewritten text");
 });
 
+test("carry-forward preserves a custom configured key, not only the built-in three", () => {
+  const baseline = {
+    learning_plan: [{
+      content: "<p><span data-annotation=\"dei\">Apply inclusive criteria when forming teams</span> in labs.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  const next = {
+    learning_plan: [{
+      content: "<p>Apply inclusive criteria when forming teams in rotating labs.</p>",
+      outcomes: "<p>Explain why inclusive design matters.</p>",
+    }],
+  };
+  carryForwardSpans(baseline, next, STRUCTURE);
+  assert.match(next.learning_plan[0].content,
+    /<span data-annotation="dei">Apply inclusive criteria when forming teams<\/span>/,
+    "the custom span is re-marked when its quote survives the rewrite");
+});
+
 test("carry-forward ignores an unclosed baseline span instead of swallowing the cell", () => {
   const baseline = {
     learning_plan: [{

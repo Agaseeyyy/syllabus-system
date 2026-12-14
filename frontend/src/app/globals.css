@@ -68,14 +68,21 @@
   --warning-foreground: oklch(1 0 0);
   --info: oklch(0.62 0.15 248);
   --info-foreground: oklch(1 0 0);
-  /* Manual SDG / GAD / AI annotations. Stored content carries the dimension
-     key only; these three tokens are the whole palette of that layer. */
-  --annotation-sdg: oklch(0.86 0.1 205);
-  --annotation-gad: oklch(0.93 0.14 100);
-  --annotation-ai: oklch(0.88 0.13 150);
-  /* PC-configured dimensions have no Word palette entry, so they share one
-     neutral tint. The Word export renders them as plain text. */
-  --annotation-custom: oklch(0.88 0.02 255);
+  /* Manual annotations. Stored content carries the dimension key only; the
+     colour comes from this fixed palette (shared ANNOTATION_PALETTE), one
+     token per Word highlight name, in both themes. */
+  --annotation-color-yellow: oklch(0.93 0.14 100);
+  --annotation-color-green: oklch(0.88 0.13 150);
+  --annotation-color-cyan: oklch(0.86 0.1 205);
+  --annotation-color-magenta: oklch(0.88 0.12 330);
+  --annotation-color-blue: oklch(0.86 0.08 250);
+  --annotation-color-red: oklch(0.88 0.12 20);
+  --annotation-color-darkBlue: oklch(0.75 0.1 260);
+  --annotation-color-lightGray: oklch(0.88 0.02 255);
+  --annotation-sdg: var(--annotation-color-cyan);
+  --annotation-gad: var(--annotation-color-yellow);
+  --annotation-ai: var(--annotation-color-green);
+  --annotation-custom: var(--annotation-color-lightGray);
   --border: oklch(0.885 0.014 255.5);
   --input: oklch(0.885 0.014 255.5);
   --ring: oklch(0.5461 0.2152 262.8809);
@@ -146,10 +153,18 @@
      foreground to clear 4.5:1 (measured 5.68 / 5.73 / 5.76 against
      oklch(0.9288 0.0126 255.5078); the old 0.52/0.58/0.50 measured
      4.29 / 3.45 / 4.64). */
-  --annotation-sdg: oklch(0.45 0.09 205);
-  --annotation-gad: oklch(0.46 0.11 100);
-  --annotation-ai: oklch(0.45 0.1 150);
-  --annotation-custom: oklch(0.46 0.02 255);
+  --annotation-color-yellow: oklch(0.46 0.11 100);
+  --annotation-color-green: oklch(0.45 0.1 150);
+  --annotation-color-cyan: oklch(0.45 0.09 205);
+  --annotation-color-magenta: oklch(0.46 0.12 330);
+  --annotation-color-blue: oklch(0.46 0.09 250);
+  --annotation-color-red: oklch(0.46 0.12 20);
+  --annotation-color-darkBlue: oklch(0.45 0.1 260);
+  --annotation-color-lightGray: oklch(0.46 0.02 255);
+  --annotation-sdg: var(--annotation-color-cyan);
+  --annotation-gad: var(--annotation-color-yellow);
+  --annotation-ai: var(--annotation-color-green);
+  --annotation-custom: var(--annotation-color-lightGray);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -415,34 +430,72 @@
    delta for deuteranopes), so each dimension also carries its own underline
    style — solid, dashed, double — drawn from the surrounding text colour so it
    survives both themes. */
-[data-annotation="sdg"],
-.annotation-sdg {
-  background-color: var(--annotation-sdg);
-  border-bottom: 2px solid color-mix(in oklab, currentColor 45%, transparent);
+/* Base mark: colour comes from --annotation-mark-color, set per key by the
+   rules below (built-in defaults) or by the palette class the renderer adds
+   from the dimension record (withAnnotationPaletteClasses). Unknown or
+   missing colour falls back to lightGray. */
+[data-annotation],
+.annotation-sdg,
+.annotation-gad,
+.annotation-ai {
+  background-color: var(--annotation-mark-color, var(--annotation-color-lightGray));
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+[data-annotation="sdg"],
+.annotation-sdg {
+  --annotation-mark-color: var(--annotation-color-cyan);
+  border-bottom: 2px solid color-mix(in oklab, currentColor 45%, transparent);
 }
 [data-annotation="gad"],
 .annotation-gad {
-  background-color: var(--annotation-gad);
+  --annotation-mark-color: var(--annotation-color-yellow);
   border-bottom: 2px dashed color-mix(in oklab, currentColor 45%, transparent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 [data-annotation="ai"],
 .annotation-ai {
-  background-color: var(--annotation-ai);
+  --annotation-mark-color: var(--annotation-color-green);
   border-bottom: 3px double color-mix(in oklab, currentColor 45%, transparent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
-/* Any other configured key: neutral tint so a custom span stays visible and
-   survives a re-save in the editor. */
+/* Any other configured key without a palette class: lightGray tint so a
+   custom span stays visible and survives a re-save in the editor. */
 [data-annotation]:not([data-annotation="sdg"]):not([data-annotation="gad"]):not([data-annotation="ai"]) {
-  background-color: var(--annotation-custom);
   border-bottom: 2px dotted color-mix(in oklab, currentColor 45%, transparent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+}
+/* Palette classes (annotationColorClass): the colour of a swatch, and the
+   configured colour of a mark. They follow the key rules above so a palette
+   class on a mark wins over its built-in default. */
+.annotation-color-yellow {
+  --annotation-mark-color: var(--annotation-color-yellow);
+  background-color: var(--annotation-color-yellow);
+}
+.annotation-color-green {
+  --annotation-mark-color: var(--annotation-color-green);
+  background-color: var(--annotation-color-green);
+}
+.annotation-color-cyan {
+  --annotation-mark-color: var(--annotation-color-cyan);
+  background-color: var(--annotation-color-cyan);
+}
+.annotation-color-magenta {
+  --annotation-mark-color: var(--annotation-color-magenta);
+  background-color: var(--annotation-color-magenta);
+}
+.annotation-color-blue {
+  --annotation-mark-color: var(--annotation-color-blue);
+  background-color: var(--annotation-color-blue);
+}
+.annotation-color-red {
+  --annotation-mark-color: var(--annotation-color-red);
+  background-color: var(--annotation-color-red);
+}
+.annotation-color-darkBlue {
+  --annotation-mark-color: var(--annotation-color-darkBlue);
+  background-color: var(--annotation-color-darkBlue);
+}
+.annotation-color-lightGray {
+  --annotation-mark-color: var(--annotation-color-lightGray);
+  background-color: var(--annotation-color-lightGray);
 }
 /* An empty paragraph has no line box, so a cleared field would collapse.
    Give it a line's height and a non-breaking space to render. */

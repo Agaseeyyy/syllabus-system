@@ -3,6 +3,8 @@ import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getReviewQueueNext } from "@/modules/review/data/get-review-queue";
 import { getActivity } from "@/modules/syllabus/data/get-activity";
 import { getComments } from "@/modules/syllabus/data/get-comments";
+import { loadAnnotationSettingsForProgram } from "@/modules/settings/actions/annotation-settings.action";
+import { AnnotationDimensionsProvider } from "@/shared/components/forms/annotation-dimensions-context";
 
 export const metadata = {
   title: "Review Syllabus | Program Chair",
@@ -26,14 +28,24 @@ export default async function ReviewQueueDetailPage({
     getReviewQueueNext(id),
     getComments(id),
   ]);
+  // Configured highlight dimensions drive the coverage footer counts/colours
+  // and the mark colours in the review body; a load failure just falls back
+  // to the built-ins there.
+  const annotationSettings = syllabi.programId
+    ? await loadAnnotationSettingsForProgram(syllabi.programId)
+    : null;
+  const annotationDimensions = annotationSettings?.ok ? annotationSettings.data.dimensions : undefined;
 
   return (
-    <ProgramChairReviewWorkspace
-      syllabi={syllabi}
-      previewUrl={`/pdf/syllabus/${id}/preview`}
-      nextId={nextId ?? undefined}
-      initialComments={initialComments}
-      activity={activityPromise}
-    />
+    <AnnotationDimensionsProvider dimensions={annotationDimensions}>
+      <ProgramChairReviewWorkspace
+        syllabi={syllabi}
+        previewUrl={`/pdf/syllabus/${id}/preview`}
+        nextId={nextId ?? undefined}
+        initialComments={initialComments}
+        activity={activityPromise}
+        annotationDimensions={annotationDimensions}
+      />
+    </AnnotationDimensionsProvider>
   );
 }

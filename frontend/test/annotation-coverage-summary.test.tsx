@@ -66,6 +66,27 @@ describe("AnnotationCoverageSummary", () => {
     expect(screen.getByText("AI")).toBeTruthy();
     expect(screen.getAllByText("1")).toHaveLength(3);
   });
+
+  it("counts a configured custom dimension when dimensions are supplied", () => {
+    const marked =
+      '<p>Intro <span data-annotation="dei">inclusive teams</span> and ' +
+      '<span data-annotation="dei">diverse voices</span>.</p>';
+    render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary
+          contents={contentsWith(marked)}
+          dimensions={[
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "dei", label: "DEI", name: "Diversity, Equity and Inclusion", color: "magenta", guidance: "", auto: true, enabled: true, builtin: false },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("DEI")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+  });
 });
 
 describe("ReviewWorkspaceFooter highlights wrapper", () => {

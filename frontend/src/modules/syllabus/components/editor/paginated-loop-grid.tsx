@@ -7,7 +7,9 @@ import { Button } from "@/shared/components/ui/button";
 import { TableRow } from "@/shared/components/ui/table";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { useTemplateFont } from "@/shared/components/forms/template-font-context";
+import { useAnnotationDimensions } from "@/shared/components/forms/annotation-dimensions-context";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
+import { withAnnotationPaletteClasses } from "@syllabus-system/shared";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { CARE_WEEK_FIELDS, CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/constants";
@@ -47,6 +49,7 @@ export function PaginatedLoopGrid({
 }: PaginatedLoopGridProps) {
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
   const fontFamily = useTemplateFont();
+  const annotationDimensions = useAnnotationDimensions();
   const nonSpecialCols = section.fields.filter(
     (col) =>
       !col.name.startsWith("_")
@@ -179,7 +182,7 @@ export function PaginatedLoopGrid({
                                       className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
                                       style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
                                       dangerouslySetInnerHTML={{
-                                        __html: cleanHtmlForDisplay(val),
+                                        __html: withAnnotationPaletteClasses(cleanHtmlForDisplay(val), annotationDimensions),
                                       }}
                                     />
                                   ) : (
@@ -232,7 +235,7 @@ export function PaginatedLoopGrid({
                                     className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
                                     style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
                                     dangerouslySetInnerHTML={{
-                                      __html: cleanHtmlForDisplay(val),
+                                      __html: withAnnotationPaletteClasses(cleanHtmlForDisplay(val), annotationDimensions),
                                     }}
                                   />
                                 ) : (

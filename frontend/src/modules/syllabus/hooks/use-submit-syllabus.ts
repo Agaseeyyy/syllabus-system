@@ -4,14 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { getAnnotationDimension, type AnnotationKey } from "@syllabus-system/shared";
+import { getAnnotationDimension } from "@syllabus-system/shared";
 
 import { submitSyllabus } from "@/modules/syllabus/actions/submit-syllabus.action";
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { UseFormReturn } from "react-hook-form";
 import type { SyllabusContents, SyllabusDraftFormValues } from "@/modules/syllabus/types/syllabus";
 
-function annotationLabels(keys: AnnotationKey[]): string {
+function annotationLabels(keys: string[]): string {
   return keys.map((key) => getAnnotationDimension(key)?.label ?? key).join(", ");
 }
 

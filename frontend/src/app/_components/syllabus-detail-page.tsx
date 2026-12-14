@@ -9,7 +9,9 @@ import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import type { CompareCandidate, CompareSource } from "@/modules/repository";
 import { getSettings } from "@/modules/settings/data/get-settings";
+import { loadAnnotationSettingsForProgram } from "@/modules/settings/actions/annotation-settings.action";
 import { isSyllabusWindowOpen } from "@/modules/settings/utils/is-syllabus-window-open";
+import { AnnotationDimensionsProvider } from "@/shared/components/forms/annotation-dimensions-context";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -74,8 +76,15 @@ export async function SyllabusDetailPage({
   const canEdit = isOwner || isAssigned;
   const isEditorOpen = canEdit && isEditableStatus && mode === "edit";
 
+  // Per-program highlight dimensions for marks in the draft below. A load
+  // failure leaves the built-in palette rules in globals.css in charge.
+  const annotationSettings = syllabi.programId
+    ? await loadAnnotationSettingsForProgram(syllabi.programId)
+    : null;
+  const annotationDimensions = annotationSettings?.ok ? annotationSettings.data.dimensions : undefined;
+
   return (
-    <>
+    <AnnotationDimensionsProvider dimensions={annotationDimensions}>
       <SidebarCollapseOnEnter />
       <Suspense fallback={<ReviewWorkspaceSkeleton />}>
         {isEditorOpen ? (
@@ -103,7 +112,7 @@ export async function SyllabusDetailPage({
           />
         )}
       </Suspense>
-    </>
+    </AnnotationDimensionsProvider>
   );
 }
 

@@ -2,8 +2,11 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 
 import {
   ANNOTATION_ATTRIBUTE,
+  annotationColorClass,
+  annotationDimensionColor,
   getAnnotationDimension,
   normalizeAnnotationMarkKey,
+  type AnnotationDimensionLike,
 } from "@syllabus-system/shared";
 import { ANNOTATION_SHORTCUTS, applyAnnotationShortcut } from "@/shared/utils/annotation-shortcuts";
 
@@ -27,11 +30,20 @@ declare module "@tiptap/core" {
  *
  * Any stored key of slug shape is accepted, not just the three built-ins: a
  * PC-configured dimension can produce spans, and the editor must not delete
- * them on the next save. Custom keys get a neutral tint; the server resolves
- * their display name from program settings.
+ * them on the next save. The rendered span carries the palette class of its
+ * configured dimension (globals.css); a custom key with no configured
+ * dimension falls back to the neutral tint.
  */
 export const AnnotationMark = Mark.create({
   name: "annotation",
+
+  addOptions() {
+    return {
+      // Configured dimensions for the program being edited; their palette
+      // class colours the rendered mark. Undefined = built-in defaults.
+      annotationDimensions: undefined as readonly AnnotationDimensionLike[] | undefined,
+    };
+  },
   // Typing at the edge of a marked range must not inherit the highlight: the
   // instructor marks a statement, not everything typed after it.
   inclusive: false,
@@ -54,7 +66,16 @@ export const AnnotationMark = Mark.create({
             ?? key.replace(/[_-]+/g, " ").replace(/^./, character => character.toUpperCase());
           // Only the title: an aria-label on the span would be announced on
           // top of the marked text and read the phrase twice.
-          return { [ANNOTATION_ATTRIBUTE]: key, title: `${name} highlight` };
+          const configured = this.options.annotationDimensions?.find(
+            (dimension: AnnotationDimensionLike) => normalizeAnnotationMarkKey(dimension.key) === key,
+          );
+          const record = configured ?? getAnnotationDimension(key);
+          const colorClass = record ? annotationColorClass(annotationDimensionColor(record)) : undefined;
+          return {
+            [ANNOTATION_ATTRIBUTE]: key,
+            title: `${name} highlight`,
+            ...(colorClass ? { class: colorClass } : {}),
+          };
         },
       },
     };

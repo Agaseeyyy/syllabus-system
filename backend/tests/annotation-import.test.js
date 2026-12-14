@@ -32,6 +32,24 @@ test("the DOCX reader carries the mapped highlight onto the run", () => {
   assert.equal(importRuns({ highlight: "cyan" })[0].annotation, "sdg");
 });
 
+test("a configured custom dimension reads back from its palette highlight", () => {
+  const dimensions = [
+    { key: "sdg", color: "cyan" },
+    { key: "gad", color: "yellow" },
+    { key: "ai", color: "green" },
+    { key: "dei", color: "magenta" },
+  ];
+  assert.equal(readAnnotationKeyFromHighlight("magenta", dimensions), "dei");
+  const { sections } = toSemanticStructure(
+    { content: [{ type: "paragraph", content: [{ type: "run", rPr: { highlight: { val: "magenta" } }, content: ["inclusive"] }] }] },
+    { annotationDimensions: dimensions },
+  );
+  assert.equal(sections[0].runs[0].annotation, "dei");
+  assert.match(runsToHtml(sections[0].runs), /<span data-annotation="dei">inclusive<\/span>/);
+  // Without configured dimensions the same highlight stays unmapped.
+  assert.equal(readAnnotationKeyFromHighlight("magenta"), null);
+});
+
 test("unmapped highlight values are dropped exactly as before", () => {
   for (const value of ["red", "magenta", "darkYellow", "darkBlue", "lightGray", "none"]) {
     const run = importRuns({ highlight: { val: value } })[0];
@@ -62,7 +80,7 @@ test("both import serializers emit identical markup", () => {
   assert.match(fromRunsToHtml, /^<span data-annotation="gad"><strong>gendered<\/strong><\/span>/);
   assert.match(fromRunsToHtml, /<span data-annotation="sdg"><em>climate<\/em><\/span>$/);
 
-  const unmapped = [{ text: "plain", annotation: "red" }];
+  const unmapped = [{ text: "plain", annotation: "9lives" }];
   assert.equal(runsToHtml(unmapped).includes("data-annotation"), false);
   assert.equal(
     buildImportSourceBlocks([{ id: "p_1", type: "paragraph", fullText: "plain", runs: unmapped }])[0].html.includes("data-annotation"),

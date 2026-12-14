@@ -1,12 +1,23 @@
 import { z } from "zod";
 
-import { ANNOTATION_DIMENSIONS, ANNOTATION_KEY_SLUG_RE, type AnnotationKey } from "../annotation-dimensions.js";
+import {
+  ANNOTATION_COLOR_NAMES,
+  ANNOTATION_DIMENSIONS,
+  ANNOTATION_KEY_SLUG_RE,
+  annotationDimensionColor,
+  firstUnusedAnnotationColor,
+  isAnnotationColorName,
+  type AnnotationColorName,
+  type AnnotationDimensionLike,
+} from "../annotation-dimensions.js";
 
 // PC-configurable highlight dimensions. The stored JSONB array is the source of
-// truth for labels/guidance; the Word palette stays in code and only the three
-// built-in keys map to a highlight colour.
+// truth for labels/guidance and each dimension's palette colour; the palette
+// itself (Word highlight names + CSS pairs) stays in shared code.
 
-export const ANNOTATION_MAX_DIMENSIONS = 8;
+// One dimension per palette colour, so the cap is the palette size: a
+// dimension beyond the palette could not get a colour of its own.
+export const ANNOTATION_MAX_DIMENSIONS = ANNOTATION_COLOR_NAMES.length;
 
 /** A configured dimension key: lowercase slug, 2-32 chars. */
 export function isAnnotationSlug(value: unknown): value is string {
@@ -45,6 +56,13 @@ export const AnnotationDimensionConfigSchema = z.object({
   key: AnnotationKeySlugSchema,
   label: sanitized(24, "Keep labels to 24 characters."),
   name: sanitized(80, "Keep names to 80 characters."),
+  // Palette names only. Optional so rows stored before colours existed still
+  // parse; mergeAnnotationDimensions fills the effective colour. The retired
+  // `grey` name (never a valid Word highlight) reads as `lightGray`.
+  color: z.preprocess(
+    value => (typeof value === "string" && value.trim().toLowerCase() === "grey" ? "lightGray" : value),
+    z.enum(ANNOTATION_COLOR_NAMES as [AnnotationColorName, ...AnnotationColorName[]]).optional(),
+  ),
   guidance: z.string()
     .optional()
     .transform(value => sanitizeDimensionText(value))
@@ -56,7 +74,7 @@ export const AnnotationDimensionConfigSchema = z.object({
 
 export const AnnotationSettingsSchema = z
   .array(AnnotationDimensionConfigSchema)
-  .max(ANNOTATION_MAX_DIMENSIONS, "At most 8 highlight dimensions per program.")
+  .max(ANNOTATION_MAX_DIMENSIONS, `At most ${ANNOTATION_MAX_DIMENSIONS} highlight dimensions per program.`)
   .refine(list => new Set(list.map(item => item.key)).size === list.length, {
     message: "Each dimension key must be unique.",
     path: ["key"],
@@ -64,9 +82,19 @@ export const AnnotationSettingsSchema = z
   .refine(list => list.some(item => item.enabled), {
     message: "Keep at least one dimension enabled.",
     path: ["enabled"],
+  })
+  .refine(list => {
+    const colours = list.filter(item => item.color).map(item => item.color);
+    return new Set(colours).size === colours.length;
+  }, {
+    message: "Each highlight colour can be used by only one dimension.",
+    path: ["color"],
   });
 
-export type AnnotationDimensionConfig = z.infer<typeof AnnotationDimensionConfigSchema>;
+type ParsedAnnotationDimensionConfig = z.infer<typeof AnnotationDimensionConfigSchema>;
+
+/** Effective dimension config: `color` is always filled by the merge/defaults. */
+export type AnnotationDimensionConfig = Omit<ParsedAnnotationDimensionConfig, "color"> & { color: AnnotationColorName };
 
 /** Seed config for the three built-in dimensions (an untouched program). */
 export function defaultAnnotationDimensions(): AnnotationDimensionConfig[] {
@@ -74,12 +102,17 @@ export function defaultAnnotationDimensions(): AnnotationDimensionConfig[] {
     key: dimension.key,
     label: dimension.label,
     name: dimension.name,
+    color: dimension.color,
     guidance: "",
     auto: true,
     enabled: true,
     builtin: true,
   }));
 }
+
+const BUILTIN_COLORS: ReadonlyMap<string, AnnotationColorName> = new Map(
+  ANNOTATION_DIMENSIONS.map(dimension => [dimension.key as string, dimension.color]),
+);
 
 const isBuiltinKey = (key: string) => ANNOTATION_DIMENSIONS.some(dimension => dimension.key === key);
 
@@ -98,7 +131,7 @@ export function mergeAnnotationDimensions(stored: unknown): AnnotationDimensionC
   if (parsed.length === 0) return defaults;
 
   const byKey = new Map(parsed.map(item => [item.key, item]));
-  const merged: AnnotationDimensionConfig[] = defaults.map(fallback => {
+  const merged: ParsedAnnotationDimensionConfig[] = defaults.map(fallback => {
     const storedItem = byKey.get(fallback.key);
     return storedItem ? { ...storedItem, builtin: true } : fallback;
   });
@@ -109,7 +142,27 @@ export function mergeAnnotationDimensions(stored: unknown): AnnotationDimensionC
   }
   // No truncation: callers validate the merged length and refuse the write
   // instead of silently dropping configured dimensions.
-  return merged;
+  return resolveDimensionColors(merged);
+}
+
+/**
+ * Fills each dimension's effective colour in merged order: the stored palette
+ * colour wins (legacy rows fall back to the built-in default, then to the
+ * first unused palette colour); a colour already taken by an earlier
+ * dimension is reassigned to the first unused one, lightGray when the palette
+ * is exhausted. Writes therefore never store two dimensions on one colour while
+ * the list fits the palette.
+ */
+function resolveDimensionColors(dimensions: ParsedAnnotationDimensionConfig[]): AnnotationDimensionConfig[] {
+  const used = new Set<AnnotationColorName>();
+  return dimensions.map(item => {
+    const desired = isAnnotationColorName(item.color) ? item.color : BUILTIN_COLORS.get(item.key);
+    const color = desired && !used.has(desired)
+      ? desired
+      : firstUnusedAnnotationColor(used) ?? "lightGray";
+    used.add(color);
+    return { ...item, color };
+  });
 }
 
 /**
@@ -145,7 +198,20 @@ export function annotationFieldErrors(error: z.ZodError): AnnotationFieldError[]
   }));
 }
 
-// The Word palette only knows the three built-ins; a custom key renders plain.
-export function annotationHighlightKey(key: string): AnnotationKey | null {
-  return ANNOTATION_DIMENSIONS.some(dimension => dimension.key === key) ? (key as AnnotationKey) : null;
+/**
+ * Word highlight colour name for a dimension key. With configured dimensions
+ * a custom key resolves to its palette colour; without them only the three
+ * built-ins resolve (historical behaviour for unconfigured callers).
+ */
+export function annotationHighlightKey(
+  key: string,
+  dimensions?: readonly AnnotationDimensionLike[] | null,
+): AnnotationColorName | null {
+  if (Array.isArray(dimensions) && dimensions.length) {
+    const dimension = dimensions.find(entry => entry.key === key);
+    return dimension ? annotationDimensionColor(dimension) : null;
+  }
+  return ANNOTATION_DIMENSIONS.some(dimension => dimension.key === key)
+    ? annotationDimensionColor(ANNOTATION_DIMENSIONS.find(dimension => dimension.key === key))
+    : null;
 }

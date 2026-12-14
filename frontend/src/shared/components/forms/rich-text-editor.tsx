@@ -16,6 +16,7 @@ import { CustomBulletList, CustomOrderedList } from "./tiptap-custom-lists";
 import { ImportedTextStyle, ImportedParagraphSpacing, ImportedListSpacing } from "./tiptap-imported-formatting";
 import { AnnotationMark } from "./tiptap-annotation-mark";
 import { useTemplateFont } from "./template-font-context";
+import { useAnnotationDimensions } from "./annotation-dimensions-context";
 
 import { cn } from "@/shared/utils/utils";
 import { plainTextToHtml, getActiveMarks, normalizeContentTypography, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
@@ -58,6 +59,7 @@ export function RichTextEditor({
   const lastEmitted = useRef(value);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const templateFont = useTemplateFont();
+  const annotationDimensions = useAnnotationDimensions();
   const resolvedFont = fontFamily ?? templateFont;
   const activeEditorCtx = useActiveEditorOptional();
 
@@ -88,7 +90,7 @@ export function RichTextEditor({
       CustomOrderedList,
       ImportedTextStyle,
       ImportedParagraphSpacing,
-      AnnotationMark,
+      AnnotationMark.configure({ annotationDimensions }),
       ImportedListSpacing,
       IndentParagraph.configure({
         indentSize: 20,

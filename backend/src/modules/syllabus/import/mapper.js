@@ -15,7 +15,7 @@ const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
 const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
-  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, ANNOTATION_ATTRIBUTE, normalizeAnnotationKey,
+  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, ANNOTATION_ATTRIBUTE, normalizeAnnotationMarkKey,
   sameSdgMappingContent } = require("@syllabus-system/shared");
 
 const ALLOWED_HTML_ELEMENTS = new Set([
@@ -125,9 +125,10 @@ async function sanitizeImportedHtml(value, { stripLeadingSeparator = false } = {
       } else if (tagName === "p" && name === SDG_FOCUS_ATTRIBUTE && attribute.value === "true") {
         attrs.push({ name, value: "true" });
       } else if (tagName === "span" && name === ANNOTATION_ATTRIBUTE) {
-        // Imported palette highlights arrive as annotation spans; only the
-        // three dimension keys survive the whitelist, nothing else is kept.
-        const key = normalizeAnnotationKey(attribute.value);
+        // Imported palette highlights arrive as annotation spans; only
+        // slug-shaped dimension keys (built-in or configured) survive the
+        // whitelist, nothing else is kept.
+        const key = normalizeAnnotationMarkKey(attribute.value);
         if (key) attrs.push({ name, value: key });
       }
     }

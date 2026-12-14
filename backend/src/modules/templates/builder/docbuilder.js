@@ -9,7 +9,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
 const { normalizeDocxJustification } = require("../../../shared/utils/docx-justification");
 const { runStaticBuilderScript } = require("../docx/docbuilder-runtime");
-const { ANNOTATION_DIMENSIONS } = require("@syllabus-system/shared");
+const { ANNOTATION_DIMENSIONS, annotationDimensionColor } = require("@syllabus-system/shared");
 const {
   parseHtmlToRuns,
   parseHtmlToParagraphs,
@@ -27,19 +27,44 @@ function annotationsEnabled(value) {
 
 // The DOCX side of the annotation palette. Runs carry the dimension key only;
 // this map turns it into a Word highlight value inside the fill script.
-const ANNOTATION_HIGHLIGHTS = Object.fromEntries(
-  ANNOTATION_DIMENSIONS.map((dimension) => [dimension.key, dimension.docxHighlight]),
-);
+// Configured dimensions (options.annotationDimensions) replace the built-in
+// defaults so a custom dimension gets its own Word highlight; a dimension
+// without a palette colour falls back to grey.
+function configuredAnnotationDimensions(options = {}) {
+  const list = Array.isArray(options.annotationDimensions) ? options.annotationDimensions : null;
+  if (!list?.length) {
+    return ANNOTATION_DIMENSIONS.map((dimension) => ({
+      key: dimension.key,
+      label: dimension.label,
+      color: dimension.color,
+    }));
+  }
+  return list
+    .filter((dimension) => dimension && typeof dimension.key === "string" && dimension.key.trim())
+    .map((dimension) => ({
+      key: dimension.key.trim().toLowerCase(),
+      label: typeof dimension.label === "string" && dimension.label.trim() ? dimension.label.trim() : dimension.key,
+      color: annotationDimensionColor(dimension),
+    }));
+}
+
+function annotationHighlightsFor(dimensions) {
+  return Object.fromEntries(dimensions.map((dimension) => [dimension.key, dimension.color]));
+}
 
 // One-line key for the coloured runs, derived from the same dimension map
 // so the legend can never disagree with the colours actually applied.
-const ANNOTATION_LEGEND = `Highlights: ${ANNOTATION_DIMENSIONS.map((dimension) => `${dimension.label} (${dimension.docxHighlight})`).join(", ")}`;
+function annotationLegendFor(dimensions) {
+  return `Highlights: ${dimensions.map((dimension) => `${dimension.label} (${dimension.color})`).join(", ")}`;
+}
 
-function fillPlanHasAnnotations(value) {
-  if (Array.isArray(value)) return value.some(fillPlanHasAnnotations);
+const DEFAULT_ANNOTATION_DIMENSIONS = configuredAnnotationDimensions();
+
+function fillPlanHasAnnotations(value, highlights = annotationHighlightsFor(DEFAULT_ANNOTATION_DIMENSIONS)) {
+  if (Array.isArray(value)) return value.some((item) => fillPlanHasAnnotations(item, highlights));
   if (value && typeof value === "object") {
-    if (typeof value.annotation === "string" && ANNOTATION_HIGHLIGHTS[value.annotation]) return true;
-    return Object.values(value).some(fillPlanHasAnnotations);
+    if (typeof value.annotation === "string" && highlights[value.annotation]) return true;
+    return Object.values(value).some((item) => fillPlanHasAnnotations(item, highlights));
   }
   return false;
 }
@@ -264,7 +289,9 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
 
   // The legend ships only when the layer is on AND the plan actually
   // carries a highlighted run — an unmarked document gets no key line.
-  const hasAnnotations = parseOptions.annotations && fillPlanHasAnnotations({ scalars, loops });
+  const annotationDimensions = configuredAnnotationDimensions(options);
+  const annotationHighlights = annotationHighlightsFor(annotationDimensions);
+  const hasAnnotations = parseOptions.annotations && fillPlanHasAnnotations({ scalars, loops }, annotationHighlights);
 
   return {
     templatePath,
@@ -274,8 +301,8 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     loops,
     // Omitted entirely when the annotation layer is off, so the payload holds
     // no colour a disabled export could apply.
-    ...(parseOptions.annotations ? { annotationHighlights: ANNOTATION_HIGHLIGHTS } : {}),
-    ...(hasAnnotations ? { annotationLegend: ANNOTATION_LEGEND } : {}),
+    ...(parseOptions.annotations ? { annotationHighlights } : {}),
+    ...(hasAnnotations ? { annotationLegend: annotationLegendFor(annotationDimensions) } : {}),
   };
 }
 
@@ -337,6 +364,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}, option
       structureLoops: structure.loops || [],
       structureVariables: structure.variables || [],
       annotations: annotationsEnabled(options.annotations),
+      annotationDimensions: options.annotationDimensions,
     });
 
     if (process.env.DEBUG_SCRIPT) {
@@ -379,4 +407,7 @@ module.exports = {
   buildFillArgument,
   resolveSlotsFromTemplate,
   applyDefaultAlignment,
+  configuredAnnotationDimensions,
+  annotationHighlightsFor,
+  annotationLegendFor,
 };

@@ -94,7 +94,7 @@ function colorHex(properties) {
   return undefined;
 }
 
-function formattedRun(text, properties) {
+function formattedRun(text, properties, annotationDimensions) {
   const run = { text };
   if (properties.b !== undefined) run.bold = enabled(properties.b);
   if (properties.i !== undefined) run.italic = enabled(properties.i);
@@ -109,12 +109,13 @@ function formattedRun(text, properties) {
   if (typeof family === "string" && family) run.fontFamily = family;
   const color = colorHex(properties);
   if (color) run.color = color;
-  // Only the three palette highlights are annotations; every other w:highlight
-  // value is ignored, exactly as it was before the annotation layer existed.
+  // Palette highlights map back through the configured dimensions when the
+  // caller supplies them; otherwise only the three built-ins map. Every other
+  // w:highlight value is ignored, exactly as before the annotation layer.
   const highlight = properties.highlight && typeof properties.highlight === "object"
     ? properties.highlight.val ?? properties.highlight.value
     : properties.highlight;
-  const annotation = readAnnotationKeyFromHighlight(highlight);
+  const annotation = readAnnotationKeyFromHighlight(highlight, annotationDimensions);
   if (annotation) run.annotation = annotation;
   return run;
 }
@@ -128,14 +129,14 @@ function inlineText(node) {
   return asArray(node.content).map(inlineText).join("");
 }
 
-function collectRuns(children, paragraphDefaults, styles) {
+function collectRuns(children, paragraphDefaults, styles, annotationDimensions) {
   const runs = [];
   function visit(node, inheritedProperties) {
     if (!node || typeof node !== "object") return;
     if (node.type === "run") {
       const properties = runProperties(node, inheritedProperties, styles);
       const text = inlineText(node);
-      if (text) runs.push(formattedRun(text, properties));
+      if (text) runs.push(formattedRun(text, properties, annotationDimensions));
       return;
     }
     if (node.type === "endRun" || node.type === "paraDrawing") return;
@@ -328,7 +329,7 @@ function paragraphModel(paragraph, nativeDocument, state, { bodyIndex, inShape =
   const stylePPr = getStyleProperties(directPPr.pStyle, "pPr", state.styles);
   const explicitSpacing = mergeProperties(stylePPr, directPPr).spacing;
   const rPr = paragraphRunProperties(paragraph, state.styles, state.defaultRunProperties);
-  let runs = collectRuns(paragraph.content, rPr, state.styles);
+  let runs = collectRuns(paragraph.content, rPr, state.styles, state.annotationDimensions);
   const paragraphIndent = mergeProperties(stylePPr, directPPr).ind;
   const listInfo = listDefinition(nativeDocument, pPr, state.numberingState, paragraphIndent);
   if (listInfo) {
@@ -535,7 +536,7 @@ function shapeParagraphs(node, nativeDocument, state, bodyIndex, output, preserv
   if (node.graphic && typeof node.graphic === "object") shapeParagraphs(node.graphic, nativeDocument, state, bodyIndex, output, preserveEmptyParagraphs, visited);
 }
 
-function toSemanticStructure(nativeDocument, { preserveEmptyParagraphs = false } = {}) {
+function toSemanticStructure(nativeDocument, { preserveEmptyParagraphs = false, annotationDimensions } = {}) {
   if (nativeDocument?.openError) throw new Error(nativeDocument.openError);
   if (!nativeDocument || !Array.isArray(nativeDocument.content)) {
     throw new Error("Document Builder returned an invalid native document representation.");
@@ -547,6 +548,7 @@ function toSemanticStructure(nativeDocument, { preserveEmptyParagraphs = false }
     numberingState: new Map(),
     paragraphCount: 0,
     tableCount: 0,
+    annotationDimensions,
   };
   const sections = [];
   const blankBodyIndices = [];

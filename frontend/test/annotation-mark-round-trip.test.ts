@@ -43,6 +43,26 @@ describe("annotation mark round trip", () => {
     expect(after).toContain("Sustainable Development Goal highlight");
   });
 
+  it("carries the configured palette class for a custom dimension", () => {
+    editor = new Editor({
+      extensions: [
+        StarterKit,
+        AnnotationMark.configure({
+          annotationDimensions: [
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "magenta" },
+            { key: "dei", label: "DEI", name: "Diversity and Inclusion", color: "darkBlue" },
+          ],
+        }),
+      ],
+      content: '<p><span data-annotation="dei">Equity audit</span> and <span data-annotation="sdg">Energy</span></p>',
+    });
+    const after = editor.getHTML();
+    expect(after).toContain('data-annotation="dei"');
+    expect(after).toContain("annotation-color-darkBlue");
+    expect(after).toContain("annotation-color-magenta");
+    expect(after).not.toContain("annotation-color-cyan");
+  });
+
   it("drops a value that is not a key at all", () => {
     const { after } = roundTrip('<p><span data-annotation="not a key!">Plain</span></p>');
     expect(after).not.toContain("data-annotation");

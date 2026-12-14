@@ -21,6 +21,25 @@ const { normalizeDocxTableBorders } = require("../../shared/utils/docx-table-bor
 const { normalizeDocxSectionSpacing } = require("../../shared/utils/docx-section-spacing");
 const { validateSdgContents } = require("../sdg");
 const { getOrBuild, renderCacheKey, contentHash } = require("./render-cache");
+const {
+  clampAnnotationDimensions,
+  mergeAnnotationDimensions,
+} = require("@syllabus-system/shared");
+
+/**
+ * Configured highlight dimensions for a program, read from the settings row
+ * so custom dimensions export in their palette colour. Any failure (or no
+ * program) falls back to the built-in defaults in the fill plan.
+ */
+async function readConfiguredAnnotationDimensions(programId) {
+  if (!programId) return undefined;
+  try {
+    const settings = await prisma.programSyllabusSettings.findUnique({ where: { programId } });
+    return clampAnnotationDimensions(mergeAnnotationDimensions(settings?.annotations)).dimensions;
+  } catch {
+    return undefined;
+  }
+}
 
 // Configure-UI previews compile a mapping that was never saved to disk. It is
 // compiled to a temp file and filled there — nothing is persisted, and a
@@ -107,6 +126,9 @@ async function generateTemplateDocument(id, data, options = {}) {
     // (public share) pass false, and the parser then drops the layer instead of
     // stripping spans afterwards.
     const annotationsFlag = annotationsEnabled(options.annotations);
+    const annotationDimensions = annotationsFlag
+      ? (options.annotationDimensions ?? await readConfiguredAnnotationDimensions(options.programId))
+      : undefined;
     // Disk-cached by everything that affects the bytes (template + version/
     // updatedAt + structure fingerprint + rendered content + render mode):
     // unchanged content is served without a docbuilder run (~11–15 s per hit).
@@ -115,13 +137,14 @@ async function generateTemplateDocument(id, data, options = {}) {
       template.version, template.updatedAt?.toISOString?.() ?? template.updatedAt ?? "",
       contentHash(normalizedData), annotationsFlag ? "annotations" : "clean",
       options.usePlaceholders ? "placeholders" : "data",
+      annotationsFlag ? contentHash(annotationDimensions ?? null) : "clean",
     ]);
     const buffer = await getOrBuild(cacheKey, async () => {
       const built = await buildDocumentWithDocbuilder(
         filePath,
         effectiveStructure,
         normalizedData,
-        { annotations: annotationsFlag },
+        { annotations: annotationsFlag, annotationDimensions },
       );
       return normalizeDocxSectionSpacing(
         normalizeDocxTableBorders(neutralizeTableConditionalBold(built.buffer)),

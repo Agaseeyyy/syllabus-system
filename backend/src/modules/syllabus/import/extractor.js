@@ -1,7 +1,7 @@
 // File-text extraction for DOCX syllabus imports.
 const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
-const { ANNOTATION_ATTRIBUTE, normalizeAnnotationKey } = require("@syllabus-system/shared");
+const { ANNOTATION_ATTRIBUTE, normalizeAnnotationMarkKey } = require("@syllabus-system/shared");
 const { extractSemanticStructure } = require("../../templates");
 const { detectListMarker, normalizeListParagraphs, stripListMarker, renderListParagraphs } = require("./list-format");
 
@@ -11,13 +11,16 @@ const { detectListMarker, normalizeListParagraphs, stripListMarker, renderListPa
  * @returns {Promise<Array<{type: "paragraph"|"table", ...}>>} sections in document order
  * @throws {AppError} 400 when the file is unsupported or extraction fails
  */
-async function extractImportedSections(filePath) {
+async function extractImportedSections(filePath, options = {}) {
   if (path.extname(filePath).toLowerCase() !== ".docx") {
     throw new AppError("Only .docx files are permitted.", 400);
   }
 
   // extractSemanticStructure resolves to { sections: [...] }, never a bare array.
-  const result = await extractSemanticStructure(filePath, { preserveEmptyParagraphs: true });
+  const result = await extractSemanticStructure(filePath, {
+    preserveEmptyParagraphs: true,
+    annotationDimensions: options.annotationDimensions,
+  });
   const sections = Array.isArray(result) ? result : result?.sections;
   if (!Array.isArray(sections) || sections.length === 0) {
     throw new AppError("Could not extract text from file", 400);
@@ -62,7 +65,7 @@ function serializeRuns(runs) {
     if (styles.length) html = `<span style="${styles.join(";")}">${html}</span>`;
     // Same contract as run-format-html.js: the annotation span is outermost and
     // never nests over markup that already carries a key (the inner tag wins).
-    const annotation = normalizeAnnotationKey(run?.annotation);
+    const annotation = normalizeAnnotationMarkKey(run?.annotation);
     if (annotation && !/data-annotation=/i.test(html)) {
       html = `<span ${ANNOTATION_ATTRIBUTE}="${annotation}">${html}</span>`;
     }

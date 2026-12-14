@@ -50,6 +50,62 @@ test("internal export keeps annotations and ships the DOCX highlight map", () =>
   assert.equal(plan.annotationLegend, "Highlights: SDG (cyan), GAD (yellow), AI (green)", "one-line key derived from the same dimension map");
 });
 
+test("a configured custom dimension gets its Word highlight and legend entry", () => {
+  const marked = '<p>A <span data-annotation="dei">inclusive</span> statement</p>';
+  const plan = buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
+    slots: {
+      scalars: [{ name: "course_description", richText: true }],
+      loops: [{ name: "learning_plan", fields: [{ name: "topics", cellIndex: 1 }] }],
+    },
+    data: {
+      course_description: marked,
+      learning_plan: [{ week: 1, topics: marked }],
+    },
+    lockedFields: {},
+    defaultFontFamily: "Arial",
+    annotationDimensions: [
+      { key: "sdg", label: "SDG", color: "cyan" },
+      { key: "gad", label: "GAD", color: "yellow" },
+      { key: "ai", label: "AI", color: "green" },
+      { key: "dei", label: "DEI", color: "magenta" },
+    ],
+  });
+  assert.deepEqual(plan.annotationHighlights, { sdg: "cyan", gad: "yellow", ai: "green", dei: "magenta" });
+  assert.equal(plan.annotationLegend, "Highlights: SDG (cyan), GAD (yellow), AI (green), DEI (magenta)");
+  assert.deepEqual([...new Set(collectAnnotationKeys(plan.scalars))], ["dei"]);
+  assert.deepEqual([...new Set(collectAnnotationKeys(plan.loops))], ["dei"]);
+});
+
+test("a custom dimension on lightGray (and legacy grey) ships a valid Word highlight", () => {
+  // SetHighlight throws on values outside the highlightColor enum and the
+  // fill script swallows that throw, so an invalid name (the retired `grey`)
+  // would silently export unhighlighted. The payload must carry `lightGray`.
+  const marked = '<p>A <span data-annotation="dei">inclusive</span> statement</p>';
+  const slots = {
+    scalars: [{ name: "course_description", richText: true }],
+    loops: [{ name: "learning_plan", fields: [{ name: "topics", cellIndex: 1 }] }],
+  };
+  const data = {
+    course_description: marked,
+    learning_plan: [{ week: 1, topics: marked }],
+  };
+  for (const color of ["lightGray", "grey"]) {
+    const plan = buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
+      slots,
+      data,
+      lockedFields: {},
+      defaultFontFamily: "Arial",
+      annotationDimensions: [
+        { key: "sdg", label: "SDG", color: "cyan" },
+        { key: "dei", label: "DEI", color },
+      ],
+    });
+    assert.equal(plan.annotationHighlights.dei, "lightGray", `"${color}" must map to the Word enum value lightGray`);
+    assert.match(plan.annotationLegend, /DEI \(lightGray\)/);
+    assert.deepEqual([...new Set(collectAnnotationKeys(plan.scalars))], ["dei"]);
+  }
+});
+
 test("an unmarked plan carries no legend line", () => {
   const plan = buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
     slots: {

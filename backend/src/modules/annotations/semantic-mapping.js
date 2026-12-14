@@ -30,6 +30,7 @@ const {
   isAnnotationEligibleTemplateField,
   mergeAnnotationDimensions,
   normalizeAnnotationKey,
+  normalizeAnnotationMarkKey,
 } = require("@syllabus-system/shared");
 const { SDG_FIELD_TEXT_LIMIT } = require("../sdg");
 
@@ -315,7 +316,9 @@ function tagEnd(html, start) {
 
 function annotationKeyOfTag(tag) {
   const match = ANNOTATION_ATTRIBUTE_PATTERN.exec(tag);
-  return match ? normalizeAnnotationKey(match[1] ?? match[2] ?? match[3]) : null;
+  // Slug-shaped keys (built-ins and PC-configured customs) both count as
+  // existing marks; applyFieldAnnotations still gates new marks by key list.
+  return match ? normalizeAnnotationMarkKey(match[1] ?? match[2] ?? match[3]) : null;
 }
 
 /** Nearest enclosing data-annotation key (the inner, explicit tag wins). */
@@ -711,7 +714,7 @@ function annotationSignature(contents, dimensions, enabledKeys) {
  * left byte-identical. The fourth argument (`mandatedClauses`) applies the
  * same canonical split the main pass applies.
  */
-function carryForwardSpans(baselineContents, nextContents, structure, mandatedClauses = null) {
+function carryForwardSpans(baselineContents, nextContents, structure, mandatedClauses = null, enabledKeys = null) {
   if (!baselineContents || !nextContents || !structure) return nextContents;
   const issues = [];
   const fields = collectFields(nextContents, structure, issues);
@@ -725,7 +728,14 @@ function carryForwardSpans(baselineContents, nextContents, structure, mandatedCl
       .map(({ key, quote }) => ({ key, quote }))
       .filter(candidate => candidate.quote);
     if (!annotations.length) continue;
-    const { content } = applyFieldAnnotations(entry, annotations, ENABLED_ANNOTATION_KEYS, mandatedClauses);
+    // Every configured key carries forward, not only the built-in three. A
+    // caller may pass its configured key list; otherwise the keys actually
+    // present in the baseline spans are allowed (a span could only exist if
+    // its dimension was configured when it was marked).
+    const allowedKeys = Array.isArray(enabledKeys) && enabledKeys.length
+      ? enabledKeys
+      : [...new Set([...ENABLED_ANNOTATION_KEYS, ...annotations.map(candidate => candidate.key)])];
+    const { content } = applyFieldAnnotations(entry, annotations, allowedKeys, mandatedClauses);
     if (content !== entry.value) entry.owner[entry.key] = content;
   }
   return nextContents;

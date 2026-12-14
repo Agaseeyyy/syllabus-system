@@ -9,6 +9,8 @@ import { Card } from "@/shared/components/ui/card";
 import { getEditableSections } from "@/modules/syllabus/utils/syllabus-sections";
 import { isCourseMetadataLikeVariable } from "@/modules/syllabus/utils/course-metadata";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
+import { withAnnotationPaletteClasses } from "@syllabus-system/shared";
+import { useAnnotationDimensions } from "@/shared/components/forms/annotation-dimensions-context";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type {
   SyllabusContents,
@@ -62,7 +64,8 @@ function VariableSection({
   open: boolean;
   onComment: (sectionPath: string) => void;
 }) {
-  const html = cleanHtmlForDisplay(value);
+  const annotationDimensions = useAnnotationDimensions();
+  const html = withAnnotationPaletteClasses(cleanHtmlForDisplay(value), annotationDimensions);
   return (
     <Card id={`section-${sectionId}`}>
       <div className="flex flex-col gap-2 px-4">
@@ -93,6 +96,7 @@ function LoopSection({
   open: boolean;
   onComment: (sectionPath: string) => void;
 }) {
+  const annotationDimensions = useAnnotationDimensions();
   return (
     <Card id={`section-${sectionId}`}>
       <div className="flex flex-col gap-3 px-4">
@@ -111,7 +115,9 @@ function LoopSection({
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
                   <dl className="flex flex-col gap-1">
                     {fields.map(([key, raw]) => {
-                      const html = typeof raw === "string" ? cleanHtmlForDisplay(raw) : "";
+                      const html = typeof raw === "string"
+                        ? withAnnotationPaletteClasses(cleanHtmlForDisplay(raw), annotationDimensions)
+                        : "";
                       return (
                       <div key={key} className="flex gap-2 text-sm">
                         <dt className="w-40 shrink-0 text-muted-foreground">

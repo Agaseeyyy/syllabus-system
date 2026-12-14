@@ -768,7 +768,7 @@ async function generateSyllabusPdfPreview(id, contents, user, { annotations, bac
     syllabus.templateId,
     normalizeProgramPoCoContents(effectiveContents, syllabus.template.structure),
     // Staff-facing preview: annotations stay on unless the caller says no.
-    { annotations, background: Boolean(background) },
+    { annotations, background: Boolean(background), programId: syllabus.programId },
   );
 
   // PDF conversion (~13 s) is cached by everything that affects the bytes:

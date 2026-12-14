@@ -13,7 +13,7 @@ const { ensureTableWrappers } = require("../../../shared/utils/table-wrappers");
 // Manual annotation layer: the key rules are domain data owned by the shared
 // package, so the DOCX parser cannot drift from the renderer or the coverage
 // reader (" SDG " / DATA-ANNOTATION are the same mark everywhere).
-const { normalizeAnnotationKey } = require("@syllabus-system/shared");
+const { normalizeAnnotationMarkKey } = require("@syllabus-system/shared");
 
 const ENTITIES = {
   "&amp;": "&",
@@ -43,12 +43,13 @@ function readTextStyle(attrs) {
 }
 
 /**
- * Reads the manual annotation dimension from a start tag. Only the three
- * built-in keys are annotations; anything else is not a dimension.
+ * Reads the manual annotation dimension from a start tag. Any slug-shaped key
+ * (built-in or PC-configured) is carried on the run; the docbuilder payload
+ * map decides which keys actually get a Word highlight colour.
  */
 function readAnnotationKey(attrs) {
   const match = String(attrs ?? "").match(/data-annotation\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  return normalizeAnnotationKey(match?.[1] ?? match?.[2] ?? match?.[3]);
+  return normalizeAnnotationMarkKey(match?.[1] ?? match?.[2] ?? match?.[3]);
 }
 
 function readParagraphSpacing(attrs) {

@@ -5,7 +5,13 @@ import { useEditorState } from "@tiptap/react";
 
 import { useEffect, useState } from "react";
 
-import { ANNOTATION_DIMENSIONS, type AnnotationKey } from "@syllabus-system/shared";
+import {
+  ANNOTATION_DIMENSIONS,
+  annotationColorClass,
+  annotationDimensionColor,
+  type AnnotationKey,
+} from "@syllabus-system/shared";
+import { useAnnotationDimensions } from "./annotation-dimensions-context";
 import { cn } from "@/shared/utils/utils";
 import {
   annotationShortcutLabel,
@@ -45,6 +51,7 @@ function AnnotationButtons({
   onToggle: (key: AnnotationKey) => void;
 }) {
   const [announcement, setAnnouncement] = useState("");
+  const configuredDimensions = useAnnotationDimensions();
 
   // Shortcuts run inside the extension, so the live region listens for them
   // rather than guessing from selection changes.
@@ -86,7 +93,9 @@ function AnnotationButtons({
               className={cn(
                 "h-3 w-3 shrink-0 rounded-xs border-black/45",
                 CUE_CLASS[dimension.key],
-                dimension.cssClass,
+                annotationColorClass(annotationDimensionColor(
+                  configuredDimensions?.find(item => item.key === dimension.key) ?? dimension,
+                )),
                 active ? "opacity-100" : "opacity-70",
               )}
             />

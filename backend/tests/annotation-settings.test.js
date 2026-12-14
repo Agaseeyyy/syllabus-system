@@ -124,11 +124,51 @@ test("settings read failures fall back to the built-ins", async () => {
   assert.equal(noProgram.length, 3);
 });
 
-test("a custom dimension renders as plain text (no invented Word highlight)", () => {
+test("a custom dimension key carries through the parser; colour gating is the docbuilder map", () => {
   const runs = parseHtmlToRuns('<p>A <span data-annotation="dei">custom</span> statement</p>');
   const flat = runs.flatMap(run => run.runs ?? [run]);
-  assert.equal(flat.some(run => run.annotation), false, "no highlight key is invented");
+  assert.equal(flat.find(run => run.text === "custom")?.annotation, "dei", "the configured key survives parsing");
   assert.match(flat.map(run => run.text).join(""), /custom statement/);
+});
+
+test("palette validation: names only, one dimension per colour, defaults keep built-in colours", () => {
+  const defaults = defaultAnnotationDimensions();
+  assert.deepEqual(defaults.map(item => [item.key, item.color]), [["sdg", "cyan"], ["gad", "yellow"], ["ai", "green"]]);
+
+  const badName = [...defaults, {
+    key: "dei", label: "DEI", name: "Diversity and Inclusion", guidance: "",
+    color: "purple", auto: true, enabled: true, builtin: false,
+  }];
+  assert.equal(AnnotationSettingsSchema.safeParse(badName).success, false, "purple is not a palette colour");
+
+  const duplicate = [...defaults, {
+    key: "dei", label: "DEI", name: "Diversity and Inclusion", guidance: "",
+    color: "cyan", auto: true, enabled: true, builtin: false,
+  }];
+  assert.equal(AnnotationSettingsSchema.safeParse(duplicate).success, false, "cyan already belongs to SDG");
+
+  const good = [...defaults, {
+    key: "dei", label: "DEI", name: "Diversity and Inclusion", guidance: "",
+    color: "magenta", auto: true, enabled: true, builtin: false,
+  }];
+  assert.equal(AnnotationSettingsSchema.safeParse(good).success, true);
+});
+
+test("merge fills colours for legacy rows: built-in defaults, first unused for customs", () => {
+  const merged = mergeAnnotationDimensions([
+    { key: "dei", label: "DEI", name: "Diversity and Inclusion", guidance: "", auto: true, enabled: true, builtin: false },
+    { key: "ethics", label: "Ethics", name: "Ethics", guidance: "", color: "blue", auto: true, enabled: true, builtin: false },
+  ]);
+  assert.deepEqual(merged.map(item => [item.key, item.color]), [
+    ["sdg", "cyan"], ["gad", "yellow"], ["ai", "green"], ["dei", "magenta"], ["ethics", "blue"],
+  ], "legacy custom gets the first unused palette colour; an explicit colour is kept");
+});
+
+test("a colour chosen for a built-in survives the merge", () => {
+  const merged = mergeAnnotationDimensions([
+    { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "magenta", guidance: "", auto: true, enabled: true, builtin: true },
+  ]);
+  assert.equal(merged.find(item => item.key === "sdg").color, "magenta");
 });
 
 test("auth is enforced inside the service: another chair cannot write and no row is created", async () => {

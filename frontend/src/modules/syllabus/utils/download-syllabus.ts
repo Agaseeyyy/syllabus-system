@@ -16,6 +16,8 @@ type DownloadSyllabusArgs = {
   format: DownloadFormat;
   /** Staff default on; public share never reaches this helper. */
   annotations?: boolean;
+  /** Program whose configured highlight colours the DOCX export uses. */
+  programId?: string;
 };
 
 /**
@@ -29,6 +31,7 @@ export async function downloadSyllabus({
   contents,
   format,
   annotations,
+  programId,
 }: DownloadSyllabusArgs) {
   const response =
     format === "pdf"
@@ -42,7 +45,7 @@ export async function downloadSyllabus({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ syllabus: contents, annotations }),
+          body: JSON.stringify({ syllabus: contents, annotations, programId }),
         });
 
   if (!response.ok) {

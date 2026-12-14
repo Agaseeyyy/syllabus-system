@@ -71,9 +71,14 @@ test("a marked span keeps its own styling attributes", () => {
   assert.equal(runs[0].color, "#ff0000");
 });
 
-test("unknown dimensions are not annotations", () => {
-  const runs = parseHtmlToRuns('<p><span data-annotation="red">x</span></p>');
+test("malformed dimension keys are not annotations", () => {
+  const runs = parseHtmlToRuns('<p><span data-annotation="9lives">x</span></p>');
   assert.equal("annotation" in runs[0], false);
+});
+
+test("a configured custom key carries on the run", () => {
+  const runs = parseHtmlToRuns('<p><span data-annotation="dei">x</span></p>');
+  assert.equal(runs[0].annotation, "dei");
 });
 
 test("attribute-name case and padded values read the same as the shared reader", () => {

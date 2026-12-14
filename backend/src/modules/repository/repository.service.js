@@ -244,7 +244,7 @@ async function previewRepositoryById(id, { annotations } = {}) {
     repository.templateId,
     normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
     // Staff-facing document: annotations stay on unless the caller says no.
-    { usePlaceholders: true, annotations },
+    { usePlaceholders: true, annotations, programId: repository.programId },
   );
 
   return {
@@ -286,7 +286,7 @@ async function exportRepository({ format, id, annotations }) {
     repository.templateId,
     normalizeProgramPoCoContents(effectiveContents, repository.template?.structure),
     // Staff-facing document: annotations stay on unless the caller says no.
-    { usePlaceholders: true, annotations },
+    { usePlaceholders: true, annotations, programId: repository.programId },
   );
 
   if (format === "pdf") {
