@@ -1,8 +1,8 @@
-# Database backups
+# Database Snapshot for ICTU Deployment
 
-- Source: prod VPS (`my oracle vps`, container `postgres`, DB `cspc_sam_migrated`)
+- Source: prod VPS (`agaseeyyy-oracle-vps`, container `postgres`, DB `cspc_sam_migrated`)
 - Format: `pg_dump -Fc` (custom)
-- **Gitignored** — production data, never commit
+- **Gitignored** - production data, never commit
 
 ## Current dump
 
@@ -29,7 +29,7 @@ docker compose exec -T db pg_restore --clean --if-exists \
   /backups/syllabus-prod-20261215.dump
 ```
 
-## New backup (via XPipe → `my oracle vps`)
+## New backup (via XPipe/SSH/Any Server management tool)
 
 ```sh
 docker exec postgres sh -c 'pg_dump -U $POSTGRES_USER -d cspc_sam_migrated -Fc --no-owner --no-privileges -f /tmp/syllabus-prod-YYYYMMDD.dump'
