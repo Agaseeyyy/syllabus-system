@@ -1,4 +1,0 @@
-◇ injected env (19) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
-Backend running on 0.0.0.0:5000
-[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
-[0mGET /api/v1/book-lookup/healthz [32m200 [0m8.090 ms - 30[0m

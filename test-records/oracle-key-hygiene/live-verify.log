@@ -1,6 +1,0 @@
-book: id=cmtsgcrwr005lcz8kyyxcgti4 isbn13=9781119149224 thin=true
-first: fromCache=false fetches=1 lines=1 rows=1
-persisted sourceUrl: https://www.googleapis.com/books/v1/volumes?q=isbn%3A9781119149224&maxResults=3
-key-free persisted: true
-repeat: fromCache=true fetches=0 fetchImplCalls=0
-cleanup: deleted=1 globalOracleRows=0

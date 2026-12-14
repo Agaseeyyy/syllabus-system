@@ -15,9 +15,9 @@ const db = require("../src/shared/lib/db");
 const relevance = require("../src/modules/ai/references/catalog-relevance");
 const { parseCatalogEntries } = require("../src/modules/ai/references/citation-matching");
 
-const RECORD_DIR = path.join(__dirname, "..", "..", "test-records", "no-selection-fix");
+const RECORD_DIR = path.join(__dirname, "fixtures", "no-selection-fix");
 const EMBEDDINGS = JSON.parse(fs.readFileSync(path.join(RECORD_DIR, "gate-embeddings.json"), "utf8"));
-const REPLAY = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "test-records", "no-selection-discovery", "replay-lookup.json"), "utf8"));
+const REPLAY = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "no-selection-discovery", "replay-lookup.json"), "utf8"));
 const ON_TOPIC = "needs assessment user requirements evaluation criteria";
 const CASE_STUDIES_ID = "cmu1poagp0c6lf18kcsys135p";
 

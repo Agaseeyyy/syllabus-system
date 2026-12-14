@@ -64,3 +64,34 @@ backend/tests/fixtures/
 test-records/**/cookies.txt
 
 test-records/stale-binding-fix/cookie.txt
+
+# Production database dumps (never commit)
+docker/db-backup/*.dump
+
+# AI QA run outputs: regenerated locally by agent runs, kept on this dev
+# machine but never tracked.
+test-records/
+
+# Handoff notes and one-off AI reports: kept locally, never tracked.
+/handoff*.md
+/INSTRUCTOR_COURSE_SELECTION_FIXES_HANDOFF.md
+/BOOK-SELECTION-TEST-PLAN.md
+/BOOK-SELECTION-TEST-REPORT.md
+/AI_GENERIC_EDIT_OPERATIONS_IMPLEMENTATION.md
+/SYLLABUS_IMPORT_INTEGRATION_PLAN.md
+/MANUAL-TEST-PROMPTS.md
+/INSTRUCTOR-SOURCE-SELECTION.md
+/frontend/REFACTOR-STATE.md
+/scripts/ai-test-report.html
+/scripts/build-ai-test-report.py
+
+# One-off backend operator/QA scripts: kept locally. Only the files below
+# are tracked (referenced by package.json scripts and tests).
+backend/scripts/*
+!backend/scripts/mock-sias.js
+!backend/scripts/capture-sias-fixtures.js
+!backend/scripts/audit-citation-matching.js
+!backend/scripts/live-syllabus-generation-audit.js
+!backend/scripts/migrate-program-standards.cjs
+!backend/scripts/score-grounding-review.js
+!backend/scripts/sias-scope.js

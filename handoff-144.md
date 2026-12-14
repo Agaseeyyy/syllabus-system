@@ -1,9 +1,0 @@
-# §144 handoff — assisted fill/segment citations (Phase 2)
-
-Code **`6736c25d`** is FF-pushed to `fix/concept-match-judge-tier` + `Agaseeyyy/main`, parent merged, prod auto-deployed (`6736c25d`, DIRTY=0, healthz 200); local `:5000` PID **904180** restarted from parent `backend/` with stdout → `/tmp/opencode/backend-main.log`, healthz 200. One revertible code commit; docs in `test-records/assisted-fill/`.
-
-The gate is relaxed in `backend/src/modules/ai/ai.service.js:1692` (pre-draft) and `:2102` (final), with helper `backend/src/modules/ai/generation/assisted-fill.js`. Eligibility = flag `AI_ASSISTED_FILL=true` + single-call fill/segment + LP in `includeKeys` with mapped week/topic/references rows + `lookupBook`/subject + no book selection. Scope, additivity, judge/caps and legacy args are unchanged; failure falls back to the legacy sweep on a pristine result clone with an honest event.
-
-Live (4 clone runs, all deleted, seed unchanged): L1 assisted **116.6 s wall / 44.2 s citations / 36.6 s week-gap / 8-32 judges / 8-of-10 coverage**; L2 assisted **141.9 / 57.6 / 45.0 / 9-32 / 8-of-10**; L3 non-LP legacy **done, no failure**; L4 flag-off legacy **116.7 / 64.5 / 41.6 / 16-32 / 9-of-10**. Assisted runs made **0** legacy discovery calls vs L4's 4+3. The full/auto 40–55 s band was reached only once. **Recommendation: keep `AI_ASSISTED_FILL=false`** — canonical-line matching rejected 11/12 annotation blocks, and coverage lost one week (`no_supported_evidence` instead of `shortlist_truncated`). Tests: new 8/8; focused suites 270/273 with 3 pre-existing fixture failures reproduced on clean `5c8db14a`; eslint clean.
-
-Exact undo: `git revert 6736c25d` + FF-push + parent pull + restart local backend; or simply leave `AI_ASSISTED_FILL` unset. Full numbers, receipts and caveats: `test-records/assisted-fill/REPORT.md` + `summary.json`.

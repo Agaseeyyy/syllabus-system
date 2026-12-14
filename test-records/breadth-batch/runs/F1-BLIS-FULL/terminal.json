@@ -1,5 +1,0 @@
-{
-  "stage": "submit",
-  "http": 400,
-  "body": "{\"success\":false,\"message\":\"The program chair must configure this program's PO/PI catalog. Select at least one program outcome.\"}"
-}

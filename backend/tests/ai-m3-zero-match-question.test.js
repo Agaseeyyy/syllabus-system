@@ -14,7 +14,7 @@ const {
   mergeUnsupportedSelectionQuestions,
 } = require("../src/modules/ai/generation/reference-postprocess");
 
-const EVIDENCE = require("../../test-records/three-defects/evidence-M3.json");
+const EVIDENCE = require("./fixtures/three-defects/evidence-M3.json");
 const CASE_STUDIES = "cmu1poagp0c6lf18kcsys135p";
 const EXACT_INSTRUCTION = "Add reference citations for Weeks 6-7 in the Learning Plan.";
 const GATE = EVIDENCE.M3_clarification.gateDiagnostics;

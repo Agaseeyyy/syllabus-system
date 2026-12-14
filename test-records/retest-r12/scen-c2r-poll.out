@@ -1,3 +1,0 @@
-terminal after 1 polls: status=failed http=200 transportRetries=0 sessionRefreshes=0
-saved /tmp/opencode/retest-r12/scen-c2r-1611dcbf480679fe3ccd03c9.json (2218 bytes)
-transportRetries=0 sessionRefreshes=0

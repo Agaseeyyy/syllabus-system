@@ -1,1 +1,0 @@
-{"_courseSdgs": ["SDG4", "SDG9", "SDG10"]}

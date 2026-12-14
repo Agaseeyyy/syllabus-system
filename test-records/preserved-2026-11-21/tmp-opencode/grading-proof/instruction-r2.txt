@@ -1,1 +1,0 @@
-Present the grading system in a rubric-style table with headers and numeric weights. Show each component, its weight, and a short description in table cells.

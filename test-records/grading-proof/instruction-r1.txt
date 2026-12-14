@@ -1,1 +1,0 @@
-Generate the grading system as a table showing each component, its weight, and a short description.

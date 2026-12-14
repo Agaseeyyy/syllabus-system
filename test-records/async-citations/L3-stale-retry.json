@@ -1,8 +1,0 @@
-{
-  "patchStatus": 200,
-  "applyStatus": 409,
-  "message": "Target section or dependent content (learning_plan) was modified after this suggestion was generated. Please refresh and review.",
-  "newTopic": "<p>Instructor rewrote the week-4 topic between the two applies.</p>",
-  "droppedCitations": null,
-  "savedRefs": ""
-}

@@ -1,9 +1,0 @@
-{
-  "status": 202,
-  "json": {
-    "jobId": "24de121990e7a1c1284ddfe3",
-    "status": "pending",
-    "standardsRevision": "80e61b4ce096df37f62c1aef243be9ea30f8e27e8999b4cba2ce05a64a42fe94"
-  },
-  "text": "{\"jobId\":\"24de121990e7a1c1284ddfe3\",\"status\":\"pending\",\"standardsRevision\":\"80e61b4ce096df37f62c1aef243be9ea30f8e27e8999b4cba2ce05a64a42fe94\"}"
-}

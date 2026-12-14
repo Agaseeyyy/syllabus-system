@@ -1,2 +1,0 @@
-Popup auto-scroll tests passed.
-{"status":"Open a NetAcad lesson page first.","checked":false}

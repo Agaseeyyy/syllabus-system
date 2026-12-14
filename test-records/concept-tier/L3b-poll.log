@@ -1,7 +1,0 @@
-2026-11-24T17:49:04.173Z 202 {"id":"08c1134607f6c2a7a470a6db","status":"running","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","contractVersion":2,"events":[{"at":"2026-11-24T17:49:04.127Z
-2026-11-24T17:49:09.247Z 202 {"id":"08c1134607f6c2a7a470a6db","status":"running","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","contractVersion":2,"events":[{"at":"2026-11-24T17:49:04.127Z
-2026-11-24T17:49:14.307Z 401 reauth#1
-2026-11-24T17:49:14.701Z 202 {"id":"08c1134607f6c2a7a470a6db","status":"running","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","contractVersion":2,"progress":{"steps":["update"],"done":[],
-2026-11-24T17:49:19.745Z 202 {"id":"08c1134607f6c2a7a470a6db","status":"running","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","contractVersion":2,"progress":{"steps":["update"],"done":[],
-2026-11-24T17:49:24.788Z 202 {"id":"08c1134607f6c2a7a470a6db","status":"running","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","contractVersion":2,"progress":{"steps":["update"],"done":[],
-2026-11-24T17:49:29.849Z 200 {"id":"08c1134607f6c2a7a470a6db","status":"done","standardsRevision":"26eb8aa25b96f88293761958f4c0c20a1955b89e6f1a198c71ea9f87307f452c","result":{"mode":"section","suggestion":{"learning_plan":[{"_row

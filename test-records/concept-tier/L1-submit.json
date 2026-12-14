@@ -1,8 +1,0 @@
-{
-  "status": 202,
-  "body": {
-    "jobId": "b9b1447c2ed34eb9a5b43594",
-    "status": "pending",
-    "standardsRevision": "f60a83c793fb08c4cb30e755de41592d3097bf7fc1534f035ebc62e55d1a0afe"
-  }
-}

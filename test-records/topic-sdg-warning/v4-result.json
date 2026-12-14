@@ -1,6 +1,0 @@
-{
-  "before": 1,
-  "hidden": 0,
-  "afterReload": 1,
-  "note": "dismissedWarnings is component-local state in ai-copilot-panel.tsx; a reload remounts it, so the card reappears."
-}

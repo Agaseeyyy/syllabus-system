@@ -1,1 +1,0 @@
-[2m   0.235007370s[0m [33m WARN[0m fallow: skipped 1 hidden directory that contains source files (.reference-fix-patches). Hidden directories are not traversed and no config field adds one: analyze it with fallow --root .reference-fix-patches if it holds first-party source, or add '.reference-fix-patches/**' to ignorePatterns to silence this.

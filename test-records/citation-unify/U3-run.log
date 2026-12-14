@@ -1,7 +1,0 @@
-U3 submit 202 {"jobId":"e39edb449374db228237e766","status":"pending","standardsRevision":"fb691c78a696713a5bcc1142fb43b33a241c4f74298139096c4b9d5e0bd8fcc8"}
-U3 terminal done reason null proposal prop_286068b1ae0b3d84dd26ac31
-U3 error null
-U3 events 2 ["done: Draft completed."]
-U3 citationPlan 
-U3 citationReuse 
-U3 groups [{"id":"group_1","target":"learning_plan","operation":"REGENERATE","changeCount":13,"authorizationMode":"section_rows","mappingCount":0,"diagnostics":null,"metadataKeys":["freshGeneration","contextReadKeys","citationRequest","week1Orientation"]}]

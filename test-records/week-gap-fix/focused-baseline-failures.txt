@@ -1,3 +1,0 @@
-Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
-replay: a coordinated full generation runs the assisted path end to end
-RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects

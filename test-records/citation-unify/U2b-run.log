@@ -1,7 +1,0 @@
-U2b submit 202 {"jobId":"7ec406ad638c1f74164bbe28","status":"pending","standardsRevision":"66293fd97d155b119f85d46e727711865de8d36cd2a480f96b9157e8c77bdf23"}
-U2b terminal done reason null proposal prop_36bf9fb29743ae5227b3a472
-U2b error null
-U2b events 6 ["done: Draft completed."]
-U2b citationPlan Component-level citation planning: 4 complete, 0 partial, 0 without support, 6 uncovered component(s). Searches: 9 campus, 6 backup; 45 evidence pair(s). Assessment calls: 8/32; elapsed 32s/240s.
-U2b citationReuse Tried 15 retained and 14 post-block shared candidate/component pair(s); 1 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.
-U2b groups [{"id":"group_1","target":"learning_plan","operation":"REGENERATE","changeCount":12,"authorizationMode":"section_rows","mappingCount":10,"diagnostics":null,"metadataKeys":["freshGeneration","contextReadKeys","citationRequest","referenceReview","referenceMapping","week1Orientation"]}]

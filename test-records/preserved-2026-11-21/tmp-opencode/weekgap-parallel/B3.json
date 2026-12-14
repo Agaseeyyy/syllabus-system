@@ -1,9 +1,0 @@
-{
-  "caseId": "B3",
-  "draftId": "weekgap_topk_it101_20261121",
-  "mode": "full",
-  "instruction": "",
-  "withBookLookup": true,
-  "selectedBookIds": [],
-  "maxWaitMs": 480000
-}
