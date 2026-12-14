@@ -21,10 +21,9 @@
 ## Build
 
 - Stages: `base` → `deps` → `build` → `runtime`
-- Base: `node:22-bookworm-slim` (glibc) — Alpine/musl breaks ONLYOFFICE `x2t`/`docbuilder` + `onnxruntime-node`
+- Base: `node:22-bookworm-slim` (glibc, required by ONLYOFFICE + `onnxruntime-node` binaries)
 - `NEXT_PUBLIC_API_URL` is a build arg (Next evaluates the `/api/*` rewrite at build time)
 - ONLYOFFICE from `docker/vendor/*.deb`; `allfontsgen` postinst reproduced
-- No LibreOffice/Chromium libs — replaced by `x2t`
 - Size tips: `COPY --chown` (plain `chown -R` duplicates `node_modules`); `docker builder prune -f` clears build cache
 
 ## DB lifecycle
