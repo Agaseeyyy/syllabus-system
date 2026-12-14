@@ -60,6 +60,8 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    // Accounts are created via Google OAuth or seeding only — never self-register.
+    disableSignUp: true,
   },
   socialProviders: {
     google: {

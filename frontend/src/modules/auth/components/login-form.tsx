@@ -6,16 +6,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { quickDevLogin } from "@/modules/auth/actions/dev-login.action";
+import { DEV_TEST_ACCOUNTS } from "@/modules/auth/constants/dev-accounts";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { toast } from "sonner";
 import { LegalDialog, privacyDocument, termsDocument } from "@/shared/components/legal";
-
-const DEV_TEST_ACCOUNTS = [
-  { role: "INSTRUCTOR", label: "Instructor", email: "qa-instructor@cspc.edu.ph" },
-  { role: "PC", label: "Program Chair", email: "qa-pc@cspc.edu.ph" },
-  { role: "STAFF", label: "Dean Staff", email: "qa-staff@cspc.edu.ph" },
-  { role: "ADMIN", label: "Admin", email: "qa-admin@cspc.edu.ph" },
-];
 
 export function LoginForm({
   devLoginEnabled = false,
@@ -43,12 +38,9 @@ export function LoginForm({
   async function handleQuickDevLogin(email: string, role: string) {
     setLoadingRole(role);
     try {
-      const res = await authClient.signIn.email({
-        email,
-        password: "QAPassword123!",
-      });
-      if (res.error) {
-        toast.error(res.error.message || "Could not sign in. Try again.");
+      const result = await quickDevLogin(email);
+      if (!result.ok) {
+        toast.error(result.error);
         setLoadingRole(null);
         return;
       }
