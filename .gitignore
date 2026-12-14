@@ -82,8 +82,9 @@ test-records/
 /MANUAL-TEST-PROMPTS.md
 /INSTRUCTOR-SOURCE-SELECTION.md
 /frontend/REFACTOR-STATE.md
-/scripts/ai-test-report.html
-/scripts/build-ai-test-report.py
+
+# Root-level one-off scripts/reports: kept locally, never tracked.
+/scripts/
 
 # One-off backend operator/QA scripts: kept locally. Only the files below
 # are tracked (referenced by package.json scripts and tests).
@@ -95,3 +96,6 @@ backend/scripts/*
 !backend/scripts/migrate-program-standards.cjs
 !backend/scripts/score-grounding-review.js
 !backend/scripts/sias-scope.js
+
+# Agent-built LLM router experiment: kept locally, never tracked.
+tools/llm-router/

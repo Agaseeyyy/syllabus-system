@@ -139,8 +139,8 @@ Local runs read `backend/.env` and `frontend/.env`; Docker reads the root
 of copying secrets by hand (it never prints secret values):
 
 ```sh
-python3 scripts/env-align.py --check   # verify the shared values agree
-python3 scripts/env-align.py           # regenerate root .env from backend/frontend
+python3 docker/env-align.py --check   # verify the shared values agree
+python3 docker/env-align.py           # regenerate root .env from backend/frontend
 ```
 
 Workflow when rotating a secret: set the new value in `backend/.env`, copy it
