@@ -17,14 +17,14 @@
 - Re-restore from scratch:
 
 ```sh
-docker compose --env-file backend/.env down -v
-docker compose --env-file backend/.env up -d --build
+docker compose down -v
+docker compose up -d --build
 ```
 
 - Manual restore into a running stack:
 
 ```sh
-docker compose --env-file backend/.env exec -T db pg_restore --clean --if-exists \
+docker compose exec -T db pg_restore --clean --if-exists \
   --no-owner --no-privileges -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   /backups/syllabus-prod-20261215.dump
 ```

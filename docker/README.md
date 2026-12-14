@@ -3,8 +3,8 @@
 ## Quick start
 
 - Ensure `backend/.env` sets `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (see `backend/.env.example`)
-- `docker compose --env-file backend/.env up -d --build`
-- Every compose command needs `--env-file backend/.env` (interpolation) — tip: `alias dc='docker compose --env-file backend/.env'`
+- `ln -s backend/.env .env` — Compose auto-reads root `.env` for interpolation (one-time per machine)
+- `docker compose up -d --build`
 - Frontend: `http://localhost:3000` (`APP_PORT` overrides)
 - Backend: internal only — browser `/api/*` proxied by Next.js
 
@@ -32,7 +32,7 @@
 - Entrypoint: `prisma migrate deploy` on every backend start (`RUN_MIGRATIONS=false` opts out)
 - Seed: never runs
 - First init only: prod dump auto-restores (`docker/db-init/`) — rebuilds/restarts untouched
-- Re-restore: `dc down -v` → next `up`
+- Re-restore: `docker compose down -v` → next `up`
 - Details: [db-backup/README.md](db-backup/README.md)
 
 ## Embeddings
@@ -43,7 +43,7 @@
 
 ## Environment
 
-- No root `.env` — interpolation reads `backend/.env`; containers get their own file (`backend/.env` / `frontend/.env`)
+- Root `.env` is a symlink to `backend/.env` (interpolation only); containers get their own file (`backend/.env` / `frontend/.env`)
 - `DATABASE_URL` derived from `POSTGRES_*` by Compose (local `DATABASE_URL` in `backend/.env` governs local runs only)
 - Build arg `NEXT_PUBLIC_API_URL` fixed to `http://backend:5000` in Compose
 - `BETTER_AUTH_SECRET` + `AUTH_COOKIE_SECURE` must match in both env files, check/sync:
@@ -52,11 +52,11 @@
 ## Commands
 
 ```sh
-dc logs -f backend frontend   # dc = alias above; or spell out --env-file backend/.env
-dc ps
-dc exec backend pdftotext -v
-dc exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c '\dx'
-dc down        # volumes preserved
-dc down -v     # wipes DB + uploads (next up re-restores prod dump)
+docker compose logs -f backend frontend
+docker compose ps
+docker compose exec backend pdftotext -v
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c '\dx'
+docker compose down        # volumes preserved
+docker compose down -v     # wipes DB + uploads (next up re-restores prod dump)
 curl -i http://localhost:3000/api/auth/get-session
 ```

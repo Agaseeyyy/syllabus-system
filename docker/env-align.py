@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Verify (and optionally sync) the shared auth values between local env files.
 
-Docker reads backend/.env and frontend/.env directly (via
-`docker compose --env-file backend/.env` + per-service env_file), so there is
-no root .env to generate. The values that must agree in both files are
+Docker reads backend/.env and frontend/.env directly (per-service env_file);
+the root .env is just a symlink to backend/.env for Compose interpolation, so
+there is nothing to generate. The values that must agree in both files are
 BETTER_AUTH_SECRET and AUTH_COOKIE_SECURE:
 
 Usage:
