@@ -2,8 +2,8 @@
 
 ## Quick start
 
-- Ensure `backend/.env` sets `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (see `backend/.env.example`)
-- `ln -s backend/.env .env` — Compose auto-reads root `.env` for interpolation (one-time per machine)
+- `cp .env.example .env` and fill values (incl. `POSTGRES_*`, kept in sync with `DATABASE_URL`)
+- `ln -s ../.env backend/.env && ln -s ../.env frontend/.env`
 - `docker compose up -d --build`
 - Frontend: `http://localhost:3000` (`APP_PORT` overrides)
 - Backend: internal only — browser `/api/*` proxied by Next.js
@@ -44,11 +44,9 @@
 
 ## Environment
 
-- Root `.env` is a symlink to `backend/.env` (interpolation only); containers get their own file (`backend/.env` / `frontend/.env`)
-- `DATABASE_URL` derived from `POSTGRES_*` by Compose (local `DATABASE_URL` in `backend/.env` governs local runs only)
+- Single root `.env` (template: `.env.example`); `backend/.env`/`frontend/.env` are symlinks to it — local dev, Prisma, and Docker share one file
+- `DATABASE_URL` derived from `POSTGRES_*` by Compose (local `DATABASE_URL` governs local runs only)
 - Build arg `NEXT_PUBLIC_API_URL` fixed to `http://backend:5000` in Compose
-- `BETTER_AUTH_SECRET` + `AUTH_COOKIE_SECURE` must match in both env files, check/sync:
-  - `python3 docker/env-align.py` (check) · `--sync-secret` (backend → frontend, no secrets printed)
 
 ## Commands
 
