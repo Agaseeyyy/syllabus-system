@@ -70,6 +70,17 @@ test("the action annotates an editable draft and summarises the marks", async ()
   assert.equal(passCalls[0].structure, STRUCTURE, "the syllabus structure drives the pass");
 });
 
+test("custom dimension keys are counted alongside the built-ins", async () => {
+  stubSyllabus();
+  passResult = {
+    contents: CONTENTS,
+    mappings: [{ section: "course_description", field: "course_description", annotations: [{ key: "qafix" }, { key: "qafix" }, { key: "ai" }] }],
+    issues: [],
+  };
+  const result = await annotateSyllabusContents("syllabus_1", { id: "user_1" }, CONTENTS, fakeClient());
+  assert.deepEqual(result.applied, { sdg: 0, gad: 0, ai: 1, qafix: 2 });
+});
+
 test("only editable drafts can be annotated", async () => {
   stubSyllabus("APPROVED");
   await assert.rejects(() => annotateSyllabusContents("syllabus_1", { id: "user_1" }, CONTENTS), /editable drafts/);

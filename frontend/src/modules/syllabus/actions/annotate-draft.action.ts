@@ -9,7 +9,7 @@ export type AnnotateDraftResult =
   | {
       ok: true;
       contents: SyllabusContents;
-      applied: { sdg: number; gad: number; ai: number };
+      applied: Record<string, number>;
       issues: string[];
       /** ANNOTATION_AI_ENABLED is off: nothing was marked, nothing to report. */
       disabled: boolean;
@@ -20,7 +20,7 @@ export type AnnotateDraftResult =
   | { ok: false; error: string };
 
 /**
- * Explicit author action: ask SAM to mark SDG/GAD/AI spans on the CURRENT draft.
+ * Explicit author action: ask SAM to mark highlight-dimension spans on the CURRENT draft.
  * All-or-nothing: a failure returns the original contents untouched.
  */
 export async function annotateDraft(id: string, contents: SyllabusContents): Promise<AnnotateDraftResult> {
@@ -38,7 +38,7 @@ export async function annotateDraft(id: string, contents: SyllabusContents): Pro
     return {
       ok: true as const,
       contents: result.contents as SyllabusContents,
-      applied: result.applied as { sdg: number; gad: number; ai: number },
+      applied: result.applied as Record<string, number>,
       issues: (result.issues ?? []) as string[],
       disabled: result.disabled === true,
       persisted: result.persisted === true,

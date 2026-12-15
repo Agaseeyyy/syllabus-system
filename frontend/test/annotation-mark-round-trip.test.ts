@@ -61,6 +61,8 @@ describe("annotation mark round trip", () => {
     expect(after).toContain("annotation-color-darkBlue");
     expect(after).toContain("annotation-color-magenta");
     expect(after).not.toContain("annotation-color-cyan");
+    // The configured long name, not the humanised key, titles the custom mark.
+    expect(after).toContain("Diversity and Inclusion highlight");
   });
 
   it("drops a value that is not a key at all", () => {

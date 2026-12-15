@@ -21,7 +21,7 @@ const ADMIN = { id: "u_admin", role: "ADMIN" };
 const PC = { id: "u_pc", role: "PC" };
 const INSTRUCTOR = { id: "u_inst", role: "INSTRUCTOR" };
 
-function fakeClient({ programId = "prog_1", stored, fail = false } = {}) {
+function fakeClient({ programId = "prog_1", stored, fail = false, associatedUserId = null } = {}) {
   const calls = { update: [], create: [] };
   const table = {
     findUnique: async () => (fail ? Promise.reject(new Error("db down")) : (stored ? { ...stored } : null)),
@@ -31,6 +31,12 @@ function fakeClient({ programId = "prog_1", stored, fail = false } = {}) {
   const client = {
     user: { findUnique: async ({ where }) => (where.id === PC.id ? { programId } : { programId: null }) },
     programSyllabusSettings: table,
+    syllabus: {
+      findFirst: async ({ where }) => {
+        const ids = [where.OR?.[0]?.creatorId, where.OR?.[1]?.instructors?.some?.id].filter(Boolean);
+        return associatedUserId && ids.includes(associatedUserId) ? { id: "syl_1" } : null;
+      },
+    },
     $transaction: async fn => fn({ ...client, programSyllabusSettings: table }),
   };
   client.calls = calls;
@@ -115,6 +121,25 @@ test("auth: chair of another program and instructors are refused, admin allowed"
   await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", INSTRUCTOR, client), /Only the program chair/);
   await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_1", ADMIN, client));
   await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_other", PC, client));
+});
+
+test("reads are scoped, but an instructor with a syllabus in the program may read its dimensions", async () => {
+  const stored = { programId: "prog_1", revision: 5, annotations: [] };
+  // Unassociated instructor (own programId unset, no syllabus there): refused.
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", INSTRUCTOR, fakeClient({ stored })),
+    error => error.status === 403,
+  );
+  // The assigned instructor of a syllabus in prog_1 reads its dimensions, so
+  // the editor can colour custom marks; an unrelated chair still cannot.
+  const client = fakeClient({ stored, associatedUserId: INSTRUCTOR.id });
+  const read = await readProgramAnnotationSettingsForActor("prog_1", INSTRUCTOR, client);
+  assert.equal(read.revision, 5);
+  assert.deepEqual(read.dimensions.map(item => item.key), ["sdg", "gad", "ai"]);
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", PC, fakeClient({ programId: "prog_other", stored, associatedUserId: INSTRUCTOR.id })),
+    error => error.status === 403,
+  );
 });
 
 test("settings read failures fall back to the built-ins", async () => {

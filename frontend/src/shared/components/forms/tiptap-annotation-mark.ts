@@ -21,9 +21,9 @@ declare module "@tiptap/core" {
 }
 
 /**
- * Manual SDG / GAD / AI highlight. The stored payload is the dimension key
- * only — colours are resolved from ANNOTATION_DIMENSIONS at render and export
- * time, so content never carries a colour name.
+ * Manual highlight. The stored payload is the dimension key only — colours
+ * are resolved from the configured dimensions at render and export time, so
+ * content never carries a colour name.
  *
  * A mark type excludes itself, so applying a second dimension over a marked
  * range replaces the first instead of nesting two keys on one run.
@@ -60,16 +60,18 @@ export const AnnotationMark = Mark.create({
           if (!key) return {};
           // Non-visual signal, no extra DOM: a screen reader hears the dimension
           // behind the tint, and the title gives it to any pointer user.
-          // Built-ins use their long name; a custom key is humanised until the
-          // server can supply the configured label.
-          const name = getAnnotationDimension(key)?.name
-            ?? key.replace(/[_-]+/g, " ").replace(/^./, character => character.toUpperCase());
+          // The configured dimension (when the editor was given the program's
+          // settings) supplies both the colour and the long name; built-ins
+          // fall back to their static record, and an unconfigured custom key
+          // is humanised.
           // Only the title: an aria-label on the span would be announced on
           // top of the marked text and read the phrase twice.
           const configured = this.options.annotationDimensions?.find(
             (dimension: AnnotationDimensionLike) => normalizeAnnotationMarkKey(dimension.key) === key,
           );
           const record = configured ?? getAnnotationDimension(key);
+          const name = record?.name
+            ?? key.replace(/[_-]+/g, " ").replace(/^./, character => character.toUpperCase());
           const colorClass = record ? annotationColorClass(annotationDimensionColor(record)) : undefined;
           return {
             [ANNOTATION_ATTRIBUTE]: key,

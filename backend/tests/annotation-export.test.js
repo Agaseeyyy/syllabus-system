@@ -318,6 +318,15 @@ test("the staff DOCX export keeps annotations by default and honours an explicit
   calls.length = 0;
   await run({ syllabus: { topics: "x" }, annotations: "false" });
   assert.equal(calls[0].options.annotations, "false", "a non-boolean is forwarded for the funnel to reject");
+
+  // programId is how the export resolves the program's configured dimensions:
+  // a string travels untouched, anything else becomes undefined (built-ins).
+  calls.length = 0;
+  await run({ syllabus: { topics: "x" }, programId: "prog-1" });
+  assert.equal(calls[0].options.programId, "prog-1", "a string programId is forwarded so custom dimensions resolve");
+  calls.length = 0;
+  await run({ syllabus: { topics: "x" }, programId: 42 });
+  assert.equal(calls[0].options.programId, undefined, "a non-string programId is dropped, never coerced");
 });
 
 test("public share always forces annotations off", async () => {

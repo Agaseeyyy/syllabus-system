@@ -28,15 +28,21 @@ const {
 
 /**
  * Configured highlight dimensions for a program, read from the settings row
- * so custom dimensions export in their palette colour. Any failure (or no
- * program) falls back to the built-in defaults in the fill plan.
+ * so custom dimensions export in their palette colour. No program (or a read
+ * failure) falls back to the built-in defaults in the fill plan — loudly, in
+ * the log, never silently: a missing programId once shipped a review DOCX
+ * with built-in highlights only while the PDF showed the custom colour.
  */
 async function readConfiguredAnnotationDimensions(programId) {
-  if (!programId) return undefined;
+  if (!programId) {
+    console.warn("[template-export] no programId supplied; annotation highlights fall back to the built-in SDG/GAD/AI dimensions");
+    return undefined;
+  }
   try {
     const settings = await prisma.programSyllabusSettings.findUnique({ where: { programId } });
     return clampAnnotationDimensions(mergeAnnotationDimensions(settings?.annotations)).dimensions;
-  } catch {
+  } catch (error) {
+    console.warn(`[template-export] could not read annotation dimensions for program ${programId}; falling back to built-ins:`, error?.message ?? error);
     return undefined;
   }
 }

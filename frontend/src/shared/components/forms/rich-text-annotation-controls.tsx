@@ -9,7 +9,8 @@ import {
   ANNOTATION_DIMENSIONS,
   annotationColorClass,
   annotationDimensionColor,
-  type AnnotationKey,
+  autoAnnotationDimensions,
+  type AnnotationDimensionConfig,
 } from "@syllabus-system/shared";
 import { useAnnotationDimensions } from "./annotation-dimensions-context";
 import { cn } from "@/shared/utils/utils";
@@ -29,14 +30,29 @@ type RichTextAnnotationControlsProps = {
 
 // Non-colour cue per dimension: the same border style marks the text and the
 // swatch, so SDG and AI stay distinguishable without relying on hue alone.
-const CUE_CLASS: Record<AnnotationKey, string> = {
+// Custom dimensions share the dotted cue the mark itself carries
+// (globals.css), with the palette colour as their distinguishing channel.
+const CUE_CLASS: Record<string, string> = {
   sdg: "border-b-2 border-solid",
   gad: "border-b-2 border-dashed",
   ai: "border-b-[3px] border-double",
 };
 
+type RibbonDimension = { key: string; label: string; name: string; color?: unknown };
+
 /**
- * The three highlight buttons. Deliberately plain buttons instead of a Radix
+ * One control per configured, enabled, auto dimension. With no configured
+ * dimensions (settings not loaded for this surface) the three built-ins keep
+ * the historical ribbon, so nothing changes when a program has no customs.
+ */
+function ribbonDimensions(
+  configured: readonly AnnotationDimensionConfig[] | undefined,
+): RibbonDimension[] {
+  return configured ? autoAnnotationDimensions([...configured]) : [...ANNOTATION_DIMENSIONS];
+}
+
+/**
+ * The highlight buttons. Deliberately plain buttons instead of a Radix
  * ToggleGroup: a ToggleGroup puts `tabindex=-1` on every item (roving focus),
  * which made the layer unreachable by keyboard. Each button is its own tab stop
  * and reports `aria-pressed`.
@@ -46,12 +62,12 @@ function AnnotationButtons({
   disabled,
   onToggle,
 }: {
-  activeKeys: AnnotationKey[];
+  activeKeys: string[];
   disabled: boolean;
-  onToggle: (key: AnnotationKey) => void;
+  onToggle: (key: string) => void;
 }) {
   const [announcement, setAnnouncement] = useState("");
-  const configuredDimensions = useAnnotationDimensions();
+  const dimensions = ribbonDimensions(useAnnotationDimensions());
 
   // Shortcuts run inside the extension, so the live region listens for them
   // rather than guessing from selection changes.
@@ -59,8 +75,9 @@ function AnnotationButtons({
 
   return (
     <>
-      {ANNOTATION_DIMENSIONS.map((dimension) => {
+      {dimensions.map((dimension) => {
         const active = activeKeys.includes(dimension.key);
+        const shortcut = annotationShortcutLabel(dimension.key);
         return (
           <button
             key={dimension.key}
@@ -68,8 +85,8 @@ function AnnotationButtons({
             tabIndex={0}
             aria-pressed={active}
             aria-label={`${dimension.label} highlight: ${dimension.name}`}
-            aria-keyshortcuts={annotationShortcutLabel(dimension.key)}
-            title={`${dimension.name} highlight (${annotationShortcutLabel(dimension.key)})`}
+            aria-keyshortcuts={shortcut || undefined}
+            title={shortcut ? `${dimension.name} highlight (${shortcut})` : `${dimension.name} highlight`}
             disabled={disabled}
             // Keep the editor selection: focusing the button would collapse it.
             onMouseDown={(event) => {
@@ -92,10 +109,8 @@ function AnnotationButtons({
               aria-hidden
               className={cn(
                 "h-3 w-3 shrink-0 rounded-xs border-black/45",
-                CUE_CLASS[dimension.key],
-                annotationColorClass(annotationDimensionColor(
-                  configuredDimensions?.find(item => item.key === dimension.key) ?? dimension,
-                )),
+                CUE_CLASS[dimension.key] ?? "border-b-2 border-dotted",
+                annotationColorClass(annotationDimensionColor(dimension)),
                 active ? "opacity-100" : "opacity-70",
               )}
             />
@@ -120,11 +135,12 @@ function ConnectedAnnotationButtons({
   disabled: boolean;
   runEditorCommand?: RichTextAnnotationControlsProps["runEditorCommand"];
 }) {
+  const dimensions = ribbonDimensions(useAnnotationDimensions());
   const activeKeys = useEditorState({
     editor,
     selector: ({ editor: current }) =>
       current
-        ? ANNOTATION_DIMENSIONS.filter((dimension) => current.isActive("annotation", { key: dimension.key })).map(
+        ? dimensions.filter((dimension) => current.isActive("annotation", { key: dimension.key })).map(
             (dimension) => dimension.key,
           )
         : [],
@@ -134,7 +150,7 @@ function ConnectedAnnotationButtons({
   // reach these buttons). Only a read-only or destroyed editor disables them.
   const isDisabled = disabled || !editor || editor.isDestroyed || !editor.isEditable;
 
-  const toggle = (key: AnnotationKey) => {
+  const toggle = (key: string) => {
     const run = (target: Editor) => {
       target.chain().focus().toggleAnnotation({ key }).run();
     };
@@ -147,7 +163,7 @@ function ConnectedAnnotationButtons({
 
   return (
     <AnnotationButtons
-      activeKeys={(activeKeys as AnnotationKey[] | undefined) ?? []}
+      activeKeys={(activeKeys as string[] | undefined) ?? []}
       disabled={isDisabled}
       onToggle={toggle}
     />
@@ -155,10 +171,11 @@ function ConnectedAnnotationButtons({
 }
 
 /**
- * SDG / GAD / AI highlight toggles for the manual annotation layer. Shared by
- * the inline editor toolbar and the Word ribbon, and mounted even when no field
- * is focused (the legend is the only explanation of the layer), so it renders
- * disabled rather than disappearing.
+ * Highlight toggles for the manual annotation layer: one per configured,
+ * enabled, auto dimension (the three built-ins when none are configured).
+ * Shared by the inline editor toolbar and the Word ribbon, and mounted even
+ * when no field is focused (the legend is the only explanation of the layer),
+ * so it renders disabled rather than disappearing.
  */
 export function RichTextAnnotationControls({
   editor,

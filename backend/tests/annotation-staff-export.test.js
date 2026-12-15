@@ -29,6 +29,15 @@ stubModule("shared/utils/docx-table-borders.js", { normalizeDocxTableBorders: (b
 stubModule("shared/utils/docx-table-plain.js", { neutralizeTableConditionalBold: (buffer) => buffer });
 stubModule("shared/lib/document-converter.js", { convertDocxBufferToPdf: async () => Buffer.from("pdf") });
 
+// The render cache is pass-through here: the on-disk cache would serve a
+// repeat call without invoking the builder stub, hiding the funnel call.
+const realRenderCache = require(path.join(SRC, "modules/templates/render-cache"));
+const passThroughRenderCache = {
+  ...realRenderCache,
+  getOrBuild: async (_key, buildFn) => buildFn(),
+};
+stubModule("modules/templates/render-cache.js", passThroughRenderCache);
+
 // ── the export funnel coerces the flag once ────────────────────────────────
 const builderCalls = [];
 const realDocbuilder = require(path.join(SRC, "modules/templates/builder/docbuilder"));
@@ -71,9 +80,23 @@ const ROW = {
   instructors: [],
   program: null,
 };
+const STORED_BY_PROGRAM = {
+  "program-1": {
+    annotations: [
+      { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+      { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+      { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+      { key: "dei", label: "DEI", name: "Diversity, Equity and Inclusion", color: "magenta", guidance: "", auto: true, enabled: true, builtin: false },
+    ],
+  },
+  "program-builtins": null,
+};
 db.prisma = {
   template: { findUnique: async () => ({ id: "tpl-1", name: "Syllabus", path: "templates/test.docx", structure: ROW.template.structure }) },
   syllabus: { findUnique: async () => ROW },
+  programSyllabusSettings: {
+    findUnique: async ({ where }) => STORED_BY_PROGRAM[where.programId] ?? null,
+  },
 };
 
 test("the export funnel accepts only a real boolean true", async () => {
@@ -101,6 +124,49 @@ test("the export funnel accepts only a real boolean true", async () => {
   }
 });
 
+test("programId resolves the program's configured dimensions into the DOCX payload", async () => {
+  const { generateTemplateDocument } = requireFresh("modules/templates/template-export.service.js");
+  const marked = '<p>A <span data-annotation="dei">inclusive</span> statement</p>';
+  const slots = {
+    scalars: [{ name: "course_description", richText: true }],
+    loops: [{ name: "learning_plan", fields: [{ name: "topics", cellIndex: 1 }] }],
+  };
+  const data = { course_description: marked, learning_plan: [{ week: 1, topics: marked }] };
+  const payloadFor = (dimensions) => realDocbuilder.buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
+    slots, data, lockedFields: {}, defaultFontFamily: "Arial", annotationDimensions: dimensions,
+  });
+
+  // With the program's settings row: the custom dimension reaches the builder
+  // and ships its Word highlight plus its legend entry.
+  builderCalls.length = 0;
+  await generateTemplateDocument("tpl-1", {}, { annotations: true, programId: "program-1" });
+  assert.equal(builderCalls.length, 1);
+  assert.deepEqual(
+    builderCalls[0].annotationDimensions.map(item => [item.key, item.color]),
+    [["sdg", "cyan"], ["gad", "yellow"], ["ai", "green"], ["dei", "magenta"]],
+  );
+  const customPlan = payloadFor(builderCalls[0].annotationDimensions);
+  assert.equal(customPlan.annotationHighlights.dei, "magenta");
+  assert.equal(customPlan.annotationLegend, "Highlights: SDG (cyan), GAD (yellow), AI (green), DEI (magenta)");
+
+  // Built-in-only program: merged defaults, legend unchanged from before.
+  builderCalls.length = 0;
+  await generateTemplateDocument("tpl-1", {}, { annotations: true, programId: "program-builtins" });
+  assert.deepEqual(builderCalls[0].annotationDimensions.map(item => item.key), ["sdg", "gad", "ai"]);
+  const builtinsPlan = realDocbuilder.buildFillArgument("/tmp/template.docx", "/tmp/out.docx", {
+    slots,
+    data: {
+      course_description: '<p>A <span data-annotation="sdg">marked</span> statement</p>',
+      learning_plan: [{ week: 1, topics: '<p>A <span data-annotation="sdg">marked</span> statement</p>' }],
+    },
+    lockedFields: {},
+    defaultFontFamily: "Arial",
+    annotationDimensions: builderCalls[0].annotationDimensions,
+  });
+  assert.deepEqual(builtinsPlan.annotationHighlights, { sdg: "cyan", gad: "yellow", ai: "green" });
+  assert.equal(builtinsPlan.annotationLegend, "Highlights: SDG (cyan), GAD (yellow), AI (green)");
+});
+
 // ── every staff document surface threads the flag ──────────────────────────
 // (public share forcing false is covered in annotation-export.test.js)
 const serviceCalls = [];
@@ -119,6 +185,8 @@ stubModule("modules/templates/index.js", {
   normalizeValueSources: (contents) => contents,
   learningPlanColumnRoles: [],
   allowsIndependentWeeklySources: () => false,
+  renderCache: passThroughRenderCache,
+  structureFingerprint,
 });
 stubModule("modules/syllabus/index.js", { resolveSyllabusStandards: async () => ({ contents: {} }) });
 stubModule("modules/syllabus/services/standards.service.js", { resolveSyllabusStandards: async () => ({ contents: {} }) });

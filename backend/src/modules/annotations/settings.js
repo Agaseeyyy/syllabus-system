@@ -57,14 +57,34 @@ async function programOfSyllabus(syllabusId, client = prisma) {
 }
 
 /**
+ * Whether the actor owns or is assigned to a syllabus in this program. An
+ * instructor's own user.programId is usually unset (assignment lives on the
+ * syllabus), so this is what lets them load the dimensions their editor
+ * renders marks from.
+ */
+async function hasSyllabusInProgram(programId, actor, client = prisma) {
+  if (!actor?.id || typeof client?.syllabus?.findFirst !== "function") return false;
+  const syllabus = await client.syllabus.findFirst({
+    where: {
+      programId,
+      OR: [{ creatorId: actor.id }, { instructors: { some: { id: actor.id } } }],
+    },
+    select: { id: true },
+  });
+  return Boolean(syllabus);
+}
+
+/**
  * Actor-scoped read: an admin may read any program, everyone else only their
- * own. A chair of another program gets 403 and never sees a row.
+ * own — or a program they hold a syllabus in (the assigned instructor editing
+ * that program's draft). A chair of another program with no such syllabus
+ * gets 403 and never sees a row.
  */
 async function readProgramAnnotationSettingsForActor(programId, actor, client = prisma) {
   if (!actor?.id) throw new AppError("Sign in to read highlight settings.", 401);
   if (actor.role !== ROLES.ADMIN) {
     const ownProgram = await programOfActor(actor, client);
-    if (!ownProgram || ownProgram !== programId) {
+    if (ownProgram !== programId && !(await hasSyllabusInProgram(programId, actor, client))) {
       throw new AppError("You cannot read highlight settings for another program.", 403);
     }
   }

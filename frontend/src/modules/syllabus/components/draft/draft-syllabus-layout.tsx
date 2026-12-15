@@ -33,6 +33,8 @@ import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import { toast } from "sonner";
 import { annotateDraft } from "@/modules/syllabus/actions/annotate-draft.action";
 import { mergeAddedAnnotations } from "@/modules/syllabus/utils/merge-annotations";
+import { annotationAppliedSummary } from "@/modules/syllabus/utils/annotation-applied-summary";
+import { useAnnotationDimensions } from "@/shared/components/forms/annotation-dimensions-context";
 import type { SelectedBookOverrideTarget } from "@/modules/syllabus/types/ai";
 import type { LoopRowFocusRequest } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents, SyllabusDraft } from "@/modules/syllabus/types/syllabus";
@@ -65,6 +67,7 @@ export function DraftSyllabusLayout({
 }) {
   const syllabiListHref = useSyllabusDetailBase();
   const router = useRouter();
+  const annotationDimensions = useAnnotationDimensions();
   useEffect(() => {
     if (readOnly || !syllabi.standardsContext) return;
     const refresh = () => { void refreshSyllabusStandards().then(() => router.refresh()); };
@@ -303,7 +306,7 @@ export function DraftSyllabusLayout({
       form.reset({ ...form.getValues(), contents: merged as unknown as SyllabusContents });
       // A draft that had unsaved edits stays dirty, so the next save persists them.
       if (wasDirty) form.setValue("contents", merged as unknown as SyllabusContents, { shouldDirty: true });
-      const summary = `SDG ${result.applied.sdg} · GAD ${result.applied.gad} · AI ${result.applied.ai}`;
+      const summary = annotationAppliedSummary(result.applied, annotationDimensions);
       if (!result.persisted) {
         // The guarded write lost the row to a concurrent autosave: nothing was
         // stored, so never adopt a version and never claim success.
@@ -321,7 +324,7 @@ export function DraftSyllabusLayout({
     } finally {
       setIsAnnotating(false);
     }
-  }, [drainInflightSaves, form, normalizeContentsForTemplate, syllabi.id]);
+  }, [annotationDimensions, drainInflightSaves, form, normalizeContentsForTemplate, syllabi.id]);
   const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,

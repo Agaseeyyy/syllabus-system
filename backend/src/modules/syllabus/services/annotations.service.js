@@ -21,10 +21,14 @@ async function annotateSyllabusContents(id, user, suppliedContents, client = pri
     syllabusId: id,
   });
 
+  // Count every key the pass applied, configured customs included; the
+  // built-ins keep their zero entries for existing consumers.
   const applied = { sdg: 0, gad: 0, ai: 0 };
   for (const mapping of result.mappings) {
     for (const annotation of mapping.annotations ?? []) {
-      if (applied[annotation.key] !== undefined) applied[annotation.key] += 1;
+      if (typeof annotation.key === "string" && annotation.key) {
+        applied[annotation.key] = (applied[annotation.key] ?? 0) + 1;
+      }
     }
   }
 

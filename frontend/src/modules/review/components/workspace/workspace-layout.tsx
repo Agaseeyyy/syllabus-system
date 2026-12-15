@@ -168,7 +168,7 @@ export function WorkspaceLayout({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               credentials: "include",
-              body: JSON.stringify({ syllabus: syllabi.contents, annotations: includeAnnotations }),
+              body: JSON.stringify({ syllabus: syllabi.contents, annotations: includeAnnotations, programId: syllabi.programId }),
             },
           );
           if (!res.ok) {
