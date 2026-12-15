@@ -83,6 +83,20 @@
   --annotation-gad: var(--annotation-color-yellow);
   --annotation-ai: var(--annotation-color-green);
   --annotation-custom: var(--annotation-color-lightGray);
+  /* UI chips only: palette buttons, dimension dots, the coverage legend and the
+     ribbon dot. The mark tokens above are pastel on purpose (they sit behind body
+     text), which measures 1.21-2.23:1 on the white card at chip size. These are
+     the same hues, deepened to clear 3:1 as a chip: measured 3.38-3.51:1 on the
+     white card at 1280 and 1536, and the black/80 check mark measures 5.04:1 on the
+     selected chip. Never used to paint marked text. */
+  --annotation-swatch-yellow: oklch(0.63 0.15 100);
+  --annotation-swatch-green: oklch(0.618 0.15 150);
+  --annotation-swatch-cyan: oklch(0.604 0.15 205);
+  --annotation-swatch-magenta: oklch(0.652 0.15 330);
+  --annotation-swatch-blue: oklch(0.634 0.15 250);
+  --annotation-swatch-red: oklch(0.652 0.15 20);
+  --annotation-swatch-darkBlue: oklch(0.636 0.15 260);
+  --annotation-swatch-lightGray: oklch(0.634 0.03 255);
   --border: oklch(0.885 0.014 255.5);
   --input: oklch(0.885 0.014 255.5);
   --ring: oklch(0.5461 0.2152 262.8809);
@@ -165,6 +179,17 @@
   --annotation-gad: var(--annotation-color-yellow);
   --annotation-ai: var(--annotation-color-green);
   --annotation-custom: var(--annotation-color-lightGray);
+  /* Dark chips sit mid-light so a black check mark stays legible: measured
+     5.11-6.05:1 against the dark card and 6.29:1 for the icon, where the pastel
+     marks measure 2.06-2.26:1. */
+  --annotation-swatch-yellow: oklch(0.68 0.14 100);
+  --annotation-swatch-green: oklch(0.68 0.14 150);
+  --annotation-swatch-cyan: oklch(0.68 0.14 205);
+  --annotation-swatch-magenta: oklch(0.68 0.14 330);
+  --annotation-swatch-blue: oklch(0.68 0.14 250);
+  --annotation-swatch-red: oklch(0.68 0.14 20);
+  --annotation-swatch-darkBlue: oklch(0.68 0.14 260);
+  --annotation-swatch-lightGray: oklch(0.68 0.03 255);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -496,6 +521,32 @@
 .annotation-color-lightGray {
   --annotation-mark-color: var(--annotation-color-lightGray);
   background-color: var(--annotation-color-lightGray);
+}
+/* Chip classes (annotationSwatchClass): same hues, chip-strength. Controls only;
+   marked document text keeps .annotation-color-* and its pastel background. */
+.annotation-swatch-yellow {
+  background-color: var(--annotation-swatch-yellow);
+}
+.annotation-swatch-green {
+  background-color: var(--annotation-swatch-green);
+}
+.annotation-swatch-cyan {
+  background-color: var(--annotation-swatch-cyan);
+}
+.annotation-swatch-magenta {
+  background-color: var(--annotation-swatch-magenta);
+}
+.annotation-swatch-blue {
+  background-color: var(--annotation-swatch-blue);
+}
+.annotation-swatch-red {
+  background-color: var(--annotation-swatch-red);
+}
+.annotation-swatch-darkBlue {
+  background-color: var(--annotation-swatch-darkBlue);
+}
+.annotation-swatch-lightGray {
+  background-color: var(--annotation-swatch-lightGray);
 }
 /* An empty paragraph has no line box, so a cleared field would collapse.
    Give it a line's height and a non-breaking space to render. */

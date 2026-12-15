@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import {
   ANNOTATION_DIMENSIONS,
-  annotationColorClass,
+  annotationSwatchClass,
   annotationDimensionColor,
   autoAnnotationDimensions,
   type AnnotationDimensionConfig,
@@ -110,7 +110,7 @@ function AnnotationButtons({
               className={cn(
                 "h-3 w-3 shrink-0 rounded-xs border-black/45",
                 CUE_CLASS[dimension.key] ?? "border-b-2 border-dotted",
-                annotationColorClass(annotationDimensionColor(dimension)),
+                annotationSwatchClass(annotationDimensionColor(dimension)),
                 active ? "opacity-100" : "opacity-70",
               )}
             />

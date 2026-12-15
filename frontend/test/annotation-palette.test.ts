@@ -5,6 +5,7 @@ import {
   ANNOTATION_PALETTE,
   annotationColorClass,
   annotationDimensionColor,
+  annotationSwatchClass,
   canonicalAnnotationColorName,
   firstUnusedAnnotationColor,
   withAnnotationPaletteClasses,
@@ -25,6 +26,11 @@ describe("annotation palette", () => {
     expect(annotationDimensionColor({ color: "GREY" })).toBe("lightGray");
     expect(annotationDimensionColor({})).toBe("lightGray");
     expect(annotationColorClass("darkblue")).toBe("annotation-color-darkBlue");
+    // Chips get their own class: the mark class is pastel and disappears at
+    // 12-32px, so the UI never borrows it.
+    expect(annotationSwatchClass("darkblue")).toBe("annotation-swatch-darkBlue");
+    expect(annotationSwatchClass("grey")).toBe("annotation-swatch-lightGray");
+    expect(annotationSwatchClass(undefined)).toBe("annotation-swatch-lightGray");
   });
 
   it("assigns the eighth dimension a free colour", () => {

@@ -129,7 +129,7 @@ describe("RichTextAnnotationControls ribbon dimensions", () => {
 
     const dei = screen.getByRole("button", { name: /DEI highlight: Diversity, Equity and Inclusion/ });
     expect(dei.textContent).toContain("DEI");
-    expect(dei.querySelector("span")?.className).toContain("annotation-color-magenta");
+    expect(dei.querySelector("span")?.className).toContain("annotation-swatch-magenta");
     expect(dei.getAttribute("aria-keyshortcuts")).toBeNull();
     expect(dei.getAttribute("title")).toBe("Diversity, Equity and Inclusion highlight");
     expect(screen.queryByRole("button", { name: /Off highlight/ })).toBeNull();

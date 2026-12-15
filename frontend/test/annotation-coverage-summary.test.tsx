@@ -144,10 +144,13 @@ describe("AnnotationCoverageSummary", () => {
         />
       </TooltipProvider>,
     );
-    // The orphan key is labelled by its own key, upper case, in light gray.
+    // The orphan key is labelled by its own key, upper case, in the light-gray
+    // swatch class. The chip uses the swatch tokens, never the pastel mark class
+    // that paints marked text.
     const orphan = screen.getByText("DEI").closest("span");
     expect(orphan).toBeTruthy();
-    expect(orphan?.parentElement?.innerHTML).toContain("annotation-color-lightGray");
+    expect(orphan?.parentElement?.innerHTML).toContain("annotation-swatch-lightGray");
+    expect(orphan?.parentElement?.innerHTML).not.toContain("annotation-color-");
     expect(orphan?.textContent).toContain("1");
     // Every stored mark is still on the footer: 1 sdg + 1 dei, no mark lost.
     const counts = [...container.querySelectorAll("span.tabular-nums")].map(node => Number(node.textContent));

@@ -2,7 +2,7 @@
 
 import {
   ANNOTATION_DIMENSIONS,
-  annotationColorClass,
+  annotationSwatchClass,
   annotationDimensionColor,
   computeAnnotationCoverage,
   getAnnotationPaletteEntry,
@@ -98,7 +98,7 @@ export function AnnotationCoverageSummary({
           <span
             aria-hidden
             title={`${dimension.label}: ${dimension.name}`}
-            className={`size-2 shrink-0 rounded-full ring-1 ring-black/20 ${annotationColorClass(dimension.color)}`}
+            className={`size-2 shrink-0 rounded-full ring-1 ring-black/20 ${annotationSwatchClass(dimension.color)}`}
           />
           <span>
             {dimension.label} <span className="tabular-nums">{dimension.count}</span>

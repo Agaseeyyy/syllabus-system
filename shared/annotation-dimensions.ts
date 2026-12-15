@@ -94,6 +94,17 @@ export function annotationColorClass(name: unknown): string {
   return `annotation-color-${entry ? entry.name : "lightGray"}`;
 }
 
+/**
+ * globals.css class for a UI chip of that colour: `.annotation-swatch-<name>`.
+ * Controls (palette buttons, dimension dots, the coverage legend, the ribbon dot)
+ * use the chip-strength tokens so a 12-32 px swatch reads as colour on a card;
+ * marked document text keeps `annotationColorClass` and its pastel background.
+ */
+export function annotationSwatchClass(name: unknown): string {
+  const entry = getAnnotationPaletteEntry(name);
+  return `annotation-swatch-${entry ? entry.name : "lightGray"}`;
+}
+
 const PALETTE_CLASS_RE = /\bannotation-color-[A-Za-z]+\b/g;
 const TAG_WITH_ATTRS_RE = /<([a-zA-Z][\w-]*)(\s[^>]*)?>/g;
 const ANNOTATION_VALUE_RE = /\bdata-annotation\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;

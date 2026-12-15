@@ -14,7 +14,7 @@ import {
 import {
   ANNOTATION_MAX_DIMENSIONS,
   ANNOTATION_PALETTE,
-  annotationColorClass,
+  annotationSwatchClass,
   annotationDimensionColor,
   firstUnusedAnnotationColor,
   type AnnotationDimensionConfig,
@@ -291,7 +291,7 @@ export function AnnotationDimensionsEditor({
                       title={`${ANNOTATION_PALETTE.find(entry => entry.name === annotationDimensionColor(dimension))?.label ?? "Light Gray"} highlight`}
                       className={cn(
                         "size-3.5 shrink-0 rounded-xs ring-1 ring-black/20",
-                        annotationColorClass(annotationDimensionColor(dimension)),
+                        annotationSwatchClass(annotationDimensionColor(dimension)),
                         !dimension.enabled && "opacity-40",
                       )}
                     />
@@ -348,10 +348,14 @@ export function AnnotationDimensionsEditor({
         {/* overflow-x-clip is explicit: overflow-y alone computes overflow-x to auto and shows a bar.
             @container is the pane itself: the shell's @container/main is the pane plus
             the 224px list and paddings (641px wider), which cannot answer "do two
-            usable columns fit here?". */}
+            usable columns fit here?".
+            px-1 is the clip inset: the pane ends exactly on the card's content edge,
+            so without it a full-width control sits on the clip boundary and loses its
+            right border there, focus ring included. 4px each side keeps both edges off
+            the boundary and the two columns symmetric. */}
         <div
           className={cn(
-            "@container flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip lg:max-h-144 lg:overflow-y-auto",
+            "@container flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-1 lg:max-h-144 lg:overflow-y-auto",
             !mobileDetail && "hidden lg:flex",
           )}
         >
@@ -402,9 +406,9 @@ export function AnnotationDimensionsEditor({
                     ~328px per track: below that (1024 -> 383px, 1280 -> 639px) the
                     halves are too narrow and the right control is clipped at the
                     pane edge. A viewport breakpoint cannot express this, and the
-                    shell's @container/main measures the pane plus 641px. The
-                    trailing pixel keeps the right track off the clip boundary. */}
-                <div className="grid min-w-0 gap-4 @2xl:grid-cols-2 @2xl:pe-px">
+                    shell's @container/main measures the pane plus 641px. The pane's
+                    px-1 inset is what keeps the right track's inputs off the clip. */}
+                <div className="grid min-w-0 gap-4 @2xl:grid-cols-2">
                   <Field className="min-w-0" data-invalid={showError(`label:${active.key}`) ? true : undefined}>
                     <FieldLabel htmlFor={`label-${active.key}`}>Label</FieldLabel>
                     <Input
@@ -471,12 +475,12 @@ export function AnnotationDimensionsEditor({
                           className={cn(
                             "flex size-8 items-center justify-center rounded-md ring-1 ring-black/20 transition-shadow",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                            annotationColorClass(entry.name),
+                            annotationSwatchClass(entry.name),
                             selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
                             holder && "cursor-not-allowed opacity-40",
                           )}
                         >
-                          {selected ? <CheckIcon aria-hidden className="size-4 text-black/70" /> : null}
+                          {selected ? <CheckIcon aria-hidden className="size-4 text-black/80" /> : null}
                         </button>
                       );
                     })}
