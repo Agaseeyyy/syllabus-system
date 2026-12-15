@@ -345,10 +345,13 @@ export function AnnotationDimensionsEditor({
 
         <Separator orientation="vertical" className="hidden self-stretch lg:block" />
 
-        {/* overflow-x-clip is explicit: overflow-y alone computes overflow-x to auto and shows a bar. */}
+        {/* overflow-x-clip is explicit: overflow-y alone computes overflow-x to auto and shows a bar.
+            @container is the pane itself: the shell's @container/main is the pane plus
+            the 224px list and paddings (641px wider), which cannot answer "do two
+            usable columns fit here?". */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip lg:max-h-144 lg:overflow-y-auto",
+            "@container flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip lg:max-h-144 lg:overflow-y-auto",
             !mobileDetail && "hidden lg:flex",
           )}
         >
@@ -395,7 +398,13 @@ export function AnnotationDimensionsEditor({
               </div>
 
               <div className="flex min-w-0 flex-col gap-4">
-                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                {/* Two columns only once the pane itself is >= 672px, which leaves
+                    ~328px per track: below that (1024 -> 383px, 1280 -> 639px) the
+                    halves are too narrow and the right control is clipped at the
+                    pane edge. A viewport breakpoint cannot express this, and the
+                    shell's @container/main measures the pane plus 641px. The
+                    trailing pixel keeps the right track off the clip boundary. */}
+                <div className="grid min-w-0 gap-4 @2xl:grid-cols-2 @2xl:pe-px">
                   <Field className="min-w-0" data-invalid={showError(`label:${active.key}`) ? true : undefined}>
                     <FieldLabel htmlFor={`label-${active.key}`}>Label</FieldLabel>
                     <Input
