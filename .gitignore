@@ -67,6 +67,11 @@ test-records/stale-binding-fix/cookie.txt
 
 # Production database dumps (never commit)
 docker/db-backup/*.dump
+docker/db-backup/*.tar.gz
+
+# Prod uploads data baked into the image at build (templates); kept locally.
+docker/uploads/*
+!docker/uploads/.gitkeep
 
 # AI QA run outputs: regenerated locally by agent runs, kept on this dev
 # machine but never tracked.

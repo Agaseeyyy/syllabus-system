@@ -89,6 +89,10 @@ RUN useradd -m -u 10001 -s /bin/sh appuser
 # the whole node_modules layer in the image).
 COPY --chown=appuser:appuser --from=build /app /app
 
+# Prod template uploads (docker/uploads/, gitignored data + tracked .gitkeep):
+# baked in so a fresh uploads volume seeds with production files on first boot.
+COPY --chown=appuser:appuser docker/uploads/ /app/backend/uploads/
+
 # ONLYOFFICE DocumentBuilder 9.4 fills DOCX templates and converts DOCX to PDF
 # through x2t. Its postinst regenerates the font index, so reproduce that step
 # here (the .deb metadata is not registered with dpkg).

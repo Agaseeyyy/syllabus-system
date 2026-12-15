@@ -32,6 +32,7 @@
 - Entrypoint: `prisma migrate deploy` on every backend start (`RUN_MIGRATIONS=false` opts out)
 - Seed: never runs
 - First init only: prod dump auto-restores (`docker/db-init/`) — rebuilds/restarts untouched
+- Files: prod `backend/uploads` baked from `docker/uploads/` (gitignored) → seeds `uploads` volume on first boot
 - Re-restore: `docker compose down -v` → next `up`
 - Details: [db-backup/README.md](db-backup/README.md)
 

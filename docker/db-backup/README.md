@@ -8,6 +8,7 @@
 
 - `syllabus-prod-20261215.dump` — 216 MB · 2026-12-15
 - MD5: `8164e81ba7c9db73255f3a26946a7724`
+- `syllabus-uploads-20261215.tar.gz` — `backend/uploads` (17 template files, 17 MB) · MD5 `8076b86e4227605137b28eee100eff9c` — extracted to `docker/uploads/`, baked into the image
 
 ## Restore
 
