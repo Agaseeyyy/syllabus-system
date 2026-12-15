@@ -44,7 +44,7 @@ services:
       db:
         condition: service_healthy
     env_file:
-      - ./backend/.env
+      - .env
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
@@ -74,7 +74,7 @@ services:
       backend:
         condition: service_healthy
     env_file:
-      - ./frontend/.env
+      - .env
     environment:
       NODE_ENV: production
       PORT: 3000

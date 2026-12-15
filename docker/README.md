@@ -3,8 +3,8 @@
 ## Quick start
 
 - `cp .env.example .env` and fill values (incl. `POSTGRES_*`, kept in sync with `DATABASE_URL`)
-- `ln -s ../.env backend/.env && ln -s ../.env frontend/.env`
-- `docker compose up -d --build`
+- `docker compose up -d --build` (Docker reads root `.env` directly — no symlinks needed)
+- Local runs only: `ln -s ../.env backend/.env && ln -s ../.env frontend/.env`
 - Frontend: `http://localhost:3000` (`APP_PORT` overrides)
 - Backend: internal only — browser `/api/*` proxied by Next.js
 
@@ -44,7 +44,7 @@
 
 ## Environment
 
-- Single root `.env` (template: `.env.example`); `backend/.env`/`frontend/.env` are symlinks to it — local dev, Prisma, and Docker share one file
+- Single root `.env` (template: `.env.example`); Compose reads it directly for interpolation and both containers — symlinks exist only so local (non-Docker) runs read the same file
 - `DATABASE_URL` derived from `POSTGRES_*` by Compose (local `DATABASE_URL` governs local runs only)
 - Build arg `NEXT_PUBLIC_API_URL` fixed to `http://backend:5000` in Compose
 
