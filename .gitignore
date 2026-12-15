@@ -81,6 +81,10 @@ test-records/
 /SYLLABUS_IMPORT_INTEGRATION_PLAN.md
 /MANUAL-TEST-PROMPTS.md
 /INSTRUCTOR-SOURCE-SELECTION.md
+/SIAS_API_SHAPES.md
+/SIAS_RPA_ARCHITECTURE_PLAN.md
+/SIAS_RPA_INTEGRATION.md
+/DEPLOYMENT.md
 /frontend/REFACTOR-STATE.md
 
 # Root-level one-off scripts/reports: kept locally, never tracked.
