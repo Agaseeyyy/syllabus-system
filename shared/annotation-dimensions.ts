@@ -262,12 +262,28 @@ export function countAnnotations(
   html: string,
   dimensions?: readonly AnnotationDimensionLike[] | null,
 ): Record<string, number> {
-  const keys = coverageKeys(dimensions);
-  const counts = Object.fromEntries(keys.map(key => [key, 0])) as Record<string, number>;
+  return countMarkKeys(html, new Set(coverageKeys(dimensions)));
+}
+
+/**
+ * The single parse loop behind `countAnnotations` and the coverage walk. With a
+ * scope it reports that scope (zeroed); with `null` it reports every key the HTML
+ * actually carries, so marks left behind by a dimension that settings no longer
+ * define are still counted instead of silently dropped.
+ */
+function countMarkKeys(html: string, scope: ReadonlySet<string> | null): Record<string, number> {
+  const counts = scope
+    ? (Object.fromEntries([...scope].map(key => [key, 0])) as Record<string, number>)
+    : {};
   if (!html || typeof html !== "string" || !ANNOTATION_ATTRIBUTE_RE.test(html)) return counts;
   const visit = (node: DefaultTreeAdapterMap["node"]) => {
     const key = readMarkKey(node);
-    if (key !== null && key in counts) counts[key] += 1;
+    // Own-property reads only: a key can legitimately be a prototype name
+    // (`constructor`, `toString`), and `counts[key]` would otherwise pick up the
+    // inherited member instead of a mark count.
+    if (key !== null && (scope === null || scope.has(key))) {
+      counts[key] = (Object.hasOwn(counts, key) ? counts[key] : 0) + 1;
+    }
     if ("childNodes" in node) for (const child of node.childNodes) visit(child);
   };
   visit(parseFragment(html));
@@ -281,6 +297,12 @@ export type AnnotationCoverage = {
   unmarked: string[];
   /** How many marks each dimension carries across the whole document. */
   counts: Record<string, number>;
+  /**
+   * Marks whose key is not in the configured dimensions any more (the dimension
+   * was deleted, or its marks predate a settings change). They are still on the
+   * page, so a reader that shows counts must be able to show them.
+   */
+  orphans: Record<string, number>;
   /** The document holds readable text, so marking is meaningful. */
   hasContent: boolean;
 };
@@ -319,12 +341,22 @@ export function computeAnnotationCoverage(
 ): AnnotationCoverage {
   const keysInScope = coverageKeys(dimensions);
   const counts = Object.fromEntries(keysInScope.map(key => [key, 0])) as Record<string, number>;
+  const orphans: Record<string, number> = {};
   let hasContent = false;
   const visit = (value: unknown) => {
     if (typeof value === "string") {
       if (!hasContent && hasReadableText(value)) hasContent = true;
-      const fieldCounts = countAnnotations(value, dimensions);
-      for (const key of keysInScope) counts[key] += fieldCounts[key] ?? 0;
+      const fieldCounts = countMarkKeys(value, null);
+      for (const key of keysInScope) {
+        counts[key] += Object.hasOwn(fieldCounts, key) ? fieldCounts[key] : 0;
+      }
+      for (const [key, count] of Object.entries(fieldCounts)) {
+        // Own-property test on purpose: `key in counts` is true for prototype
+        // names (`constructor`), which would drop that mark from both the scoped
+        // counts and the orphans.
+        if (Object.hasOwn(counts, key)) continue;
+        orphans[key] = (Object.hasOwn(orphans, key) ? orphans[key] : 0) + count;
+      }
       return;
     }
     if (Array.isArray(value)) {
@@ -339,5 +371,5 @@ export function computeAnnotationCoverage(
   };
   visit(contents);
   const keys = keysInScope.filter(key => counts[key] > 0);
-  return { keys, unmarked: keysInScope.filter(key => counts[key] === 0), counts, hasContent };
+  return { keys, unmarked: keysInScope.filter(key => counts[key] === 0), counts, orphans, hasContent };
 }

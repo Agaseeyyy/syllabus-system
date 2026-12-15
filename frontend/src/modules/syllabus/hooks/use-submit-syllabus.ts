@@ -5,14 +5,21 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { getAnnotationDimension } from "@syllabus-system/shared";
+import type { AnnotationDimensionConfig } from "@syllabus-system/shared";
 
+import { useAnnotationDimensions } from "@/shared/components/forms/annotation-dimensions-context";
 import { submitSyllabus } from "@/modules/syllabus/actions/submit-syllabus.action";
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { UseFormReturn } from "react-hook-form";
 import type { SyllabusContents, SyllabusDraftFormValues } from "@/modules/syllabus/types/syllabus";
 
-function annotationLabels(keys: string[]): string {
-  return keys.map((key) => getAnnotationDimension(key)?.label ?? key).join(", ");
+// Names come from the program's configured dimensions first, so a custom key
+// reads as "DEI" instead of the raw slug; the built-ins are the fallback when a
+// surface has no settings loaded.
+function annotationLabels(keys: string[], dimensions?: AnnotationDimensionConfig[]): string {
+  return keys
+    .map((key) => dimensions?.find((dimension) => dimension.key === key)?.label ?? getAnnotationDimension(key)?.label ?? key)
+    .join(", ");
 }
 
 export type SubmitConfirm = {
@@ -31,6 +38,7 @@ export function useSubmitSyllabus(
 ) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const annotationDimensions = useAnnotationDimensions();
 
   async function performSubmit() {
     if (form.formState.isDirty) {
@@ -52,7 +60,7 @@ export function useSubmitSyllabus(
       const unmarked = result.annotationCoverage?.unmarked ?? [];
       if (result.annotationCoverage?.hasContent && unmarked.length > 0) {
         toast.warning("Syllabus submitted without annotation highlights", {
-          description: `Unmarked dimensions: ${annotationLabels(unmarked)}. This does not block review. Use the SDG, GAD, and AI buttons in the ribbon to highlight related statements.`,
+          description: `Unmarked dimensions: ${annotationLabels(unmarked, annotationDimensions)}. This does not block review. Use the Highlights buttons in the editor toolbar to mark related statements.`,
           duration: 12000,
         });
       }

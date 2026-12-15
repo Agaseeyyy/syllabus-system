@@ -366,7 +366,7 @@ export function AICopilotPanel({
                     <p className="text-xs text-muted-foreground">
                       {annotateDisabled
                         ? "Automatic annotation is off."
-                        : "Marks the current draft with SDG, GAD and AI highlights. Nothing is saved until you save."}
+                        : "Adds highlight marks to the draft and saves them. Manual marks still come from the Highlights buttons."}
                     </p>
                   </div>
                 ) : null}

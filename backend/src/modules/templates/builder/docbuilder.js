@@ -371,7 +371,15 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}, option
       try { require("fs").writeFileSync(process.env.DEBUG_SCRIPT, JSON.stringify(argument, null, 2)); } catch (_e) {}
     }
 
-    await runStaticBuilderScript(FILL_SCRIPT, argument, absPath);
+    const fillOutput = await runStaticBuilderScript(FILL_SCRIPT, argument, absPath);
+    // The fill script can only report through its stdout channel, and this fill
+    // run's stdout is otherwise discarded, so relay its ANNOTATION_HIGHLIGHT_FAILED
+    // lines. The relay itself is a backend diagnostic and, like every other
+    // template warning in this codebase, it goes to stderr (console.warn), never to
+    // stdout: stdout is the builder scripts' data channel.
+    for (const line of String(fillOutput || "").split(/\r?\n/)) {
+      if (line.includes("ANNOTATION_HIGHLIGHT_FAILED:")) console.warn(`[docbuilder] fill ${path.basename(absPath)}: ${line.trim()}`);
+    }
 
     const docxBuffer = await fs.readFile(outputPath);
     return { buffer: normalizeDocxJustification(docxBuffer) };

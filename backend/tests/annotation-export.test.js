@@ -171,8 +171,10 @@ test("the fill script applies the payload highlight and ignores a missing map", 
   );
   assert.ok(helper.length > 0, "applyAnnotationHighlight is present in the fill script");
 
+  const logs = [];
   const context = vm.createContext({
     cfg: { annotationHighlights: { sdg: "cyan", gad: "yellow", ai: "green" } },
+    console: { log: (line) => logs.push(String(line)) },
   });
   vm.runInContext(helper, context);
 
@@ -191,6 +193,12 @@ test("the fill script applies the payload highlight and ignores a missing map", 
   assert.doesNotThrow(() =>
     context.applyAnnotationHighlight({ SetHighlight() { throw new Error("no highlight support"); } }, { annotation: "sdg" }),
   );
+  // ...and it must not be swallowed silently either: the reason is logged.
+  const failureLog = logs.find((line) => line.includes("ANNOTATION_HIGHLIGHT_FAILED:"));
+  assert.ok(failureLog, "a refused highlight is logged");
+  assert.match(failureLog, /"annotation":"sdg"/);
+  assert.match(failureLog, /"highlight":"cyan"/);
+  assert.match(failureLog, /no highlight support/);
   // No palette in the payload = no highlight, even if a key survived.
   context.cfg = {};
   assert.deepEqual(apply({ annotation: "sdg" }), []);
@@ -364,4 +372,22 @@ test("public share always forces annotations off", async () => {
   } finally {
     db.prisma = original;
   }
+});
+
+test("a refused highlight reaches the backend log on stderr, not the data channel", () => {
+  // The fill script has one channel (stdout), so it writes the marker there.
+  const script = fs.readFileSync(
+    path.join(SRC, "modules/templates/builder/scripts/fill-document.script.js"),
+    "utf8",
+  );
+  const scriptLog = script.split(/\r?\n/).find((line) => line.includes("ANNOTATION_HIGHLIGHT_FAILED:"));
+  assert.ok(scriptLog, "the fill script emits the marker");
+  assert.match(scriptLog, /console\.log\(/, "a builder script reports on its stdout channel");
+
+  // The backend relay is a diagnostic: stderr, like every other template warning.
+  const docbuilder = fs.readFileSync(path.join(SRC, "modules/templates/builder/docbuilder.js"), "utf8");
+  const relayLine = docbuilder.split(/\r?\n/).find((line) => line.includes("ANNOTATION_HIGHLIGHT_FAILED:"));
+  assert.ok(relayLine, "the backend relays the marker");
+  assert.match(relayLine, /console\.warn\(/);
+  assert.doesNotMatch(relayLine, /console\.log\(/);
 });

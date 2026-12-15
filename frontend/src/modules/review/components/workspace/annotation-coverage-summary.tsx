@@ -38,21 +38,44 @@ export function AnnotationCoverageSummary({
       label: dimension.label,
       name: dimension.name,
       color: annotationDimensionColor(dimension),
+      enabled: dimension.enabled !== false,
     }))
     : ANNOTATION_DIMENSIONS.map(dimension => ({
       key: dimension.key as string,
       label: dimension.label,
       name: dimension.name,
       color: annotationDimensionColor(dimension),
+      enabled: true,
     }));
   const coverage = computeAnnotationCoverage(contents, rows);
   if (!coverage.hasContent) return null;
 
-  const { counts } = coverage;
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const { counts, orphans } = coverage;
+  // The legend shows what the document can actually carry: an enabled dimension
+  // always appears (so a zero count stays visible), while a disabled one appears
+  // only when it still holds marks placed before it was switched off.
+  const legendRows = rows.filter(row => row.enabled || (counts[row.key] ?? 0) > 0);
+  // A mark can outlive the dimension that placed it (the chair deleted it, or the
+  // mark predates a settings change). It is still on the page, so it is listed by
+  // its key in light gray rather than dropped from the counts.
+  const orphanRows = Object.entries(orphans)
+    .filter(([, count]) => count > 0)
+    .map(([key, count]) => ({
+      key,
+      label: key.toUpperCase(),
+      name: `${key.toUpperCase()} (not in the configured highlights)`,
+      color: "lightGray",
+      enabled: true,
+      count,
+    }));
+  const entries = [
+    ...legendRows.map(row => ({ ...row, count: counts[row.key] ?? 0 })),
+    ...orphanRows,
+  ];
+  const total = entries.reduce((sum, row) => sum + row.count, 0);
   if (total === 0) return null;
 
-  const colourKey = rows
+  const colourKey = entries
     .map(dimension => `${(getAnnotationPaletteEntry(dimension.color)?.label ?? dimension.color).toLowerCase()} = ${dimension.label}`)
     .join(", ");
 
@@ -69,7 +92,7 @@ export function AnnotationCoverageSummary({
           instructor or the assistant placed; they never block approval.
         </TooltipContent>
       </Tooltip>
-      {rows.map((dimension, index) => (
+      {entries.map((dimension, index) => (
         <span key={dimension.key} className="inline-flex items-center gap-1">
           {index > 0 ? <span aria-hidden>·</span> : null}
           <span
@@ -78,7 +101,7 @@ export function AnnotationCoverageSummary({
             className={`size-2 shrink-0 rounded-full ring-1 ring-black/20 ${annotationColorClass(dimension.color)}`}
           />
           <span>
-            {dimension.label} <span className="tabular-nums">{counts[dimension.key] ?? 0}</span>
+            {dimension.label} <span className="tabular-nums">{dimension.count}</span>
           </span>
         </span>
       ))}

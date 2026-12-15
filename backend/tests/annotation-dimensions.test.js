@@ -6,6 +6,7 @@ const {
   ANNOTATION_DIMENSIONS,
   ANNOTATION_KEYS,
   computeAnnotationCoverage,
+  countAnnotations,
   getAnnotationDimension,
   isAnnotationKey,
   normalizeAnnotationKey,
@@ -64,6 +65,7 @@ test("computeAnnotationCoverage reports keys, unmarked dimensions and content", 
     keys: ["sdg", "gad"],
     unmarked: ["ai"],
     counts: { sdg: 1, gad: 1, ai: 0 },
+    orphans: {},
     hasContent: true,
   });
 
@@ -78,6 +80,50 @@ test("computeAnnotationCoverage reports keys, unmarked dimensions and content", 
     b: [{ c: '<p><span data-annotation=" sdg ">z</span></p>' }],
   });
   assert.deepEqual(counted.counts, { sdg: 1, gad: 0, ai: 2 });
+
+  // A mark can outlive its dimension: with only the three built-ins in scope, a
+  // stored custom key is reported as an orphan instead of vanishing from the
+  // totals. The in-scope counts stay untouched.
+  const orphaned = computeAnnotationCoverage(
+    {
+      a: '<p><span data-annotation="sdg">kept</span> and <span data-annotation="dei">orphan</span></p>',
+      b: '<p><span data-annotation="dei">second orphan</span></p>',
+    },
+    [{ key: "sdg" }, { key: "gad" }, { key: "ai" }],
+  );
+  assert.deepEqual(orphaned.counts, { sdg: 1, gad: 0, ai: 0 });
+  assert.deepEqual(orphaned.orphans, { dei: 2 });
+  assert.deepEqual(orphaned.keys, ["sdg"]);
+  assert.deepEqual(orphaned.unmarked, ["gad", "ai"]);
+  // Every stored mark is still accounted for: in-scope counts plus orphans.
+  const storedTotal =
+    Object.values(orphaned.counts).reduce((sum, count) => sum + count, 0) +
+    Object.values(orphaned.orphans).reduce((sum, count) => sum + count, 0);
+  assert.equal(storedTotal, 3);
+  assert.deepEqual(computeAnnotationCoverage({ a: "<p>plain</p>" }).orphans, {});
+
+  // A key can be a prototype name: "constructor" must count once, in scope when
+  // it is configured and as an orphan when it is not. `key in counts` would see
+  // the inherited member and drop the mark from every total.
+  const prototypeHtml = '<p><span data-annotation="constructor">x</span></p>';
+  assert.equal(
+    countAnnotations(prototypeHtml, [{ key: "constructor" }]).constructor,
+    1,
+    "the helper counts a prototype-named key",
+  );
+  const prototypeInScope = computeAnnotationCoverage({ a: prototypeHtml }, [{ key: "constructor" }]);
+  assert.equal(prototypeInScope.counts.constructor, 1);
+  assert.deepEqual(prototypeInScope.keys, ["constructor"]);
+  assert.deepEqual(prototypeInScope.orphans, {});
+  const prototypeOrphan = computeAnnotationCoverage({ a: prototypeHtml }, [{ key: "sdg" }]);
+  assert.deepEqual(prototypeOrphan.counts, { sdg: 0 });
+  assert.deepEqual(prototypeOrphan.orphans, { constructor: 1 });
+  assert.equal(
+    Object.values(prototypeOrphan.orphans).reduce((sum, count) => sum + count, 0) +
+      Object.values(prototypeOrphan.counts).reduce((sum, count) => sum + count, 0),
+    1,
+    "the mark is counted exactly once",
+  );
 
   const empty = computeAnnotationCoverage({ a: "<p></p>", b: "", c: null });
   assert.equal(empty.hasContent, false, "markup alone is not readable content");

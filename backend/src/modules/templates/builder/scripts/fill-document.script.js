@@ -48,7 +48,17 @@ function applyAnnotationHighlight(r, rData) {
   if (!rData.annotation || !cfg.annotationHighlights) return;
   var highlight = cfg.annotationHighlights[rData.annotation];
   if (!highlight) return;
-  try { r.SetHighlight(highlight); } catch (_eHighlight) {}
+  try { r.SetHighlight(highlight); } catch (_eHighlight) {
+    // One refused highlight must never abort the whole fill, but it must not
+    // vanish either: the runtime relays this line to the backend log.
+    if (typeof console !== "undefined" && console.log) {
+      console.log("ANNOTATION_HIGHLIGHT_FAILED:" + JSON.stringify({
+        annotation: String(rData.annotation),
+        highlight: String(highlight),
+        reason: String((_eHighlight && _eHighlight.message) || _eHighlight)
+      }));
+    }
+  }
 }
 
 // One-line key printed once, immediately above the first table that

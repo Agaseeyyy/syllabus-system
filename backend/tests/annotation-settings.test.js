@@ -20,6 +20,8 @@ const { parseHtmlToRuns } = require(path.join(SRC, "modules/templates/builder/ht
 const ADMIN = { id: "u_admin", role: "ADMIN" };
 const PC = { id: "u_pc", role: "PC" };
 const INSTRUCTOR = { id: "u_inst", role: "INSTRUCTOR" };
+// Dean-staff: programId is the staff member's home program, not the target one.
+const STAFF = { id: "u_staff", role: "STAFF" };
 
 function fakeClient({ programId = "prog_1", stored, fail = false, associatedUserId = null } = {}) {
   const calls = { update: [], create: [] };
@@ -121,6 +123,60 @@ test("auth: chair of another program and instructors are refused, admin allowed"
   await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", INSTRUCTOR, client), /Only the program chair/);
   await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_1", ADMIN, client));
   await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_other", PC, client));
+});
+
+test("dean-staff may read another program's dimensions, chairs and instructors still cannot", async () => {
+  const stored = {
+    programId: "prog_1",
+    revision: 7,
+    outcomes: [],
+    chair: {},
+    annotations: [
+      { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", enabled: true, builtin: true },
+      { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", enabled: true, builtin: true },
+      { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", enabled: true, builtin: true },
+      { key: "dei", label: "DEI", name: "Diversity, Equity and Inclusion", color: "magenta", enabled: true, builtin: false },
+    ],
+  };
+  // STAFF has no syllabus in prog_1 and its home program is elsewhere: the print
+  // queue holds drafts from every program, so this read must succeed.
+  const staffClient = fakeClient({ stored, programId: "prog_staff_home" });
+  const staffRead = await readProgramAnnotationSettingsForActor("prog_1", STAFF, staffClient);
+  assert.equal(staffRead.revision, 7);
+  assert.deepEqual(staffRead.dimensions.map(item => item.key), ["sdg", "gad", "ai", "dei"]);
+  assert.equal(staffRead.dimensions.find(item => item.key === "dei").color, "magenta");
+
+  // Admin keeps the same unrestricted read.
+  const adminRead = await readProgramAnnotationSettingsForActor("prog_1", ADMIN, fakeClient({ stored, programId: null }));
+  assert.equal(adminRead.revision, 7);
+
+  // A chair of another program with no syllabus there is still refused.
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", PC, fakeClient({ stored, programId: "prog_other" })),
+    error => error.status === 403,
+  );
+  // An instructor with no syllabus in the program is still refused.
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", INSTRUCTOR, fakeClient({ stored, programId: null })),
+    error => error.status === 403,
+  );
+  // Unauthenticated reads are still 401.
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", null, fakeClient({ stored })),
+    error => error.status === 401,
+  );
+  await assert.rejects(
+    () => readProgramAnnotationSettingsForActor("prog_1", {}, fakeClient({ stored })),
+    error => error.status === 401,
+  );
+});
+
+test("dean-staff read access does not widen the chair-only save guard", async () => {
+  const client = fakeClient({ programId: "prog_staff_home" });
+  await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", STAFF, client), /Only the program chair/);
+  await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", INSTRUCTOR, client), /Only the program chair/);
+  await assert.rejects(() => assertCanEditAnnotationSettings("prog_1", PC, client), /another program/);
+  await assert.doesNotReject(() => assertCanEditAnnotationSettings("prog_1", ADMIN, client));
 });
 
 test("reads are scoped, but an instructor with a syllabus in the program may read its dimensions", async () => {

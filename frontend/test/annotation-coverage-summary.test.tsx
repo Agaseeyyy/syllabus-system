@@ -87,6 +87,109 @@ describe("AnnotationCoverageSummary", () => {
     expect(screen.getByText("DEI")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
   });
+
+  it("hides a disabled dimension that carries no marks and keeps one that does", () => {
+    const marked = '<p>Intro <span data-annotation="dei">inclusive teams</span>.</p>';
+    const { rerender } = render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary
+          contents={contentsWith(marked)}
+          dimensions={[
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "dei", label: "DEI", name: "Diversity, Equity and Inclusion", color: "magenta", guidance: "", auto: true, enabled: false, builtin: false },
+            { key: "green_it", label: "Green IT", name: "Sustainable computing", color: "blue", guidance: "", auto: true, enabled: false, builtin: false },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    // Disabled but marked: the legend still has to explain the mark on the page.
+    expect(screen.getByText("DEI")).toBeTruthy();
+    // Disabled and unmarked: no dot, no count, nothing to explain.
+    expect(screen.queryByText("Green IT")).toBeNull();
+    rerender(
+      <TooltipProvider>
+        <AnnotationCoverageSummary
+          contents={contentsWith(marked)}
+          dimensions={[
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "dei", label: "DEI", name: "Diversity, Equity and Inclusion", color: "magenta", guidance: "", auto: true, enabled: false, builtin: false },
+            { key: "green_it", label: "Green IT", name: "Sustainable computing", color: "blue", guidance: "", auto: true, enabled: true, builtin: false },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    // Enabled with no marks still shows its zero, matching the coverage counts.
+    expect(screen.getByText("Green IT")).toBeTruthy();
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
+  });
+
+  it("lists marks whose dimension is gone, so the counts still add up", () => {
+    // Reviewer probe: dei + sdg marks stored, but settings only define sdg/gad/ai.
+    const marked =
+      '<p><span data-annotation="dei">inclusive teams</span> and ' +
+      '<span data-annotation="sdg">quality education</span>.</p>';
+    const { container } = render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary
+          contents={contentsWith(marked)}
+          dimensions={[
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    // The orphan key is labelled by its own key, upper case, in light gray.
+    const orphan = screen.getByText("DEI").closest("span");
+    expect(orphan).toBeTruthy();
+    expect(orphan?.parentElement?.innerHTML).toContain("annotation-color-lightGray");
+    expect(orphan?.textContent).toContain("1");
+    // Every stored mark is still on the footer: 1 sdg + 1 dei, no mark lost.
+    const counts = [...container.querySelectorAll("span.tabular-nums")].map(node => Number(node.textContent));
+    expect(counts.reduce((sum, value) => sum + value, 0)).toBe(2);
+    expect(counts).toContain(0);
+  });
+
+  it("keeps an orphan-only document visible instead of hiding the summary", () => {
+    const onlyOrphan = '<p><span data-annotation="dei">inclusive teams</span></p>';
+    render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary
+          contents={contentsWith(onlyOrphan)}
+          dimensions={[
+            { key: "sdg", label: "SDG", name: "Sustainable Development Goal", color: "cyan", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "gad", label: "GAD", name: "Gender and Development", color: "yellow", guidance: "", auto: true, enabled: true, builtin: true },
+            { key: "ai", label: "AI", name: "Artificial Intelligence", color: "green", guidance: "", auto: true, enabled: true, builtin: true },
+          ]}
+        />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("Highlights")).toBeTruthy();
+    expect(screen.getByText("DEI")).toBeTruthy();
+  });
+
+  it("renders nothing for an unmarked document with empty settings, and never crashes", () => {
+    const { container } = render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary contents={contentsWith(PLAIN_TOPIC)} dimensions={[]} />
+      </TooltipProvider>,
+    );
+    expect(container.innerHTML).toBe("");
+    // Empty settings with a mark still falls back to the built-ins plus the
+    // orphan row, so the counts never disappear.
+    const marked = '<p><span data-annotation="dei">inclusive teams</span></p>';
+    render(
+      <TooltipProvider>
+        <AnnotationCoverageSummary contents={contentsWith(marked)} dimensions={[]} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("DEI")).toBeTruthy();
+  });
 });
 
 describe("ReviewWorkspaceFooter highlights wrapper", () => {

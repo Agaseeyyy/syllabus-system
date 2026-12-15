@@ -75,14 +75,18 @@ async function hasSyllabusInProgram(programId, actor, client = prisma) {
 }
 
 /**
- * Actor-scoped read: an admin may read any program, everyone else only their
- * own — or a program they hold a syllabus in (the assigned instructor editing
- * that program's draft). A chair of another program with no such syllabus
- * gets 403 and never sees a row.
+ * Actor-scoped read. An admin reads any program, and so does dean-staff: STAFF
+ * works the print queue, which holds approved and pending syllabi from every
+ * program, so a staff member must be able to load the dimensions for whatever
+ * program's draft they are reviewing or printing. Everyone else may read only
+ * their own program, or a program they hold a syllabus in (the assigned
+ * instructor editing that program's draft); a chair of another program with no
+ * such syllabus gets 403 and never sees a row. Writes stay chair-only.
  */
 async function readProgramAnnotationSettingsForActor(programId, actor, client = prisma) {
   if (!actor?.id) throw new AppError("Sign in to read highlight settings.", 401);
-  if (actor.role !== ROLES.ADMIN) {
+  const readsAnyProgram = actor.role === ROLES.ADMIN || actor.role === ROLES.STAFF;
+  if (!readsAnyProgram) {
     const ownProgram = await programOfActor(actor, client);
     if (ownProgram !== programId && !(await hasSyllabusInProgram(programId, actor, client))) {
       throw new AppError("You cannot read highlight settings for another program.", 403);
